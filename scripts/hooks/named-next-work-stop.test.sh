@@ -124,6 +124,17 @@ out=$(runb "$T/t3.jsonl" t3)
 tx "$T/t4.jsonl" $'The build is running. Should the rail check use the staging data?'
 out=$(runb "$T/t4.jsonl" t4)
 [ -z "$out" ] && ok "a reply that asks the owner something while a job runs passes" || bad "a question over a running job blocked: $out"
+# The live false fire (2026-11-29): the harness listed an inbox watcher and finished
+# sub-agents from before /clear as running. None is the agent's own shell job.
+runs() { jq -cn --arg tp "$1" --arg s "sess-$2" '{transcript_path:$tp, session_id:$s, background_tasks:[
+  {status:"running", command:"\"/Users/x/.claude/skills/claude-ipc\"/scripts/watch"},
+  {status:"running", description:"Label shard 00"}, {status:"running", description:"Lens: waiting, half 1"}]}' | bash "$HOOK" 2>/dev/null; }
+out=$(runs "$T/t2.jsonl" t6)
+[ -z "$out" ] && ok "a watcher and stale sub-agents listed as running are not an idle wait" || bad "stale tasks blocked: $out"
+out=$(runs "$T/h.jsonl" h3)
+[ -z "$out" ] && ok "a closing offer over only stale tasks steps aside as before" || bad "offer over stale tasks blocked: $out"
+out=$(runb "$T/t2.jsonl" t7)
+printf '%s' "$out" | rg -q 'still running \(cargo test\)' && ok "the block names the shell job it saw" || bad "block does not name the job: $out"
 tx "$T/t5.jsonl" $'Main is pushed and the docs are updated. Both suites pass.'
 out=$(run "$T/t5.jsonl" t5)
 [ -z "$out" ] && ok "a finished report with no job running still passes" || bad "a plain finished report blocked: $out"

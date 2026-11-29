@@ -120,12 +120,22 @@ fi
 # 16029950 L4196, owner: "Why did you stop?"). Owner ruling 2026-11-29: block each
 # one once, so the agent either does other work now or names its default. A reply
 # that asks the owner something, or already says "If no reply:", has done that.
-if hook_background_live "$input"; then
+# Only a shell job counts: the harness also lists inbox watchers and sub-agents
+# from before a /clear as running for days (a live fire on 2026-11-29 named one
+# watcher and about 95 finished audit seats, none carrying a command).
+idle_jobs=$(printf '%s' "$input" | jq -r '[.background_tasks[]? | select(.status == "running")
+  | select((.command // "") != "") | select((.command | test("watch-inbox|/scripts/watch\\b")) | not)
+  | .command | .[0:60]] | join("; ")' 2>/dev/null)
+if [ -n "$idle_jobs" ]; then
   case "$shape" in
     ""|offer|nothingwaits)
       [ "$asks" = 1 ] && exit 0
       [ -z "$decl_kind" ] && shape="idlewait" ;;
   esac
+elif hook_background_live "$input"; then
+  # A sub-agent or watcher still listed as running: a closing offer or a
+  # nothing-waits line steps aside, as it did before the C7 ruling.
+  case "$shape" in offer|nothingwaits) exit 0 ;; esac
 fi
 [ -n "$shape" ] || exit 0
 
@@ -143,8 +153,7 @@ case "$shape" in
   nothingwaits) lead='This reply says nothing waits on the owner while it lists work still open, and the turn is ending.'; r="$precheck$declare_hint" ;;
   waiting)      lead='This reply ends waiting on something, with no line saying what happens if no reply comes.'
                 r=' Name any work of yours that does not depend on what you are waiting on, and do it now.'"$declare_hint" ;;
-  idlewait)     jobs=$(printf '%s' "$input" | jq -r '[.background_tasks[]? | select(.status == "running") | (.command // .description // .id // "?") | tostring | .[0:60]] | join("; ")' 2>/dev/null)
-                lead="This reply ends the turn while your own background job is still running (${jobs:-unnamed}), and says nothing of what you do meanwhile or if no reply comes."
+  idlewait)     lead="This reply ends the turn while your own background job is still running (${idle_jobs}), and says nothing of what you do meanwhile or if no reply comes."
                 r=' Do any work of yours that does not need the job, now. If there is none, end with "If no reply: <what you will do when it returns>"; its task notification will wake you.' ;;
   barehold)     lead='This reply ends with "If no reply: hold" and gives no reason.'
                 r=' A hold is for what only the owner can give: name it after the comma ("If no reply: hold, the budget split is yours"). If nothing is missing, do the work now.' ;;
