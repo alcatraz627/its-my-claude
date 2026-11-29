@@ -10,6 +10,7 @@ pass=0; fail=0
 ok(){ pass=$((pass+1)); echo "  ok    $1"; }; ko(){ fail=$((fail+1)); echo "  FAIL  $1"; }
 
 T=$(mktemp -d); export HOME="$T"; mkdir -p "$T/.claude/atone"
+export TMPDIR="$T/"   # the nudge arms a heed marker; keep it out of the real temp dir
 ln -s "$REAL/.claude/scripts" "$T/.claude/scripts"
 
 u(){ jq -nc --arg t "$1" '{type:"user",message:{role:"user",content:$t}}'; }
@@ -34,6 +35,11 @@ has "$(fire sessDDDD4 "$EDIT" "please run the tests")" && ko "fired on a non-aff
 printf '{"source":"clear","session_id":"sessBBBB2"}' | bash "$RESET"
 has "$(fire sessBBBB2 "$EDIT" "good call on that")" && ok "after /clear the nudge may fire again" || ko "silent after clear"
 has "$(fire sessEEEE5 "$T/missing.jsonl" "good call on that")" && ko "fired with no transcript" || ok "no transcript: quiet"
+# The heed half: a fire arms a skill-invoked marker for this session, a quiet turn arms none.
+fire sessFFFF6 "$EDIT" "good call on that" >/dev/null
+rg -q '^check=skill-invoked$' "$T/claude-heed-affirm-nudge-sessFFFF" 2>/dev/null && rg -q '^arg=affirm$' "$T/claude-heed-affirm-nudge-sessFFFF" \
+  && ok "a fire arms the affirm heed check" || ko "a fire armed no heed marker"
+[ -f "$T/claude-heed-affirm-nudge-sessEEEE" ] && ko "a quiet turn armed a heed marker" || ok "a quiet turn arms nothing"
 
 export HOME="$REAL"; trash "$T" "/tmp/claude-clear-reset-sessBBBB" 2>/dev/null || true
 echo "---- pass=$pass fail=$fail"; [ $fail -eq 0 ]

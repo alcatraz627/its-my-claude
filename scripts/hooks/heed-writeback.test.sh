@@ -316,5 +316,61 @@ for _ in 1 2 3 4; do stop "$T" "$B"; done
   && ok "and leaves the marker in place for its real owner" \
   || bad "prefix-sharing session deleted another session's marker"
 
+echo "== skill-invoked: a prompt-time hint that names a skill =="
+# Transcript rows use the harness's real shape: an assistant row whose
+# message.content holds a Skill tool_use, stamped with an ISO timestamp.
+skill_row() { # skill_row <iso-ts> <skill>
+  printf '{"type":"assistant","timestamp":"%s","message":{"content":[{"type":"tool_use","name":"Skill","input":{"skill":"%s"}}]}}\n' "$1" "$2"
+}
+user_row() { printf '{"type":"user","timestamp":"%s","message":{"content":"%s"}}\n' "$1" "$2"; }
+transcript() { mkdir -p "$1/home/.claude/projects/p"; printf '%s/home/.claude/projects/p/%s.jsonl' "$1" "$2"; }
+arm_skill() { # arm_skill <root> <sid> <skill> <since-epoch>
+  HEED_BASELINE="$4" TMPDIR="$1/" HOME="$1/home" bash heed-writeback.sh arm affirm-nudge skill-invoked "$3" "$2"
+}
+FIRE=$(jq -n '"2026-11-18T07:05:00Z" | fromdateiso8601')
+AFTER="2026-11-18T07:10:00.123Z"; BEFORE="2026-11-18T07:00:00.000Z"
+
+T=$(setup); S=sk111111
+skill_row "$AFTER" affirm > "$(transcript "$T" "$S")"
+arm_skill "$T" "$S" affirm "$FIRE"; stop "$T" "$S"
+[ "$(heed_for "$T" "affirm-nudge:$S")" = true ] \
+  && ok "the agent's Skill call after the fire is heeded" \
+  || bad "expected true, got $(heed_for "$T" "affirm-nudge:$S")"
+
+T=$(setup); S=sk222222
+skill_row "$BEFORE" affirm > "$(transcript "$T" "$S")"
+arm_skill "$T" "$S" affirm "$FIRE"; for _ in 1 2 3; do stop "$T" "$S"; done
+[ "$(heed_for "$T" "affirm-nudge:$S")" = false ] \
+  && ok "a Skill call from before the fire does not count" \
+  || bad "expected false, got $(heed_for "$T" "affirm-nudge:$S")"
+
+T=$(setup); S=sk333333
+user_row "$AFTER" "/affirm" > "$(transcript "$T" "$S")"
+skill_row "$AFTER" atone >> "$(transcript "$T" "$S")"
+arm_skill "$T" "$S" affirm "$FIRE"; for _ in 1 2 3; do stop "$T" "$S"; done
+[ "$(heed_for "$T" "affirm-nudge:$S")" = false ] \
+  && ok "the owner typing the command, or another skill, is not a heed" \
+  || bad "expected false, got $(heed_for "$T" "affirm-nudge:$S")"
+
+T=$(setup); S=sk444444
+skill_row "$AFTER" gcc-chat:intake > "$(transcript "$T" "$S")"
+arm_skill "$T" "$S" intake "$FIRE"; stop "$T" "$S"
+[ "$(heed_for "$T" "affirm-nudge:$S")" = true ] \
+  && ok "a plugin-prefixed call to the same skill counts" \
+  || bad "expected true, got $(heed_for "$T" "affirm-nudge:$S")"
+
+T=$(setup); S=sk555555
+arm_skill "$T" "$S" affirm "$FIRE"; for _ in 1 2 3 4; do stop "$T" "$S"; done
+[ "$(heed_for "$T" "affirm-nudge:$S")" = none ] && [ -f "$T/claude-heed-affirm-nudge-$S" ] \
+  && ok "no transcript reads unknown: no verdict, marker kept" \
+  || bad "missing transcript scored $(heed_for "$T" "affirm-nudge:$S")"
+
+T=$(setup); S=sk666666
+TMPDIR="$T/" HOME="$T/home" bash heed-writeback.sh arm affirm-nudge skill-invoked affirm "$S"
+b=$(sed -n 's/^baseline=//p' "$T/claude-heed-affirm-nudge-$S")
+[ "$b" -ge "$(( $(date +%s) - 5 ))" ] 2>/dev/null \
+  && ok "arm records the fire time as the baseline" \
+  || bad "baseline was '$b', not the fire time"
+
 echo "---"; echo "pass=$pass fail=$fail"
 [ "$fail" -eq 0 ]

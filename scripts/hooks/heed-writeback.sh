@@ -57,6 +57,16 @@
 #                                    would then read an empty directory forever
 #                                    and score a miss the user did not earn.
 #
+#   skill-invoked <skill>            heeded when the agent calls the Skill tool for
+#                                    that skill after the fire. Answers prompt-time
+#                                    hints that name a skill (affirm-nudge, and any
+#                                    new hint such as one pointing at /intake). The
+#                                    baseline is the epoch second of the fire, and
+#                                    the transcript is found from the session id at
+#                                    check time. Only the agent's own Skill call
+#                                    counts: the owner typing the command is the
+#                                    owner acting, not the hint being heeded.
+#
 # NOT INSTRUMENTED, AND WHY. The five loudest advisory hooks still record nothing.
 # Each was examined 2026-08-18 and left alone deliberately, because the cheap check
 # available for it would report a number rather than measure one: and a plausible
@@ -160,6 +170,8 @@ arm() {
   elif [ "$check" = persona-adopted ]; then
     baseline=$(wc -l < "$HOME/.claude/personas/usage/events.jsonl" 2>/dev/null | tr -d ' ')
     baseline=${baseline:-0}
+  elif [ "$check" = skill-invoked ]; then
+    baseline=$(date +%s)
   fi
   # Written to a temp file and renamed, because a concurrent Stop in ANOTHER
   # session globs this directory and reads whatever is there. A plain redirect
@@ -242,11 +254,30 @@ check_kanban_asks_sorted() {
   echo no
 }
 
+# check_skill_invoked <skill> <fire-epoch> <sid>
+# A plugin skill is called by its prefixed name (gcc-chat:intake), so a name
+# ending in ":<skill>" counts too. A missing transcript is unknown, never no.
+check_skill_invoked() {
+  local skill="${1:-}" since="${2:-0}" sid="${3:-}" f t=""
+  [ -n "$skill" ] && [ -n "$sid" ] || { echo unknown; return; }
+  for f in "$HOME"/.claude/projects/*/"$sid".jsonl; do [ -f "$f" ] && t="$f" && break; done
+  [ -n "$t" ] || { echo unknown; return; }
+  local n
+  n=$(jq -r --arg s "$skill" --argjson since "${since:-0}" '
+    select(.type == "assistant")
+    | select(((.timestamp // "")[0:19] + "Z" | try fromdateiso8601 catch 0) >= $since)
+    | .message.content[]?
+    | select(.type == "tool_use" and .name == "Skill")
+    | (.input.skill // "") | select(. == $s or endswith(":" + $s))' "$t" 2>/dev/null | head -1)
+  if [ -n "$n" ]; then echo yes; else echo no; fi
+}
+
 run_check() {
   case "${1:-}" in
     task-store-nonempty) check_task_store_nonempty "${2:-}" ;;
     persona-adopted)     check_persona_adopted "${2:-}" "${3:-0}" ;;
     kanban-asks-sorted)  check_kanban_asks_sorted "${2:-}" "${3:-0}" ;;
+    skill-invoked)       check_skill_invoked "${2:-}" "${3:-0}" "${4:-}" ;;
     *)                   echo unknown ;;
   esac
 }
@@ -290,7 +321,7 @@ resolve() {
     # other's markers, writing a verdict under the wrong session's name.
     [ "$sid" = "$me" ] || continue
 
-    verdict=$(run_check "$check" "$arg" "$baseline")
+    verdict=$(run_check "$check" "$arg" "$baseline" "$sid")
     stops=$(( ${stops:-0} + 1 ))
 
     if [ "$verdict" = yes ]; then

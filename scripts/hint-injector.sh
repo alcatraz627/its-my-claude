@@ -72,6 +72,12 @@ for hinter in "$HINTER_DIR"/*.sh; do
     # Run hinter (time-capped), feed prompt via stdin
     hint=$(echo "$PROMPT" | _cap_hinter "$hinter" || true)
     if [[ -n "$hint" ]]; then
+        # One fire row per hinter that spoke, so a hint's reach is countable and
+        # can be paired with its heed rows. Named without the sort prefix
+        # (30-affirm-nudge.sh -> affirm-nudge) to match the id a heed check uses.
+        _slug=$(basename "$hinter" .sh); _slug="${_slug#[0-9][0-9]-}"
+        CLAUDE_SESSION_ID="$CLAUDE_HINT_SID" bash "$HOME/.claude/scripts/hooks/warn-log.sh" \
+            --hook "$_slug" --action nudge >/dev/null 2>&1 || true
         if [[ -n "$HINTS" ]]; then
             HINTS="${HINTS}\n${hint}"
         else

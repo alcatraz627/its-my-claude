@@ -71,6 +71,8 @@ python3 "$HOME/.claude/scripts/hooks/turn-changed.py" "$TRANSCRIPT" "$PROMPT" ||
 if command -v inject_once_session >/dev/null 2>&1; then
   inject_once_session "$SID" affirm-nudge fired || exit 0
 fi
+# Heeded when the agent then calls the affirm skill; the Stop hook settles it.
+bash "$HOME/.claude/scripts/hooks/heed-writeback.sh" arm affirm-nudge skill-invoked affirm "$SID" >/dev/null 2>&1 || true
 
 cat <<'NUDGE'
 [affirm-nudge] User language suggests affirmation. If the choice you just made was
