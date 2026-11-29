@@ -49,7 +49,9 @@ class Gate(unittest.TestCase):
         transcript = os.path.join(self.tmp.name, "t-%s.jsonl" % session)
         with open(transcript, "w") as f:
             f.write("\n".join(json.dumps(r) for r in rows) + "\n")
-        env = dict(os.environ, TUI_SMOKE_GATE_STATE=os.path.join(self.tmp.name, "state"), HOME=os.environ["HOME"])
+        self.store = os.path.join(self.tmp.name, "warn.jsonl")
+        env = dict(os.environ, TUI_SMOKE_GATE_STATE=os.path.join(self.tmp.name, "state"), HOME=os.environ["HOME"],
+                   HOOK_TEST="1", WARN_LOG_STORE=self.store)
         out = subprocess.run([sys.executable, HOOK], input=json.dumps({"session_id": session, "transcript_path": transcript}),
                              capture_output=True, text=True, timeout=30, env=env)
         return json.loads(out.stdout) if out.stdout.strip() else None
@@ -59,6 +61,15 @@ class Gate(unittest.TestCase):
         self.assertEqual(verdict["decision"], "block")
         self.assertIn("mytool", verdict["reason"])
         self.assertIn("smoke.sh", verdict["reason"])
+
+    def test_a_block_leaves_one_ledger_row_and_a_clean_turn_none(self):
+        self.run_hook([user("build it"), tool("Edit", file_path=self.screen), result(), said("The screen is built and works.")])
+        with open(self.store) as f:
+            rows = [json.loads(l) for l in f if l.strip()]
+        self.assertEqual([(r["hook_id"], r.get("action"), r.get("sid")) for r in rows], [("tui-smoke", "block", "abcd1234")])
+        os.remove(self.store)
+        self.run_hook([user("x"), tool("Edit", file_path=self.plain), result(), said("Done.")], session="ffff0000")
+        self.assertFalse(os.path.exists(self.store))
 
     def test_a_smoke_run_after_the_edit_lets_it_through(self):
         rows = [user("build it"), tool("Edit", file_path=self.screen), result(),

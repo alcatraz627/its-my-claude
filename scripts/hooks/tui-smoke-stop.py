@@ -20,6 +20,7 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
 import tempfile
 
@@ -97,6 +98,13 @@ def this_turn(transcript):
     return events, reply
 
 
+def log_fire(action, sid, names):
+    """One ledger row per block or note, so the weekly review can count this gate."""
+    env = dict(os.environ, CLAUDE_SESSION_ID=sid or "nosid")
+    subprocess.run(["bash", os.path.join(HOME, ".claude/scripts/hooks/warn-log.sh"), "--hook", "tui-smoke",
+                    "--action", action, "--detail", ", ".join(names)[:78]], capture_output=True, env=env)
+
+
 def main():
     try:
         inp = json.load(sys.stdin)
@@ -124,6 +132,7 @@ def main():
              "it, say in the reply that the smoke check was not run. (conventions/tui-handbook.md §5)" % ", ".join(names))
     mark = os.path.join(STATE, "%s-%s" % ((inp.get("session_id") or "none")[:8], hashlib.sha1("|".join(names).encode()).hexdigest()[:10]))
     if os.path.exists(mark):
+        log_fire("soft", inp.get("session_id"), names)
         print(json.dumps({"systemMessage": "tui-smoke: %s changed again with no smoke run after it." % ", ".join(names)}))
         return 0
     try:
@@ -131,6 +140,7 @@ def main():
         open(mark, "w").close()
     except OSError:
         pass
+    log_fire("block", inp.get("session_id"), names)
     print(json.dumps({"decision": "block", "reason": words}))
     return 0
 
