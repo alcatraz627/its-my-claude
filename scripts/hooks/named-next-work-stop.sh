@@ -19,7 +19,7 @@
 #
 # A second shape blocks too: a closing line, within the last three, that says
 # what comes next and hands the go back ("I'll start item 1 next unless you'd
-# rather redirect"). It steps aside while a background job is still running.
+# rather redirect").
 # Both were found by replaying this gate over replies the owner corrected
 # (i-dream gate replay, 2026-11-23: 0 of 5 halting corrections caught before).
 #
@@ -29,6 +29,10 @@
 # offers the declared default, "If no reply: <action>" or "If no reply: hold,
 # <why>", which keep-warm's next wake follows. A reasoned hold always passes:
 # the owner asked that an agent may still choose to wait for a yes.
+#
+# A turn that ends idle while the agent's own background job runs blocks once
+# (replay case C7, owner ruling 2026-11-29), unless the reply asks the owner
+# something or names its "If no reply:" default.
 # Loop-safe: stop_hook_active steps aside, one block per message hash.
 # Mute: touch ~/.claude/.no-named-next-work-gate  (machine-wide until removed)
 # Advice for a person reading the reply: see hook_should_run.
@@ -90,21 +94,17 @@ fi
 # made. A quoted line is someone else's words.
 tail3=$(printf '%s\n' "$text" | rg -v '^\s*(>.*)?$' | tail -n 3)
 if [ -z "$shape" ] && printf '%s' "$tail3" | rg -qi "\bI(.ll| will| am going to|.m going to)\s+(now\s+|then\s+|next\s+)?(start|begin|continue|proceed|pick up|move on|plan|tackle|take|do|run|merge|go ahead|work on|build|implement|write)\b[^\n]{0,160}\bunless you\b"; then
-  # A reply that is waiting on a running job has not stopped working.
-  hook_background_live "$input" && exit 0
   shape="offer"
 fi
 # The same hand-back worded as the owner's preference: "If you'd rather it read well
 # inline, I can redraw it" (cc59de35 L188, then idle wakes and "why did you wait").
 if [ -z "$shape" ] && printf '%s' "$tail3" | rg -qi "\bif you.d (rather|like|prefer)\b[^\n]{0,160}\bI (can|could)\s+[a-z]+|\bI (can|could)\s+[a-z]+[^\n]{0,160}\bif you.d (like|rather|prefer)\b"; then
-  hook_background_live "$input" && exit 0
   shape="offer"
 fi
 # The reply tells the owner nothing waits on them while it lists work still open
 # (88339e91 L3905: "Nothing waits on you" over a "Still open" list, then six idle wakes).
 if [ -z "$shape" ] && printf '%s' "$text" | rg -qi 'nothing (else |here )?(waits|is waiting) on (you|the owner)|nothing (here )?needs you|not blocked on you' \
    && printf '%s' "$text" | rg -qi 'still open|not yet|next (on my|step|i)|remaining|left to do|pending|not (yet )?(committed|released|pushed|run)\b'; then
-  hook_background_live "$input" && exit 0
   shape="nothingwaits"
 fi
 # The reply ends waiting on a job or a seat while its own release, merge, push or
@@ -116,13 +116,24 @@ if [ -z "$shape" ] && printf '%s' "$tail3" | rg -i "\bI.m (still )?waiting (on|f
    && printf '%s' "$text" | rg -qi "until someone|\b(isn.t|is not|not|nothing is|none of it is) (yet )?(released|in production|deployed|merged|pushed|committed)\b"; then
   shape="waiting"
 fi
+# A turn that ends while the agent's own job still runs is an idle wait (C7,
+# 16029950 L4196, owner: "Why did you stop?"). Owner ruling 2026-11-29: block each
+# one once, so the agent either does other work now or names its default. A reply
+# that asks the owner something, or already says "If no reply:", has done that.
+if hook_background_live "$input"; then
+  case "$shape" in
+    ""|offer|nothingwaits)
+      [ "$asks" = 1 ] && exit 0
+      [ -z "$decl_kind" ] && shape="idlewait" ;;
+  esac
+fi
 [ -n "$shape" ] || exit 0
 
 h=$(printf '%s' "$text" | shasum | cut -c1-12)
 STATE="/tmp/claude-nextwork-${sid:0:8}"
 [ "$(cat "$STATE" 2>/dev/null)" = "$h" ] && exit 0
 printf '%s' "$h" > "$STATE"
-bash "$HOME/.claude/scripts/hooks/warn-log.sh" --hook named-next-work --action block --heeded unknown >/dev/null 2>&1 || true
+bash "$HOME/.claude/scripts/hooks/warn-log.sh" --hook named-next-work --action block --heeded unknown --detail "$shape" >/dev/null 2>&1 || true
 declare_hint=' If you are choosing to wait for the owner anyway, end the reply with "If no reply: <what you will do>" or "If no reply: hold, <what only the owner can give>"; keep-warm follows that line.'
 mute=' Blocks once per message; mute: touch ~/.claude/.no-named-next-work-gate'
 precheck=' That is a claim about work, and the account has ended the turn on exactly this shape 15 times (named-the-next-work-then-stopped, 7 this week). Precheck, per item: name the input it still lacks. If no item lacks one, do the items in this turn, now, and send the reply after. If one does, move it under a "waiting on" label with the missing input named, and do the rest.'
@@ -132,6 +143,8 @@ case "$shape" in
   nothingwaits) lead='This reply says nothing waits on the owner while it lists work still open, and the turn is ending.'; r="$precheck$declare_hint" ;;
   waiting)      lead='This reply ends waiting on something, with no line saying what happens if no reply comes.'
                 r=' Name any work of yours that does not depend on what you are waiting on, and do it now.'"$declare_hint" ;;
+  idlewait)     lead='This reply ends the turn while your own background job is still running, and says nothing of what you do meanwhile or if no reply comes.'
+                r=' Do any work of yours that does not need the job, now. If there is none, end with "If no reply: <what you will do when it returns>"; its task notification will wake you.' ;;
   barehold)     lead='This reply ends with "If no reply: hold" and gives no reason.'
                 r=' A hold is for what only the owner can give: name it after the comma ("If no reply: hold, the budget split is yours"). If nothing is missing, do the work now.' ;;
   declared)     lead='This reply declares what you will do if no reply comes, but it asks the owner nothing, so nothing waits on them.'

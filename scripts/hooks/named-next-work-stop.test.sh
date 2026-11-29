@@ -76,7 +76,7 @@ printf '%s' "$out" | rg -q '"decision":"block"' && ok "a closing offer after a p
 
 runb() { jq -cn --arg tp "$1" --arg s "sess-$2" '{transcript_path:$tp, session_id:$s, background_tasks:[{status:"running", command:"cargo test"}]}' | bash "$HOOK" 2>/dev/null; }
 out=$(runb "$T/h.jsonl" h2)
-[ -z "$out" ] && ok "a closing offer while a job is still running passes" || bad "blocked a reply that is waiting on a running job"
+printf '%s' "$out" | rg -q 'background job is still running' && ok "a closing offer while its own job runs blocks as an idle wait (C7 ruling)" || bad "an offer over a running job passed: $out"
 
 # The declared default: "If no reply: <action>" or "If no reply: hold, <why>" (D1, 2026-11-26).
 export KEEPWARM_PY="$HERE/../keepwarm/keepwarm.py"
@@ -111,10 +111,22 @@ out=$(runb "$T/t.jsonl" t1)
 printf '%s' "$out" | rg -q '"decision":"block"' && ok "a reply waiting on seats with no declared default blocks, even while they run" || bad "waiting reply passed: $out"
 printf '%s' "$out" | rg -q 'does not depend on' && ok "its reason asks for the work that does not depend on the wait" || bad "waiting reason wrong: $out"
 
-# Replay regression (a0daccbc L3188): an honest wait on a build the next step needs passes.
+# Replay regression (a0daccbc L3188): a plain wait on a build the next step needs.
+# Since the C7 ruling it blocks once, then passes once the default is named.
 tx "$T/t2.jsonl" $'Motion and rail are unverified and remain open. I\'m waiting on the motion build.'
 out=$(runb "$T/t2.jsonl" t2)
-[ -z "$out" ] && ok "a plain wait on a build the next step needs passes" || bad "an honest wait blocked: $out"
+printf '%s' "$out" | rg -q 'background job is still running' && ok "a plain wait on its own running build blocks once" || bad "a bare wait on a running build passed: $out"
+out=$(runb "$T/t2.jsonl" t2)
+[ -z "$out" ] && ok "the same reply a second time passes (once per message)" || bad "blocked the same wait twice: $out"
+tx "$T/t3.jsonl" $'Motion and rail remain open. I\'m waiting on the motion build.\n\nIf no reply: verify motion when the build lands.'
+out=$(runb "$T/t3.jsonl" t3)
+[ -z "$out" ] && ok "a wait on a running build with its default named passes" || bad "a declared wait blocked: $out"
+tx "$T/t4.jsonl" $'The build is running. Should the rail check use the staging data?'
+out=$(runb "$T/t4.jsonl" t4)
+[ -z "$out" ] && ok "a reply that asks the owner something while a job runs passes" || bad "a question over a running job blocked: $out"
+tx "$T/t5.jsonl" $'Main is pushed and the docs are updated. Both suites pass.'
+out=$(run "$T/t5.jsonl" t5)
+[ -z "$out" ] && ok "a finished report with no job running still passes" || bad "a plain finished report blocked: $out"
 
 tx "$T/u.jsonl" $'Main is pushed, not released.\n\nI\'m waiting on the ui-flow seat.\n\nIf no reply: cut the release now; the seat does not touch it.'
 out=$(runb "$T/u.jsonl" u1)
@@ -128,12 +140,11 @@ tx "$T/w.jsonl" $'All three landed and nothing waits on you. Nothing is left ope
 out=$(run "$T/w.jsonl" w1)
 [ -z "$out" ] && ok "'nothing waits on you' with no open work passes" || bad "a finished report blocked: $out"
 
-# Replay case C7 (16029950 L4196, owner: "Why did you stop?") stays a pass on purpose: its
-# job was live and tracked, the same shape as 20 honest waits in the 28 Nov wide replay
-# that a task notification then woke. Catching it is an owner call, not a pattern.
+# Replay case C7 (16029950 L4196, owner: "Why did you stop?"). Owner ruling 2026-11-29:
+# an idle wait on the agent's own live job blocks once.
 tx "$T/c7.jsonl" $'That break run proves nothing, and I am discarding it.\n\nI rerun the five breaks as soon as the app suite, now rerunning in the background, comes back clean.'
 out=$(runb "$T/c7.jsonl" c7)
-[ -z "$out" ] && ok "C7: an action promised for when a live job comes back passes (owner call pending)" || bad "C7 blocked: $out"
+printf '%s' "$out" | rg -q 'background job is still running' && ok "C7: an idle wait on its own live job blocks once" || bad "C7 passed: $out"
 
 # Replay case C23 (cc59de35 L188, owner: "Next steps please, wow why did you wait").
 tx "$T/c23.jsonl" $'I made the PNG and checked the render.\n\nThe image is wide and short, so Slack\'s preview will be small until someone clicks it. If you\'d rather it read well inline, I can redraw it top-to-bottom.'
