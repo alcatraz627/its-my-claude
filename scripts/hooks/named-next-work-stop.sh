@@ -143,7 +143,8 @@ case "$shape" in
   nothingwaits) lead='This reply says nothing waits on the owner while it lists work still open, and the turn is ending.'; r="$precheck$declare_hint" ;;
   waiting)      lead='This reply ends waiting on something, with no line saying what happens if no reply comes.'
                 r=' Name any work of yours that does not depend on what you are waiting on, and do it now.'"$declare_hint" ;;
-  idlewait)     lead='This reply ends the turn while your own background job is still running, and says nothing of what you do meanwhile or if no reply comes.'
+  idlewait)     jobs=$(printf '%s' "$input" | jq -r '[.background_tasks[]? | select(.status == "running") | (.command // .description // .id // "?") | tostring | .[0:60]] | join("; ")' 2>/dev/null)
+                lead="This reply ends the turn while your own background job is still running (${jobs:-unnamed}), and says nothing of what you do meanwhile or if no reply comes."
                 r=' Do any work of yours that does not need the job, now. If there is none, end with "If no reply: <what you will do when it returns>"; its task notification will wake you.' ;;
   barehold)     lead='This reply ends with "If no reply: hold" and gives no reason.'
                 r=' A hold is for what only the owner can give: name it after the comma ("If no reply: hold, the budget split is yours"). If nothing is missing, do the work now.' ;;
