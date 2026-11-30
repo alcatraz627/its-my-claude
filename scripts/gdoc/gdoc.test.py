@@ -340,6 +340,17 @@ class ContentChecks(unittest.TestCase):
         notes = gdoc.content_checks(gdoc.md_blocks(self.GOOD.replace("- two\n", "- two\n- three\n- four\n\nProse.\n")))
         self.assertTrue(any("3" in n for n in notes) and any("only a bullet list" in n for n in notes))
 
+    def test_a_table_too_wide_for_its_words_is_flagged(self):
+        # The extractor RCA's 9-column table, which Google exported as "Custo/mer".
+        head = "| " + " | ".join(["Submitted"] * 9) + " |\n|" + "---|" * 9 + "\n"
+        row = "| " + " | ".join(["Sundbergian"] * 9) + " |\n"
+        notes = gdoc.content_checks(gdoc.md_blocks(self.GOOD + "\n" + head + row))
+        self.assertTrue(any("table 1 (9 columns)" in n and "mid-cell" in n for n in notes), notes)
+
+    def test_a_table_that_fits_is_not_flagged(self):
+        table = "| Name | Status |\n|---|---|\n| keep-warm | fixed |\n"
+        self.assertEqual(gdoc.content_checks(gdoc.md_blocks(self.GOOD + "\n" + table)), [])
+
     def test_doc_name_fixes_the_date_once(self):
         cfg = {"title": "Ops review"}
         name = gdoc.doc_name(cfg)

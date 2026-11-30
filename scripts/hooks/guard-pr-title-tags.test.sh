@@ -176,7 +176,18 @@ o=$(step_out 'PR_TITLE_KEEP=1 gh pr create --title "[noslack] my own title"' "$F
 o=$(step_out 'gh pr edit 3 --title "[noslack] renamed"' "$FOUNDRY")
 [ -z "$o" ] && ok "a title edit is the agent's own call, the step does not run" || bad "edit was re-titled: ${o:0:120}"
 o=$(step_out 'gh pr create --head other-branch --title "[noslack] mine"' "$FOUNDRY")
-[ -z "$o" ] && ok "a PR for another branch than the checkout's keeps the agent's title" || bad "other-branch PR re-titled: ${o:0:120}"
+new=$(printf '%s' "$o" | jq -r '.hookSpecificOutput.updatedInput.command // empty' 2>/dev/null)
+ctx=$(printf '%s' "$o" | jq -r '.hookSpecificOutput.additionalContext // empty' 2>/dev/null)
+[ -z "$new" ] && [[ "$ctx" == *"title step skipped"*"other-branch"*"good-title.py -C <the branch's checkout>"* ]] && ok "a --head branch checked out nowhere keeps the agent's title and says the step was skipped" || bad "other-branch PR: want unchanged command plus skip note, got ${o:0:160}"
+# The worktree flow: gh runs from the main checkout with --head naming a branch that
+# lives in its own worktree. The step reads that worktree.
+git -C "$FOUNDRY" -c user.email=t@t -c user.name=t commit -q --allow-empty -m base 2>/dev/null
+git -C "$FOUNDRY" worktree add -q -b feat-x "$ROOT/wt-feat-x" 2>/dev/null
+: > "$ROOT/good-title.py.called"
+o=$(step_out 'gh pr create --head feat-x --title "update the cache"' "$FOUNDRY")
+new=$(printf '%s' "$o" | jq -r '.hookSpecificOutput.updatedInput.command' 2>/dev/null)
+[ "$new" = "gh pr create --head feat-x --title '[noslack] fix(llm): add model id to the cache key'" ] && ok "a --head branch in its own worktree is named from that worktree" || bad "worktree PR not re-titled: $new :: ${o:0:160}"
+[[ "$(cat "$ROOT/good-title.py.called")" == *"-C $ROOT/wt-feat-x"* || "$(cat "$ROOT/good-title.py.called")" == *"wt-feat-x"* ]] && ok "the tool read the worktree, not the main checkout" || bad "tool ran with: $(cat "$ROOT/good-title.py.called")"
 o=$(step_out 'gh pr create -R versable-git/walmart-mvp --title "[noslack] mine"' "$FOUNDRY")
 [ -z "$o" ] && ok "a PR for a repo other than the working checkout keeps the agent's title" || bad "other-repo PR re-titled: ${o:0:120}"
 o=$( ( export PR_TITLE_STEP_OFF=1; step_out 'gh pr create --title "[noslack] mine"' "$FOUNDRY" ) )

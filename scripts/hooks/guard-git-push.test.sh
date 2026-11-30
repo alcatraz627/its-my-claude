@@ -82,6 +82,21 @@ msg=$(jq -nc --arg c "git push origin main" --arg w "$R" '{tool_input:{command:$
 case "$msg" in *"NOT registered"*) ok "unwritable nonce file: says the push is NOT registered" ;; *) bad "unwritable nonce file: says the push is NOT registered" ;; esac
 chmod u+w "$T/ro/.claude"
 
+# Whose approval counts (owner, 2026-11-30): an approval lasts through compaction and
+# a core-dump, which keep the session id, and /clear revokes it, because /clear
+# starts a new session id. Compaction keeping the id was read off a real transcript
+# (460e2aa4, one compact_boundary, one sessionId either side).
+run_sid() { # run_sid <sid> <cwd> <command>
+  jq -nc --arg c "$3" --arg w "$2" --arg s "$1" '{tool_input:{command:$c}, cwd:$w, session_id:$s}' \
+    | HOME="$T" PATH="$T/bin:$PATH" bash "$HOOK" 2>/dev/null
+}
+touch "$T/.claude/.push-approved-sess-a"
+[ -z "$(run_sid sess-a "$R" "git push origin main")" ] && ok "approval holds for the same session (after a compaction or core-dump)" || bad "same-session approval refused"
+[ ! -e "$T/.claude/.push-approved-sess-a" ] && ok "and is used up by that one push" || bad "approval not consumed"
+touch "$T/.claude/.push-approved-sess-a"
+[ -n "$(run_sid sess-b "$R" "git push origin main")" ] && ok "a new session after /clear does not inherit it" || bad "/clear successor pushed on the old approval"
+[ -e "$T/.claude/.push-approved-sess-a" ] && ok "and the old approval is left untouched" || bad "old approval consumed by another session"
+
 echo "---- pass=$pass fail=$fail"
 trash "$T" 2>/dev/null || true
 [ $fail -eq 0 ]

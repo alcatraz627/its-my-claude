@@ -844,6 +844,27 @@ def column_widths(rows):
     would still wrap. A short column (a status, a date) stays narrow and a prose column gets
     the width, instead of every long column splitting the page evenly.
     """
+    page = G["table"]["page_width_pt"]
+    least, natural = column_needs(rows)
+    cols = len(least)
+    if sum(least) >= page:
+        widths = least
+    elif sum(natural) <= page:
+        widths = [n * page / sum(natural) for n in natural]
+    else:
+        # A label or status column that fits on one line in under 30% of the table is not wrapped.
+        whole = [n <= page * 0.3 for n in natural]
+        if sum(n for n, w in zip(natural, whole) if w) + sum(m for m, w in zip(least, whole) if not w) > page or all(whole):
+            whole = [False] * cols
+        low = [n if w else m for n, m, w in zip(natural, least, whole)]
+        wrap = [0 if w else n - m for n, m, w in zip(natural, least, whole)]
+        spare = page - sum(low)
+        widths = [m + spare * w / (sum(wrap) or 1) for m, w in zip(low, wrap)]
+    return [round(w * page / sum(widths), 2) for w in widths]
+
+
+def column_needs(rows):
+    """Each column's least width (its longest word unbroken) and natural width (its longest line), in points."""
     T = G["table"]
     page, pad, floor = T["page_width_pt"], 2 * T["padding_pt"] + 6, 24
     cols = max(len(r) for r in rows)
@@ -861,20 +882,7 @@ def column_widths(rows):
                 lo = max(lo, max((len(w) for w in line.split()), default=0) * per_char)
         # A long unbroken token (a URL, a path) may wrap rather than take more than half the table.
         least.append(max(min(lo + pad, page / 2), floor)); natural.append(max(hi + pad, floor))
-    if sum(least) >= page:
-        widths = least
-    elif sum(natural) <= page:
-        widths = [n * page / sum(natural) for n in natural]
-    else:
-        # A label or status column that fits on one line in under 30% of the table is not wrapped.
-        whole = [n <= page * 0.3 for n in natural]
-        if sum(n for n, w in zip(natural, whole) if w) + sum(m for m, w in zip(least, whole) if not w) > page or all(whole):
-            whole = [False] * cols
-        low = [n if w else m for n, m, w in zip(natural, least, whole)]
-        wrap = [0 if w else n - m for n, m, w in zip(natural, least, whole)]
-        spare = page - sum(low)
-        widths = [m + spare * w / (sum(wrap) or 1) for m, w in zip(low, wrap)]
-    return [round(w * page / sum(widths), 2) for w in widths]
+    return least, natural
 
 
 def cell_range(loc, row, col, nrows, ncols):
@@ -1184,6 +1192,12 @@ def content_checks(blocks):
     for b in blocks:
         if b[0] == "h" and SKIP_HEADINGS.match(runs_text(b[2]).strip()):
             notes.append(f'"{runs_text(b[2]).strip()}" is a section readers skip; fold what matters into the part it belongs to')
+    tables = [b for b in blocks if b[0] == "table" and b[1]]
+    for n, b in enumerate(tables, 1):
+        least, _ = column_needs(b[1])
+        if sum(least) > G["table"]["page_width_pt"]:
+            notes.append(f"table {n} ({len(least)} columns) is wider than the page even with every column at its "
+                         "longest word, so Google will break words mid-cell; cut columns or split the table")
     return notes
 
 

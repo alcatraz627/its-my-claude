@@ -48,6 +48,13 @@ review locally for near nothing.
 4. `read-the-comments-on-a-pr-you-raised.md` still binds for comments humans
    or bots leave anyway; the tags remove the default noise, not the duty to
    answer what lands.
+5. **The title is written from the branch, not by hand.** On `gh pr create`,
+   `scripts/hooks/guard-pr-title-tags.sh` adds the repo's tags and replaces the
+   words with the title `scripts/pr-title/pr-title.py` writes from the branch's
+   commits and diff, reading the worktree a `--head` names. When the branch is
+   checked out nowhere it says the step was skipped; run
+   `python3 ~/.claude/scripts/pr-title/pr-title.py -C <checkout>` yourself.
+   `PR_TITLE_KEEP=1` in front of the command keeps your own title.
 
 ## Diagnostic signal
 

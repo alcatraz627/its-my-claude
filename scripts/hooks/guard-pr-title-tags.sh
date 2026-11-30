@@ -170,18 +170,36 @@ def flag_value(argv, short, long):
     return None
 
 
-def title_step(argv, top, cwd):
-    """The title pr-title writes for this checkout's branch, or None to keep the agent's.
+def worktree_for(top, branch):
+    """Where this branch is checked out among the repo's worktrees, or "" when nowhere."""
+    path = ""
+    for line in git(top, "worktree", "list", "--porcelain").splitlines():
+        if line.startswith("worktree "):
+            path = line[len("worktree "):]
+        elif line == "branch refs/heads/" + branch:
+            return path
+    return ""
 
-    Runs only when the PR's branch is the checkout the command runs in: a --head
-    naming another branch, or a -R repo cloned elsewhere, has no local git data to
-    read. Any failure keeps the agent's title.
+
+def title_step(argv, top, cwd):
+    """The title pr-title writes for the PR's branch, plus a note when the step was skipped.
+
+    Returns (title or None, note or None). The branch's git data is read where the
+    branch is checked out: the command's own checkout, or the worktree a --head
+    names (the usual worktree flow runs gh from the main checkout). A --head with no
+    checkout anywhere, or a -R repo cloned elsewhere, cannot be read; the first says
+    so, so the agent learns the tool exists. Any failure keeps the agent's title.
     """
     if os.path.exists(STEP_MUTE) or os.environ.get("PR_TITLE_STEP_OFF") == "1" or not top or top != toplevel(cwd):
-        return None
+        return None, None
     head = flag_value(argv, "-H", "--head")
     if head and head != git(top, "rev-parse", "--abbrev-ref", "HEAD"):
-        return None
+        wt = worktree_for(top, head)
+        if not wt:
+            return None, ("title step skipped: %s is not checked out in %s or any of its worktrees, so its commits "
+                          "could not be read. To name the PR from its git data, run python3 %s -C <the branch's "
+                          "checkout> and use that title." % (head, top, TITLE_TOOL))
+        top = wt
     cmd = ["python3", TITLE_TOOL, "-C", top, "--json"]
     base = flag_value(argv, "-B", "--base")
     if base:
@@ -191,8 +209,8 @@ def title_step(argv, top, cwd):
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=STEP_TIMEOUT_S)
         res = json.loads(r.stdout) if r.returncode == 0 else {}
     except Exception:
-        return None
-    return res.get("title") if res.get("shape_ok") else None
+        return None, None
+    return (res.get("title") if res.get("shape_ok") else None), None
 
 
 def readable(word, command):
@@ -202,13 +220,14 @@ def readable(word, command):
 
 
 def judge(cmd, cwd, scanner, step=True):
-    """What this command string needs: (edits, refusals).
+    """What this command string needs: (edits, refusals, notes).
 
     An edit is ((start, end), replacement, note) for a title that can be fixed in
-    place; a refusal is the message for a command that cannot be. With step off
-    (the read-back of a rewrite), the title step is not run again.
+    place; a refusal is the message for a command that cannot be; a note tells the
+    agent something without changing the command. With step off (the read-back of
+    a rewrite), the title step is not run again.
     """
-    edits, refusals = [], []
+    edits, refusals, notes = [], [], []
     parsed = scanner.shellparse.parse(cmd)
     for c in parsed.commands:
         if not c.name or c.via == "ssh":
@@ -263,7 +282,9 @@ def judge(cmd, cwd, scanner, step=True):
         stepped = None
         keep = any(n == KEEP and str(v).strip() in ("1", "true", "yes") for n, v in c.assignments)
         if step and sub == "create" and not keep and word is not None and readable(word, c):
-            stepped = title_step(argv[k + 2:], top, cwd)
+            stepped, skipped = title_step(argv[k + 2:], top, cwd)
+            if skipped:
+                notes.append(skipped)
         if stepped:
             # Tags the agent chose stay; only the words after them are replaced.
             kept = re.findall(r"\[[^\]\s]+\]", title)
@@ -292,7 +313,7 @@ def judge(cmd, cwd, scanner, step=True):
             "command). Re-run with --title \"%s\". Source: %s. The tags are a per-repo call; a "
             "repo can set its own with a `PR-TITLE-TAGS:` line in CLAUDE.md. %s"
             % (title, " ".join(missing), where, fixed, source, OVERRIDE_HINT))
-    return edits, refusals
+    return edits, refusals, notes
 
 
 def log(action):
@@ -313,12 +334,21 @@ def deny(reason):
     sys.exit(0)
 
 
-def rewrite(tool_input, cmd, edits):
+def advise(notes):
+    """Let the command through unchanged, telling the agent what it should know, and stop."""
+    print(json.dumps({"hookSpecificOutput": {
+        "hookEventName": "PreToolUse",
+        "additionalContext": "pr-title-tags: " + " ".join(notes)}}))
+    log("nudge")
+    sys.exit(0)
+
+
+def rewrite(tool_input, cmd, edits, extra=()):
     """Print the allow decision carrying the command with its titles fixed, and stop."""
     new_cmd = cmd
     for (start, end), rep, _ in sorted(edits, key=lambda e: e[0][0], reverse=True):
         new_cmd = new_cmd[:start] + rep + new_cmd[end:]
-    notes = "; ".join(n for _, _, n in edits)
+    notes = "; ".join([n for _, _, n in edits] + list(extra))
     print(json.dumps({"hookSpecificOutput": {
         "hookEventName": "PreToolUse",
         "permissionDecision": "allow",
@@ -336,7 +366,7 @@ try:
     cmd = tool_input["command"]
     cwd = data.get("cwd") or os.getcwd()
     scanner = load_scanner()
-    edits, refusals = judge(cmd, cwd, scanner)
+    edits, refusals, notes = judge(cmd, cwd, scanner)
 except Exception:
     allow()
 
@@ -348,13 +378,15 @@ if edits:
         probe = cmd
         for (start, end), rep, _ in sorted(edits, key=lambda e: e[0][0], reverse=True):
             probe = probe[:start] + rep + probe[end:]
-        again_edits, again_refusals = judge(probe, cwd, scanner, step=False)
+        again_edits, again_refusals, _ = judge(probe, cwd, scanner, step=False)
     except Exception:
         again_edits, again_refusals = [None], []
     if again_edits or again_refusals:
         deny("pr-title-tags: the title is missing a tag this repo requires and the hook could not "
              "rewrite this command safely. Add the tag to --title yourself (" +
              "; ".join(n for _, _, n in edits) + "). " + OVERRIDE_HINT)
-    rewrite(tool_input, cmd, edits)
+    rewrite(tool_input, cmd, edits, notes)
+if notes:
+    advise(notes)
 allow()
 PY
