@@ -87,6 +87,7 @@ CASES = {
     ("lint-score-block", "commit"): (SCORE_HIGH, "The loader reads the config file. It builds the table once."),
     ("jargon-marketing", "doc"): ("We leverage the data in the table.", "We read the data in the table."),
     ("jargon-marketing", "commit"): ("We leverage the data in the table.", "We read the data in the table."),
+    ("jargon-marketing", "github"): ("Split the estate across two services.", "Split the store across two services."),
     ("jargon-marketing", "ui_string"): ("A seamless way to save", "A quick way to save"),
     ("unverified-claim", "doc"): ("This should now work for the loader.", "This works for the loader, tested today."),
     ("unverified-claim", "commit"): ("This should now work for the loader.", "This works for the loader, tested today."),

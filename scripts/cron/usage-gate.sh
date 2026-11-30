@@ -52,7 +52,18 @@ h5=$(read_pct "5h") || h5=""
 wk=$(read_pct "week") || wk=""
 [ -z "$h5" ] && [ -z "$wk" ] && { say PASS "UNKNOWN: no numeric 5h/week pct in $LIMITS"; exit 0; }
 
-detail="5h=${h5:-?}% wk=${wk:-?}%"
+# A 5h reading whose own reset time is already past describes a window that is over, so
+# it says nothing about this one (usage5h.py drops it the same way). 9999999999 is Claude
+# Code's "I do not know" sentinel and an ISO date is not read here, so neither counts.
+note=""
+reset5=$(jq -r '(.resets_at | tonumber? | floor) // empty' "$LIMITS" 2>/dev/null)
+if [ -n "$h5" ] && [[ "$reset5" =~ ^[0-9]+$ ]] && [ "$reset5" -gt 0 ] && [ "$reset5" -lt 9999999999 ] \
+   && [ "$reset5" -le "$(date +%s)" ]; then
+  h5=""; note=" [5h reading predates its reset]"
+  [ -z "$wk" ] && { say PASS "UNKNOWN: 5h reading predates its reset, no week reading"; exit 0; }
+fi
+
+detail="5h=${h5:-?}% wk=${wk:-?}%$note"
 if { [ -n "$h5" ] && [ "$h5" -gt "$THRESHOLD" ]; } || { [ -n "$wk" ] && [ "$wk" -gt "$THRESHOLD" ]; }; then
   say GATED "$detail (threshold ${THRESHOLD}%)"
   exit 1

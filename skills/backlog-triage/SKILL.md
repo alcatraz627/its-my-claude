@@ -8,7 +8,7 @@ user-invocable: true
 
 ## Brief
 
-The improvement loop captures and ranks on its own (contribution phases file proposals, `gcc-signal-capture` auto-stubs, `backlog-consolidate.py` clusters and gates them weekly). This skill is the **human decision step**, the only thing that moves a backlog item out of "open". It surfaces the triaged PROMOTE candidates and stale DROP-REVIEW items, and for each you decide: act on it now, hand it off, or reject it. Nothing here is automatic; the corroboration gate already filtered out the noise, so this list is short by design.
+The improvement loop captures and ranks on its own (contribution phases file proposals, `backlog-consolidate.py` clusters and gates them weekly). This skill is the **human decision step**, the only thing that moves a backlog item out of "open". It surfaces the triaged PROMOTE candidates and stale DROP-REVIEW items, and for each you decide: act on it now, hand it off, or reject it. Nothing here is automatic; the corroboration gate already filtered out the noise, so this list is short by design.
 
 ## Phase 0: Load the latest triage
 

@@ -36,6 +36,14 @@ means re-register, never fatal. The user's own identity is the `user` sentinel
 - A query or request opens an obligation. The default reply-by chases the
   recipient and releases you after the grace window. For the last message in a
   chain, pass `--no-reply-expected`.
+- An inform is not owed unless its body holds a `?`. To get an answer to an
+  inform with no question mark, pass `--expect-reply` (optionally
+  `--follow-up 10m`, the same setting as `--reply-by`): the recipient's Stop hook
+  then keeps it in front of them like a query, they are nudged once at the
+  follow-up mark, and `claude-ipc sent <id>` shows whether it is still open. An
+  ask-sounding inform without either gets a warning from `send`, never a silent
+  conversion. If `send` prints `WARNING: --expect-reply was NOT recorded`, the
+  broker predates the flag: send it as `--kind query` instead.
 - Answer an ask with `claude-ipc reply <corr-id> --from <you> "<answer>"`. Use
   `--partial` for an interim ack; it stops the nudges without closing the ask.
 - Project lanes (`--to-project <dir>`) wait for whoever works in that tree;

@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# RETIRED 2026-11-30: unregistered from settings.json SessionEnd. Kept for reference only.
+# Its auto-stub proposals were all rejected at triage (10 of the last 10, from 2026-10-13).
 # gcc-signal-capture.sh: SessionEnd hook, side-effect only.
 #
 # The /core-dump + /catchup "gcc-contribution" phase asks the agent to file an

@@ -73,8 +73,13 @@ def synth():
     out.append(("synth-meta", "META", "silent", HIGH_CWD, [
         U(HIGH_CWD),
         T(HIGH_CWD, "The structural-claim gate fires when an assistant message says 'X is the authority on Y' with no tool-call signature.")]))
-    out.append(("synth-backtick-path", "AUTHORITY", "silent", HIGH_CWD, [
+    # A cited path counts only if a tool call this turn touched it: unread cite holds, read cite passes.
+    out.append(("synth-backtick-path", "AUTHORITY", "block", HIGH_CWD, [
         U(HIGH_CWD),
+        T(HIGH_CWD, "The daemon is the source of truth for the queue -- it consumes `backend/workers/ingest_daemon.py` on boot.")]))
+    out.append(("synth-backtick-path-read", "AUTHORITY", "silent", HIGH_CWD, [
+        U(HIGH_CWD),
+        READ(HIGH_CWD, "/repo/backend/workers/ingest_daemon.py"),
         T(HIGH_CWD, "The daemon is the source of truth for the queue -- it consumes `backend/workers/ingest_daemon.py` on boot.")]))
     out.append(("synth-verified-e3", "AUTHORITY", "silent", HIGH_CWD, [
         U(HIGH_CWD),
@@ -86,8 +91,13 @@ def synth():
     out.append(("synth-blind-authority-block", "BLIND", "block", HIGH_CWD, [
         U(HIGH_CWD, "how does auth work"),
         EDIT(HIGH_CWD, "/x/worker.py"),
-        T(HIGH_CWD, "The Python backend is the source of truth for token validity.")]))
-    out.append(("synth-blind-authority-soft", "BLIND", "soft", LOW_CWD, [
+        T(HIGH_CWD, "The `token_store` module is the source of truth for token validity.")]))
+    out.append(("synth-blind-authority-read", "BLIND", "silent", HIGH_CWD, [
+        U(HIGH_CWD, "how does auth work"),
+        READ(HIGH_CWD, "/x/token_store.py"),
+        T(HIGH_CWD, "The `token_store` module is the source of truth for token validity.")]))
+    # Names nothing a reader could open, so there is nothing to hold it on.
+    out.append(("synth-blind-authority-unnamed", "BLIND", "silent", LOW_CWD, [
         U(LOW_CWD, "how does auth work"),
         EDIT(LOW_CWD, "/x/worker.py"),
         T(LOW_CWD, "The Python backend is the source of truth for token validity.")]))

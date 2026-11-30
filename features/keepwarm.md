@@ -8,7 +8,7 @@ triggers:
 related: [features/usage-speedbumps.md, features/context-retention.md]
 tier: 2
 category: features
-updated: 2026-11-27
+updated: 2026-11-30
 stale_after_days: 90
 ---
 
@@ -83,7 +83,8 @@ check: is anything due?
         ├─ window at 98% or more ───────────────► blocked
         ├─ cache under 40 min old ──────────────► blocked, not due
         ├─ inside an /away hold ────────────────► warm
-        ├─ first ping, task list all done ──────► full /core-dump, finished
+        ├─ first ping, agent declared "nothing" ► full /core-dump, finished (waits while busy)
+        ├─ first ping, anything else ───────────► warm, never a dump
         ├─ 1 ping done, context near auto-compact ► full /core-dump, finished
         ├─ 6 pings already ─────────────────────► full /core-dump, finished
         └─ break-even rule says yes ► warm; no ► full /core-dump, finished
@@ -157,9 +158,38 @@ the record comes first. A mini dump carries a line saying how to build the full 
 - The pings still needed until the reset, at 0.75 of a point each across every session
   with a job, would reach 98%: full dump.
 - The window is at 85% or more and its pace so far would reach 98% by the reset: full dump.
-- The usage gate is closed (either window past `ops.usage_gate_pct`): full dump.
+- The usage gate is closed (either window past `ops.usage_gate_pct`): full dump. A gate closed
+  on the 5h window alone is not believed while keep-warm's own fresh 5h reading is under 85%
+  (see "Guards against a premature dump"); a closed weekly window always counts.
 
 A hard `/away` hold carries on after a full dump if the window allows.
+
+## Guards against a premature dump
+
+Owner ruling 2026-11-30: no dump unless the agent thinks nothing is next, or the window is
+truly running out. Three sessions had been dumped at 2% used with the window just reset, and
+one at 52 idle minutes in the middle of a conversation.
+
+- **The first wake is a warm tick.** An empty or finished task list says nothing about the
+  owner, who may be mid-conversation, so it no longer means "everything left is the owner's".
+  The first wake dumps only when the agent's last reply ended `If no reply: nothing` (or
+  `no action`, or `done`), kept in the state as `declared.done`; the owner's `/away done`
+  and a window that will not last still dump. This also applies to the break-even rule, which
+  starts from the second wake.
+- **The usage gate is cross-checked.** `usage_gated()` logs a `gate` event with what the gate
+  read. A gate closed on 5h alone is ignored (`verdict: ignored`) while the 5h reading from
+  `usage5h` is under 85%. `usage-gate.sh` also drops a 5h figure whose own `resets_at` has
+  passed, the way `usage5h.reading()` does, because the statusline lets a session with an old
+  figure overwrite the shared limits file. Not confirmed: which of the two caused the 2%
+  dumps, since the gate keeps no log and the file has been rewritten since.
+- **A busy session does not get a chosen dump.** While the Stop input lists a running
+  background job (the inbox watcher excepted), or `claude-ipc owed --as <session>` lists an
+  ask, the declared-nothing and break-even dumps become warm ticks. Window dumps, `/away done`
+  and the near-auto-compact dump are never held back. The job check reads the Stop input the
+  waiter was started with, so it covers `hook-idle`; the recurring job checks ipc only, and one-shot mode
+  checks neither.
+- **The dump text** tells the agent to finish or park unblocked work of its own first, and to
+  start nothing new, instead of "start nothing else".
 
 ## /away
 

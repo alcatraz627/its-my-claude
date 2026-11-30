@@ -103,6 +103,7 @@
 | `features/usage-policy.md` | One reader for every usage window (`policy.sh`), the owner-approved expiring hook snooze, and the lifecycle header on tunable hooks | `tool:policy.sh`, `tool:hook-snooze.sh`, `topic:usage-window` |
 | `features/weekly-tags.md` | Notes queued for the owner's Tuesday gcc session in `handoffs/tags/`, written and closed with `handoff.sh` | `tool:handoff.sh`, `topic:weekly-session`, `topic:weekly-review` |
 | `features/work-focus-identity.md` | How to address "the agent working on X" when the asking session is gone: project path, then live ipc alias, then message id | `topic:reply-to`, `topic:ipc-addressing`, `topic:work-focus` |
+| `style/slop-words.txt` | The owner-edited list of AI slop words (one per line, # comments) that every prose gate reads; edit it to add or drop a word | `topic:slop-words`, `topic:ai-smell`, `phrase:"slop words"` |
 | `features/prose-and-voice.md` | Map of every prose, voice and anti-slop capability (rules, personas, skills, hooks, lints, style data) by surface, with overlaps, contradictions and consolidation options; read before adding a writing rule or prose gate | `topic:prose-quality`, `topic:voice`, `topic:ai-smell`, `phrase:"prose gate"` |
 
 ### `conventions/`: output/authoring standards

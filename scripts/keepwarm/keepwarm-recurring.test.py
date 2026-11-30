@@ -293,9 +293,53 @@ expect("malformed rows are not a job, and do not raise", K.job_created_since(odd
 
 
 def step(ctx_tokens=300000, pct=10, reset_min=120, gated=False, wakes=0, away=60, cache=45, hour=15, hint=None,
-         chains=1, left=None, dumped=False):
-    return K.next_step(ctx_tokens, pct, reset_min, 98, gated, wakes, away, cache, hour, hint, 1000.0, chains, left, dumped)[0]
+         chains=1, left=None, dumped=False, declared_done=False, busy=False):
+    return K.next_step(ctx_tokens, pct, reset_min, 98, gated, wakes, away, cache, hour, hint, 1000.0, chains, left, dumped,
+                       declared_done=declared_done, busy=busy)[0]
 
+
+# The usage gate: a 5h reading from a window that already reset says nothing, and keep-warm's
+# own fresh 5h reading outranks a closed 5h gate (2026-11-30: dumps at 2% used).
+def gate_run(h5, wk, resets=None):
+    d = {"5h": {"pct": h5}, "week": {"pct": wk}}
+    if resets is not None:
+        d["resets_at"] = str(resets)
+    json.dump(d, open(ENV["USAGE_GATE_FILE"], "w"))
+    return subprocess.run(["bash", K.USAGE_GATE], env=ENV, capture_output=True, text=True)
+
+
+r = gate_run(95, 10, int(time.time()) - 100)
+expect("a 5h reading from a window that already reset passes the gate", r.returncode == 0 and "predates its reset" in r.stdout)
+r = gate_run(95, 10, int(time.time()) + 3600)
+expect("the same reading inside its window still closes it", r.returncode == 1 and "GATED" in r.stdout)
+r = gate_run(95, 95, int(time.time()) - 100)
+expect("a stale 5h reading does not hide a closed week", r.returncode == 1 and "wk=95%" in r.stdout)
+expect("the unknown-reset sentinel is not a reset", gate_run(95, 10, 9999999999).returncode == 1)
+expect("no reset time at all changes nothing", gate_run(95, 10).returncode == 1)
+r = subprocess.run(["bash", K.USAGE_GATE], env=dict(ENV, USAGE_GATE_FILE=os.path.join(T, "nope.json")), capture_output=True, text=True)
+expect("a missing file still passes as unknown", r.returncode == 0 and "UNKNOWN" in r.stdout)
+
+os.environ.update(USAGE_GATE_FILE=ENV["USAGE_GATE_FILE"], USAGE_GATE_PCT="90")
+fresh = lambda pct: {"pct": pct, "reset_min": 120, "spent_pct": 98}
+gate_run(95, 10, int(time.time()) + 3600)
+expect("a gate closed on 5h is not believed against a fresh 2% reading", K.usage_gated("g1", fresh(2)) is False)
+expect("but is believed with no reading of its own", K.usage_gated("g1", None) is True)
+expect("and against a reading near the limit", K.usage_gated("g1", fresh(88)) is True)
+gate_run(10, 95, int(time.time()) + 3600)
+expect("a gate closed on the week is believed whatever the 5h reading", K.usage_gated("g1", fresh(2)) is True)
+gate_run(10, 10, int(time.time()) + 3600)
+expect("an open gate is open", K.usage_gated("g1", fresh(2)) is False)
+gl = [e for e in events("g1") if e["ev"] == "gate"]
+expect("a closed gate logs what it read", [e["verdict"] for e in gl] == ["ignored", "gated", "gated", "gated"]
+       and "5h=95%" in gl[0]["detail"] and gl[0]["own_5h"] == 2)
+json.dump({"5h": {"pct": 10}, "week": {"pct": 10}}, open(ENV["USAGE_GATE_FILE"], "w"))
+
+d = K.declared_default("All done.\nIf no reply: nothing")
+expect("'If no reply: nothing' is a declaration of done", d and d["kind"] == "hold" and d.get("done") is True)
+expect("so is 'done'", K.declared_default("If no reply: done, shipped").get("done") is True)
+expect("a hold on the owner is not", "done" not in K.declared_default("If no reply: hold, your pick"))
+expect("nor is an action", "done" not in K.declared_default("If no reply: run the tests"))
+expect("and a word that only starts with it is not", "done" not in K.declared_default("If no reply: donuts, then tea"))
 
 near = int((K.AUTOCOMPACT_PCT - K.NEAR_COMPACT_MARGIN_PCT) / 100 * K.CTX_WINDOW)
 expect("a session near auto-compact still gets its one ping", step(ctx_tokens=near, wakes=0) == "warm")
@@ -305,9 +349,10 @@ expect("the owner's own hold outranks it", step(ctx_tokens=near, wakes=1, away=4
                                                hint={"until": 2000.0, "kind": "hard"}) == "warm")
 expect("a fresh cache waits", step(cache=30) == "wait")
 expect("a due fire pings while return is likely", step(cache=45, away=60) == "warm")
-expect("unlikely return dumps instead", step(ctx_tokens=800000, cache=45, away=600) == "dump")
+expect("unlikely return dumps instead, from the second wake on", step(ctx_tokens=800000, cache=45, away=600, wakes=1) == "dump")
+expect("but never on the first wake", step(ctx_tokens=800000, cache=45, away=600, wakes=0) == "warm")
 expect("a small session is held longer than a large one at the same point",
-       step(ctx_tokens=100000, away=400) == "warm" and step(ctx_tokens=1000000, away=400) == "dump")
+       step(ctx_tokens=100000, away=400, wakes=1) == "warm" and step(ctx_tokens=1000000, away=400, wakes=1) == "dump")
 expect("a cold cache never pings, whatever else is true", step(cache=70, hint={"until": 9e9, "kind": "hard"}) == "stop")
 expect("95% writes the mini dump", step(pct=96) == "mini")
 expect("the window not lasting writes the full dump", step(pct=90, reset_min=120) == "dump")
@@ -316,15 +361,24 @@ expect("no window dump for someone just here", step(pct=96, away=5, cache=45) ==
 expect("a spent window with someone just here waits", step(pct=99, away=5, cache=45) == "wait")
 expect("a window dump already written ends it", step(pct=96, dumped=True) == "stop")
 expect("a hold pings past where the rule would dump", step(ctx_tokens=800000, away=600, hint={"until": 2000, "kind": "soft"}) == "warm")
-expect("a hold that ran out goes back to the rule", step(ctx_tokens=800000, away=600, hint={"until": 500, "kind": "hard"}) == "dump")
+expect("a hold that ran out goes back to the rule", step(ctx_tokens=800000, away=600, wakes=1, hint={"until": 500, "kind": "hard"}) == "dump")
 expect("a hold still waits for the cache to need it", step(cache=10, hint={"until": 2000, "kind": "hard"}) == "wait")
 expect("a hard hold carries on after a window dump", step(pct=90, dumped=True, hint={"until": 2000, "kind": "hard"}) == "warm")
 expect("a soft hold does not", step(pct=90, dumped=True, hint={"until": 2000, "kind": "soft"}) == "stop")
 expect("a hard hold still gives way to the mini line", step(pct=96, dumped=True, hint={"until": 2000, "kind": "hard"}) == "stop")
 expect("done dumps at the next fire, due or not", step(cache=2, away=2, hint={"done": True}) == "dump")
 expect("done after a dump stops", step(cache=2, away=2, hint={"done": True}, dumped=True) == "stop")
-expect("all tasks done dumps on the first ping", step(left=False, wakes=0) == "dump")
-expect("but a hold outranks that", step(left=False, wakes=0, hint={"until": 2000, "kind": "soft"}) == "warm")
+expect("all tasks done is not a dump on the first ping", step(left=False, wakes=0) == "warm")
+expect("the agent declaring nothing is left dumps on the first ping", step(left=False, wakes=0, declared_done=True) == "dump")
+expect("a declaration of done with tasks still open does not", step(left=True, wakes=0, declared_done=True) == "warm")
+expect("a declaration of done is for the first wake only", step(wakes=1, declared_done=True) == "warm")
+expect("but a hold outranks that", step(left=False, wakes=0, declared_done=True, hint={"until": 2000, "kind": "soft"}) == "warm")
+expect("a running job or open ask keeps even a declared dump waiting", step(wakes=0, declared_done=True, busy=True) == "warm")
+expect("and an economic dump, from the second wake on", step(ctx_tokens=300000, away=3000, wakes=1) == "dump"
+       and step(ctx_tokens=300000, away=3000, wakes=1, busy=True) == "warm")
+expect("but busy never holds back a window dump", step(pct=90, reset_min=120, busy=True) == "dump")
+expect("nor the owner's done", step(cache=2, away=2, hint={"done": True}, busy=True) == "dump")
+expect("nor the near-compact dump", step(ctx_tokens=near, wakes=1, away=40, busy=True) == "dump")
 expect("pings are capped", step(wakes=K.MAX_PINGS, ctx_tokens=100, away=60) == "dump")
 expect("not knowing the window is not an alarm", step(pct=None, reset_min=None) == "warm")
 expect("same numbers, same answer", all(step(away=200) == step(away=200) for _ in range(5)))
@@ -375,7 +429,18 @@ hook("hook-stop", session_id="a2")
 expect("a wake's Stop leaves the clocks alone", state("a2")["last_activity"] == wake_at and state("a2")["work_at"] == work_at)
 expect("a ping does not make the owner look back", state("a2")["wakes"] == 1)
 
+# The recurring job sees the same gate; a gate closed on 5h against a fresh low reading is not a dump.
+begin("a9g")
+limits(2)
+json.dump({"5h": {"pct": 95}, "week": {"pct": 10}}, open(ENV["USAGE_GATE_FILE"], "w"))
+out = fire("a9g", away=60)
+expect("a closed 5h gate against a fresh 2% reading is a warm ping, not a dump",
+       "core-dump" not in ctx(out) and "keeps the cache warm" in ctx(out))
+json.dump({"5h": {"pct": 10}, "week": {"pct": 10}}, open(ENV["USAGE_GATE_FILE"], "w"))
+limits(10)
+
 begin("a3")
+set_state("a3", wakes=1)
 out = fire("a3", tokens=900000, away=600)
 expect("the last wake dumps", "full /core-dump" in ctx(out))
 expect("and removes its own job", "CronDelete" in ctx(out))

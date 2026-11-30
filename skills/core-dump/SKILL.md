@@ -691,16 +691,15 @@ bash ~/.claude/scripts/propose.sh add \
   --tags    "src:session-contrib link:atone:<slug> link:dream:<id> link:prop:<id>"
 ```
 
-The `--session` stamp lets the `gcc-signal-capture` Stop hook see that this session
-already filed, so it won't also auto-stub a duplicate.
+The `--session` stamp ties the proposal to this session.
 
 Set only the `link:*` tags you actually have. An atone slug you filed this session,
 a dream insight id you acted on, a related open proposal id. Do **not** set a
 value/priority: that is computed at triage from how many independent streams
 corroborate the item, so you never have to guess it. Skip in mini mode and in
-headless / sub-agent runs. This is the deliberate, high-quality capture path; the
-`gcc-signal-capture` Stop hook is its data-path safety net (it auto-stubs a proposal
-on a strong signal if this step is skipped), so a missed contribution is never lost.
+headless / sub-agent runs. This is the only capture path: no hook files a stub on
+your behalf (the auto-stub hook was retired 2026-11-30 after every recent stub was
+rejected), so a skipped step files nothing.
 
 ## Phase 4: close
 

@@ -89,6 +89,37 @@ speaks "gh pr edit 12 asks GitHub, and a UI file there speaks" "$(run f1 "$DOCS"
 quiet "and a docs file there does not, whatever this checkout holds" "$(run f2 "$UI" 'gh pr edit 12 --body x' UI_PR_NUDGE_GH="$T/gh-docs")"
 quiet "an unreadable gh stays quiet" "$(run f3 "$UI" 'gh pr edit 12 --body x' UI_PR_NUDGE_GH="$T/no-such-gh")"
 
+# The GitHub MCP create and update pull request tools get the same nudge. The call carries
+# owner, repo, head, base and the body as fields; a checkout of that repo answers locally,
+# otherwise GitHub is asked.
+git -C "$UI" remote add origin https://github.com/acme/demo.git
+git -C "$DOCS" remote add origin https://github.com/acme/notes.git
+runm() {  # SID DIR TOOL INPUT_JSON [EXTRA_ENV...]: the hook's output for an MCP call
+  local sid=$1 dir=$2 tool=$3 in=$4; shift 4
+  jq -cn --arg s "$sid" --arg d "$dir" --arg t "$tool" --argjson i "$in" '{session_id:$s, cwd:$d, tool_name:$t, tool_input:$i}' \
+    | env HOME="$FAKE" "$@" bash "$HOOK"
+}
+CREATE=mcp__github__create_pull_request
+UPDATE=mcp__github__update_pull_request
+out=$(runm m1 "$UI" $CREATE '{"owner":"acme","repo":"demo","title":"List","head":"feature","base":"main","body":"Reworks the list"}')
+speaks "MCP create on a UI diff in this checkout gets the nudge" "$out"
+has "it says how to attach a screenshot" "$out" "?raw=true"
+has "it names the repository and branch in the link" "$out" "github.com/acme/demo/blob/feature/"
+has "it lists the states to cover" "$out" "dark and light, each breakpoint"
+has "it still lets the agent skip" "$out" "If you do not think a screenshot is worth it"
+quiet "MCP create is nudged once per branch" "$(runm m1 "$UI" $CREATE '{"owner":"acme","repo":"demo","head":"feature","base":"main","body":"x"}')"
+quiet "MCP create with a docs-only diff stays quiet" "$(runm m2 "$DOCS" $CREATE '{"owner":"acme","repo":"notes","head":"feature","base":"main","body":"x"}')"
+quiet "MCP create whose body carries an image stays quiet" "$(runm m3 "$UI" $CREATE '{"owner":"acme","repo":"demo","head":"feature","base":"main","body":"![list](https://x.test/list.png)"}')"
+quiet "MCP create with no head stays quiet" "$(runm m4 "$UI" $CREATE '{"owner":"acme","repo":"demo","base":"main","body":"x"}')"
+quiet "MCP create with no owner stays quiet" "$(runm m5 "$UI" $CREATE '{"repo":"demo","head":"feature","base":"main","body":"x"}')"
+quiet "another GitHub MCP tool stays quiet" "$(runm m6 "$UI" mcp__github__get_pull_request '{"owner":"acme","repo":"demo","pull_number":3}')"
+# A repository other than the checkout: ask GitHub for the compared files.
+speaks "MCP create for another repo asks GitHub, and a UI file there speaks" "$(runm m7 "$UI" $CREATE '{"owner":"other","repo":"app","head":"feature","base":"main","body":"x"}' UI_PR_NUDGE_GH="$T/gh-ui")"
+quiet "and a docs file there does not" "$(runm m8 "$UI" $CREATE '{"owner":"other","repo":"app","head":"feature","base":"main","body":"x"}' UI_PR_NUDGE_GH="$T/gh-docs")"
+speaks "MCP update names its pull request, and a UI file there speaks" "$(runm m9 "$DOCS" $UPDATE '{"owner":"acme","repo":"demo","pull_number":12,"body":"x"}' UI_PR_NUDGE_GH="$T/gh-ui")"
+quiet "MCP update whose body carries an image stays quiet" "$(runm m10 "$DOCS" $UPDATE '{"owner":"acme","repo":"demo","pull_number":12,"body":"![a](https://x.test/a.png)"}' UI_PR_NUDGE_GH="$T/gh-ui")"
+quiet "MCP update with a docs file there stays quiet" "$(runm m11 "$UI" $UPDATE '{"owner":"acme","repo":"demo","pull_number":12,"body":"x"}' UI_PR_NUDGE_GH="$T/gh-docs")"
+
 quiet "no repo and no base stays quiet" "$(run g1 "$T" 'gh pr create --fill')"
 quiet "bad input stays quiet" "$(printf 'not json' | env HOME="$FAKE" bash "$HOOK")"
 

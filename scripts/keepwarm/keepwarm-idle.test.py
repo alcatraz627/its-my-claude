@@ -44,9 +44,14 @@ def read_state(sid):
     return json.load(open(os.path.join(ENV["KEEPWARM_DIR"], sid + ".json")))
 
 
-def idle(sid, timeout=8, env=None):
-    return subprocess.run([sys.executable, KW, "hook-idle"], input=json.dumps({"session_id": sid}),
+def idle(sid, timeout=8, env=None, **inp):
+    return subprocess.run([sys.executable, KW, "hook-idle"], input=json.dumps(dict(session_id=sid, **inp)),
                           capture_output=True, text=True, env=env or ENV, timeout=timeout)
+
+
+def events(sid):
+    path = os.path.join(ENV["KEEPWARM_DIR"], "events.jsonl")
+    return [r for r in map(json.loads, open(path)) if r["sid"] == sid] if os.path.exists(path) else []
 
 
 def hook(cmd, **inp):
@@ -157,6 +162,82 @@ expect("a turn's end does not ask for a job", hook("hook-stop", session_id="s2",
 expect("the statusline still shows the next ping", read_state("s2").get("armed_at", 0) > time.time() + 40 * 60)
 expect("the owner's prompt does not ask for a job",
        "CronCreate" not in json.dumps(hook("hook-prompt", session_id="s2", prompt="hello")))
+
+# A closed usage gate is not believed against a fresh 5h reading that says there is room.
+# Seen 2026-11-30: three sessions got a first-wake dump at 2% used.
+LIMITS = ENV["USAGE5H_LIMITS"]
+GATE = ENV["USAGE_GATE_FILE"]
+
+
+def window(pct, reset_s=10800):
+    json.dump({"5h": {"pct": pct}, "resets_at": str(int(time.time() + reset_s))}, open(LIMITS, "w"))
+
+
+window(2)
+json.dump({"5h": {"pct": 95}, "week": {"pct": 10}}, open(GATE, "w"))
+state("g5", last_activity=ago(53), work_at=ago(53))
+r = idle("g5")
+expect("a gate closed on 5h against a fresh 2% reading still just warms", r.returncode == 2 and "core-dump" not in r.stderr)
+g = [e for e in events("g5") if e["ev"] == "gate"]
+expect("and the log says what the gate read", g and g[0]["verdict"] == "ignored" and "5h=95%" in g[0]["detail"] and g[0]["own_5h"] == 2)
+json.dump({"5h": {"pct": 10}, "week": {"pct": 95}}, open(GATE, "w"))
+state("gw", last_activity=ago(53), work_at=ago(53))
+r = idle("gw")
+expect("a gate closed on the week still dumps", r.returncode == 2 and "core-dump" in r.stderr)
+expect("and logs it as gated", any(e["ev"] == "gate" and e["verdict"] == "gated" for e in events("gw")))
+json.dump({"5h": {"pct": 95}, "week": {"pct": 10}}, open(GATE, "w"))
+os.unlink(LIMITS)
+state("gn", last_activity=ago(53), work_at=ago(53))
+r = idle("gn")
+expect("with no 5h reading of its own the gate is believed", r.returncode == 2 and "core-dump" in r.stderr)
+window(2)
+json.dump({"5h": {"pct": 10}, "week": {"pct": 10}}, open(GATE, "w"))
+
+# An empty task list is not "nothing is left": the first wake is a warm tick unless the agent said so.
+state("t0", last_activity=ago(53), work_at=ago(53), had_tasks=True)
+r = idle("t0")
+expect("tasks all done and no declaration: the first wake is a warm tick", r.returncode == 2 and "core-dump" not in r.stderr)
+expect("and logged as a warm wake", any(e["ev"] == "wake" and e["action"] == "warm" for e in events("t0")))
+done = {"kind": "hold", "text": "nothing, it is all done", "done": True, "at": time.time()}
+state("t1", last_activity=ago(53), work_at=ago(53), had_tasks=True, declared=done)
+r = idle("t1")
+expect("the agent declaring nothing is left makes it the dump", r.returncode == 2 and "core-dump" in r.stderr)
+expect("and the dump text tells the agent to finish or park unblocked work, not to start nothing",
+       "finish it or park it" in r.stderr and "Start nothing else" not in r.stderr)
+state("t2", last_activity=ago(53), work_at=ago(53), had_tasks=True,
+      declared={"kind": "hold", "text": "hold, your pick", "at": time.time()})
+r = idle("t2")
+expect("a declared hold is not done", r.returncode == 2 and "core-dump" not in r.stderr)
+
+# A session with its own job running, or an ask it owes, is not idle: a chosen dump waits.
+running = [{"status": "running", "command": "sleep 600"}]
+state("b1", last_activity=ago(53), work_at=ago(53), declared=done)
+r = idle("b1", background_tasks=running)
+expect("a running background job holds a declared dump back", r.returncode == 2 and "core-dump" not in r.stderr)
+state("b2", last_activity=ago(53), work_at=ago(53), declared=done)
+r = idle("b2", background_tasks=[{"status": "running", "command": "bash watch-inbox.sh"}])
+expect("the inbox watcher is not a job", r.returncode == 2 and "core-dump" in r.stderr)
+state("b3", last_activity=ago(53), work_at=ago(53), declared=done)
+r = idle("b3", background_tasks=[{"status": "completed", "command": "sleep 1"}])
+expect("a finished job is not either", r.returncode == 2 and "core-dump" in r.stderr)
+bindir = os.path.join(T, "bin")
+os.makedirs(bindir)
+stub = os.path.join(bindir, "claude-ipc")
+open(stub, "w").write("#!/bin/sh\necho 'owed: 1 ask from peer-x (request)'\n")
+os.chmod(stub, 0o755)
+ipc_env = dict(ENV, PATH=bindir + os.pathsep + ENV["PATH"])
+state("b4", last_activity=ago(53), work_at=ago(53), declared=done)
+r = idle("b4", env=ipc_env)
+expect("an unanswered ipc ask holds a declared dump back", r.returncode == 2 and "core-dump" not in r.stderr)
+open(stub, "w").write("#!/bin/sh\necho 'nothing owed - all asks to x are settled'\n")
+state("b5", last_activity=ago(53), work_at=ago(53), declared=done)
+r = idle("b5", env=ipc_env)
+expect("nothing owed does not", r.returncode == 2 and "core-dump" in r.stderr)
+window(90, 7200)
+state("b6", last_activity=ago(53), work_at=ago(53))
+r = idle("b6", env=ipc_env, background_tasks=running)
+expect("a window really running out still dumps with a job running", r.returncode == 2 and "core-dump" in r.stderr)
+os.unlink(LIMITS)
 
 with open(os.path.expanduser("~/.claude/settings.json")) as f:
     live = json.load(f)["hooks"]["Stop"]

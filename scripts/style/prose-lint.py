@@ -43,12 +43,28 @@ def core():
 BE = r"(?:am|is|are|was|were|be|been|being)"
 PP_IRREG = r"(?:done|made|sent|read|built|kept|held|set|put|run|written|shown|given|taken|found|seen|known)"
 
-# lexicons are thesaurus-aligned (style/thesaurus.jsonl), not STE's list
-JARGON = ["leverage","leverages","leveraging","highest-leverage","high-leverage","utilize","utilizes",
+SLOP_WORDS_FILE = os.environ.get("PROSE_SLOP_WORDS") or os.path.join(HERE, "..", "..", "style", "slop-words.txt")
+
+
+def load_slop_words(path=None):
+    """The owner's AI slop words, read from style/slop-words.txt (one per line, # comments).
+    Returns None when the file is missing or holds no words, so the caller falls back."""
+    try:
+        with open(path or SLOP_WORDS_FILE, encoding="utf-8") as fh:
+            words = [ln.strip().lower() for ln in fh if ln.strip() and not ln.lstrip().startswith("#")]
+    except OSError:
+        return None
+    return words or None
+
+
+# lexicons are thesaurus-aligned (style/thesaurus.jsonl), not STE's list. This built-in
+# list is only the fallback for when style/slop-words.txt is missing.
+_JARGON_FALLBACK = ["leverage","leverages","leveraging","highest-leverage","high-leverage","utilize","utilizes",
     "facilitate","facilitates","delve","delves","comprehensive","comprehensively","crucial","vital",
     "seamless","seamlessly","robust","robustly","holistic","synergy","paradigm","cutting-edge",
     "effortless","world-class","revolutionary","elegant","delightful","turnkey","state-of-the-art",
     "game-changing","battle-tested","enterprise-grade","supercharge","unleash","production-ready"]
+JARGON = load_slop_words() or _JARGON_FALLBACK
 FILLER = ["simply","essentially","basically","in order to","a variety of","worth noting",
     "it's important to note","it is important to note","it should be noted","it's worth noting",
     "keep in mind","needless to say","as you can see","at the end of the day"]
@@ -174,12 +190,12 @@ _FALLBACK_JSON = (
     'hat":"off","doc":"score","commit":"score","github":"off","deck":"warn","word":"warn","commen'
     't":"off","ui_string":"off"},"lint-score-block":{"chat":"off","doc":"block","commit":"block",'
     '"github":"off","deck":"off","word":"off","comment":"off","ui_string":"off"},"jargon-marketin'
-    'g":{"chat":"off","doc":"score","commit":"score","github":"off","deck":"off","word":"off","co'
-    'mment":"off","ui_string":"block"},"unverified-claim":{"chat":"off","doc":"score","commit":"s'
-    'core","github":"off","deck":"off","word":"off","comment":"off","ui_string":"block"},"dense-b'
-    'lock":{"chat":"off","doc":"warn","commit":"off","github":"block","deck":"off","word":"off","'
-    'comment":"off","ui_string":"off"},"spliced-line":{"chat":"off","doc":"warn","commit":"off","'
-    'github":"block","deck":"off","word":"off","comment":"off","ui_string":"off"}}}'
+    'g":{"chat":"off","doc":"score","commit":"score","github":"warn","deck":"off","word":"off","c'
+    'omment":"off","ui_string":"block"},"unverified-claim":{"chat":"off","doc":"score","commit":"'
+    'score","github":"off","deck":"off","word":"off","comment":"off","ui_string":"block"},"dense-'
+    'block":{"chat":"off","doc":"warn","commit":"off","github":"block","deck":"off","word":"off",'
+    '"comment":"off","ui_string":"off"},"spliced-line":{"chat":"off","doc":"warn","commit":"off",'
+    '"github":"block","deck":"off","word":"off","comment":"off","ui_string":"off"}}}'
 )
 
 
@@ -314,8 +330,25 @@ def _phrase_hits(text, phrases):
     low = text.lower(); out = []
     for ph in phrases:
         for m in re.finditer(r"(?<![a-z])" + re.escape(ph) + r"(?![a-z])", low):
+            if _in_code_name(text, *m.span()):
+                continue
             out.append(m.span())
     return out
+
+
+_CODE_NAME = re.compile(r"[\w.\-]*[_/][\w.\-/]*|[\w\-]+\.[a-z0-9]{1,6}")
+
+
+def _in_code_name(text, a, b):
+    """True when the hit is part of a literal file, path or code name (estate.toml,
+    scripts/estate, estate_config), which the word lists never flag."""
+    s, e = a, b
+    while s > 0 and not text[s - 1].isspace():
+        s -= 1
+    while e < len(text) and not text[e].isspace():
+        e += 1
+    token = text[s:e].rstrip(".,;:!?)\"'")
+    return bool(_CODE_NAME.fullmatch(token.lstrip("(\"'")))
 
 
 def _count(text, phrases, spans, label):
@@ -702,6 +735,11 @@ def _surface_report(text, surface, profiles, only, procedure):
             _readability(fd, surface)
     elif surface == "github":
         _readability(fd, surface)
+        # Slop words in PR and issue text: prose only (fences, tables and code spans removed).
+        if fd.want("jargon-marketing"):
+            pv = _md_view(text, tables=True)
+            for a, b in _phrase_hits(pv.text, JARGON):
+                fd.add_view("jargon-marketing", pv, a, b, snippet=pv.text[max(0, a - 30):b + 30].strip())
     return rep
 
 

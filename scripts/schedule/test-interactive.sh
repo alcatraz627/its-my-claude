@@ -46,7 +46,9 @@ echo "═══ A. plain output for Claude (no ANSI leak when piped) ═══"
 a1="$("$SCRIPT" help | cat)";  has_esc "$a1" && failed "A1 help|cat plain" "found ESC" || pass "A1 help|cat is plain"
 a2="$("$SCRIPT" list | cat; "$SCRIPT" status 2>/dev/null | cat)"; has_esc "$a2" && failed "A2 list/status plain" "found ESC" || pass "A2 list/status|cat plain"
 case "$("$SCRIPT" -h)" in *"-i"*"interactive"*|*"interactive"*"-i"*) pass "A3 -h documents -i";; *) failed "A3 -h documents -i" "no -i in help";; esac
-case "$("$SCRIPT" add --name test-dry --at 2026-07-10T09:00 --command 'echo hi' --dry-run --no-calendar 2>&1)" in *PLANNED*) pass "A4 add --dry-run prints PLANNED";; *) failed "A4 add --dry-run" "no PLANNED block";; esac
+# add rejects a past --at, so the fixture date is computed 30 days ahead at run time
+FUTURE_AT="$(date -v+30d +%Y-%m-%dT09:00)"
+case "$("$SCRIPT" add --name test-dry --at "$FUTURE_AT" --command 'echo hi' --dry-run --no-calendar 2>&1)" in *PLANNED*) pass "A4 add --dry-run prints PLANNED";; *) failed "A4 add --dry-run" "no PLANNED block";; esac
 
 echo "═══ B. colored under a terminal (pty smoke, best-effort) ═══"
 if command -v script >/dev/null 2>&1; then

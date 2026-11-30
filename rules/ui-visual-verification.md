@@ -24,6 +24,7 @@ For a UI change: start the dev server, use the feature in a browser, golden path
 - **[design-mocks]** Before implementing any user-facing UI, grep for mocks or Figma specs for the surface and consult them.
 - **Before building:** `conventions/ui-brief.md`, small tools included.
 - **Every state:** dark AND light, open and closed, each breakpoint, or scope the claim. A state today's data lacks (crash, failed read) gets induced with a stand-in API. `lm see` is a cheap second reader.
+- **Enforced:** `scripts/hooks/ui-states-stop.py` holds once a report that names a state with no frame read for it (name the state in the frame's file name or the step before it, or write "not looked at"); `ui-pr-screenshot-nudge.sh` suggests screenshots on a UI pull request.
 - **Describe the frame before the question.** Write what is on screen first, then answer your prepared question; a prepared question turns looking into a slow DOM assertion.
 - **Compare siblings**; say which rows differ and how.
 - **The tree is not the render.** An accessibility snapshot proves structure; say "structure checked".

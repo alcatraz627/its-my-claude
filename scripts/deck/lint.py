@@ -17,6 +17,8 @@ Checks (slide-scoped):
                  a slide costume, per automation)
   adjectives     a number-shaped claim without a number: many / significant / huge /
                  dramatically / massive / robust / seamless (numbers, not adjectives)
+  slop           a word from the owner's slop list, style/slop-words.txt (the one list
+                 every prose gate reads; a word in backticks or a file name is exempt)
   hedge-triad    a rule-of-three adjective list ("fast, simple, and reliable")
   notes-voice    presenter notes that are fragments (no verb-ish word) or bullet lists;
                  notes are full sentences the speaker reads
@@ -26,7 +28,22 @@ Checks (slide-scoped):
 
 Exit 0 when clean, 1 when findings; --json for machines.
 """
-import json, re, sys
+import importlib.util, json, os, re, sys
+
+
+_PL = None
+
+
+def slop_hits(text):
+    """Words from style/slop-words.txt found in text, via the prose engine that owns the list."""
+    global _PL
+    if _PL is None:
+        p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "style", "prose-lint.py")
+        spec = importlib.util.spec_from_file_location("prose_lint_slop", p)
+        _PL = importlib.util.module_from_spec(spec); spec.loader.exec_module(_PL)
+    pl = _PL
+    return sorted({text[a:b].lower() for a, b in pl._phrase_hits(text, pl.JARGON)})
+
 
 WEASEL = re.compile(r"\b(many|significant(ly)?|huge|dramatic(ally)?|massive(ly)?|robust|seamless(ly)?|numerous|substantial(ly)?|countless)\b", re.I)
 TRIAD = re.compile(r"\b\w+, \w+,? and \w+\b")
@@ -79,6 +96,7 @@ def lint(src):
         if not has_struct and n > 1 and ((len(paras) >= 2 and len(bullets) == 0) or (len(paras) >= 1 and len(bullets) > 0 and words > 60)):
             f("claims", "reads as more than one claim (paragraphs plus a list, or two paragraphs); one claim per slide")
         for m in WEASEL.finditer(text): f("adjectives", f"'{m.group(0)}' is an adjective where a number belongs")
+        for w in slop_hits(text): f("slop", f"'{w}' is on the owner's slop-word list (style/slop-words.txt)")
         for m in TRIAD.finditer(text):
             if len(m.group(0).split()) <= 5: f("hedge-triad", f"rule-of-three list '{m.group(0)}'; say the one that matters")
         for sent in re.split(r"(?<=[.!?])\s+", text):

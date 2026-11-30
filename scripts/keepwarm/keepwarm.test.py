@@ -329,6 +329,12 @@ with open(ENV["USAGE_GATE_FILE"], "w") as f:
     json.dump({"5h": {"pct": 10}, "week": {"pct": 95}}, f)
 text = ctx(wake("s39", 300000, 56))
 expect("a usage gate leaves a dump instead of going quiet without one", "full /core-dump" in text)
+# A gate closed on 5h alone does not outvote a fresh low 5h reading (dumps at 2% used, 2026-11-30).
+hook("hook-prompt", session_id="s39b", prompt="x")
+with open(ENV["USAGE_GATE_FILE"], "w") as f:
+    json.dump({"5h": {"pct": 95}, "week": {"pct": 10}}, f)
+text = ctx(wake("s39b", 300000, 56))
+expect("a gate closed on 5h against a fresh 10% reading does not dump", "/core-dump" not in text)
 ENV.pop("USAGE_GATE_FILE")
 ENV.pop("USAGE_GATE_PCT")
 
@@ -366,21 +372,31 @@ hook("hook-stop", session_id="s16")
 expect("an owner turn on the new account re-baselines it", "decision" not in wake("s16", 300000, 56))
 signed_in("org-a")
 
-# A session whose tasks are all done only waits on the owner: its first wake
-# writes the dump and the chain stops. Open work keeps the usual plan.
-for sid, sts, want in (("s17", ("completed", "completed"), "dump"), ("s18", ("completed", "in_progress"), "warm"),
+# A session whose task list is all done is not thereby finished: the owner may be
+# mid-conversation, so its first wake is a warm tick (2026-11-30, a dump after 52 idle
+# minutes in a live exchange). Only the agent's own "If no reply: nothing" makes it a dump.
+for sid, sts, want in (("s17", ("completed", "completed"), "warm"), ("s18", ("completed", "in_progress"), "warm"),
                        ("s19", ("pending",), "warm"), ("s20", (), "warm")):
     tasks(*sts)
     hook("hook-prompt", session_id=sid, prompt="a real question")
     hook("hook-stop", session_id=sid)
     c = ctx(wake(sid, 60000, 56))
     got = "dump" if "/core-dump" in c else "warm"
-    expect("tasks %s: first wake is %s" % (",".join(sts) or "none", want), got == want)
-expect("and the done session's chain stops", wake("s17", 60000, 56).get("decision") == "block")
+    expect("tasks %s, no declaration: first wake is %s" % (",".join(sts) or "none", want), got == want)
+tasks("completed", "completed")
+hook("hook-prompt", session_id="s17d", prompt="a real question")
+hook("hook-stop", session_id="s17d", last_assistant_message="All shipped.\nIf no reply: nothing, it is all done")
+expect("tasks done and the agent declared nothing is left: first wake is the dump",
+       "/core-dump" in ctx(wake("s17d", 60000, 56)))
+expect("and the done session's chain stops", wake("s17d", 60000, 56).get("decision") == "block")
+hook("hook-prompt", session_id="s17h", prompt="a real question")
+hook("hook-stop", session_id="s17h", last_assistant_message="Which one?\nIf no reply: hold, your pick")
+expect("a declared hold is not a declaration of done", "/core-dump" not in ctx(wake("s17h", 60000, 56)))
 tasks()
 
 # Claude Code clears a list once every task is done, so an empty store in a session
-# that made tasks means finished, not "no list" (seen live 2026-10-22).
+# that made tasks means finished, not "no list" (seen live 2026-10-22). That still does
+# not dump by itself.
 made = os.path.join(T, "t-made.jsonl")
 with open(made, "w") as f:
     f.write(json.dumps({"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "TaskCreate"}],
@@ -389,7 +405,12 @@ hook("hook-prompt", session_id="s21", prompt="a real question")
 hook("hook-stop", session_id="s21", transcript_path=made)
 age("s21", 56)
 c = ctx(hook("hook-prompt", session_id="s21", prompt="[keepwarm] idle check", transcript_path=made, cwd="/tmp/proj"))
-expect("a session whose finished list was cleared dumps on its first wake", "/core-dump" in c)
+expect("a session whose finished list was cleared still warms on its first wake", "/core-dump" not in c)
+hook("hook-prompt", session_id="s21d", prompt="a real question")
+hook("hook-stop", session_id="s21d", transcript_path=made, last_assistant_message="Done.\nIf no reply: nothing")
+age("s21d", 56)
+c = ctx(hook("hook-prompt", session_id="s21d", prompt="[keepwarm] idle check", transcript_path=made, cwd="/tmp/proj"))
+expect("and dumps on its first wake once the agent declared nothing is left", "/core-dump" in c)
 hook("hook-prompt", session_id="s22", prompt="a real question")
 hook("hook-stop", session_id="s22", transcript_path=transcript(60000))
 expect("a session that never made tasks keeps the usual plan", "/core-dump" not in ctx(wake("s22", 60000, 56)))

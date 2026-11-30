@@ -38,7 +38,7 @@ To find a file, use `FOLDERS.md` for folders and `LOOKUP.md` for single files. T
 
 ### GUARD: what stops, warns and meters it
 
-**gates.** Everything that checks Claude's work as it happens: the hooks (`scripts/hooks/`, `hinters/`, `git-hooks/`), the policy that Switchboard sets from the menu bar (`policy/`, `scripts/pol/`), and the prose engine (`style/`, `scripts/style/`). You say "gate", "hook", "policy", "switchboard".
+**gates.** Everything that checks Claude's work as it happens: the hooks (`scripts/hooks/`, `hinters/`, `git-hooks/`), the policy that Switchboard sets from the menu bar (`policy/`, `scripts/pol/`), and the prose engine (`style/`, `scripts/style/`), whose owner-edited AI slop word list is `style/slop-words.txt`. You say "gate", "hook", "policy", "switchboard".
 
 **usage.** How much Claude has spent and has left: `scripts/usage/`, `usage5h/`, `telemetry/`, and the cost lines in the status line.
 

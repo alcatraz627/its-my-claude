@@ -78,7 +78,6 @@ sync-todos pull).
 | Plug | Dir | Trigger | Mute | Observability today |
 |---|---|---|---|---|
 | session-end-checkpoint | capture | blanket | n/a | checkpoints/ |
-| gcc-signal-capture | capture | conditional (edited gcc + atoned + no proposal) | .no-gcc-signal-capture | proposals.jsonl (src:auto-stub) |
 | atone-stop-check / fired-and-ignored | capture | conditional (atone this session) | atone mute files | atone feedback |
 
 ## Skill-phase plugs (not hooks)

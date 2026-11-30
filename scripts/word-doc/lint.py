@@ -10,6 +10,8 @@ Checks (body prose only; code, diagrams, tables, frontmatter are skipped):
   em-dash       an em-dash anywhere (house rule, conventions/language-quality.md)
   weasel        a size claim without a number: many / significant / huge /
                 massive / robust / seamless / numerous / substantial
+  slop          a word from the owner's slop list, style/slop-words.txt (shared by
+                every prose gate; a word in backticks or a file name is exempt)
   triad         a rule-of-three adjective list ("fast, simple, and reliable")
   sentence      a sentence over 30 words
   wall          a paragraph over 120 words with no list, table, or code near it
@@ -22,9 +24,26 @@ Checks (body prose only; code, diagrams, tables, frontmatter are skipped):
 
 Exit 0 when clean, 1 when findings; --json for machines.
 """
+import importlib.util
 import json
+import os
 import re
 import sys
+
+_PL = None
+
+
+def slop_hits(text):
+    """Words from style/slop-words.txt found in text, via the prose engine that owns the list."""
+    global _PL
+    if _PL is None:
+        p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "style", "prose-lint.py")
+        spec = importlib.util.spec_from_file_location("prose_lint_slop", p)
+        _PL = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(_PL)
+    text = re.sub(r"`[^`]*`", " ", text)
+    return sorted({text[a:b].lower() for a, b in _PL._phrase_hits(text, _PL.JARGON)})
+
 
 WEASEL = re.compile(r"\b(many|significant(ly)?|huge|dramatic(ally)?|massive(ly)?|robust|seamless(ly)?|numerous|substantial(ly)?|countless)\b", re.I)
 TRIAD = re.compile(r"\b\w+, \w+,? and \w+\b")
@@ -87,6 +106,8 @@ def lint(src):
                 m = WEASEL.search(s)
                 if m:
                     out.append((i, "weasel", f'"{m.group(0)}" is a size with no number'))
+                for w in slop_hits(s):
+                    out.append((i, "slop", f'"{w}" is on the owner\'s slop-word list (style/slop-words.txt)'))
                 m = TRIAD.search(s)
                 if m and kind != "bullet":
                     out.append((i, "triad", f'"{m.group(0)}": three adjectives where one would do'))

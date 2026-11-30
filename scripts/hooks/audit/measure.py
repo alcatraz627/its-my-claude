@@ -65,7 +65,7 @@ def gate_of(text):
         return "format:" + (match.group(1).rstrip(":") if match else "?")
     for needle, name in [("PR review gate", "pr-review"), ("/goal paste", "goal-paste"), ("doc check", "doc-voice"),
                          ("tells the owner the doc", "doc-voice"), ("bare-id", "bare-id"), ("task list hasn't", "task-stale"),
-                         ("queue drive", "queue"), ("you haven't answered", "ipc-owed"), ("request you haven't", "ipc-owed"), ("ui-verified", "ui-verified"),
+                         ("queue drive", "queue"), ("you haven't answered", "ipc-owed"), ("request you haven't", "ipc-owed"), ("ui-verified", "ui-verified"), ("[ui-states]", "ui-states"),
                          ("structural-claim", "structural")]:
         if needle in text:
             return name

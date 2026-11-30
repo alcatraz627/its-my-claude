@@ -127,6 +127,7 @@ Instructions say what good writing is. Hooks catch the tells that kept slipping 
 | --- | --- | --- |
 | prose-lint | Scoring engine behind the file and commit gates; reports, never decides | `scripts/style/prose-lint.py` |
 | prose_readability | Wall and density checks shared by doc-voice-gate and guard-gh-prose | `scripts/hooks/prose_readability.py` |
+| Slop words | The owner's hand-edited list of AI slop words, one per line. prose-lint reads it (the "jargon-marketing" tell) and every gate that asks the engine inherits it: doc, commit, GitHub, UI copy; the deck and Word lints and code-copy-lint read it too. A word in backticks or a file name (estate.toml) is exempt. Built-in list in prose-lint.py is only a fallback if the file is missing. Enforcement strength per surface stays in profiles.json (jargon-marketing: score on doc and commit, block on ui_string, off on chat and GitHub) | `style/slop-words.txt` |
 | Thesaurus | 22 owner verdicts (the em-dash ban has 1,724 recorded hits) plus capped digests | `style/thesaurus.jsonl`, `style/derived/` |
 | Scope map | Which artifacts get which review tier | `style/scope-map.json` |
 | Glossary hints | The owner's shorthand, injected when a prompt uses it | `style/glossary-hints.tsv`, `hinters/01-glossary.sh` |

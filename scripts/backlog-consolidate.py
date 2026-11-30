@@ -2,8 +2,7 @@
 """backlog-consolidate.py: merge the gcc improvement backlog into one ranked, triaged file.
 
 The improvement signals already converge on the proposal store: the /core-dump and
-/catchup contribution phases file cross-linked proposals, gcc-signal-capture auto-stubs
-on strong friction, atone-consolidate drafts prevention proposals, and the human files
+/catchup contribution phases file cross-linked proposals, atone-consolidate drafts prevention proposals, and the human files
 directly. What was missing is a step that READS that store, clusters items by their
 shared provenance, ranks them, and decides which are actually worth acting on: so the
 backlog stops being a write-only graveyard.
@@ -32,7 +31,7 @@ rules, not yet actionable: it waits for a second stream. That bar IS the anti-ch
 
 Scope note: corroboration is computed from the link:* tags already on each proposal
 (provenance travels with the item), so this does not re-scan the raw dream/valence/metacog
-pools: those enter the backlog via the contribution/auto-stub link tags. Wiring them as
+pools: those enter the backlog via the contribution link tags. Wiring them as
 direct feeders is a later enhancement, intentionally deferred to avoid churn.
 
 Usage: backlog-consolidate.py [--force] [--read-only] [--no-content] [--explain]
@@ -141,8 +140,8 @@ def link_types(item):
 
     This is the corroboration signal: linking to two DIFFERENT systems means two
     independent residue streams flagged the same idea. An item's own `src:` tag is
-    NOT corroboration: it only says who filed it (the auto-stub fires *because of*
-    the atone link, so counting both would double-count one signal)."""
+    NOT corroboration: it only says who filed it, so counting it alongside the
+    link would double-count one signal."""
     types = set()
     for t in item.get("tags", []):
         if t.startswith("link:"):

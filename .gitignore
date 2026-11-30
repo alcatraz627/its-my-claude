@@ -71,6 +71,7 @@
 !/style/scope-map.json
 !/style/glossary-hints.tsv
 !/style/profiles.json
+!/style/slop-words.txt
 
 # accumulated LEARNED state: real value, version it (all tiny unless noted)
 !/memory/

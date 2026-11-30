@@ -191,7 +191,7 @@ After: "`POST /api/jobs/create` validates the column map."
 
 **Fails because:** promise words belong on a pricing page.
 
-Triggers: `seamless`, `robust`, `powerful`, `intuitive`, `elegant`.
+Triggers: `seamless`, `robust`, `powerful`, `intuitive`, `elegant`. The gates' full word list is the owner-edited `style/slop-words.txt`; add words there, not here.
 
 Before: "A seamless, intuitive experience with robust error handling."
 After: "Three error states (network, parse, validation), each rendered as an inline banner with a retry action."

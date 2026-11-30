@@ -1,0 +1,77 @@
+# slop-words.txt: the owner's list of AI slop words, one word or phrase per line.
+#
+# Every prose gate in the gcc reads this one file (scripts/style/prose-lint.py loads
+# it, and the commit, GitHub, doc, deck and copy gates all ask that engine). A hit
+# counts as the "jargon-marketing" tell. Edit by hand; a change applies on the next
+# gate run, with no restart.
+#
+# Format: lines starting with # and blank lines are ignored. Matching is
+# case-insensitive and whole-word, so list each inflection you want caught
+# ("leverage", "leverages", "leveraging"). A phrase may hold spaces and hyphens.
+#
+# Exempt: a word inside backticks (`estate`), and a word that is part of a literal
+# file, path or code name (estate.toml, scripts/estate, estate_config), is never a hit.
+#
+# Where this lives and why: features/prose-and-voice.md ("Shared engines and data").
+
+# marketing and hype
+leverage
+leverages
+leveraging
+highest-leverage
+high-leverage
+utilize
+utilizes
+facilitate
+facilitates
+comprehensive
+comprehensively
+crucial
+vital
+seamless
+seamlessly
+robust
+robustly
+holistic
+synergy
+paradigm
+cutting-edge
+effortless
+world-class
+revolutionary
+elegant
+delightful
+turnkey
+state-of-the-art
+game-changing
+game-changer
+battle-tested
+enterprise-grade
+supercharge
+unleash
+production-ready
+
+# the AI-voice vocabulary
+delve
+delves
+estate
+estates
+landscape
+landscapes
+tapestry
+unlock
+unlocks
+unlocking
+elevate
+elevates
+empower
+empowers
+navigate
+navigates
+navigating
+realm
+realms
+testament
+pivotal
+journey
+journeys

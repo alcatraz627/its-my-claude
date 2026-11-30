@@ -26,6 +26,7 @@ import glob
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -127,7 +128,8 @@ UPKEEP = {
     "dump": ("Keep-warm wake {n}, the last: the owner is away and the cache is still warm. Run the "
              "full /core-dump now (not mini), so the owner can /clear and /catchup later instead "
              "of paying a cold cache. Close with its Phase 4 dump box in a code fence, the two "
-             "copy lines under it included, and nothing else. Start nothing else. Keep-warm "
+             "copy lines under it included, and nothing else. If you have unblocked work of your own, "
+             "finish it or park it in the dump first; start nothing new. Keep-warm "
              "stops here until the owner returns."),
     "mini": ("Keep-warm wake {n}, the last: the owner is away and the 5h usage window is nearly gone ({pct}% used), "
              "so a full dump may not fit. Run /core-dump mini now. Under its Resume line add this line, filling in "
@@ -137,7 +139,8 @@ UPKEEP = {
              "until the owner returns."),
     "dump-hold": ("Keep-warm wake {n}: the owner said they will be back later, but the usage window may not last until "
                   "then. Run the full /core-dump now (not mini) so a record exists. Close with its Phase 4 dump box in "
-                  "a code fence and nothing else. Start nothing else. Keep-warm carries on if the window allows."),
+                  "a code fence and nothing else. If you have unblocked work of your own, finish it or park it "
+                  "in the dump first; start nothing new. Keep-warm carries on if the window allows."),
 }
 DELETE_JOB = (" Before the dump, without mentioning it: run CronList and CronDelete any job whose prompt starts "
               "with [keepwarm].")
@@ -163,6 +166,9 @@ HIBERNATE_BRIEF = (" To wait for the 5h usage reset and then carry on with the w
 DECLARED_LINE = re.compile(r"^[ \t]*(?:[*_`]+[ \t]*)?if no reply[ \t]*[*_`]*[ \t]*:[ \t]*[*_`]*[ \t]*(.+?)[ \t]*$",
                            re.I | re.M)
 DECLARED_HOLD = re.compile(r"^[*_`]*\s*(hold|wait|nothing|no action|stay)\b", re.I)
+# "If no reply: nothing" or "done": the agent itself says nothing is left to do, the one
+# declaration that lets the first wake be a dump instead of a warm tick.
+DECLARED_DONE = re.compile(r"^[*_`]*\s*(nothing|no action|done)\b", re.I)
 
 
 def declared_default(text):
@@ -178,7 +184,11 @@ def declared_default(text):
     action = found[-1].strip().strip("*_`").strip()
     if not action:
         return None
-    return {"kind": "hold" if DECLARED_HOLD.match(action) else "act", "text": action[:400], "at": now_s()}
+    done = bool(DECLARED_DONE.match(action))
+    d = {"kind": "hold" if done or DECLARED_HOLD.match(action) else "act", "text": action[:400], "at": now_s()}
+    if done:
+        d["done"] = True
+    return d
 
 
 def warm_text(n, st):
@@ -287,11 +297,32 @@ def klass(pct):
     return "large" if pct >= LARGE_PCT else "small"
 
 
-def usage_gated():
+GATE_DETAIL = re.compile(r"5h=(\d+|\?)%\s+wk=(\d+|\?)%.*threshold (\d+)%")
+
+
+def usage_gated(sid=None, reading=None):
+    """Is the usage gate closed in a way keep-warm should act on? Logs what it read when it is.
+
+    The gate reads the statusline's shared limits file, which a session with an old
+    reading can overwrite, so a closed 5h gate is not believed while keep-warm's own
+    fresh 5h reading (`reading`, from usage5h) sits well below the point where pings
+    stop. A closed weekly gate is still believed: the 5h reading says nothing about it.
+    """
     try:
-        return subprocess.run(["bash", USAGE_GATE], capture_output=True, timeout=10).returncode == 1
+        r = subprocess.run(["bash", USAGE_GATE], capture_output=True, text=True, timeout=10)
     except Exception:
         return False
+    if r.returncode != 1:
+        return False
+    detail = r.stdout.strip()
+    m = GATE_DETAIL.search(detail)
+    verdict = "gated"
+    if m and reading and reading.get("pct") is not None and reading["pct"] < TIGHT_PCT:
+        week_over = m.group(2) != "?" and int(m.group(2)) > int(m.group(3))
+        if not week_over:
+            verdict = "ignored"
+    log(sid or "-", "gate", verdict=verdict, detail=detail, own_5h=reading.get("pct") if reading else None)
+    return verdict == "gated"
 
 
 def usage5h():
@@ -341,12 +372,14 @@ def return_chance(away_min, hour):
 
 
 def next_step(ctx_tokens, pct, reset_min, spent_pct, gated, wakes, away_min, cache_age_min, hour, hint, now,
-              chains, tasks_left, dumped, due_min=WARM_DUE_MIN):
+              chains, tasks_left, dumped, due_min=WARM_DUE_MIN, declared_done=False, busy=False):
     """What a keep-warm fire should do, given plain numbers. Returns (action, why).
 
     Actions: warm (a one-word turn), dump, mini, wait (blocked, no turn, the job fires
     again), stop (blocked, and finished until the owner returns). Same numbers, same
-    answer; nothing here reads a file except the return model.
+    answer; nothing here reads a file except the return model. The first wake is a warm
+    tick unless the usage window forces a dump, the owner said done, or the agent declared
+    nothing is left (declared_done); busy means the session has its own work still open.
     """
     holding = bool(hint and (hint.get("until") or 0) > now)
     hard = holding and hint.get("kind") == "hard"
@@ -369,8 +402,13 @@ def next_step(ctx_tokens, pct, reset_min, spent_pct, gated, wakes, away_min, cac
         return "wait", "not due"
     if holding:
         return "warm", "holding until the owner's time"
-    if tasks_left is False and wakes == 0:
-        return finish("everything left is the owner's")
+    # A dump that is only a choice, never a need, waits while the session still has a
+    # background job running or an ipc ask unanswered: it is not idle, so not done.
+    choose = lambda why: ("warm", "its own background job or ipc ask is still open") if busy and not dumped else finish(why)
+    # An empty task list only says the agent's checklist is empty, and the owner may be
+    # mid-conversation. Only the agent saying "If no reply: nothing" makes the first wake a dump.
+    if wakes == 0 and declared_done and tasks_left is not True:
+        return choose("the agent said nothing is left for it to do")
     if wakes >= 1 and ctx_tokens >= (AUTOCOMPACT_PCT - NEAR_COMPACT_MARGIN_PCT) / 100.0 * CTX_WINDOW:
         return finish("the context is near its auto-compact point")
     if wakes >= MAX_PINGS:
@@ -378,7 +416,9 @@ def next_step(ctx_tokens, pct, reset_min, spent_pct, gated, wakes, away_min, cac
     chance = return_chance(away_min, hour)
     if chance * (CATCHUP_COST + FRICTION) > ctx_tokens:
         return "warm", "%.0f%% chance of return in the next hour" % (100 * chance)
-    return finish("%.0f%% chance of return in the next hour is not worth a ping on %dk" % (100 * chance, ctx_tokens / 1000))
+    if wakes == 0:
+        return "warm", "the first wake is a warm tick, never a dump"
+    return choose("%.0f%% chance of return in the next hour is not worth a ping on %dk" % (100 * chance, ctx_tokens / 1000))
 
 
 def local_hour():
@@ -513,6 +553,36 @@ def maybe_refit():
                          stderr=subprocess.DEVNULL, start_new_session=True)
     except Exception:
         pass
+
+
+def ipc_owed(sid):
+    """Does this session owe an answer to another session's ask? False when it cannot be read."""
+    exe = shutil.which("claude-ipc")
+    if not exe:
+        return False
+    try:
+        r = subprocess.run([exe, "owed", "--as", sid], capture_output=True, text=True, timeout=5)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    out = r.stdout.strip()
+    return r.returncode == 0 and bool(out) and "nothing owed" not in out
+
+
+def background_live(inp):
+    """Is a background shell job of this session still running, per the Stop input?"""
+    sys.path.insert(0, os.path.join(HOME, ".claude", "scripts", "hooks"))
+    try:
+        import hookpop
+        return bool(hookpop.background_live(inp))
+    except Exception:
+        return False
+    finally:
+        sys.path.pop(0)
+
+
+def session_busy(sid, inp):
+    """Does the session still have work of its own open: a running background job or an unanswered ask?"""
+    return background_live(inp) or ipc_owed(sid)
 
 
 def window_dump(reading, chains):
@@ -759,7 +829,7 @@ def hook_prompt(inp):
         forced = window_dump(reading, pending_chains())
         # Either window past the usage gate means no more warm-ups are worth paying
         # for, which is the moment to leave a dump, not to go quiet without one.
-        if not forced and usage_gated():
+        if not forced and usage_gated(sid, reading):
             forced = "dump"
         if forced:
             n = st.get("wakes", 0) + 1
@@ -794,8 +864,8 @@ def hook_prompt(inp):
     left = work_left(sid)
     if left is None and st.get("had_tasks"):
         left = False   # Claude Code clears a list once every task is done, so empty means finished
-    if n == 1 and left is False:
-        # Everything left is the owner's: checkpoint while warm and stop, rather
+    if n == 1 and left is not True and (st.get("declared") or {}).get("done"):
+        # The agent itself said nothing is left: checkpoint while warm and stop, rather
         # than pay for warm-only wakes that end in the same dump anyway.
         action, st["stopped"] = "dump", True
     st.update(wakes=n, last_activity=now_s())
@@ -826,6 +896,7 @@ def session_numbers(st, inp, reading):
         "hint": st.get("hint"),
         "now": now_s(),
         "dumped": bool(st.get("dumped")),
+        "declared_done": bool((st.get("declared") or {}).get("done")),
     }
 
 
@@ -847,8 +918,9 @@ def recurring_wake(sid, st, inp, reading):
     left = work_left(sid) if nums["wakes"] == 0 and nums["cache_age_min"] >= WARM_DUE_MIN else None
     if left is None and st.get("had_tasks"):
         left = False
-    gated = usage_gated() if nums["away_min"] >= OWNER_NEARBY_MIN else False
-    action, why = next_step(ctx_tokens, gated=gated, chains=pending_chains(), tasks_left=left, **nums)
+    gated = usage_gated(sid, reading) if nums["away_min"] >= OWNER_NEARBY_MIN else False
+    action, why = next_step(ctx_tokens, gated=gated, chains=pending_chains(), tasks_left=left,
+                            busy=nums["cache_age_min"] >= WARM_DUE_MIN and ipc_owed(sid), **nums)
     if action == "wait":
         log(sid, "wait", why=why, away_min=round(nums["away_min"]), cache_age_min=round(nums["cache_age_min"]))
         return skip_wake("keep-warm: %s" % why)
@@ -946,9 +1018,10 @@ def hook_idle(inp):
             left = work_left(sid) if nums["wakes"] == 0 and nums["cache_age_min"] >= IDLE_DUE_MIN else None
             if left is None and st.get("had_tasks"):
                 left = False
-            gated = usage_gated() if nums["away_min"] >= OWNER_NEARBY_MIN else False
+            gated = usage_gated(sid, reading) if nums["away_min"] >= OWNER_NEARBY_MIN else False
+            busy = nums["cache_age_min"] >= IDLE_DUE_MIN and session_busy(sid, inp)
             action, why = next_step(ctx_tokens, gated=gated, chains=pending_chains(), tasks_left=left,
-                                    due_min=IDLE_DUE_MIN, **nums)
+                                    due_min=IDLE_DUE_MIN, busy=busy, **nums)
         if action == "stop":
             st["stopped"] = True
             save(sid, st)
@@ -1077,8 +1150,9 @@ def cmd_plan():
     if not sid:
         return 2
     st = load(sid)
-    nums = session_numbers(st, {}, window_reading())
-    action, why = next_step(st.get("ctx") or 0, gated=usage_gated(), chains=pending_chains(), tasks_left=None, **nums)
+    reading = window_reading()
+    nums = session_numbers(st, {}, reading)
+    action, why = next_step(st.get("ctx") or 0, gated=usage_gated(sid, reading), chains=pending_chains(), tasks_left=None, **nums)
     print("next fire: %s (%s)" % (action, why))
     print("away %d min, cache age %d min, %d pings so far, context %dk, chance of return in the next hour %.0f%%" % (
         nums["away_min"], nums["cache_age_min"], nums["wakes"], (st.get("ctx") or 0) / 1000,

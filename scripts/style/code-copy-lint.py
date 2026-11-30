@@ -50,8 +50,7 @@ def judge(source):
         if any(re.search(r"(?<![a-z])" + re.escape(p) + r"(?![a-z])", s.lower())
                for p in _pl.UNVERIFIED):
             tells.append("unverified-claim")
-        jargon = [w for w in _pl.JARGON
-                  if re.search(r"(?<![a-z])" + re.escape(w) + r"(?![a-z])", s.lower())]
+        jargon = sorted({s[a:b].lower() for a, b in _pl._phrase_hits(s, _pl.JARGON)})
         if jargon:
             tells.append("jargon:" + ",".join(jargon[:2]))
         if tells:

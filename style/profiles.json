@@ -137,7 +137,7 @@
       "chat": "off",
       "doc": "score",
       "commit": "score",
-      "github": "off",
+      "github": "warn",
       "deck": "off",
       "word": "off",
       "comment": "off",
