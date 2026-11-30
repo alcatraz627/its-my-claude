@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PreCompact hook. Snapshots active [BG] entries into ~/.claude/wal.md
+# PreCompact hook. Snapshots active [BG] entries into ~/.claude/wal.jsonl
 # so that after compaction, Claude can recover which processes were running.
 # Always exits 0.
 
@@ -7,8 +7,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 TAIL_SCRIPT="$SCRIPT_DIR/shell-log-tail.sh"
 [ -f "$TAIL_SCRIPT" ] || TAIL_SCRIPT="$SCRIPT_DIR/../shell-log-tail.sh"
 
-WAL_FILE="$HOME/.claude/wal.md"
-TIMESTAMP="$(date '+%Y-%m-%d %H:%M:%S')"
+export WAL_FILE="$HOME/.claude/wal.jsonl"
 
 INPUT=$(cat 2>/dev/null) || INPUT="{}"
 SESSION_ID=$(echo "$INPUT" | jq -r '.session_id // "unknown"' 2>/dev/null) || SESSION_ID="unknown"
@@ -27,15 +26,9 @@ if [ -z "$ACTIVE_BG" ]; then
   exit 0
 fi
 
-# Build WAL snapshot entry
-SNAPSHOT="
-=== SHELL SNAPSHOT [sid:$SESSION_ID]: $TIMESTAMP ===
-Active background processes at time of compaction:
-$ACTIVE_BG
-(Resume with: shell_tail or shell-mem tail to see full context)"
-
-# Append to WAL file (create if missing)
-mkdir -p "$(dirname "$WAL_FILE")" 2>/dev/null || true
-echo "$SNAPSHOT" >> "$WAL_FILE" 2>/dev/null || true
+# One row naming the background processes still running at compaction; shell_tail
+# or shell-mem tail shows the full context.
+bash "$HOME/.claude/scripts/wal/wal.sh" action "$SESSION_ID" shell-snapshot "active background at compaction" \
+  "$(printf '%s' "$ACTIVE_BG" | tr '\n' '|')" 2>/dev/null || true
 
 exit 0

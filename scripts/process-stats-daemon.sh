@@ -222,15 +222,16 @@ while ps -p "$TARGET_PID" -o command= 2>/dev/null | grep -q claude; do
     printf 'catchup_path=%s\n' "$cu_val"
 
     # ── WAL stats ──
-    for wal_path in "$cwd/.claude/wal.md" "$HOME/.claude/wal.md"; do
+    for wal_path in "$cwd/.claude/wal.jsonl" "$HOME/.claude/wal.jsonl"; do
       if [[ -f "$wal_path" ]]; then
-        # Count entries since last CHECKPOINT
-        since_chkpt=$(awk '/=== CHECKPOINT/{n=0} /^\[/{n++} END{print n}' "$wal_path" 2>/dev/null) || true
+        # Rows since the last checkpoint row (the tail bounds the read)
+        since_chkpt=$(tail -n 5000 "$wal_path" | awk '/"kind":"checkpoint"/{n=0; next} {n++} END{print n+0}' 2>/dev/null) || true
         printf 'wal_since_checkpoint=%s\n' "${since_chkpt:-0}"
-        # Last checkpoint age
-        last_ts=$(grep -o 'CHECKPOINT \[[0-9:]*\]' "$wal_path" | tail -1 | grep -o '[0-9:]*') || true
-        if [[ -n "$last_ts" ]]; then
-          printf 'wal_last_checkpoint=%s\n' "$last_ts"
+        # The last checkpoint's local clock time; rows are stamped in UTC
+        last_iso=$(tail -n 20000 "$wal_path" | grep '"kind":"checkpoint"' | tail -n 1 | jq -r '.ts // empty' 2>/dev/null) || true
+        if [[ -n "$last_iso" ]]; then
+          last_epoch=$(date -j -u -f '%Y-%m-%dT%H:%M:%SZ' "$last_iso" +%s 2>/dev/null) || true
+          [[ -n "$last_epoch" ]] && printf 'wal_last_checkpoint=%s\n' "$(date -r "$last_epoch" +%H:%M)"
         fi
         break
       fi

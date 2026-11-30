@@ -46,3 +46,5 @@ See `~/.claude/skills/shared/wal-format.md` for the complete field reference, pa
 ## Legacy markdown WAL
 
 `/catchup` still honors `.claude/wal.md` as a fallback. Existing projects need no migration: new sessions write JSONL, and old markdown keeps working.
+
+Nothing writes markdown any more. The shell-mem Stop and PreCompact hooks, the pre-compact checkpoint, the post-compact recovery, the status-line daemon's WAL stats and the health check all use `wal.jsonl` (tested by `scripts/wal/wal-jsonl-hooks.test.sh`). The old global `~/.claude/wal.md`, with its 980 compaction checkpoints, is kept at `~/.claude/archive/20261130-sweep/wal.md`.

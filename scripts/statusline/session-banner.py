@@ -92,18 +92,22 @@ def _git_ahead_behind(cwd: str) -> str:
 
 def _count_daily_sessions() -> int:
     """Count sessions started today from the global WAL file."""
-    wal = Path.home() / ".claude" / "wal.md"
+    wal = Path.home() / ".claude" / "wal.jsonl"
     if not wal.exists():
         return 0
-    today = datetime.now().strftime("%Y-%m-%d")
+    today = datetime.now().date()
+    n = 0
     try:
-        return sum(
-            1
-            for line in wal.read_text(errors="replace").splitlines()
-            if line.startswith("## SESSION") and today in line
-        )
+        for line in wal.read_text(errors="replace").splitlines():
+            if '"session_start"' not in line:
+                continue
+            row = json.loads(line)
+            # Rows are stamped in UTC; count by the local day.
+            when = datetime.fromisoformat(row["ts"].replace("Z", "+00:00")).astimezone()
+            n += row.get("kind") == "session_start" and when.date() == today
     except Exception:
-        return 0
+        return n
+    return n
 
 
 # ── ASCII art rendering ────────────────────────────────────────────────────

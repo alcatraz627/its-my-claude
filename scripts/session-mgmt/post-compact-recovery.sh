@@ -9,16 +9,14 @@ cwd="${cwd:-$(pwd)}"
 
 recovery=""
 
-# 1. Read WAL checkpoint
-for wal_path in "$cwd/.claude/wal.md" "$HOME/.claude/wal.md"; do
+# 1. The newest checkpoint row in the project's WAL, else the global one.
+for wal_path in "$cwd/.claude/wal.jsonl" "$HOME/.claude/wal.jsonl"; do
   if [[ -f "$wal_path" ]]; then
-    # Extract last CHECKPOINT section
-    checkpoint=$(awk '/=== CHECKPOINT/,/^---$/{print}' "$wal_path" 2>/dev/null | tail -20)
+    checkpoint=$(tail -n 20000 "$wal_path" | jq -cR 'fromjson? | select(.kind == "checkpoint")' 2>/dev/null | tail -n 1)
     if [[ -n "$checkpoint" ]]; then
-      # Extract key fields
-      goal=$(echo "$checkpoint" | grep -i "goal:" | head -1 | sed -E 's/.*[Gg]oal: *//' | tr -s ' ' | sed 's/ *$//')
-      current=$(echo "$checkpoint" | grep -i "current:" | head -1 | sed -E 's/.*[Cc]urrent: *//' | tr -s ' ' | sed 's/ *$//')
-      next=$(echo "$checkpoint" | grep -i "next:" | head -1 | sed -E 's/.*[Nn]ext: *//' | tr -s ' ' | sed 's/ *$//')
+      goal=$(jq -r '.goal // empty' <<< "$checkpoint")
+      current=$(jq -r '.current // empty' <<< "$checkpoint")
+      next=$(jq -r '.next // empty' <<< "$checkpoint")
       [[ -n "$goal" ]] && recovery+="Goal: $goal. "
       [[ -n "$current" ]] && recovery+="Current: $current. "
       [[ -n "$next" ]] && recovery+="Next: $next. "

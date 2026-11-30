@@ -50,7 +50,7 @@ if (( avail_kb > 0 && avail_kb < 2097152 )); then
 fi
 
 # 4. Stale WAL (entries >24h old with no recent checkpoint)
-for wal_path in "$cwd/.claude/wal.md" "$HOME/.claude/wal.md"; do
+for wal_path in "$cwd/.claude/wal.jsonl" "$HOME/.claude/wal.jsonl"; do
   if [[ -f "$wal_path" ]]; then
     wal_mtime=$(stat -f %m "$wal_path" 2>/dev/null || stat -c %Y "$wal_path" 2>/dev/null) || true
     wal_mtime=${wal_mtime:-$(date +%s)}

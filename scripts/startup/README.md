@@ -9,6 +9,7 @@
 | `run.sh` | Orchestrator: runs every `tasks/*.sh` in lexical order |
 | `tasks/10-cleanup-tab-state.sh` | Drops stale `/tmp/claude-tab-*` (>7 days) |
 | `tasks/20-prune-transcripts.sh` | Gzip `projects/*.jsonl` >6 mo, delete `.jsonl.gz` >12 mo |
+| `tasks/62-archive-session-state.sh` | Packs per-session state untouched >30 days (`keepwarm/`, `usage5h/`, `.session-atone-slugs/`, `tasks-pins/`) into `archive/session-state/*.tar.gz`; event logs stay. Test: `archive-session-state.test.sh` |
 | `~/Library/LaunchAgents/dev.claude-startup.plist` | Launch trigger (RunAtLoad=true) |
 | `~/.claude/logs/startup.log` | Run history |
 
@@ -38,6 +39,7 @@ Each task documents its own revival path in its header. Quick reference:
 
 - **tab-state cleanup**: files re-created by hooks on next session start
 - **transcript prune**: `gunzip` restores compressed files byte-for-byte; deletion at 12 mo is hard (irreversible)
+- **session-state archive**: `tar -xzf ~/.claude/archive/session-state/<folder>-<stamp>.tar.gz -C ~/.claude/<folder>` puts the files back
 
 ## See also
 

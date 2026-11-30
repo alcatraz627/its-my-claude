@@ -7,7 +7,7 @@
 #   _precompact-checkpoint.claude.md: rich snapshot (this script)
 #   _checkpoint.claude.md: symlink → above, only when no /core-dump
 #                                       already holds that pointer
-#   .claude/wal.md: CHECKPOINT block appended
+#   .claude/wal.jsonl: one checkpoint row appended (the project's, else ~/.claude's)
 #
 # Fires on BOTH auto-compaction and manual /compact
 
@@ -25,24 +25,23 @@ else
 fi
 
 # ── 1. Write WAL CHECKPOINT ──────────────────────────────────────────────────
-for wal_path in "$cwd/.claude/wal.md" "$HOME/.claude/wal.md"; do
-  if [[ -f "$wal_path" ]]; then
-    ts=$(date "+%H:%M")
-    cat >> "$wal_path" << EOF
+wal_file="$HOME/.claude/wal.jsonl"
+[[ -n "$cwd" && -f "$cwd/.claude/wal.jsonl" ]] && wal_file="$cwd/.claude/wal.jsonl"
+WAL_FILE="$wal_file" bash "$HOME/.claude/scripts/wal/wal.sh" checkpoint "${session_id:-compact}" \
+  "[see above: $trigger compaction fired, preserving state]" "" \
+  "Compaction imminent ($trigger trigger)" "Continue from this checkpoint after compaction" "" \
+  "Compaction fired ($trigger): if auto, consider delegating heavy subtasks to subagents (context: fork)" \
+  2>/dev/null && echo "  WAL checkpoint written to $wal_file" >&2
 
-=== CHECKPOINT [$ts] ($trigger compaction) ===
-Goal: [see above: $trigger compaction fired, preserving state]
-Done: [actions logged above]
-Current: Compaction imminent ($trigger trigger)
-Next: Continue from this checkpoint after compaction
-Blockers: None
-Learnings: Compaction fired ($trigger): if auto, consider delegating heavy subtasks to subagents (context: fork)
-===
-EOF
-    echo "  WAL CHECKPOINT written to $wal_path" >&2
-    break
-  fi
-done
+# The newest checkpoint row in the first WAL that has one, as one JSON line.
+last_wal_checkpoint() {
+  local f
+  for f in "$cwd/.claude/wal.jsonl" "$HOME/.claude/wal.jsonl"; do
+    [[ -f "$f" ]] || continue
+    tail -n 20000 "$f" | jq -cR 'fromjson? | select(.kind == "checkpoint")' 2>/dev/null | tail -n 1
+    return
+  done
+}
 
 # ── 2. Gather structured data ─────────────────────────────────────────────────
 
@@ -81,14 +80,7 @@ if [[ -n "$recent_files" ]]; then
 fi
 
 # --- Last WAL checkpoint block ---
-wal_checkpoint_block=""
-for wal_path in "$cwd/.claude/wal.md" "$HOME/.claude/wal.md"; do
-  if [[ -f "$wal_path" ]]; then
-    # Extract last two CHECKPOINT blocks (most recent state)
-    wal_checkpoint_block=$(awk '/=== CHECKPOINT/,/^===$/{print}' "$wal_path" 2>/dev/null | tail -30) || true
-    break
-  fi
-done
+wal_checkpoint_block=$(last_wal_checkpoint | jq -r '"Checkpoint \(.ts)\nGoal: \(.goal // "")\nDone: \((.done // []) | join("; "))\nCurrent: \(.current // "")\nNext: \(.next // "")\nBlockers: \((.blockers // []) | join("; "))\nLearnings: \((.learnings // []) | join("; "))"' 2>/dev/null) || true
 
 # --- Active scratchpad plan ---
 scratchpad_content=""
@@ -133,13 +125,13 @@ fi
 
 # --- User goals from WAL ---
 wal_goal=""
-for wal_path in "$cwd/.claude/wal.md" "$HOME/.claude/wal.md"; do
+for wal_path in "$cwd/.claude/wal.jsonl" "$HOME/.claude/wal.jsonl"; do
   if [[ -f "$wal_path" ]]; then
-    # Try CHECKPOINT Goal: line first (more descriptive than session header)
-    wal_goal=$(grep -m 1 '^Goal:' "$wal_path" 2>/dev/null | sed 's/^Goal: //' | sed 's/ *\[.*$//' ) || true
-    # Fall back to session header if Goal line is generic
-    if [[ -z "$wal_goal" || "$wal_goal" == *"see above"* ]]; then
-      wal_goal=$(grep -m 1 '^## Session:' "$wal_path" 2>/dev/null | sed 's/^## Session: //' | sed 's/ '$'\xe2\x80\x94'' [0-9].*//' ) || true
+    # The newest checkpoint goal a person wrote (the compaction rows above say
+    # only "see above"), else the newest session_start's intent.
+    wal_goal=$(tail -n 20000 "$wal_path" | jq -rR 'fromjson? | select(.kind == "checkpoint" and ((.goal // "") | startswith("[") | not)) | .goal' 2>/dev/null | tail -n 1) || true
+    if [[ -z "$wal_goal" ]]; then
+      wal_goal=$(tail -n 20000 "$wal_path" | jq -rR 'fromjson? | select(.kind == "session_start") | (.intent // .user // empty)' 2>/dev/null | tail -n 1) || true
     fi
     break
   fi
@@ -360,7 +352,7 @@ HEADER
 
 ## Additional Context Sources
 
-- **WAL:** \`.claude/wal.md\`: full action log with checkpoints
+- **WAL:** \`.claude/wal.jsonl\`: full action log with checkpoints
 - **Scratchpad:** \`.claude/scratchpad/\`: in-progress plans and learnings
 - **Tasks:** run \`TaskList\` for pending agent tasks
 

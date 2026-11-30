@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stop hook. Appends a shell activity summary line to ~/.claude/wal.md.
+# Stop hook. Appends a shell activity summary row to ~/.claude/wal.jsonl.
 # Fires when Claude finishes responding (Stop event).
 # Writes only when shell activity exists for this session.
 # Always exits 0.
@@ -8,8 +8,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 FILE_SCRIPT="$SCRIPT_DIR/shell-log-file.sh"
 [ -f "$FILE_SCRIPT" ] || FILE_SCRIPT="$SCRIPT_DIR/../shell-log-file.sh"
 
-WAL_FILE="$HOME/.claude/wal.md"
-TIMESTAMP="$(date '+%H:%M:%S')"
+export WAL_FILE="$HOME/.claude/wal.jsonl"
 
 INPUT=$(cat 2>/dev/null) || INPUT="{}"
 SESSION_ID=$(echo "$INPUT" | jq -r '.session_id // "unknown"' 2>/dev/null) || SESSION_ID="unknown"
@@ -36,8 +35,6 @@ if [ "$ACTIVE_BG_COUNT" -gt 0 ]; then
   SUMMARY="$SUMMARY, $ACTIVE_BG_COUNT active BG"
 fi
 
-# Append one-liner to WAL (create file if missing)
-mkdir -p "$(dirname "$WAL_FILE")" 2>/dev/null || true
-echo "[$TIMESTAMP] shell: $SUMMARY [sid:$SESSION_ID]" >> "$WAL_FILE" 2>/dev/null || true
+bash "$HOME/.claude/scripts/wal/wal.sh" action "$SESSION_ID" shell summary "$SUMMARY" 2>/dev/null || true
 
 exit 0
