@@ -80,7 +80,7 @@ If you're uncertain about how the human's intent will be parsed (timezone, DOW, 
 --command <shell>        the command to run, via bash -c (required)
 --at | --daily-at | --weekly  pick exactly one scheduling mode (required)
 --description <text>     Calendar event notes suffix
---alert <minutes>        Calendar alarm minutes before (default 10; 0 = none)
+--alert <minutes>        Calendar alarm minutes before (default 10, none for 23:00-08:00; 0 = none)
 --env KEY=VAL            EnvironmentVariables plist key (repeatable)
 --working-dir <abs>      WorkingDirectory plist key
 --no-calendar            skip Calendar event (against the calendar-companion contract, rules/scheduling-discipline.md)

@@ -101,7 +101,7 @@ ${BLD}add FLAGS${RST}
                            dow ∈ {mon, tue, wed, thu, fri, sat, sun}
   ── optional ──────────────────────────────────────────────────────────
   --description <text>     Calendar event notes suffix
-  --alert <minutes>        Calendar alarm minutes before (default 10; 0 = none)
+  --alert <minutes>        Calendar alarm minutes before (default 10, none for 23:00-08:00; 0 = none)
   --env KEY=VAL            inject into plist EnvironmentVariables (repeatable)
   --working-dir <path>     plist WorkingDirectory (must be absolute)
   --no-calendar            skip Calendar event (against the calendar-companion contract)
@@ -467,6 +467,13 @@ APPLESCRIPT
 # runs, then what to do if it misbehaves, then the paths. Calendar shows notes
 # as plain text, so sections are plain headings separated by blank lines.
 
+# cal_default_alert <event hour>  → minutes of warning before the event: none
+# between 23:00 and 08:00, so overnight jobs never notify (owner, 2026-11-30)
+cal_default_alert() {
+  local h=$((10#$1))
+  if (( h >= 23 || h < 8 )); then echo 0; else echo 10; fi
+}
+
 # cal_when_text <fire_at>  → the schedule in words ("Every Wednesday at 11:00")
 cal_when_text() {
   local f="$1" dow day hm
@@ -657,7 +664,7 @@ PLIST
 # ── add ────────────────────────────────────────────────────────────────────
 cmd_add() {
   local name="" at="" hourly_min="" daily_at="" weekly_dow="" weekly_at="" monthly_day="" monthly_at=""
-  local cmd_str="" desc="" alert="10" working_dir=""
+  local cmd_str="" desc="" alert="" working_dir=""
   local do_calendar=1 do_bootstrap=1 force=0 dry_run=0
   local env_pairs=()
 
@@ -687,7 +694,7 @@ cmd_add() {
   [[ -n "$name"    ]] || fail "--name is required"
   [[ -n "$cmd_str" ]] || fail "--command is required"
   validate_name "$name"
-  [[ "$alert" =~ ^[0-9]+$ ]] || fail "--alert must be a non-negative integer"
+  [[ -z "$alert" || "$alert" =~ ^[0-9]+$ ]] || fail "--alert must be a non-negative integer"
 
   # Mutual exclusion: exactly one scheduling mode required.
   local mode_count=0
@@ -835,6 +842,7 @@ cmd_add() {
       ;;
   esac
 
+  [[ -n "$alert" ]] || alert=$(cal_default_alert "$cal_h")
   cal_notes=$(cal_notes_for "$name" "$label" "$script" "$plist" "$outlog" "$errlog" "$fire_at_meta" "$desc")
 
   # ── PLANNED block: print BEFORE any state mutation ───────────────────────
@@ -2057,8 +2065,15 @@ cmd_calendar_sync() {
     fi
     alert=$(osascript -l JavaScript "$CAL_EK" alarm-named "$n" 2>/dev/null)
     [[ "$alert" =~ ^[0-9]+$ ]] || alert=10
+    [[ "$(cal_default_alert "$h")" == 0 ]] && alert=0
     calendar_delete_named "$n"
     uid=$(calendar_create "$y" "$mo" "$d" "$h" "$mi" "$summary" "$notes" "$alert" "$rrule" | tail -1)
+    if [[ -z "$uid" ]]; then
+      # Calendar sometimes returns nothing for one call in a long run; a create that
+      # did land is cleared first so a retry never leaves two events.
+      sleep 2; calendar_delete_named "$n"
+      uid=$(calendar_create "$y" "$mo" "$d" "$h" "$mi" "$summary" "$notes" "$alert" "$rrule" | tail -1)
+    fi
     if [[ -z "$uid" ]]; then warn "$n: event not created"; continue; fi
     jq_inplace "$REGISTRY" ".[\"$n\"].calendar_uid = \"$uid\""
     [[ -f "$SCHED_HOME/$n/meta.json" ]] && jq_inplace "$SCHED_HOME/$n/meta.json" ".calendar_uid = \"$uid\""
