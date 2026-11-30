@@ -68,7 +68,7 @@ Docs: `~/.claude/features/llm-mini.md`
 
 ### `statusline/`: Status bar
 
-`statusline.sh` is the renderer entry point. `sl-*.sh` are the CLI/config/audit/explain/open/playground tools. `session-banner.py` renders the session-start banner. `statusline-backup.sh` rotates backups.
+`statusline.sh` is the renderer entry point. `sl-*.sh` are the CLI/config/audit/explain/open/playground tools. `statusline-backup.sh` rotates backups.
 
 Docs: `~/.claude/features/shared-library.md` (gum usage) · `assets/docs/statusline-dev-guide.md` (full dev guide)
 
