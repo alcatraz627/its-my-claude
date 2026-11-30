@@ -31,7 +31,6 @@ scripts/session-mgmt/compact-gate.sh      logs to its own gate record
 scripts/session-mgmt/post-compact-recovery.sh restores context after a compaction
 scripts/session-mgmt/sessionstart-inject.sh a fixed start-of-session brief
 scripts/shell-mem.sh                      logs to shell-logs
-scripts/sync-todos/stop-sync.sh           syncs state, never judges
 scripts/tool-counter.sh                   a measured counter
 scripts/usage/usage5h.py                  logs to the usage record
 subconscious/hooks/pre-tool-use.sh        i-dream logs to firings.jsonl

@@ -6,20 +6,18 @@
 #   1. Mechanical mirror (always, silent): project the live Task list into the
 #      project's _active.md + memory pointer via writeback.sh. This half is not
 #      advisory: it just happens.
-#   2. Liveness nudge (rare, loud): if the session has more than a couple of
+#   2. Liveness note (rare, advisory): if the session has more than a couple of
 #      tasks AND the list hasn't moved for a stretch of turns during which real
-#      work (edits / commits) happened, refuse to end the turn once and ask the
-#      agent to reconcile: mark done, add new, reprioritise. A second stop is
-#      always allowed (the stop_hook_active escape), so this can never trap a
-#      turn in a loop; a leftover soft reminder is dropped for the next prompt.
+#      work (edits) happened, print a one-line note and log a soft ledger row.
+#      It never blocks the turn.
 #
 # Trivial sessions (<=2 tasks) are never blocked. The session id comes from the
 # event stdin only: never the global ~/.claude/.current-session-id slot, which
 # the most recent session clobbers.
 #
-# Output: nothing (normal stop) unless it decides to block, in which case a
-# single {"decision":"block","reason":...} JSON line goes to stdout. Must be a
-# DIRECT settings.json Stop hook: the orchestrator discards Stop stdout.
+# Output: nothing (normal stop) unless the list has drifted, in which case a
+# single {"systemMessage":...} JSON line goes to stdout. Must be a DIRECT
+# settings.json Stop hook: the orchestrator discards Stop stdout.
 
 set -uo pipefail
 
@@ -190,22 +188,14 @@ if [ -z "$SUMMARY" ]; then
   ' 2>/dev/null || echo "")
 fi
 
-REASON="Your task list hasn't changed in ${TURNS_SINCE} turns but ~${EDITS_SINCE} edits happened: it's drifted from what you're actually doing. Before stopping, reconcile it with TaskUpdate/TaskCreate: mark finished work completed, add anything new you took on, and set the right task in_progress. Current: ${SUMMARY}. (This check only fires above a few tasks; update the list and it won't fire again.)"
+REASON="[task-list drift] The session checklist hasn't changed in ${TURNS_SINCE} turns while ~${EDITS_SINCE} edits happened. Current: ${SUMMARY}."
 
-if [ "$STOP_ACTIVE" = "true" ]; then
-  # Already blocked once this stop-cycle: don't block again (escape the loop).
-  # Leave a soft reminder for the next prompt instead, and reset the window so
-  # we don't immediately re-trip.
-  CLEAN=$(printf '%s' "$SID" | tr -c 'A-Za-z0-9_-' '_')
-  jq -cn --arg r "$REASON" '{reason:$r}' > "/tmp/claude-todo-drift-${CLEAN}.json" 2>/dev/null || true
-  slog "drift-escape turns=$TURNS_SINCE edits=$EDITS_SINCE"
-  write_state 0 0
-  exit 0
-fi
-
-# First stale stop → block once and ask for reconciliation. Reset the window so
-# the next nudge is another full stretch away, not every turn.
-slog "drift-block turns=$TURNS_SINCE edits=$EDITS_SINCE count=$TASK_COUNT"
+# Advisory only, never a block (owner ruling 2026-11-30, stop-gate efficacy report):
+# the owner's surface is the goal record, and half the sampled compliances were
+# retroactive "Done:" rows. Reset the window so the note comes a full stretch apart.
+slog "drift-note turns=$TURNS_SINCE edits=$EDITS_SINCE count=$TASK_COUNT"
+bash "$HOME/.claude/scripts/hooks/warn-log.sh" --hook task-list-drift --action soft --heeded unknown \
+  --detail "turns=$TURNS_SINCE edits=$EDITS_SINCE" >/dev/null 2>&1 || true
 write_state 0 0
-jq -cn --arg r "$REASON" '{decision:"block", reason:$r}' 2>/dev/null || true
+jq -cn --arg m "$REASON" '{systemMessage:$m}' 2>/dev/null || true
 exit 0

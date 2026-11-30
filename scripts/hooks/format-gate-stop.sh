@@ -28,7 +28,7 @@
 #                 its absolute path appears nowhere in the reply. A bare filename passes
 #                 (D7). It names a full path only for a file in the session's own project
 #                 or scratchpad.
-#   the remaining prose-smell tells, and the terse-reply warn tier from TERSE_WARN (1500).
+#   the remaining prose-smell tells, and the terse-reply warn tier from TERSE_WARN (2600).
 #
 # Loop safety: marker /tmp/claude-format-gate-<sid8> holds "<signature> <blocks> <classes>".
 # An identical reply, three blocks in a row, or stop_hook_active (a block already
@@ -202,7 +202,7 @@ chk_terse() {
   local full; full=$(printf '%s\n' "$P3" | wc -c | tr -d ' ')
   plen=$(printf '%s\n' "$P3" | rg -v '^\s*(/goal |[┌│└])|secret-scan|/core-dump' 2>/dev/null | wc -c | tr -d ' ')
   [ "$((full - plen))" -gt 800 ] && plen=$((full - 800))
-  warn_at="${TERSE_WARN:-1500}"
+  warn_at="${TERSE_WARN:-2600}"
   [ "$plen" -ge "$warn_at" ] || return
   snoozed terse-reply && return
   # A small overage earns a note. Only a reply a quarter past the cap is worth a rewrite.

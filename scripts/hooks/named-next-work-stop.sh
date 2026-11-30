@@ -62,18 +62,26 @@ KW="${KEEPWARM_PY:-$(cd "$(dirname "$0")" && pwd)/../keepwarm/keepwarm.py}"
 decl=$(printf '%s' "$text" | python3 "$KW" declared 2>/dev/null)
 decl_kind=${decl%%$'\t'*}
 asks=0
-printf '%s' "$text" | tail -c 900 | rg -qi '\?(\s|$)|say go|your call|your go|do you want|would you like' && asks=1
+# An imperative ask ("Say if you'd rather keep it", "tell me which") puts a question
+# to the owner as surely as a question mark does.
+printf '%s' "$text" | tail -c 900 | rg -qi '\?(\s|$)|say go|your call|your go|do you want|would you like|\bsay (if|whether|which|when|the word)\b|\btell me (if|whether|which|what)\b|\blet me know\b|\bpick (one|which|a|an)\b|\bconfirm (if|whether|which)\b' && asks=1
 shape=""
 if [ "$decl_kind" = hold ]; then
   # "hold, the budget split is yours" names the missing input; a bare "hold" does not.
   set -- ${decl#*$'\t'}
   [ $# -ge 3 ] && exit 0
+  # A bare hold whose previous line already says what waits on the owner has its reason.
+  prev=$(printf '%s\n' "$text" | awk 'tolower($0) ~ /if no reply/ {print prev; exit} NF {prev=$0}')
+  printf '%s' "$prev" | rg -qi '\?(\s|$)|wait(s|ing)? (on|for) (you|your)|needs? (you|your)|your (call|pick|go|ruling|decision|answer|budget)|blocked on|only you' && exit 0
   shape="barehold"
 elif [ "$decl_kind" = act ]; then
   [ "$asks" = 1 ] && exit 0
   hook_background_live "$input" && exit 0
   shape="declared"
 fi
+# A one-line reply this short (a keep-warm "warm", an ack) holds no section or list,
+# and the idle-wait check below misfired on it.
+[ -z "$decl_kind" ] && [ "${#text}" -lt 50 ] && [[ "$text" != *$'\n'* ]] && exit 0
 
 # A heading or a bold label at line start. Inline prose ("next I will read the
 # file, then…") is a sentence, not a section, and passes.

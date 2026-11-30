@@ -326,5 +326,53 @@ stop dc5 "Status is in $O2/status2.md, which still fails the doc check." >/dev/n
 run "$O2/status2.md" dc5 >/dev/null
 expect "an unreasoned decline on a handed-over doc is held again" '"decision": "block"' "$(stop dc5 "Status again in $O2/status2.md")"
 
+# Efficacy tuning (20261130-stop-gate-efficacy): a decline that names no file, outcome
+# rows in the ledger, and agent ledgers judged only when handed over.
+export WARN_LOG_STORE="$T/warn.jsonl"
+cp "$WALL/directions-wall.md" "$T/docs/plan/un-one.md"
+run "$T/docs/plan/un-one.md" un1 >/dev/null
+expect "a decline that names no file ends the turn when one doc fails" "on purpose" \
+  "$(stop un1 'The page still fails the doc check, because it is a live checklist.')"
+expect "and, reasoned, it is remembered" silent "$(run "$T/docs/plan/un-one.md" un1)"
+cp "$WALL/directions-wall.md" "$T/docs/plan/un-a.md"; cp "$WALL/directions-wall.md" "$T/docs/plan/un-b.md"
+run "$T/docs/plan/un-a.md" un2 >/dev/null; run "$T/docs/plan/un-b.md" un2 >/dev/null
+expect "with two docs failing, an unnamed singular decline does not cover them" '"decision": "block"' \
+  "$(stop un2 'The page still fails the doc check, because it is a checklist.')"
+expect "but 'both' does" "on purpose" "$(stop un2 'Both still fail the doc check, because they are checklists.')"
+cp "$WALL/directions-wall.md" "$T/docs/plan/un-men.md"
+run "$T/docs/plan/un-men.md" un3 >/dev/null
+expect "a passing mention of the doc-voice check is not a decline" '"decision": "block"' \
+  "$(stop un3 'I ran the doc voice check on everything.')"
+
+cp "$WALL/directions-wall.md" "$T/docs/plan/heed.md"
+run "$T/docs/plan/heed.md" hd1 >/dev/null
+stop hd1 'Wrote it.' >/dev/null
+printf '# Heed\n\nA short plain page for a person.\n' > "$T/docs/plan/heed.md"
+run "$T/docs/plan/heed.md" hd1 >/dev/null
+stop hd1 'Rewrote it.' >/dev/null
+jq -e 'select(.kind=="heed" and .hook_id=="doc-voice-gate" and .sid=="hd1" and .heeded=="true")' "$WARN_LOG_STORE" >/dev/null 2>&1 \
+  && echo "ok   a block followed by a fix writes a heeded:true row" || { echo "FAIL no heed row for hd1"; fail=1; }
+jq -e 'select(.hook_id=="doc-voice-gate" and .sid=="un1" and .action=="soft" and .detail=="declined")' "$WARN_LOG_STORE" >/dev/null 2>&1 \
+  && echo "ok   a decline is logged as a soft row, not dropped" || { echo "FAIL declined row missing"; fail=1; }
+
+O3="$T/proj/.claude/output/20261130-ledger"; mkdir -p "$O3"
+{ printf -- '---\nreader: owner\n---\n'; cat "$REC/review-before-rewrite.md"; } > "$O3/review-fixes.md"
+expect "an agent ledger naming a reader is not judged on write" silent "$(run "$O3/review-fixes.md" lg1)"
+expect "nor at the end of a turn that does not hand it over" silent "$(stop lg1 'Logged the fixes.')"
+run "$O3/review-fixes.md" lg2 >/dev/null
+expect "but it is judged once the reply hands it over" '"decision": "block"' "$(stop lg2 "Fixes are in $O3/review-fixes.md")"
+
+# MUTATIONS: each new rule, removed alone, turns its assertion red. The mutants sit in a
+# hooks/ folder beside a style/ link, because the gate loads its prose engine from ../style.
+mkdir -p "$T/mut/hooks"; ln -s "$(dirname "$H")/../style" "$T/mut/style"
+M="$T/mut/hooks/mut-unnamed.py"; sed 's/loose, loose_reason = unnamed_decline(reply, list(failing))/loose, loose_reason = False, False/' "$H" > "$M"
+cp "$WALL/directions-wall.md" "$T/docs/plan/mu1.md"
+printf '{"session_id":"mu1","tool_name":"Write","tool_input":{"file_path":"%s"}}' "$T/docs/plan/mu1.md" | PYTHONPATH="$(dirname "$H")" python3 "$M" >/dev/null
+got=$(jq -cn '{session_id:"mu1", last_assistant_message:"The page still fails the doc check, because it is a live checklist."}' | PYTHONPATH="$(dirname "$H")" python3 "$M" stop)
+printf '%s' "$got" | grep -q '"decision": "block"' && echo "ok   MUTATION: without the unnamed decline the same reply is blocked" || { echo "FAIL unnamed mutant: $got"; fail=1; }
+M2="$T/mut/hooks/mut-ledger.py"; sed 's/if skippable(path) or agent_ledger(path):/if skippable(path):/' "$H" > "$M2"
+got=$(printf '{"session_id":"mu2","tool_name":"Write","tool_input":{"file_path":"%s"}}' "$O3/review-fixes.md" | PYTHONPATH="$(dirname "$H")" python3 "$M2")
+[ -n "$got" ] && echo "ok   MUTATION: without the ledger skip the reader-named ledger is judged on write" || { echo "FAIL ledger mutant silent"; fail=1; }
+
 trash "$T" 2>/dev/null
 exit $fail

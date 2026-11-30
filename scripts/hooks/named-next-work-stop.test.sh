@@ -171,6 +171,37 @@ tx "$T/c23d.jsonl" $'The PNG is done.\n\nIf you\'d rather it read well inline, I
 out=$(run "$T/c23d.jsonl" c23d)
 [ -z "$out" ] && ok "the same offer with a reasoned hold passes" || bad "offer with hold blocked: $out"
 
+# Efficacy tuning (report 20261130-stop-gate-efficacy): three false-positive shapes.
+tx "$T/x1.jsonl" $'The rail check is running in the background now.\n\nSay if you would rather use the staging data instead.'
+out=$(runb "$T/x1.jsonl" x1)
+[ -z "$out" ] && ok "an imperative ask ('Say if you would rather') counts as an ask while a job runs" || bad "imperative ask blocked: $out"
+tx "$T/x1b.jsonl" $'The rail check is running in the background now.\n\nThe staging data could be used instead.'
+out=$(runb "$T/x1b.jsonl" x1b)
+printf '%s' "$out" | rg -q 'background job is still running' && ok "control: the same reply without the ask still blocks as an idle wait" || bad "control passed: $out"
+tx "$T/x2.jsonl" 'warm'
+out=$(runb "$T/x2.jsonl" x2)
+[ -z "$out" ] && ok "a keep-warm 'warm' reply over a running job passes" || bad "warm reply blocked: $out"
+tx "$T/x3.jsonl" $'Two options are drafted. The pick between A and B waits on you.\n\nIf no reply: hold'
+out=$(run "$T/x3.jsonl" x3)
+[ -z "$out" ] && ok "a bare hold whose previous line names what waits on the owner passes" || bad "hold after a named wait blocked: $out"
+
+# MUTATION: without the short-reply skip, the 'warm' reply blocks again.
+cp "$HERE/hook-common.sh" "$T/hook-common.sh"
+M5="$T/mut5.sh"; sed 's/-lt 50 \]/-lt 0 ]/' "$HOOK" > "$M5"
+rm -f /tmp/claude-nextwork-sess-*
+out=$(jq -cn --arg tp "$T/x2.jsonl" --arg s "sess-m5" '{transcript_path:$tp, session_id:$s, background_tasks:[{status:"running", command:"cargo test"}]}' | HOME="$T" KEEPWARM_PY="$KEEPWARM_PY" bash "$M5" 2>/dev/null)
+printf '%s' "$out" | rg -q '"decision":"block"' && ok "MUTATION: dropping the short-reply skip blocks 'warm' again (the skip is load-bearing)" || bad "short-skip mutant still passed: $out"
+# MUTATION: without the imperative patterns, 'Say if you would rather' is no ask.
+M6="$T/mut6.sh"; sed 's/|\\bsay (if|whether|which|when|the word)\\b//' "$HOOK" > "$M6"
+rm -f /tmp/claude-nextwork-sess-*
+out=$(jq -cn --arg tp "$T/x1.jsonl" --arg s "sess-m6" '{transcript_path:$tp, session_id:$s, background_tasks:[{status:"running", command:"cargo test"}]}' | HOME="$T" KEEPWARM_PY="$KEEPWARM_PY" bash "$M6" 2>/dev/null)
+printf '%s' "$out" | rg -q '"decision":"block"' && ok "MUTATION: dropping the 'say if' pattern blocks the imperative ask again" || bad "imperative mutant still passed: $out"
+# MUTATION: without the previous-line check, the bare hold blocks again.
+M7="$T/mut7.sh"; sed 's/|only you'"'"' \&\& exit 0/|zzz'"'"' \&\& false/' "$HOOK" > "$M7"
+rm -f /tmp/claude-nextwork-sess-*
+out=$(jq -cn --arg tp "$T/x3.jsonl" --arg s "sess-m7" '{transcript_path:$tp, session_id:$s}' | HOME="$T" KEEPWARM_PY="$KEEPWARM_PY" bash "$M7" 2>/dev/null)
+printf '%s' "$out" | rg -q '"decision":"block"' && ok "MUTATION: dropping the previous-line check blocks the hold again" || bad "prev-line mutant still passed: $out"
+
 # MUTATION: without the nothing-waits pattern, the 88339e91 shape passes again.
 M3="$T/mut3.sh"; sed 's/nothing (else |here )?(waits|is waiting)/zzz-never/' "$HOOK" > "$M3"
 rm -f /tmp/claude-nextwork-sess-*

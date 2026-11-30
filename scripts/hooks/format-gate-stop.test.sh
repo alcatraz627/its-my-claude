@@ -153,9 +153,12 @@ silent "$out" && ok "a short reply passes" || bad "a short reply passes: $out"
 ASKED="$T/asked.jsonl"; tx "$ASKED" "write a detailed report on this"
 out=$(run fgt00016 "$long" "$ASKED")
 blocks "$out" && bad "an owner who asked for length is not blocked" || ok "an owner who asked for length is not blocked"
-mid=$(printf 'Plain filler sentence to land in the warn tier only. %.0s' $(seq 1 30))
+mid=$(printf 'Plain filler sentence to land in the warn tier only. %.0s' $(seq 1 52))
 out=$(run fgt00017 "$mid" "$EMPTY")
-advises "$out" && printf '%s' "$out" | rg -q 'terse-reply WARN' && ok "between warn and cap is advisory, not a block" || bad "warn tier advisory: $out"
+advises "$out" && printf '%s' "$out" | rg -q 'terse-reply WARN' && ok "between warn and block tier is advisory, not a block" || bad "warn tier advisory: $out"
+under=$(printf 'Plain filler sentence to land under the warn tier. %.0s' $(seq 1 40))
+out=$(run fgt00018 "$under" "$EMPTY")
+silent "$out" && ok "2000 chars, under the 2600 warn, draws no note" || bad "under warn tier: $out"
 
 rows=$(printf '| column one | column two | column three |\n%.0s' $(seq 1 80))
 out=$(run fgt00060 "Short answer.

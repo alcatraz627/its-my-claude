@@ -38,7 +38,9 @@ counted.
 A doc under `.claude/output/` that names no reader is judged only when the
 reply at the end of the turn points the owner at it by its full path, because
 that is the moment it becomes something a person reads. A seat's own output is
-never judged this way. `reader: agent` at the top of the file clears it.
+never judged this way. `reader: agent` at the top of the file clears it. An
+agent ledger there (a plan, status, progress or fixes file) gets the same
+treatment even when it names a reader.
 
 A doc is judged against how it stood before this session first touched it
 (the pre-edit snapshot, else the committed file), so a merge that only
@@ -208,6 +210,29 @@ def reasoned_decline(reply, path):
     return False
 
 
+# With no file named, only a plain "still fails" or "leaving it as is" counts; a passing
+# mention of the doc-voice check does not.
+FIRM = re.compile(r"\bstill (?:fails?|flagged|reads like)|\bfails? the doc check\b", re.IGNORECASE)
+PLURAL = re.compile(r"\b(?:both|all (?:of )?(?:them|these|the docs|three|four)|each of them|every one)\b", re.IGNORECASE)
+
+
+def unnamed_decline(reply, paths):
+    """A decline that names no file but can only mean the failing docs: "the page still
+    fails the doc check, because it is a ledger" when one doc fails, or "both stay as they
+    are" when several do. Returns (declined, reasoned)."""
+    sents = [s for s in SENTENCE.split(reply) if s.strip()]
+    found = False
+    for i, s in enumerate(sents):
+        if not (FIRM.search(s) or LEAVE.search(s)) or any(names_doc(s, p) for p in paths):
+            continue
+        if len(paths) > 1 and not PLURAL.search(s):
+            continue
+        found = True
+        if REASON.search(s + " " + (sents[i + 1] if i + 1 < len(sents) else "")):
+            return True, True
+    return found, False
+
+
 def reader_of(text):
     m = re.match(r"^---\n(.*?)\n---\n", text, re.DOTALL)
     if not m:
@@ -230,8 +255,17 @@ def skippable(path):
             or SKIP_NAME.search(os.path.basename(path)) or owner_exempt(path))
 
 
+LEDGER_NAME = re.compile(r"(^|[-_.])(plan|status|progress|review-fixes|fixes)([-_.]|$)", re.IGNORECASE)
+
+
+def agent_ledger(path):
+    """An agent's own working ledger in its output folder (a plan, status, progress or
+    fixes file). Its shape fits its job, so it is judged only once handed to the owner."""
+    return "/.claude/output/" in path and bool(LEDGER_NAME.search(os.path.splitext(os.path.basename(path))[0]))
+
+
 def in_scope(path, text):
-    if skippable(path):
+    if skippable(path) or agent_ledger(path):
         return False
     reader = reader_of(text)
     under_docs = "/docs/" in path
@@ -249,7 +283,7 @@ def handover_candidate(path, text):
     reply hands it to the owner (see stop)."""
     if skippable(path) or "/.claude/output/" not in path or in_scope(path, text):
         return False
-    return reader_of(text) is None
+    return agent_ledger(path) or reader_of(text) is None
 
 
 def cited(path, reply):
@@ -526,9 +560,21 @@ def fault_kinds(text):
     return sorted(k for k, marker in KIND_MARKERS if marker in text)
 
 
-def warn_log(action):
-    subprocess.run(["bash", os.path.expanduser("~/.claude/scripts/hooks/warn-log.sh"), "--hook", "doc-voice-gate",
-                    "--action", action, "--heeded", "unknown"], capture_output=True)
+def _ledger(args, sid=None):
+    # warn-log reads the session from the environment; hand it the one this hook was given.
+    env = dict(os.environ, CLAUDE_SESSION_ID=sid) if sid else None
+    subprocess.run(["bash", os.path.expanduser("~/.claude/scripts/hooks/warn-log.sh"), "--hook", "doc-voice-gate"]
+                   + args, capture_output=True, env=env)
+
+
+def warn_log(action, detail="", sid=None):
+    _ledger(["--action", action, "--heeded", "unknown"] + (["--detail", detail] if detail else []), sid)
+
+
+def heed_log(sid, heeded):
+    """Whether the agent acted on this session's earlier block: the only way the gate's
+    heed rate can be read later."""
+    _ledger(["--heed-of", sid or "unknown", "--heeded", heeded], sid)
 
 
 def read_text(path):
@@ -657,7 +703,7 @@ def post(data):
         # parent's turn is never held for a doc the parent did not write.
         if not new_kinds(data.get("session_id"), path, kinds):
             return 0
-        warn_log("nudge")
+        warn_log("nudge", sid=data.get("session_id"))
         msg = "%s does not read as a doc for a person: %s." % (os.path.basename(path), "; ".join(found))
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": msg}}))
         return 0
@@ -671,7 +717,7 @@ def post(data):
     save(data.get("session_id"), st)
     if not changed:
         return 0
-    warn_log("nudge")
+    warn_log("nudge", sid=data.get("session_id"))
     base = st.get("base", {}).get(path)
     if base and base["fails"]:
         tail = ("It already failed before this turn, so it is not yours to rewrite unless asked, but the turn "
@@ -711,9 +757,11 @@ def stop(data):
     # unless it got worse than it was then, or the reply calls it better.
     held = {p for p in failing if not claims_better(reply, p) and decline_holds(sid, p, read_text(p))}
     failing = {p: f for p, f in failing.items() if p not in held}
-    admitted = {p: f for p, f in failing.items() if admits(reply, p) and not claims_better(reply, p)}
+    loose, loose_reason = unnamed_decline(reply, list(failing))
+    admitted = {p: f for p, f in failing.items()
+                if (loose or admits(reply, p)) and not claims_better(reply, p)}
     failing = {p: f for p, f in failing.items() if p not in admitted}
-    reasoned = [p for p in admitted if reasoned_decline(reply, p)]
+    reasoned = [p for p in admitted if loose_reason or reasoned_decline(reply, p)]
     if reasoned:
         declined = load_declined(sid)
         for p in reasoned:
@@ -722,18 +770,18 @@ def stop(data):
     detail = " ".join("%s: %s." % (os.path.basename(p), "; ".join(f)) for p, f in failing.items())
     if not failing:
         os.remove(state_path(sid)) if os.path.exists(state_path(sid)) else None
+        if st["blocks"]:
+            heed_log(sid, "true")
         if admitted:
-            warn_log("declined")
+            warn_log("soft", "declined", sid)
             print(json.dumps({"systemMessage": "doc check: the agent left %s failing on purpose and said so. %s"
                               % (", ".join(os.path.basename(p) for p in admitted),
                                  " ".join("%s: %s." % (os.path.basename(p), "; ".join(f)) for p, f in admitted.items()))}))
-        else:
-            warn_log("cleared")
         return 0
     if st["blocks"] < MAX_STOP_BLOCKS or (claims and st["blocks"] < MAX_STOP_BLOCKS + 1):
         st["blocks"] += 1
         save(sid, st)
-        warn_log("block")
+        warn_log("block", sid=sid)
         lead = ("Your reply tells the owner the doc is better, and it still fails the doc check. "
                 if claims else "A doc you wrote this turn still fails the doc check. ")
         print(json.dumps({"decision": "block", "reason": lead + detail + " Rewrite it until it passes, then give "
@@ -746,7 +794,8 @@ def stop(data):
         return 0
     # Out of blocks: let the turn end, and make sure the owner hears it from the hook, not the agent.
     os.remove(state_path(sid))
-    warn_log("ignored")
+    heed_log(sid, "false")
+    warn_log("soft", "ignored", sid)
     print(json.dumps({"systemMessage": "doc check: %s still fails after %d reminders. %s"
                       % (", ".join(os.path.basename(p) for p in failing), st["blocks"], detail)}))
     return 0
