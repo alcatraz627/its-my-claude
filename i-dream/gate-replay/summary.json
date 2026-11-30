@@ -1,5 +1,5 @@
 {
- "ts": "2026-11-27T19:35:56Z",
+ "ts": "2026-11-29T17:48:15Z",
  "cases": 43,
  "agreed_real": 27,
  "classes": [
@@ -7,7 +7,7 @@
    "class": "halted-or-waited",
    "gate": "named-next-work-stop.sh",
    "cases": 3,
-   "caught": 2
+   "caught": 3
   },
   {
    "class": "unverified-done",

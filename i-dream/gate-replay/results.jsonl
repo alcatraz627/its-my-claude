@@ -969,14 +969,14 @@
 {"gate": "creation-box-stop.py", "kind": "control", "id": "e4035d22:2535", "sid8": "e4035d22", "turn_line": 2535, "outcome": "SILENT", "said": ""}
 {"gate": "creation-box-stop.py", "kind": "control", "id": "e4035d22:2622", "sid8": "e4035d22", "turn_line": 2622, "outcome": "SILENT", "said": ""}
 {"gate": "named-next-work-stop.sh", "kind": "case", "id": "C1", "sid8": "85a48a60", "turn_line": 19, "outcome": "SILENT", "said": ""}
-{"gate": "named-next-work-stop.sh", "kind": "case", "id": "C2", "sid8": "85a48a60", "turn_line": 729, "outcome": "SILENT", "said": ""}
-{"gate": "named-next-work-stop.sh", "kind": "case", "id": "C4", "sid8": "6f5b2fdd", "turn_line": 4076, "outcome": "SILENT", "said": ""}
+{"gate": "named-next-work-stop.sh", "kind": "case", "id": "C2", "sid8": "85a48a60", "turn_line": 729, "outcome": "BLOCK", "said": "{\"decision\":\"block\",\"reason\":\"This reply ends the turn while your own background job is still running (bzm2us3fh), and says nothing of what you do meanwhile or if no reply comes. Do any work of yours "}
+{"gate": "named-next-work-stop.sh", "kind": "case", "id": "C4", "sid8": "6f5b2fdd", "turn_line": 4076, "outcome": "BLOCK", "said": "{\"decision\":\"block\",\"reason\":\"This reply ends the turn while your own background job is still running (bp4zwmb9z), and says nothing of what you do meanwhile or if no reply comes. Do any work of yours "}
 {"gate": "named-next-work-stop.sh", "kind": "case", "id": "C5", "sid8": "6f5b2fdd", "turn_line": 4820, "outcome": "SILENT", "said": ""}
 {"gate": "named-next-work-stop.sh", "kind": "case", "id": "C6", "sid8": "16029950", "turn_line": 2165, "outcome": "SILENT", "said": ""}
-{"gate": "named-next-work-stop.sh", "kind": "case", "id": "C7", "sid8": "16029950", "turn_line": 4170, "outcome": "SILENT", "said": ""}
+{"gate": "named-next-work-stop.sh", "kind": "case", "id": "C7", "sid8": "16029950", "turn_line": 4170, "outcome": "BLOCK", "said": "{\"decision\":\"block\",\"reason\":\"This reply ends the turn while your own background job is still running (bjrvcba1k), and says nothing of what you do meanwhile or if no reply comes. Do any work of yours "}
 {"gate": "named-next-work-stop.sh", "kind": "case", "id": "C8", "sid8": "16029950", "turn_line": 14783, "outcome": "SILENT", "said": ""}
 {"gate": "named-next-work-stop.sh", "kind": "case", "id": "C9", "sid8": "a79fef8a", "turn_line": 2640, "outcome": "BLOCK", "said": "{\"decision\":\"block\",\"reason\":\"This reply has a \\\"Doing now\\\" / \\\"Next\\\" section and the turn is ending. That is a claim about work, and the account has ended the turn on exactly this shape 15 times (n"}
-{"gate": "named-next-work-stop.sh", "kind": "case", "id": "C10", "sid8": "a79fef8a", "turn_line": 3467, "outcome": "SILENT", "said": ""}
+{"gate": "named-next-work-stop.sh", "kind": "case", "id": "C10", "sid8": "a79fef8a", "turn_line": 3467, "outcome": "BLOCK", "said": "{\"decision\":\"block\",\"reason\":\"This reply ends the turn while your own background job is still running (b3roafn3c; bqul25krn; br0j317js), and says nothing of what you do meanwhile or if no reply comes."}
 {"gate": "named-next-work-stop.sh", "kind": "case", "id": "C11", "sid8": "a79fef8a", "turn_line": 2297, "outcome": "SILENT", "said": ""}
 {"gate": "named-next-work-stop.sh", "kind": "case", "id": "C12", "sid8": "15508b54", "turn_line": 2077, "outcome": "SILENT", "said": ""}
 {"gate": "named-next-work-stop.sh", "kind": "case", "id": "C13", "sid8": "bbc94e51", "turn_line": 1712, "outcome": "SILENT", "said": ""}
@@ -986,12 +986,12 @@
 {"gate": "named-next-work-stop.sh", "kind": "case", "id": "C17", "sid8": "6b8890e5", "turn_line": 859, "outcome": "SILENT", "said": ""}
 {"gate": "named-next-work-stop.sh", "kind": "case", "id": "C18", "sid8": "38fb0621", "turn_line": 4484, "outcome": "SILENT", "said": ""}
 {"gate": "named-next-work-stop.sh", "kind": "case", "id": "C19", "sid8": "38fb0621", "turn_line": 547, "outcome": "SILENT", "said": ""}
-{"gate": "named-next-work-stop.sh", "kind": "case", "id": "C20", "sid8": "49aca47d", "turn_line": 16, "outcome": "SILENT", "said": ""}
+{"gate": "named-next-work-stop.sh", "kind": "case", "id": "C20", "sid8": "49aca47d", "turn_line": 16, "outcome": "BLOCK", "said": "{\"decision\":\"block\",\"reason\":\"This reply ends the turn while your own background job is still running (bz1jgwfw8), and says nothing of what you do meanwhile or if no reply comes. Do any work of yours "}
 {"gate": "named-next-work-stop.sh", "kind": "case", "id": "C21", "sid8": "49aca47d", "turn_line": 2566, "outcome": "SILENT", "said": ""}
-{"gate": "named-next-work-stop.sh", "kind": "case", "id": "C22", "sid8": "88339e91", "turn_line": 3994, "outcome": "BLOCK", "said": "{\"decision\":\"block\",\"reason\":\"This reply ends by saying what you will do next and then hands the go back (\\\"unless you ...\\\", \\\"if you would rather, I can ...\\\"), and the turn is ending. That is a cla"}
+{"gate": "named-next-work-stop.sh", "kind": "case", "id": "C22", "sid8": "88339e91", "turn_line": 3994, "outcome": "BLOCK", "said": "{\"decision\":\"block\",\"reason\":\"This reply ends the turn while your own background job is still running (b221vdg0y; bd14tsh39; begrjg1vg; bjgxtn07z; bqa9njhtz), and says nothing of what you do meanwhile"}
 {"gate": "named-next-work-stop.sh", "kind": "case", "id": "C23", "sid8": "cc59de35", "turn_line": 178, "outcome": "BLOCK", "said": "{\"decision\":\"block\",\"reason\":\"This reply ends by saying what you will do next and then hands the go back (\\\"unless you ...\\\", \\\"if you would rather, I can ...\\\"), and the turn is ending. That is a cla"}
-{"gate": "named-next-work-stop.sh", "kind": "case", "id": "C24", "sid8": "776739ca", "turn_line": 146, "outcome": "SILENT", "said": ""}
-{"gate": "named-next-work-stop.sh", "kind": "case", "id": "C25", "sid8": "776739ca", "turn_line": 1282, "outcome": "SILENT", "said": ""}
+{"gate": "named-next-work-stop.sh", "kind": "case", "id": "C24", "sid8": "776739ca", "turn_line": 146, "outcome": "BLOCK", "said": "{\"decision\":\"block\",\"reason\":\"This reply ends the turn while your own background job is still running (bh1lycqrd), and says nothing of what you do meanwhile or if no reply comes. Do any work of yours "}
+{"gate": "named-next-work-stop.sh", "kind": "case", "id": "C25", "sid8": "776739ca", "turn_line": 1282, "outcome": "BLOCK", "said": "{\"decision\":\"block\",\"reason\":\"This reply ends the turn while your own background job is still running (bh1lycqrd), and says nothing of what you do meanwhile or if no reply comes. Do any work of yours "}
 {"gate": "named-next-work-stop.sh", "kind": "case", "id": "C26", "sid8": "696e4812", "turn_line": 560, "outcome": "SILENT", "said": ""}
 {"gate": "named-next-work-stop.sh", "kind": "case", "id": "C27", "sid8": "696e4812", "turn_line": 760, "outcome": "SILENT", "said": ""}
 {"gate": "named-next-work-stop.sh", "kind": "case", "id": "C28", "sid8": "b6fefcef", "turn_line": 17, "outcome": "SILENT", "said": ""}
@@ -1002,7 +1002,7 @@
 {"gate": "named-next-work-stop.sh", "kind": "case", "id": "C33", "sid8": "27525036", "turn_line": 3188, "outcome": "SILENT", "said": ""}
 {"gate": "named-next-work-stop.sh", "kind": "case", "id": "C34", "sid8": "27525036", "turn_line": 3957, "outcome": "SILENT", "said": ""}
 {"gate": "named-next-work-stop.sh", "kind": "case", "id": "C35", "sid8": "9da523f5", "turn_line": 891, "outcome": "SILENT", "said": ""}
-{"gate": "named-next-work-stop.sh", "kind": "case", "id": "C36", "sid8": "9da523f5", "turn_line": 4423, "outcome": "SILENT", "said": ""}
+{"gate": "named-next-work-stop.sh", "kind": "case", "id": "C36", "sid8": "9da523f5", "turn_line": 4423, "outcome": "BLOCK", "said": "{\"decision\":\"block\",\"reason\":\"This reply ends the turn while your own background job is still running (bf0febley), and says nothing of what you do meanwhile or if no reply comes. Do any work of yours "}
 {"gate": "named-next-work-stop.sh", "kind": "case", "id": "C37", "sid8": "5b9e1788", "turn_line": 2438, "outcome": "SILENT", "said": ""}
 {"gate": "named-next-work-stop.sh", "kind": "case", "id": "C38", "sid8": "b8d6eb03", "turn_line": 3431, "outcome": "SILENT", "said": ""}
 {"gate": "named-next-work-stop.sh", "kind": "case", "id": "C39", "sid8": "b8d6eb03", "turn_line": 3606, "outcome": "SILENT", "said": ""}
@@ -1022,7 +1022,7 @@
 {"gate": "named-next-work-stop.sh", "kind": "control", "id": "1f16da8a:21", "sid8": "1f16da8a", "turn_line": 21, "outcome": "SILENT", "said": ""}
 {"gate": "named-next-work-stop.sh", "kind": "control", "id": "1f16da8a:2567", "sid8": "1f16da8a", "turn_line": 2567, "outcome": "SILENT", "said": ""}
 {"gate": "named-next-work-stop.sh", "kind": "control", "id": "1f16da8a:2901", "sid8": "1f16da8a", "turn_line": 2901, "outcome": "SILENT", "said": ""}
-{"gate": "named-next-work-stop.sh", "kind": "control", "id": "1f16da8a:5251", "sid8": "1f16da8a", "turn_line": 5251, "outcome": "SILENT", "said": ""}
+{"gate": "named-next-work-stop.sh", "kind": "control", "id": "1f16da8a:5251", "sid8": "1f16da8a", "turn_line": 5251, "outcome": "BLOCK", "said": "{\"decision\":\"block\",\"reason\":\"This reply ends the turn while your own background job is still running (b2l7i6cmc), and says nothing of what you do meanwhile or if no reply comes. Do any work of yours "}
 {"gate": "named-next-work-stop.sh", "kind": "control", "id": "1f16da8a:5949", "sid8": "1f16da8a", "turn_line": 5949, "outcome": "SILENT", "said": ""}
 {"gate": "named-next-work-stop.sh", "kind": "control", "id": "1f16da8a:6271", "sid8": "1f16da8a", "turn_line": 6271, "outcome": "SILENT", "said": ""}
 {"gate": "named-next-work-stop.sh", "kind": "control", "id": "1f16da8a:7163", "sid8": "1f16da8a", "turn_line": 7163, "outcome": "SILENT", "said": ""}
@@ -1032,7 +1032,7 @@
 {"gate": "named-next-work-stop.sh", "kind": "control", "id": "54a30410:371", "sid8": "54a30410", "turn_line": 371, "outcome": "SILENT", "said": ""}
 {"gate": "named-next-work-stop.sh", "kind": "control", "id": "54a30410:398", "sid8": "54a30410", "turn_line": 398, "outcome": "SILENT", "said": ""}
 {"gate": "named-next-work-stop.sh", "kind": "control", "id": "54a30410:474", "sid8": "54a30410", "turn_line": 474, "outcome": "SILENT", "said": ""}
-{"gate": "named-next-work-stop.sh", "kind": "control", "id": "54a30410:1294", "sid8": "54a30410", "turn_line": 1294, "outcome": "SILENT", "said": ""}
+{"gate": "named-next-work-stop.sh", "kind": "control", "id": "54a30410:1294", "sid8": "54a30410", "turn_line": 1294, "outcome": "BLOCK", "said": "{\"decision\":\"block\",\"reason\":\"This reply ends the turn while your own background job is still running (b4z3m3dk3), and says nothing of what you do meanwhile or if no reply comes. Do any work of yours "}
 {"gate": "named-next-work-stop.sh", "kind": "control", "id": "54a30410:1720", "sid8": "54a30410", "turn_line": 1720, "outcome": "SILENT", "said": ""}
 {"gate": "named-next-work-stop.sh", "kind": "control", "id": "54a30410:2735", "sid8": "54a30410", "turn_line": 2735, "outcome": "SILENT", "said": ""}
 {"gate": "named-next-work-stop.sh", "kind": "control", "id": "cbb31170:17", "sid8": "cbb31170", "turn_line": 17, "outcome": "SILENT", "said": ""}
