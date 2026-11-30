@@ -8,7 +8,7 @@
 set -uo pipefail
 
 LOG="$HOME/.claude/logs/sync-todos.log"
-WAL="$HOME/.claude/sync-wal.jsonl"
+WAL="$HOME/.claude/logs/sync-wal.jsonl"
 SINCE=""
 [ "${1:-}" = "--since" ] && SINCE="${2:-}"
 

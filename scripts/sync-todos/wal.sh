@@ -39,7 +39,7 @@ case "$CMD" in
     [ -f "$SYNC_WAL" ] || exit 0
     python3 - <<'PY'
 import json, os
-wal = os.path.expanduser("~/.claude/sync-wal.jsonl")
+wal = os.path.expanduser("~/.claude/logs/sync-wal.jsonl")
 starts, dones = {}, set()
 try:
   with open(wal) as f:
@@ -64,7 +64,7 @@ PY
     [ -f "$SYNC_WAL" ] || exit 0
     python3 - <<'PY'
 import json, os, time
-wal = os.path.expanduser("~/.claude/sync-wal.jsonl")
+wal = os.path.expanduser("~/.claude/logs/sync-wal.jsonl")
 cutoff = time.time() - 7*86400
 keep = []
 starts, dones = {}, {}

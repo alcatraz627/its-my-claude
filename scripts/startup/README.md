@@ -10,6 +10,7 @@
 | `tasks/10-cleanup-tab-state.sh` | Drops stale `/tmp/claude-tab-*` (>7 days) |
 | `tasks/20-prune-transcripts.sh` | Gzip `projects/*.jsonl` >6 mo, delete `.jsonl.gz` >12 mo |
 | `tasks/62-archive-session-state.sh` | Packs per-session state untouched >30 days (`keepwarm/`, `usage5h/`, `.session-atone-slugs/`, `tasks-pins/`) into `archive/session-state/*.tar.gz`; event logs stay. Test: `archive-session-state.test.sh` |
+| `tasks/63-index-check.sh` | Rebuilds the `FOLDERS.md` census and runs `scripts/index-check.py`, which writes dead `LOOKUP.md`/`FOLDERS.md` entries to `state/index-check.txt`; the session-start health check reports them |
 | `~/Library/LaunchAgents/dev.claude-startup.plist` | Launch trigger (RunAtLoad=true) |
 | `~/.claude/logs/startup.log` | Run history |
 

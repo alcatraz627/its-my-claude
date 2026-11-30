@@ -33,7 +33,7 @@ Manage them via the `/autocorrect` skill.
 
 ## Correction log
 
-`~/.claude/.autocorrect-log.jsonl` logs every correction with timestamp, session ID, original word and corrected form.
+`~/.claude/logs/autocorrect.jsonl` logs every correction with timestamp, session ID, original word and corrected form.
 
 ## Autocorrect rules
 

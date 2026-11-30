@@ -5,7 +5,7 @@ set -uo pipefail
 
 SYNC_DIR="$HOME/.claude"
 SYNC_LOCK="$SYNC_DIR/sync.lock"
-SYNC_WAL="$SYNC_DIR/sync-wal.jsonl"
+SYNC_WAL="$SYNC_DIR/logs/sync-wal.jsonl"
 SYNC_DISABLED_MARKER="$SYNC_DIR/sync-disabled"
 SESSION_ID_FILE="$SYNC_DIR/.current-session-id"
 

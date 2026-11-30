@@ -10,7 +10,7 @@
 # Resolution order (config: ~/.claude/stakes.json):
 #   1. Longest path-prefix match in high[]/low[] wins (most specific path).
 #   2. No match BUT the repo has a git remote -> treated "low" (no surprise
-#      friction) and logged once to ~/.claude/.stakes-pending.jsonl for the user
+#      friction) and logged once to ~/.claude/state/stakes-pending.jsonl for the user
 #      to promote to high. ("let claude flag it, with my approval, as things mature")
 #   3. No match, no remote -> "low".
 #
@@ -20,7 +20,7 @@
 set -uo pipefail
 
 CONFIG="${STAKES_CONFIG:-$HOME/.claude/stakes.json}"
-PENDING="$HOME/.claude/.stakes-pending.jsonl"
+PENDING="$HOME/.claude/state/stakes-pending.jsonl"
 
 path="${1:-$PWD}"
 # Resolve to an absolute, symlink-free path when possible (best-effort).

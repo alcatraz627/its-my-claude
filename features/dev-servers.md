@@ -79,6 +79,13 @@ For nginx `.test` domains, use `scripts/dev-servers/gen-nginx-conf.sh`. The olde
 `pm2-register.sh` predates the tier system; prefer `ports.sh claim` plus an explicit
 pm2 start.
 
+| Symptom | Cause | Fix |
+|---|---|---|
+| Processes missing after reboot | `pm2 startup` not configured | Run `pm2 startup`, run the command it prints, then `pm2 save` |
+| Process keeps restarting (high `↺` count) | Script error or missing file | `pm2 logs <name>` shows the error |
+| Port already in use | Stale process or another app | `lsof -i :<port>` names the owner |
+| `pm2` not found in a Claude shell | PATH lacks Homebrew | `export PATH="$PATH:/opt/homebrew/bin"` |
+
 ## Idle lifecycle: `scripts/dev-servers/svc.sh` (migration 0043)
 
 Anything pm2 runs is stopped once **no person has used it for its limit** (2 hours

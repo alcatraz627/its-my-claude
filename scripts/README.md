@@ -92,7 +92,7 @@ Docs: `~/.claude/features/context-retention.md` · `~/.claude/features/wal.md`
 
 `pm2-register.sh` (auto-assign 30xx/50xx ports), `pm2-resurrect.sh` (startup recovery), `gen-nginx-conf.sh` (generate `.test` domain configs).
 
-Docs: `~/.claude/features/dev-servers.md` · `~/.claude/dev-servers-guide.md`
+Docs: `~/.claude/features/dev-servers.md`
 
 ### `wal/`: Write-ahead log
 

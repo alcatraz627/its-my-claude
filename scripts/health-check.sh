@@ -63,6 +63,14 @@ for wal_path in "$cwd/.claude/wal.jsonl" "$HOME/.claude/wal.jsonl"; do
   fi
 done
 
+# 4b. Index entries that point at nothing (written at login by startup task 63-index-check)
+index_report="$HOME/.claude/state/index-check.txt"
+if [[ -s "$index_report" ]]; then
+  dead_n=$(wc -l < "$index_report" | tr -d ' ')
+  first_dead=$(head -n 1 "$index_report")
+  warnings+=("Index: ${dead_n} dead entr$( (( dead_n == 1 )) && echo y || echo ies) (${first_dead}); see $index_report")
+fi
+
 # 5. Uncommitted changes (>10 files)
 if command -v git &>/dev/null && [[ -d "$cwd/.git" ]]; then
   dirty_count=$(cd "$cwd" && git status --porcelain 2>/dev/null | wc -l | tr -d ' ') || dirty_count=0

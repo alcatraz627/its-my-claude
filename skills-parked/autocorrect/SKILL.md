@@ -80,7 +80,7 @@ If no dict specified, show a summary of all three: entry count and last 5 entrie
 
 ### `log [N]`
 
-1. Read `~/.claude/.autocorrect-log.jsonl`
+1. Read `~/.claude/logs/autocorrect.jsonl`
 2. Show the last N entries (default 20) in a table: timestamp, original, corrected, layer, session
 3. Use `gum table` for formatting
 
@@ -98,7 +98,7 @@ If no dict specified, show a summary of all three: entry count and last 5 entrie
 
 ### `stats` (default)
 
-1. Read `~/.claude/.autocorrect-log.jsonl`
+1. Read `~/.claude/logs/autocorrect.jsonl`
 2. Compute and display:
    - Total corrections logged
    - Unique words corrected
@@ -120,5 +120,5 @@ Options: list, add <word>, teach <a>=<b>, ignore <word>, log, test <sentence>
 - Dictionary files are plain text, one entry per line, `#` comments supported
 - The autocorrect hinter runs as part of the hint-injector pipeline on every UserPromptSubmit
 - Corrections are additive (injected as additionalContext), never rewrite the prompt
-- Log file: `~/.claude/.autocorrect-log.jsonl`: JSONL with ts, sid, orig, corrected, layer, accepted fields
+- Log file: `~/.claude/logs/autocorrect.jsonl`: JSONL with ts, sid, orig, corrected, layer, accepted fields
 - Latency budget: <50ms total for the hinter (currently ~34ms including Python startup)

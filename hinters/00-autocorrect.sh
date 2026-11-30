@@ -151,7 +151,7 @@ if not corrections:
 
 # Log corrections to JSONL
 import json, datetime
-log_path = os.path.join(os.path.expanduser("~"), ".claude", ".autocorrect-log.jsonl")
+log_path = os.path.join(os.path.expanduser("~"), ".claude", "logs", "autocorrect.jsonl")
 ts = datetime.datetime.now(datetime.timezone.utc).isoformat()
 sid = os.environ.get("CLAUDE_SESSION_ID", "")
 try:
