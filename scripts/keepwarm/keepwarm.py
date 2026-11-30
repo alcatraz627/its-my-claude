@@ -13,9 +13,12 @@ Go back to the older chain of one-shot jobs: touch ~/.claude/.keepwarm-oneshot
 Usage (hooks pass their JSON on stdin):
   keepwarm.py hook-start | hook-prompt | hook-stop | hook-idle
   keepwarm.py away 3h|21:30|done|soon [--soft] [why]
+  keepwarm.py away hibernate [why]   (wait for the 5h reset, then resume the work, through usage5h.py)
   keepwarm.py plan
   keepwarm.py status [--json]
   keepwarm.py declared < reply.txt   (prints "act|hold<TAB>words" from an "If no reply:" line)
+A hold only says when the owner is back. One that reaches the 5h reset while the window is
+80% used or more is a hibernation, handed to usage5h.py so the work resumes after the reset.
 On/off for every session: ~/.claude/.keepwarm-on (present = on).
 """
 import datetime as dt
@@ -151,6 +154,10 @@ DECLARE_BRIEF = (" When a turn ends with a question to the owner, or with you wa
                  "line say what you will do if no reply comes: \"If no reply: <action>\", or \"If no reply: hold, "
                  "<what only the owner can give>\". The next wake follows that line. If nothing waits on the owner, "
                  "do the work instead of declaring it.")
+# "away" only says when the owner is back and never resumes work, so the tool for
+# waiting out the 5h reset is named beside it.
+HIBERNATE_BRIEF = (" To wait for the 5h usage reset and then carry on with the work (the owner calls this "
+                   "\"hibernate\"), run: python3 ~/.claude/scripts/usage/usage5h.py plan --work some, and follow it.")
 # The closing line an agent writes when a turn ends while the owner may be away. A quoted
 # line (">") is someone else's words, so it never matches.
 DECLARED_LINE = re.compile(r"^[ \t]*(?:[*_`]+[ \t]*)?if no reply[ \t]*[*_`]*[ \t]*:[ \t]*[*_`]*[ \t]*(.+?)[ \t]*$",
@@ -976,14 +983,45 @@ def own_session():
     return sid
 
 
+# A hold that runs to the 5h reset while the window is this full is a wait for the
+# reset, not for the owner. Keep-warm cannot carry the cache that far and never resumes
+# work, so the hold goes to usage5h's hibernation, which does both.
+HIBERNATE_PCT = 80
+# Agents round the reset to a clock time, sometimes a little early (03:05 for a 03:10 reset).
+HIBERNATE_SLACK_S = 30 * 60
+HIBERNATE_WORD = re.compile(r"hibernat", re.I)
+
+
+def hibernation_due(until, why, reading):
+    """Is this hold really a wait for the 5h reset? It must reach the reset, and the
+    window must be nearly spent or the agent must have said hibernate."""
+    if not reading or not reading.get("reset_epoch"):
+        return False
+    if until < reading["reset_epoch"] - HIBERNATE_SLACK_S:
+        return False
+    return reading["pct"] >= HIBERNATE_PCT or bool(HIBERNATE_WORD.search(why))
+
+
+def hibernate(sid, why):
+    """Hand this session to usage5h's hibernation. Returns its printed next steps, or None."""
+    try:
+        r = subprocess.run([sys.executable, USAGE5H, "record", "--strategy", "resume", "--sid", sid,
+                            "--note", why or "carry on with the parked work"],
+                           capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return r.stdout.strip() if r.returncode == 0 else None
+
+
 def cmd_away(args):
     """Record when the owner expects to be back. It never stops work: a hold only
-    takes effect once the session goes idle."""
+    takes effect once the session goes idle. A hold that is really a wait for the
+    5h reset becomes a usage5h hibernation, so the work resumes after the reset."""
     sid = own_session()
     soft = "--soft" in args
     args = [a for a in args if a != "--soft"]
     if not sid or not args:
-        print("usage: keepwarm.py away 3h|90m|21:30|done|soon [--soft] [why]", file=sys.stderr)
+        print("usage: keepwarm.py away 3h|90m|21:30|done|soon|hibernate [--soft] [why]", file=sys.stderr)
         return 2
     spec, why = args[0].lower(), " ".join(args[1:])
     st = load(sid)
@@ -998,11 +1036,28 @@ def cmd_away(args):
         st["hint"] = {"done": True, "kind": "soft" if soft else "hard", "why": why}
         msg = "once the work here is finished, this session dumps and stops"
     else:
-        until = parse_until(spec)
+        reading = window_reading()
+        if spec == "hibernate":
+            if not reading or not reading.get("reset_epoch"):
+                print("keepwarm: the 5h reset time is unknown; run python3 %s plan --work some" % USAGE5H,
+                      file=sys.stderr)
+                return 2
+            until = reading["reset_epoch"] + 180
+            why = why or "hibernate"
+        else:
+            until = parse_until(spec)
         if not until:
-            print("keepwarm: cannot read %r as a time; use 3h, 90m or 21:30" % spec, file=sys.stderr)
+            print("keepwarm: cannot read %r as a time; use 3h, 90m, 21:30 or hibernate" % spec, file=sys.stderr)
             return 2
         st["hint"] = {"until": until, "kind": "soft" if soft else "hard", "why": why}
+        asked = spec == "hibernate" or hibernation_due(until, why, reading)
+        steps = hibernate(sid, why) if asked else None
+        if steps:
+            save(sid, st)
+            log(sid, "away", spec=spec, soft=soft, why=why, hibernate=True)
+            print("this hold runs to the 5h reset, so it is a hibernation: usage5h wakes this session after the "
+                  "reset and the work resumes. Do its steps now:\n" + steps)
+            return 0
         hours = (until - now_s()) / 3600
         msg = "holding warm until about %s" % dt.datetime.fromtimestamp(until).strftime("%H:%M")
         ctx = st.get("ctx") or 0
@@ -1230,7 +1285,8 @@ def hook_start(inp):
         return emit({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": (
             "Keep-warm is on. A message starting \"Keep-warm wake\" is a keep-warm wake: do only what it says. When a "
             "turn ends waiting on the owner for something that will take a while, such as reading documents, you may "
-            "say so with: python3 ~/.claude/scripts/keepwarm/keepwarm.py away 2h --soft \"why\"." + DECLARE_BRIEF)}})
+            "say so with: python3 ~/.claude/scripts/keepwarm/keepwarm.py away 2h --soft \"why\"." + HIBERNATE_BRIEF
+            + DECLARE_BRIEF)}})
     # The re-arm goes after the answer: done first, it delayed the owner's
     # reply long enough that they interrupted it (session 90d2e6ca).
     text = ("Keep-warm is on. Answer the owner's next message first; then, as the last step of "
@@ -1238,7 +1294,8 @@ def hook_start(inp):
             "%s Prompts starting with [keepwarm] "
             "are keep-warm wakes: do only what they say. When a turn ends waiting on the owner for something that "
             "will take a while, such as reading documents, you may say so with: python3 "
-            "~/.claude/scripts/keepwarm/keepwarm.py away 2h --soft \"why\"." % arm_text(sid, st)) + DECLARE_BRIEF
+            "~/.claude/scripts/keepwarm/keepwarm.py away 2h --soft \"why\"." % arm_text(sid, st)) + HIBERNATE_BRIEF \
+        + DECLARE_BRIEF
     save(sid, st)
     return emit({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": text}})
 

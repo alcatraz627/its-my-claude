@@ -29,6 +29,8 @@ class Env:
         self.wakes = os.path.join(self.root, "wakes")
         self.kw_switch = os.path.join(self.root, "kw-on")
         self.claude_json = os.path.join(self.root, "claude.json")
+        self.kw_dir = os.path.join(self.root, "keepwarm")
+        os.makedirs(self.kw_dir)
         self.signed_in("org-a")
         os.makedirs(self.turn)
         os.makedirs(os.path.join(self.projects, "-p"))
@@ -79,10 +81,15 @@ class Env:
     def run(self, args, stdin=None):
         env = dict(os.environ, USAGE5H_LIMITS=self.limits, USAGE5H_TURN_STATE=self.turn,
                    USAGE5H_DIR=self.dir, USAGE5H_PROJECTS=self.projects, USAGE5H_WAKES=self.wakes,
-                   KEEPWARM_SWITCH=self.kw_switch, USAGE5H_CLAUDE_JSON=self.claude_json)
+                   KEEPWARM_SWITCH=self.kw_switch, USAGE5H_CLAUDE_JSON=self.claude_json, KEEPWARM_DIR=self.kw_dir)
         r = subprocess.run([sys.executable, SCRIPT] + args, input=json.dumps(stdin) if stdin is not None else None,
                            capture_output=True, text=True, env=env, timeout=30)
         return r.stdout.strip()
+
+    def held(self, sid, until_in_min):
+        """keepwarm.py away's hold, as it lands in keep-warm's state file."""
+        with open(os.path.join(self.kw_dir, sid + ".json"), "w") as f:
+            json.dump({"hint": {"until": time.time() + until_in_min * 60, "kind": "hard", "why": "resume at reset"}}, f)
 
     def prompt(self, sid, text, transcript=None):
         return self.run(["hook-prompt"], {"session_id": sid, "prompt": text, "transcript_path": transcript or ""})
@@ -278,6 +285,39 @@ post.wait()
 with open(os.path.join(e.dir, O + ".json")) as f:
     kept = "hibernate" in json.load(f)
 check("a hibernation record survives a subagent hook writing at the same moment", kept)
+
+# Parked for the reset with keepwarm.py away instead of a hibernation record, then armed
+# its own wake: that session has parked, so the wake resumes it (slack-automation, 2026-11-30).
+P1 = "qqqq1111-0000-0000-0000-000000000000"
+t = e.transcript(P1, 200, 430000, clean=True)
+e.set(5, reset_in_min=300)
+e.held(P1, -8)
+check("own wake under a keep-warm hold that just ended resumes", "Carry on" in ctx(e.prompt(P1, RESUME, t)))
+P2 = "qqqq2222-0000-0000-0000-000000000000"
+t = e.transcript(P2, 200, 430000, clean=True)
+e.held(P2, 3)
+check("own wake under a keep-warm hold still running resumes", "Carry on" in ctx(e.prompt(P2, RESUME, t)))
+P3 = "qqqq3333-0000-0000-0000-000000000000"
+t = e.transcript(P3, 200, 430000, clean=True)
+e.held(P3, -120)
+check("a hold that ended hours ago is not a park", blocked(e.prompt(P3, RESUME, t)))
+P4 = "qqqq4444-0000-0000-0000-000000000000"
+t = e.transcript(P4, 200, 430000, clean=True)
+e.held(P4, -8)
+check("the native resume is not widened by a hold", blocked(e.prompt(P4, NATIVE, t)))
+
+# The owner's word "hibernate" names the tool.
+c = ctx(e.prompt("rrrr1111-0000-0000-0000-000000000000", "hibernate till the reset, then finish fix 3"))
+check("an owner 'hibernate' routes to usage5h plan", "plan --work some" in c and "keepwarm.py away is not" in c, c)
+check("a notification mentioning it is not routed",
+      ctx(e.prompt("rrrr2222-0000-0000-0000-000000000000", "<task-notification> hibernating </task-notification>")) == "")
+R2 = "rrrr3333-0000-0000-0000-000000000000"
+e.transcript(R2, 1, 230000)
+e.set(92, reset_in_min=150)
+e.run(["record", "--strategy", "resume", "--sid", "rrrr3333"])
+c = ctx(e.prompt(R2, "ok hibernate again, I'm off"))
+check("while hibernating, the owner's 'hibernate' cancels and routes to re-record", "cancelled" in c
+      and "plan --work some" in c, c)
 
 # The real incident: clanky-opus, cut at the reset prompt, must not be resumed.
 REAL = os.path.expanduser("~/.claude/projects/-Users-alcatraz627-Code-Versable-slack-automation/"

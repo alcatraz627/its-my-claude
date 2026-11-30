@@ -174,6 +174,16 @@ Vague phrasing becomes a soft hold with `--soft`. An agent may set one itself wh
 ends a turn waiting on the owner. A soft hold never replaces the owner's. A long hold
 states its price once.
 
+A hold never resumes work by itself. Waiting for the 5h reset and then carrying on is
+a hibernation, which usage5h runs (`features/usage-speedbumps.md`; the owner's word for
+it is "hibernate"). So `away` hands a hold to usage5h when the hold is really that
+wait: it reaches the reset (or ends up to 30 minutes short of it) and the window is
+80% used or more, or the why says hibernate. `away hibernate [why]` asks for it
+outright. Either way it prints usage5h's steps (the wake to arm, the pings), and
+keep-warm then stands aside while the hibernation runs.
+
+    /away hibernate [why]              wait for the 5h reset, then resume the work
+
 ## The cold-session gate
 
 Sending to a session whose cache has lapsed rewrites its whole context. The gate asks

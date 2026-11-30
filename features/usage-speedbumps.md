@@ -65,11 +65,20 @@ passes 98%, because Claude Code would refuse them.
 The wake is asked for on entering red, before the agent stops, so a session
 that gets cut off without hibernating still comes back.
 
+The owner calls this "hibernate". An owner prompt with that word gets one line
+naming `plan --work some` as the tool. Every session's start text names it next to
+`keepwarm.py away`, which only says when the owner is back. An agent that reaches
+for `away` anyway is caught twice. `away` itself records the hibernation when the
+hold runs to the reset with the window 80% used or more (`features/keepwarm.md`).
+And an own wake from a session parked through `away` still resumes it. On
+2026-11-29 two sessions parked with `away`: keep-warm dumped and stopped them, and
+one's hand-made wake was skipped as not parked.
+
 ## What brings a session back (UserPromptSubmit)
 
 | Prompt | Goes through when |
 |---|---|
-| `[usage-resume]` (own wake) | the session is hibernating, or it was cut off at the limit with no record |
+| `[usage-resume]` (own wake) | the session is hibernating, it holds through a keep-warm `away` that is still running or ended within the hour, or it was cut off at the limit with no record |
 | Claude Code's "usage limit has reset" | the session hibernated, or was cut off mid-turn (its last answer stopped on a tool call). Not when it had closed out on its own (its last answer ended the turn, as clanky-opus did on 2026-10-21), finished, was cancelled by the owner, or a wake already ran in the last 30 minutes |
 | `[usage-carry]` ping | the session is hibernating, the window is not spent, and the signed-in organization is the one it hibernated under |
 

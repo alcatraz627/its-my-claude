@@ -67,6 +67,16 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import hookpop  # noqa: E402
 SYSTEM_PREFIXES = hookpop.PREFIXES
 LIMIT_HIT = re.compile(r"\[Usage limit reached|hit your session limit", re.I)
+KEEPWARM_DIR = os.environ.get("KEEPWARM_DIR", os.path.join(HOME, ".claude", "keepwarm"))
+# A keep-warm hold that ended this recently still counts as parked: agents round the
+# reset to a clock time, so the hold can end a few minutes before the wake fires.
+HOLD_GRACE_S = 3600
+# The owner's word for "park until the 5h reset, then carry on".
+HIBERNATE_WORD = re.compile(r"\bhibernat", re.I)
+HIBERNATE_HINT = ("The owner said hibernate: park this session until the 5h usage window resets, then carry on "
+                  "with the work. Close the unit of work you are in, then run `python3 %s plan --work some` and "
+                  "follow it; it records the hibernation and gives the wake to arm. keepwarm.py away is not this: "
+                  "it only says when the owner is back and never resumes work." % SELF)
 
 
 def now():
@@ -288,6 +298,17 @@ def hibernating(sid, st=None):
     if st.get("resumed_at", 0) > h.get("at", 0):
         return None
     return h
+
+
+def keepwarm_hold(sid):
+    """Is this session parked through a keep-warm hold (keepwarm.py away) that is still
+    running or ended within the hour? The owner coming back clears the hold."""
+    try:
+        with open(os.path.join(KEEPWARM_DIR, sid + ".json")) as f:
+            hint = json.load(f).get("hint") or {}
+    except (OSError, ValueError, AttributeError):
+        return False
+    return (hint.get("until") or 0) >= now() - HOLD_GRACE_S
 
 
 def nudge_text(p, sid, subagent, armed):
@@ -622,6 +643,8 @@ def _hook_prompt(inp, prompt, sid):
             verdict = "resume"
         elif strat in ("finish", "cancelled", "account-switch"):
             verdict = "skip-" + strat
+        elif own_wake and keepwarm_hold(sid):
+            verdict = "resume"           # parked for the reset with keepwarm away, and armed its own wake
         elif not (native or limit_was_hit(transcript)):
             verdict = "skip-not-parked"  # the session is still working, or never hit the limit
         elif stopped_cleanly(transcript):
@@ -638,9 +661,11 @@ def _hook_prompt(inp, prompt, sid):
                        "any subagent work you deferred.%s Do not re-run anything already done.%s"
                        % ((" Your note: " + note) if note else "", keepwarm_rearm()))
 
+    system = prompt.startswith(SYSTEM_PREFIXES)
+    route = (" " + HIBERNATE_HINT) if HIBERNATE_WORD.search(prompt) and not system else ""
     if not h:
-        return 0
-    if prompt.startswith(SYSTEM_PREFIXES) or scheduled_by_session(sid, prompt):
+        return context("UserPromptSubmit", route.strip()) if route else 0
+    if system or scheduled_by_session(sid, prompt):
         return context("UserPromptSubmit", "You are hibernating for the 5h window until %s. Note anything this "
                        "message needs in one line and end the turn; start no new work before the wake."
                        % clock((h.get("reset_epoch") or 0) + WAKE_PAD_S))
@@ -649,7 +674,7 @@ def _hook_prompt(inp, prompt, sid):
     save(sid, st)
     log(sid, "cancelled", by="owner")
     return context("UserPromptSubmit", "The owner is back, so your usage hibernation is cancelled and the armed wake "
-                   "will be skipped. Follow the owner's message.")
+                   "will be skipped. Follow the owner's message." + route)
 
 
 def cmd_status():

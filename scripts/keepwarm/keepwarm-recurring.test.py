@@ -540,5 +540,45 @@ env_plan = dict(ENV, CLAUDE_CODE_SESSION_ID="d7")
 plan = subprocess.run([sys.executable, KW, "plan"], capture_output=True, text=True, env=env_plan)
 expect("plan prints the next step and why", plan.returncode == 0 and "next fire:" in plan.stdout and "chance of return" in plan.stdout)
 
+# A hold that is really a wait for the 5h reset becomes a usage5h hibernation, so the
+# work resumes after the reset (csync and slack-automation, 2026-11-29).
+
+
+def hibernation(sid):
+    p = os.path.join(ENV["USAGE5H_DIR"], sid + ".json")
+    return (json.load(open(p)).get("hibernate") or {}) if os.path.exists(p) else {}
+
+
+limits(81, reset_s=4 * 3600 - 300)
+begin("h1")
+r = away("h1", "4h", "resume the kit build after the reset")
+expect("a hold past the reset at 81% hibernates", hibernation("h1").get("strategy") == "resume"
+       and "hibernation" in r.stdout and "[usage-resume]" in r.stdout)
+expect("with the agent's why as the resume note", hibernation("h1").get("note") == "resume the kit build after the reset")
+expect("and keep-warm stands aside for it", "hibernating" in hook("hook-prompt", session_id="h1",
+       prompt="[keepwarm] idle check", transcript_path=transcript(500000)).get("reason", ""))
+limits(92, reset_s=3 * 3600 + 25 * 60)
+begin("h2")
+away("h2", "3h", "resume at reset")
+expect("a clock time a few minutes short of the reset still counts", hibernation("h2").get("strategy") == "resume")
+limits(81, reset_s=4 * 3600)
+begin("h3")
+away("h3", "1h", "reading the docs")
+expect("a hold that ends well before the reset stays a plain hold", hibernation("h3") == {} and "hint" in state("h3"))
+limits(30, reset_s=2 * 3600)
+begin("h4")
+away("h4", "3h", "reading the docs")
+expect("a low window past the reset is the owner's time, not a hibernation", hibernation("h4") == {})
+begin("h5")
+r = away("h5", "hibernate", "finish fix 3")
+expect("away hibernate hibernates at any reading", r.returncode == 0 and hibernation("h5").get("strategy") == "resume"
+       and state("h5")["hint"]["until"] > time.time() + 2 * 3600 - 60)
+begin("h6")
+away("h6", "3h", "hibernate until the window resets")
+expect("saying hibernate in the why hibernates at a low reading", hibernation("h6").get("strategy") == "resume")
+out = ctx(hook("hook-start", session_id="h7", source="startup"))
+expect("session start names the hibernate tool", "usage5h.py plan --work some" in out and "hibernate" in out)
+limits(10)
+
 expect("bad hook input never blocks", subprocess.run([sys.executable, KW, "hook-prompt"], input="not json", capture_output=True, text=True, env=ENV).returncode == 0)
 finish()
