@@ -71,13 +71,12 @@ Owned by user-built systems. Names reference owning subsystem; safe to inspect.
 | `checkpoints/` | `/core-dump` + `/catchup` | Session-keyed checkpoint pointers + chronological `index.jsonl` for picker. Part of **checkpoints** in NAMESPACE.md |
 | `assets/magi/<YYYYMMDD-HHMM-slug>/` | `/magi` skill | Per-task MAGI archive: voter prompts, proposals, votes, supervisor nomination, final artifact, meta.json. Part of **seats** in NAMESPACE.md; design doc 20260518-magi-design.md |
 | `claudew/` | `claudew` CLI wrapper | Plugin source for the claude-wrapper CLI |
-| `code/` | unclear | 2 files; check before touching |
+| `code/` | `scripts/README.md` (the named home for one-off reference code) | Reference notes and templates, not runtime: `ideas/` for one-off analysis code, `templates/`, `README.md` |
 | `llm-mini-state/` | `mini` skill / Ollama | Cache + Ollama log for the local fast model |
 | `logs/` | misc | Hook/script logs (tab-title-emit.log, mistake-patterns-graduation.log) |
 | `review-lane/` | `scripts/review-lane/review-lane.py` | Telemetry only: `telemetry.jsonl`, one row per recorded review (lane, found, confirmed, false positives). Gitignored because it names private repos |
 | `state/` | hooks and session-start scripts (`scripts/hooks/ui-brief-nudge.sh`, `pr-review-gate.py`, `scripts/session-mgmt/resume-inject.sh`) | Once-per-session nudge markers and verdict files: `ui-brief-nudged/`, `ui-pr-screenshot-nudged/`, `resume-inject/`, `pr-review-gate/`, `mcp-discover-verdicts.json`. Safe to delete; the nudge fires again |
 | `memory/` | auto-memory | Per-project + global memory entries (the auto-loaded MEMORY.md system) |
-| `mistakes/` | (legacy?) | Pre-atone mistake notes; verify before touching |
 | `output/` | (legacy) | Early sub-agent output dir, newest entry 2026-05-24. CLAUDE.md now redirects `.claude/output/X` to `assets/reports/X`; nothing writes here |
 | `paste-cache/` | clipboard paste hook | Cached pastes from user prompts |
 | `personas/` | `/persona` skill | Working-mode persona prompts plus `usage/` adoption log. Activation: `features/persona-activation.md` |
@@ -86,7 +85,7 @@ Owned by user-built systems. Names reference owning subsystem; safe to inspect.
 | `shell-logs/` | shell-mem MCP | Bash command history (DIY mem system) |
 | `shell-snapshots/` | shell-mem MCP | Periodic snapshots of shell history |
 | `subconscious/` | (custom system) | 101 MB; under review: leave alone |
-| `tools/` | misc | 14 MB single subdir; check before touching |
+| `tools/` | `scripts/callout-gate/callout-gate.mjs` (parked, kept for reuse by owner ruling 2026-09-01) | `browser-test/`: playwright and its `node_modules`, the fallback the callout gate loads, plus a few page-check scripts |
 | `topics/` | `/cogitate` skill | Topic-themed long-form notes |
 | `widgets/` | statusline widget system | Widget definitions for the statusline (`features/tab-title.md` adjacent) |
 | `*-domain/` (memory-, sessions-, proposals-, hooks-feedback-) | i-dream engine | Per-domain event streams feeding the i-dream reader. Each holds `events.jsonl` + `derived/` (session-start hinter `_tldr.txt` + `triggers.json`) + `dream/` (output of the dream pass, retired 2026-09-18; nothing new is written there) + a `.i-dream-domain.toml` manifest; extracted idempotently by `extract-events.sh` (`_seen.json` cursor). `proposals-domain/events.jsonl` symlinks to `proposals.jsonl` (fed by `scripts/hooks/gcc-signal-capture.sh`, a SessionEnd hook). NOTE: `memory-domain/` (dream capture) is unrelated to `memory/` (auto-memory) despite the name |
@@ -99,7 +98,6 @@ Owned by user-built systems. Names reference owning subsystem; safe to inspect.
 | `archive/` | `scripts/archive-transcripts.sh` | Archived session transcripts plus `archive.log`; the cold tier for `projects/` JSONL that `/revive` no longer needs hot |
 | `cron-duties/` | `scripts/cron/cron-duty.sh` | One JSON per recurring session-scoped duty (heartbeats, warden check-ins): stable slug, arming process, liveness verdict, so a resume does not re-arm a duty whose process is still alive |
 | `deployq/` | `scripts/deployq/deployq.sh` + `worker.sh` | Deploy queue: `pending/` → `running/` → `done/`, with `reports/`. The worker is a cron duty |
-| `feedback/` | (empty) | Reserved, nothing writes here yet; candidate for removal at the next map |
 | `git-hooks/` | `core.hooksPath` (mig 0039, 0040) | Global git hooks for every repo on the machine; `commit-msg` strips harness trailers, `guard-commit-signature.sh` is the hard block |
 | `goals/` | `scripts/goal/goal.sh` | One JSON per session goal (`<session-uuid>.json`; `.cleared` suffix once disarmed). Read by the goal hinters and the Stop harness |
 | `groups/` | `scripts/group/group.sh` | Per-group entity records (members, one goal, declared stores, authority line) per the 2026-08-26 IPC ruling; empty until a group is created |
@@ -119,19 +117,15 @@ Owned by user-built systems. Names reference owning subsystem; safe to inspect.
 | `warden/` | `warden/warden-beat.sh` + `ward-revive.sh` | The watcher lane's runtime: `PROMPT.md`, `WATCH.md`, `ledger.jsonl`, `revive.jsonl`, `spend.jsonl`, `beat.log`, `state/`. Guide `features/warden.md` |
 | `checkpoints-domain/` | i-dream domain feed, `checkpoints-domain/extract-events.py` | Session checkpoint summaries as an event stream: `events.jsonl`, `_seen.json`, `derived/`, `dream/` |
 | `compact-gate/` | `scripts/session-mgmt/compact-gate.sh` | The compact gate's decision log (`events.jsonl`) |
-| `dev-mods/` | unclear | Four session-named folders, one holding a `gcc-mock/`; no script or doc names this path. Check before touching |
 | `handoffs/` | `scripts/schedule/handoff.sh` (`features/weekly-tags.md`) | Notes queued for the Tuesday gcc session: one file per tag in `tags/`, plus `history.jsonl` and the `.json` cards Switchboard reads |
 | `keepwarm/` | `scripts/keepwarm/keepwarm.py` | One state file per session for keep-warm; the status line reads it too |
 | `ledger-archive/` | `scripts/ledger/ledger-prune.py` (`scripts/ledger/ledger-retention.json`) | Gzipped monthly archives of old ledger lines, one folder per ledger, plus `_prune-log.jsonl`. Kept, never deleted |
 | `mods/` | `features/gcc-mods.md` | Source of the gcc-mods mod (`gcc-mods/`: hooks, types, README) |
-| `node_modules/` | unclear | Only a `.vite/` cache; nothing names this path |
 | `policy/` | `scripts/pol/` (`features/agent-policy.md`) | Switchboard's live `policy.json`, five numbered backups and `registry.json`. Only the owner writes it |
 | `rules-provenance/` | `rules/` | The full reasoning and lived cases behind each rule, one file per rule |
 | `seats/` | `scripts/seats/seat` | Sub-agent dispatch ledger: `dispatch.jsonl`, `refusals.jsonl`, and one `s-<id>.json` plus prompt per seat |
 | `seats-domain/` | `scripts/seats/seat` (i-dream manifest, consolidation off) | Event stream of seats (role, model, outcome, caller feedback) |
 | `skill-usage-domain/` | i-dream domain feed, `skill-usage-domain/extract-events.py` | Skill invocations per session, from `skills/usage/invocations.jsonl` |
-| `snippets/` | none (likely left from the gcc-mods snippets store, removed 2026-10-15) | Three nearly empty JSONL files; candidate for removal |
-| `transcripts/` | unclear | One opencode-style `ses_*.jsonl` from 2026-09-25; `archive-transcripts.sh` writes to `archive/transcripts/`, not here |
 | `usage5h/` | `scripts/usage/usage5h.py` (`features/usage-speedbumps.md`) | The 5-hour usage tracker: per-session lock files and `events.jsonl` |
 | `zrecover/` | `scripts/zrecover/zrecover.py` (`features/zrecover.md`) | Session recovery state: `bundles/`, `screens/`, `wraps/`, `sessions.json`, `daemon.json`, `grants.json`, logs |
 
@@ -153,101 +147,95 @@ A common decision when writing files inside `~/.claude/`:
 
 <!-- AUTO-GENERATED BELOW: regenerated by scripts/folders-index.sh; do not hand-edit -->
 
-## Census (auto-generated 2026-11-23 22:30)
+## Census (auto-generated 2026-11-30 12:03)
 
 | Folder | Size | Files | Subdirs | Last touched |
 |---|---|---|---|---|
-| `adapters/` | 1.7M | 0 | 2 | 2026-11-23 |
+| `adapters/` | 1.7M | 0 | 2 | 2026-11-29 |
 | `affirm/` | 840K | 4 | 3 | 2026-11-12 |
 | `agents/` | 16K | 3 | 0 | 2026-08-11 |
-| `archive/` | 18G | 1 | 1 | 2026-11-23 |
-| `assets/` | 2.2G | 5 | 21 | 2026-11-23 |
-| `atone-snapshots/` | 601M | 1 | 34 | 2026-11-23 |
-| `atone/` | 379M | 15 | 7 | 2026-11-23 |
+| `archive/` | 19G | 1 | 2 | 2026-11-30 |
+| `assets/` | 2.3G | 5 | 21 | 2026-11-30 |
+| `atone-snapshots/` | 712M | 1 | 31 | 2026-11-30 |
+| `atone/` | 386M | 15 | 7 | 2026-11-30 |
 | `auto-continue/` | 0B | 0 | 0 | empty |
-| `backups/` | 34M | 9 | 5 | 2026-11-23 |
-| `cache/` | 1.5M | 3 | 3 | 2026-11-23 |
-| `checkpoints-domain/` | 1.2M | 4 | 2 | 2026-11-23 |
-| `checkpoints/` | 35M | 2091 | 5 | 2026-11-23 |
+| `backups/` | 34M | 9 | 5 | 2026-11-30 |
+| `cache/` | 1.5M | 3 | 3 | 2026-11-30 |
+| `checkpoints-domain/` | 1.2M | 4 | 2 | 2026-11-29 |
+| `checkpoints/` | 35M | 2048 | 5 | 2026-11-30 |
 | `chrome/` | 4.0K | 1 | 0 | 2026-10-27 |
 | `claudew/` | 152K | 10 | 3 | 2026-11-20 |
 | `code/` | 44K | 2 | 2 | 2026-05-01 |
-| `compact-gate/` | 576K | 1 | 0 | 2026-11-23 |
-| `conventions/` | 368K | 33 | 1 | 2026-11-20 |
+| `compact-gate/` | 716K | 1 | 0 | 2026-11-29 |
+| `conventions/` | 368K | 33 | 1 | 2026-11-28 |
 | `cron-duties/` | 64K | 16 | 0 | 2026-09-25 |
 | `daemon/` | 8.0K | 2 | 2 | 2026-09-09 |
 | `deployq/` | 24K | 0 | 4 | 2026-08-27 |
-| `dev-mods/` | 1.9M | 0 | 4 | 2026-10-06 |
-| `dev-servers/` | 176K | 9 | 3 | 2026-11-23 |
-| `features/` | 392K | 50 | 0 | 2026-11-12 |
-| `feedback/` | 0B | 0 | 0 | empty |
+| `dev-servers/` | 176K | 9 | 3 | 2026-11-30 |
+| `features/` | 392K | 50 | 0 | 2026-11-30 |
 | `fiber-actions/` | 24K | 0 | 2 | 2026-07-04 |
-| `file-history/` | 1.4G | 0 | 751 | 2026-11-23 |
+| `file-history/` | 1.4G | 0 | 780 | 2026-11-30 |
 | `git-hooks/` | 44K | 11 | 0 | 2026-10-27 |
-| `goals/` | 1.6M | 191 | 3 | 2026-11-23 |
+| `goals/` | 1.7M | 192 | 3 | 2026-11-29 |
 | `groups/` | 0B | 0 | 0 | empty |
 | `guidance/` | 4.0K | 1 | 0 | 2026-07-10 |
-| `handoffs/` | 20K | 3 | 1 | 2026-11-17 |
-| `hinters/` | 132K | 28 | 0 | 2026-10-27 |
-| `hooks-feedback-domain/` | 272K | 3 | 2 | 2026-11-23 |
-| `hooks/` | 11M | 4 | 0 | 2026-11-23 |
-| `i-dream/` | 53M | 10 | 11 | 2026-11-23 |
+| `handoffs/` | 20K | 3 | 1 | 2026-11-24 |
+| `hinters/` | 140K | 30 | 0 | 2026-11-29 |
+| `hooks-feedback-domain/` | 280K | 3 | 2 | 2026-11-29 |
+| `hooks/` | 11M | 4 | 0 | 2026-11-30 |
+| `i-dream/` | 54M | 10 | 11 | 2026-11-30 |
 | `ide/` | 4.0K | 1 | 0 | 2026-08-31 |
 | `jobs/` | 88K | 1 | 2 | 2026-09-09 |
-| `kanban/` | 6.2M | 71 | 2 | 2026-11-19 |
-| `keepwarm/` | 10M | 2419 | 0 | 2026-11-23 |
+| `kanban/` | 6.2M | 71 | 2 | 2026-11-24 |
+| `keepwarm/` | 11M | 2518 | 0 | 2026-11-30 |
 | `ledger-archive/` | 528K | 1 | 6 | 2026-10-15 |
-| `ledger/` | 2.3M | 10 | 0 | 2026-11-23 |
+| `ledger/` | 2.3M | 10 | 0 | 2026-11-30 |
 | `llm-mini-state/` | 108K | 2 | 0 | 2026-05-04 |
-| `logs/` | 44M | 39 | 2 | 2026-11-23 |
-| `memory-domain/` | 212K | 5 | 2 | 2026-11-23 |
-| `memory/` | 144K | 0 | 1 | 2026-11-20 |
+| `logs/` | 44M | 43 | 2 | 2026-11-30 |
+| `memory-domain/` | 212K | 5 | 2 | 2026-11-29 |
+| `memory/` | 152K | 0 | 1 | 2026-11-26 |
 | `migrations/` | 372K | 64 | 0 | 2026-11-03 |
-| `mistakes/` | 32K | 3 | 0 | 2026-05-13 |
-| `mods/` | 1.4M | 1 | 1 | 2026-11-23 |
-| `node_modules/` | 24K | 0 | 1 | 2026-10-11 |
+| `mods/` | 1.1M | 1 | 1 | 2026-11-30 |
 | `output/` | 2.3M | 0 | 13 | 2026-05-24 |
-| `paste-cache/` | 1.4M | 253 | 0 | 2026-11-20 |
-| `personas/` | 468K | 26 | 2 | 2026-11-23 |
-| `pinned/` | 640K | 4 | 3 | 2026-11-23 |
+| `paste-cache/` | 1.4M | 257 | 0 | 2026-11-26 |
+| `personas/` | 472K | 26 | 2 | 2026-11-29 |
+| `pinned/` | 648K | 4 | 3 | 2026-11-29 |
 | `plans/` | 72K | 2 | 1 | 2026-08-31 |
-| `plugins/` | 137M | 6 | 6 | 2026-11-23 |
-| `policy/` | 32K | 7 | 0 | 2026-10-24 |
-| `projects/` | 19G | 1 | 211 | 2026-11-23 |
-| `proposals-domain/` | 80K | 1 | 2 | 2026-11-23 |
+| `plugins/` | 289M | 6 | 6 | 2026-11-30 |
+| `policy/` | 32K | 7 | 0 | 2026-11-25 |
+| `projects/` | 20G | 1 | 212 | 2026-11-30 |
+| `proposals-domain/` | 80K | 1 | 2 | 2026-11-29 |
 | `review-lane/` | 4.0K | 1 | 0 | 2026-11-04 |
 | `review/` | 8.0K | 2 | 0 | 2026-08-21 |
-| `rules-provenance/` | 188K | 30 | 0 | 2026-11-04 |
-| `rules/` | 356K | 67 | 0 | 2026-11-04 |
+| `rules-provenance/` | 192K | 30 | 0 | 2026-11-26 |
+| `rules/` | 360K | 67 | 0 | 2026-11-26 |
 | `run/` | 0B | 0 | 1 | empty |
-| `scheduled/` | 724K | 18 | 30 | 2026-11-23 |
+| `scheduled/` | 800K | 18 | 33 | 2026-11-30 |
 | `scratchpad/` | 24M | 15 | 4 | 2026-11-23 |
-| `scripts/` | 90M | 102 | 77 | 2026-11-23 |
-| `seats-domain/` | 132K | 3 | 0 | 2026-11-23 |
-| `seats/` | 1.6M | 215 | 0 | 2026-11-23 |
+| `scripts/` | 90M | 103 | 78 | 2026-11-30 |
+| `seats-domain/` | 204K | 3 | 0 | 2026-11-30 |
+| `seats/` | 2.1M | 323 | 0 | 2026-11-30 |
 | `secrets/` | 4.0K | 1 | 0 | 2026-08-28 |
-| `session-env/` | 288K | 0 | 72 | 2026-11-23 |
-| `session-notes/` | 276K | 67 | 0 | 2026-11-23 |
+| `session-env/` | 492K | 0 | 123 | 2026-11-30 |
+| `session-notes/` | 304K | 74 | 0 | 2026-11-30 |
 | `session-state/` | 96K | 24 | 0 | 2026-10-31 |
-| `sessions-domain/` | 4.4M | 5 | 3 | 2026-11-23 |
-| `sessions/` | 24K | 6 | 0 | 2026-11-23 |
-| `shell-logs/` | 85M | 227 | 0 | 2026-11-23 |
-| `shell-snapshots/` | 3.7M | 27 | 0 | 2026-11-23 |
-| `skill-usage-domain/` | 192K | 4 | 2 | 2026-11-23 |
+| `sessions-domain/` | 4.5M | 5 | 3 | 2026-11-29 |
+| `sessions/` | 48K | 12 | 0 | 2026-11-30 |
+| `shell-logs/` | 89M | 234 | 0 | 2026-11-30 |
+| `shell-snapshots/` | 4.1M | 30 | 0 | 2026-11-30 |
+| `skill-usage-domain/` | 208K | 4 | 2 | 2026-11-29 |
 | `skills-parked/` | 5.7M | 3 | 32 | 2026-10-27 |
-| `skills/` | 84M | 10 | 86 | 2026-11-23 |
-| `snippets/` | 4.0K | 3 | 0 | 2026-10-06 |
-| `state/` | 8.2M | 1 | 4 | 2026-11-23 |
-| `style/` | 91M | 657 | 2 | 2026-11-23 |
-| `subconscious/` | 342M | 8 | 10 | 2026-11-23 |
-| `tasks-pins/` | 1.4M | 369 | 0 | 2026-11-23 |
-| `tasks/` | 77M | 10554 | 713 | 2026-11-23 |
-| `teams/` | 368K | 0 | 51 | 2026-11-23 |
-| `telemetry/` | 12M | 31 | 0 | 2026-11-23 |
+| `skills/` | 84M | 10 | 86 | 2026-11-30 |
+| `state/` | 9.0M | 1 | 4 | 2026-11-30 |
+| `style/` | 93M | 685 | 2 | 2026-11-30 |
+| `subconscious/` | 373M | 8 | 10 | 2026-11-30 |
+| `tasks-pins/` | 1.6M | 399 | 0 | 2026-11-30 |
+| `tasks/` | 78M | 10622 | 748 | 2026-11-30 |
+| `teams/` | 400K | 0 | 54 | 2026-11-30 |
+| `telemetry/` | 12M | 31 | 0 | 2026-11-30 |
 | `tools/` | 14M | 0 | 1 | 2026-08-24 |
-| `topics/` | 1.4M | 144 | 0 | 2026-11-22 |
-| `transcripts/` | 20K | 1 | 0 | 2026-09-25 |
-| `usage5h/` | 108K | 1082 | 0 | 2026-11-23 |
+| `topics/` | 1.5M | 150 | 0 | 2026-11-30 |
+| `usage5h/` | 128K | 1157 | 0 | 2026-11-30 |
 | `warden/` | 1.2M | 14 | 3 | 2026-09-02 |
-| `widgets/` | 35M | 4 | 2 | 2026-11-23 |
-| `zrecover/` | 60M | 6 | 4 | 2026-11-23 |
+| `widgets/` | 35M | 4 | 2 | 2026-11-30 |
+| `zrecover/` | 91M | 7 | 4 | 2026-11-30 |
