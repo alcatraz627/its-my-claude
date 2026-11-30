@@ -70,6 +70,8 @@ If you're uncertain about how the human's intent will be parsed (timezone, DOW, 
 | `history [--name N] [--outcome ...] [--ev ...] [--limit N]` | Read the append-only ledger (`history.jsonl`). Filter by name / outcome / event kind. |
 | `status` | One-glance: live schedule count + all-time fire outcome tallies + recent fires. |
 | `reconcile` | Sweep one-shots whose `fire_at` has passed with no run record (machine was off / launchd gap): log `outcome=missed` and retire them. Also runs inside `doctor`. |
+| `calendar-sync [--dry-run] [--all \| <name>...]` (alias: `cal-sync`) | Rebuild companion Calendar events from the registry: deletes every event carrying the schedule's title (duplicates included), writes one fresh event in the current notes layout, keeps its alarm, and stores the new uid. Run it after editing a description. Adopted services are skipped. |
+| `doctor --check-calendar` | Also reports a missing event, more than one event for a schedule, and event series whose schedule no longer exists. |
 
 ## Add flags (full)
 
@@ -143,7 +145,8 @@ gcc-schedule resume morning-digest
 | Skip `--description` for crons that fire weeks/months later | Future-you won't remember what it was for; Calendar event notes are searchable | Always include `--description` for delayed/recurring schedules |
 | Use `--no-calendar` without a good reason | Breaks the calendar-companion contract (`rules/scheduling-discipline.md`) that every cron gets a companion Calendar event for visibility | Only pass `--no-calendar` for transient test schedules |
 | Edit the registry JSON directly | Bypasses gcc-schedule's atomicity: can leave plist/sched_dir/registry out of sync | Always go through `add` / `rm` / `register` |
-| Run `add` to "fix" an existing schedule | `add` refuses if name exists (unless `--force`); even with `--force` you lose the Calendar event UID linkage | Use `rm` + `add`, or `disable` + edit script directly + `enable` |
+| Run `add` to "fix" an existing schedule | `add` refuses if name exists (unless `--force`) | Use `rm` + `add`, `add --force`, or `disable` + edit script directly + `enable`. To change only the event's text, edit the description and run `calendar-sync <name>` |
+| Delete a Calendar event with Calendar.app's AppleScript | It reports success on a recurring event and keeps it | Use `cal-eventkit.js delete-uid` or `delete-named` (EventKit), which `rm`, `--force` and `calendar-sync` already do |
 
 ## When to halt and ask the human
 

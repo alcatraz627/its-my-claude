@@ -87,6 +87,7 @@ ${BLD}USAGE${RST}
   $PROG ${CYN}duplicate${RST} <src> <new> [overrides...]  copy a schedule with optional --at/--command/etc.
   $PROG ${CYN}register${RST} <plist-path>      adopt an existing user LaunchAgent into the registry
   $PROG ${CYN}rm${RST}      <name>             retire fully (bootout + delete plist/script/Calendar event)
+  $PROG ${CYN}calendar-sync${RST} [--dry-run] [--all|<name>...]  rebuild Calendar events from the registry
 
 ${BLD}add FLAGS${RST}
   --name <slug>            label = com.alcatraz.<slug> (required)
@@ -383,6 +384,9 @@ calendar_create() {
   # rrule (optional): e.g. "FREQ=DAILY" or "FREQ=WEEKLY;BYDAY=MO". When empty,
   # creates a single non-recurring event (one-shot).
   local y="$1" mo="$2" d="$3" h="$4" mi="$5" sum="$6" notes="$7" alert="$8" rrule="${9:-}"
+  # Both land inside AppleScript string literals: escape backslashes, then quotes.
+  sum=${sum//\\/\\\\}; sum=${sum//\"/\\\"}
+  notes=${notes//\\/\\\\}; notes=${notes//\"/\\\"}
   local mname; mname=$(month_name "$mo")
   local alarm=""
   if (( alert > 0 )); then
@@ -456,6 +460,59 @@ tell application "Calendar"
   end tell
 end tell
 APPLESCRIPT
+}
+
+# ── Companion event content ────────────────────────────────────────────────
+# One layout for every event's notes: what the job is for first, then when it
+# runs, then what to do if it misbehaves, then the paths. Calendar shows notes
+# as plain text, so sections are plain headings separated by blank lines.
+
+# cal_when_text <fire_at>  → the schedule in words ("Every Wednesday at 11:00")
+cal_when_text() {
+  local f="$1" dow day hm
+  case "$f" in
+    hourly@*)  echo "Every hour at :${f#hourly@}. The event repeats daily as a marker; the job runs hourly." ;;
+    daily@*)   echo "Every day at ${f#daily@}" ;;
+    weekly@*)
+      dow="${f#weekly@}"; hm="${dow#*@}"; dow="${dow%%@*}"
+      case "$dow" in mon) dow=Monday;; tue) dow=Tuesday;; wed) dow=Wednesday;; thu) dow=Thursday;;
+                     fri) dow=Friday;; sat) dow=Saturday;; sun) dow=Sunday;; esac
+      echo "Every $dow at $hm" ;;
+    monthly@*)
+      day="${f#monthly@day}"; hm="${day#*@}"; day="${day%%@*}"
+      echo "Day $day of every month at $hm" ;;
+    [0-9]*T*)  echo "Once, on ${f%T*} at ${f#*T}, then it removes itself" ;;
+    *)         echo "$f" ;;
+  esac
+}
+
+# cal_notes_for <name> <label> <script> <plist> <outlog> <errlog> <fire_at> <description>
+cal_notes_for() {
+  local name="$1" label="$2" script="$3" plist="$4" outlog="$5" errlog="$6" fire_at="$7" desc="$8"
+  local t="~" starter=""
+  [[ "$plist" == "$AGENT_HOME/"* ]] && starter="
+Started by gcc-cron, the one shared scheduler, so it has no Login Item of its own."
+  [[ -n "$desc" ]] || desc="No description was recorded for this job."
+  printf '%s\n' "WHAT IT DOES
+$desc
+
+WHEN
+$(cal_when_text "$fire_at")$starter
+
+IF SOMETHING LOOKS WRONG
+Recent runs: gcc-schedule show $name
+Run it now: gcc-schedule run $name
+Pause: gcc-schedule disable $name
+Retire: gcc-schedule rm $name (deletes this event too)
+
+LOGS
+${outlog/#$HOME/$t}
+${errlog/#$HOME/$t}
+
+DETAILS
+Job: $label
+Script: ${script/#$HOME/$t}
+Plist: ${plist/#$HOME/$t}"
 }
 
 # ── Script + plist templates ───────────────────────────────────────────────
@@ -778,17 +835,7 @@ cmd_add() {
       ;;
   esac
 
-  # cal_notes shape is the same across kinds: keep it DRY here.
-  cal_notes="label: $label
-runs: $script
-plist: $plist
-out log: $outlog
-err log: $errlog
-fires: $when_human
-managed-by: gcc-schedule
-retire: '$PROG rm $name' or 'launchctl bootout gui/$USER_UID/$label' + delete this event${desc:+
-
-$desc}"
+  cal_notes=$(cal_notes_for "$name" "$label" "$script" "$plist" "$outlog" "$errlog" "$fire_at_meta" "$desc")
 
   # ── PLANNED block: print BEFORE any state mutation ───────────────────────
   # Always prints (default-on). Claude can self-check the resolved spec; user
@@ -1951,6 +1998,74 @@ cmd_gateway() {
   esac
 }
 
+# ── calendar-sync ──────────────────────────────────────────────────────────
+# Rebuild companion events from the registry: delete every event carrying the
+# schedule's title (stale duplicates included) and write one fresh event in the
+# current notes layout, keeping the old event's alarm. Adopted services are
+# skipped; their events are hand-written.
+cmd_calendar_sync() {
+  local dry=0 names=() n
+  while (( $# )); do
+    case "$1" in
+      --dry-run) dry=1; shift ;;
+      --all) shift ;;
+      -*) fail "usage: $PROG calendar-sync [--dry-run] [--all | <name>...]" ;;
+      *) names+=("$1"); shift ;;
+    esac
+  done
+  if (( ${#names[@]} == 0 )); then
+    while IFS= read -r n; do names+=("$n"); done < <(jq -r 'to_entries[] | select((.value.adopted // false) | not) | .key' "$REGISTRY")
+  fi
+  local entry fire_at label plist script outlog errlog desc notes summary rrule alert uid y mo d h mi hm dow day m
+  for n in "${names[@]}"; do
+    entry=$(jq -c --arg n "$n" '.[$n] // empty' "$REGISTRY")
+    [[ -n "$entry" ]] || { warn "no schedule named '$n'"; continue; }
+    [[ "$(jq -r '.adopted // false' <<<"$entry")" == true ]] && { warn "$n is adopted; its event is hand-written, skipped"; continue; }
+    fire_at=$(jq -r '.fire_at' <<<"$entry"); label=$(jq -r '.label' <<<"$entry")
+    plist=$(jq -r '.plist' <<<"$entry"); script=$(jq -r '.script' <<<"$entry")
+    outlog=$(jq -r '.out_log' <<<"$entry"); errlog=$(jq -r '.err_log' <<<"$entry")
+    desc=$(jq -r '.description // ""' <<<"$entry")
+    rrule=""
+    case "$fire_at" in
+      hourly@*)
+        m="${fire_at#hourly@}"
+        read -r y mo d h mi < <(next_daily_start 9 0)
+        summary="[cron-hourly] $n: fires every hour at :$m"; rrule="FREQ=DAILY" ;;
+      daily@*)
+        hm="${fire_at#daily@}"; parse_hhmm "$hm"
+        read -r y mo d h mi < <(next_daily_start "$PARSED_H" "$PARSED_M")
+        summary="[cron-daily] $n: fires daily at $hm"; rrule="FREQ=DAILY" ;;
+      weekly@*)
+        dow="${fire_at#weekly@}"; hm="${dow#*@}"; dow="${dow%%@*}"
+        parse_dow "$dow"; parse_hhmm "$hm"
+        read -r y mo d h mi < <(next_weekly_start "$PARSED_DOW" "$PARSED_H" "$PARSED_M")
+        summary="[cron-weekly] $n: fires every $dow at $hm"; rrule="FREQ=WEEKLY;BYDAY=$PARSED_BYDAY" ;;
+      monthly@*)
+        day="${fire_at#monthly@day}"; hm="${day#*@}"; day="${day%%@*}"; parse_hhmm "$hm"
+        read -r y mo d h mi < <(next_monthly_start "$day" "$PARSED_H" "$PARSED_M")
+        summary="[cron-monthly] $n: fires day $day at $hm"; rrule="FREQ=MONTHLY;BYMONTHDAY=$day" ;;
+      [0-9]*T*)
+        parse_at "$fire_at"
+        y=$PARSED_Y; mo=$PARSED_MO; d=$PARSED_D; h=$PARSED_H; mi=$PARSED_M
+        summary="[cron-once] $n: fires ${fire_at%T*} ${fire_at#*T}" ;;
+      *) warn "$n: fire_at '$fire_at' has no calendar shape, skipped"; continue ;;
+    esac
+    notes=$(cal_notes_for "$n" "$label" "$script" "$plist" "$outlog" "$errlog" "$fire_at" "$desc")
+    if (( dry )); then
+      printf '%s── %s ──%s\n%s\n\n%s\n\n' "$BLD" "$summary" "$RST" "first: $y-$mo-$d $h:$mi${rrule:+ · $rrule}" "$notes"
+      continue
+    fi
+    alert=$(osascript -l JavaScript "$CAL_EK" alarm-named "$n" 2>/dev/null)
+    [[ "$alert" =~ ^[0-9]+$ ]] || alert=10
+    calendar_delete_named "$n"
+    uid=$(calendar_create "$y" "$mo" "$d" "$h" "$mi" "$summary" "$notes" "$alert" "$rrule" | tail -1)
+    if [[ -z "$uid" ]]; then warn "$n: event not created"; continue; fi
+    jq_inplace "$REGISTRY" ".[\"$n\"].calendar_uid = \"$uid\""
+    [[ -f "$SCHED_HOME/$n/meta.json" ]] && jq_inplace "$SCHED_HOME/$n/meta.json" ".calendar_uid = \"$uid\""
+    ok "$n: event rebuilt ($uid)"
+  done
+}
+
 # ── Dispatch ───────────────────────────────────────────────────────────────
 # Guarded so the script can be SOURCED (test harness, shell completion) without
 # executing a command: dispatch only when run directly, never when sourced.
@@ -1974,6 +2089,7 @@ case "$sub" in
   status)           cmd_status   "$@" ;;
   reconcile)        cmd_reconcile "$@" ;;
   gateway)          cmd_gateway  "$@" ;;
+  calendar-sync|cal-sync) cmd_calendar_sync "$@" ;;
   _record-run)      cmd__record_run "$@" ;;
   _retire-self)     cmd__retire_self "$@" ;;
   help|--help|-h)   cmd_help ;;

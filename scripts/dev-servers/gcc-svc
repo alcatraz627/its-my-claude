@@ -1,6 +1,12 @@
 #!/bin/bash
 # gcc-svc: the dev-server keeper. Every run records which pm2 dev servers are
 # serving and stops any idle past the threshold (revive with `svc up <name>`).
+# It also stops orphaned Codex plugin brokers older than 6 hours, which
+# otherwise linger for days (scripts/codex/reap-brokers.sh).
 # Named so macOS Login Items shows what it is (rules/no-opaque-login-items.md).
 # Extra arguments pass through, e.g. `gcc-svc --dry-run`.
-exec /bin/bash "$(dirname "$0")/svc.sh" reap "$@"
+here="$(dirname "$0")"
+reap_args=()
+for a in "$@"; do [ "$a" = --dry-run ] && reap_args+=(--dry-run); done
+/bin/bash "$here/../codex/reap-brokers.sh" "${reap_args[@]}" | grep -v '^brokers: 0 ' || true
+exec /bin/bash "$here/svc.sh" reap "$@"

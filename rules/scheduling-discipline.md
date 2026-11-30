@@ -95,31 +95,21 @@ All three mechanisms need a companion:
 
 How: use a dedicated calendar named `Automations` (create it once if missing). The event recurrence mirrors the cron schedule (daily → `FREQ=DAILY`; weekly on a day → `FREQ=WEEKLY;BYDAY=xx`; every-N-days `StartInterval` → `FREQ=DAILY;INTERVAL=N`). Set an alert if the job's firing is important to observe.
 
-```bash
-# Runs in the USER's session (Calendar.app needs the login GUI session + Automation permission).
-osascript <<'APPLESCRIPT'
-tell application "Calendar"
-  if not (exists calendar "Automations") then make new calendar with properties {name:"Automations"}
-  tell calendar "Automations"
-    set startDate to (current date)
-    set hours of startDate to 9
-    set minutes of startDate to 0
-    make new event with properties {
-      summary:"[cron] atone-consolidate (Mon/Wed/Fri 09:00)",
-      start date:startDate,
-      end date:(startDate + 5 * minutes),
-      description:"label: com.alcatraz.atone-consolidate" & return & ¬
-        "runs: ~/.claude/scripts/atone-consolidate.sh" & return & ¬
-        "plist: ~/Library/LaunchAgents/com.alcatraz.atone-consolidate.plist" & return & ¬
-        "log: <path>",
-      recurrence:"FREQ=WEEKLY;BYDAY=MO,WE,FR"
-    }
-  end tell
-end tell
-APPLESCRIPT
+For a `gcc-schedule` job none of this is manual: `add` writes the event, and `gcc-schedule calendar-sync [name|--all]` rebuilds events from the registry in the current layout. For anything else, copy that layout. The notes read top to bottom as plain sections separated by blank lines, the purpose first and the paths last:
+
+```
+WHAT IT DOES      one or two plain sentences, no session codes or plan refs
+WHEN              the schedule in words ("Every Wednesday at 11:00")
+IF SOMETHING LOOKS WRONG   how to see recent runs, run it now, pause, retire
+LOGS              one path per line
+DETAILS           Job (launchd label, "crontab" or CronCreate id), Script, Plist
 ```
 
-The event notes MUST contain the launchd **label** (or "crontab" / "CronCreate id"), the **command or script**, the **plist path** (or crontab line), and the **log path** if any, so a future agent can retire it. Retiring a cron is a two-step delete: the job AND its calendar event, in the same change. An orphan event lying about a dead automation is worse than no event.
+Write real line breaks into the notes. AppleScript's `& return &` joins lines with a bare carriage return, which Calendar shows as one run-on line; that is how the older events came out as walls of text.
+
+**Deleting events:** Calendar.app's scripting reports success when deleting a recurring event and leaves it in place. Delete through EventKit instead: `osascript -l JavaScript ~/.claude/scripts/schedule/cal-eventkit.js delete-uid <uid>` or `delete-named <schedule name>`.
+
+The event notes MUST contain the launchd **label** (or "crontab" / "CronCreate id"), the **command or script**, the **plist path** (or crontab line), and the **log path** if any, so a future agent can retire it. Retiring a cron is a two-step delete: the job AND its calendar event, in the same change. An orphan event lying about a dead automation is worse than no event. `gcc-schedule doctor --check-calendar` lists duplicate and orphan series.
 
 Not required for one-shot or `at`-style single-fire jobs (a single reminder is fine but optional), or for ephemeral `run_in_background` tasks within a session (these are not crons).
 

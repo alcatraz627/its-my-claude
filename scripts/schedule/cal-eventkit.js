@@ -7,6 +7,7 @@
 //   cal-eventkit.js delete-named <name>  delete every such series; prints the count
 //   cal-eventkit.js delete-uid <uid>     delete one event or series by its uid
 //   cal-eventkit.js names                each schedule name found in titles, with its series count
+//   cal-eventkit.js alarm-named <name>   minutes before start of its first alarm, or 0
 //
 // Needs Calendar full access for the calling app (status 3); prints an error
 // line and exits non-zero otherwise.
@@ -57,6 +58,15 @@ function run(argv) {
       if (m) counts[m[1]] = (counts[m[1]] || 0) + 1;
     });
     return Object.keys(counts).sort().map(k => k + '\t' + counts[k]).join('\n');
+  }
+  if (cmd === 'alarm-named') {
+    // Minutes before start of the first alarm on any series with this name, or 0.
+    let mins = 0;
+    Object.values(seriesNamed(arg)).forEach(ev => {
+      const al = ObjC.unwrap(ev.alarms) || [];
+      if (!mins && al.length) mins = Math.round(-Number(al[0].relativeOffset) / 60);
+    });
+    return String(mins > 0 ? mins : 0);
   }
   if (cmd === 'count-named') return String(Object.keys(seriesNamed(arg)).length);
   if (cmd === 'delete-named') {
