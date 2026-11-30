@@ -155,7 +155,7 @@
 
 | Skill | Invocation | Brief | Use when... |
 |-------|-----------|-------|-------------|
-| `skills/designer-reviewer/SKILL.md` | `/designer-reviewer [screenshot-path]` | Reviews UI screenshots against terminal-dashboard aesthetic fingerprints (FP-1–FP-6). Scores 5 dimensions, generates findings + CSS fixes. Calibrated for pm2-manage, visualize-claude, and developer tool UIs | Reviewing any dark-mode dashboard or tool UI for visual consistency against the established design system |
+| `skills/designer-reviewer/SKILL.md` | `/designer-reviewer [screenshot-path]` | Reviews UI screenshots against terminal-dashboard aesthetic fingerprints (FP-1–FP-6). Scores 5 dimensions, generates findings + CSS fixes. Calibrated for sys-pier (formerly pm2-manage), visualize-claude, and developer tool UIs | Reviewing any dark-mode dashboard or tool UI for visual consistency against the established design system |
 | `skills/doctor/SKILL.md` | `/doctor` | On-demand environment health check: worktrees, pm2 status, disk, WAL staleness, git dirty count, event log health, hook integrity, MCP config validity. Wraps `scripts/health-check.sh` | Running a quick env audit mid-session, or after seeing unexpected hook behavior |
 | `skills-parked/autocorrect/SKILL.md` | (parked, mig 0048; not invocable) | Manage typo correction dictionaries: list, add, teach, ignore, log, undo, test, stats. Data in `assets/autocorrect/`, log at `logs/autocorrect.jsonl`; the `hinters/00-autocorrect.sh` hinter still runs | Editing autocorrect dictionaries by hand in `assets/autocorrect/`; the `/autocorrect` command is parked |
 | `skills-parked/past-sessions/SKILL.md` | (parked, mig 0048; not invocable) | Browse, search, summarize past Claude Code transcripts in `~/.claude/projects/`. Parked 2026-08-21; the live equivalents are `/revive` (full rehydration) and `/catchup` (checkpoint briefing) | Recalling past conversation content; use `/revive` or `/catchup` today |
@@ -249,7 +249,7 @@ Personal command-line tools live in the `zcmd` registry (`~/Code/Claude/its-my-c
 | `scripts/wal/wal-convert.sh` | CLI one-shot | Converts legacy `wal.md` → `wal.jsonl` via python3 state machine. Tolerant of real-world format variance (id-date headers, `**Goal:**`, bullet actions). `--dry-run`, `--output <path>` | Migrating an old markdown WAL to the JSONL format |
 | `scripts/hint-injector.sh` | UserPromptSubmit | Runs all hinters from `~/.claude/hinters/` in sort order, aggregates hints into single additionalContext injection | Debugging hint pipeline, adding new hinters |
 | `hinters/00-autocorrect.sh` | Hinter (via hint-injector) | Layer 0/1 typo correction: custom-terms whitelist + known-typo map. Logs to `logs/autocorrect.jsonl`. ~34ms | Debugging autocorrect behavior, false positives |
-| `assets/autocorrect/` | Data files | `custom-terms.txt` (118 terms), `typo-map.txt` (213 mappings), `blacklist.txt` (3 entries) | Managing autocorrect dictionaries; also via `/autocorrect` skill |
+| `assets/autocorrect/` | Data files | `custom-terms.txt` (118 terms), `typo-map.txt` (213 mappings), `blacklist.txt` (3 entries) | Managing autocorrect dictionaries by hand (the `/autocorrect` skill is parked) |
 
 ## Blueprint & Design Surfaces (`~/.claude/code/`)
 

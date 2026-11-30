@@ -29,7 +29,7 @@ User prompts pass through `~/.claude/scripts/hint-injector.sh` (UserPromptSubmit
 - `typo-map.txt` holds 213 mappings
 - `blacklist.txt` holds 3 never-correct entries
 
-Manage them via the `/autocorrect` skill.
+Edit them by hand; the `/autocorrect` skill is parked (`skills-parked/autocorrect/`, mig 0048).
 
 ## Correction log
 
