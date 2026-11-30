@@ -130,7 +130,7 @@ Before writing a shell one-liner for a recurring operation, check `~/.claude/scr
 - Propose improvement: `scripts/propose.sh`
 - Weekly todo: `scripts/weekly-todo.sh`
 - macOS GUI: `scripts/desktop.sh`
-- Fast model: `scripts/llm-mini/llm-mini.sh`
+- Local models: `lm` (`~/Code/local-models/bin/lm`)
 - Frontmatter validator: `scripts/validate-triggers.sh`
 
 If no script fits and the work is multi-step, write a temp script under `/tmp/` (`.sh`, `.py` or `.js`) with error handling and basic logging, so a failure produces something diagnosable and not a silent half-done state.

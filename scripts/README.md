@@ -14,7 +14,6 @@ Operational executables for the global Claude config. Organized into clusters (s
 scripts/
 ├── <core scripts at top level>    # hooks + workflow utilities with many callers
 │
-├── llm-mini/                      # Fast sub-second model surfaces
 ├── statusline/                    # Status bar rendering + sl-* CLI
 ├── dream/                         # Self-feedback / dream-mode insights
 ├── session-mgmt/                  # Session lifecycle, heartbeats, turn state
@@ -60,11 +59,6 @@ Scripts that stay at the top level have high reference counts and/or are registe
 
 ## Clusters
 
-### `llm-mini/`: Fast mini-model
-
-Single-source mini-model dispatcher + surfaces. Core: `llm-mini-core.sh` (backend), `llm-mini.sh` (CLI), `llm-mini-engine.sh` (Ollama lifecycle), `llm-mini-chat.sh` (REPL), `llm-mini-hook.sh` (sourceable), `llm-mini-mcp-server.js` (MCP surface). `mini.sh` is a deprecation shim → `llm-mini` (will be removed with the 2-week symlink sweep).
-
-Docs: `~/.claude/features/llm-mini.md`
 
 ### `statusline/`: Status bar
 

@@ -41,7 +41,7 @@ for a deliberate hand-rolled piece) are in `~/.zcmd/docs/STANDARD.md`.
 
 ## Reference implementation
 
-`~/.claude/scripts/llm-mini/llm-mini-core.sh` `show_help()`.
+`zcmd help` (source: `~/Code/Claude/its-my-config/shell/zcmd`).
 
 ## Structured output: one printer
 

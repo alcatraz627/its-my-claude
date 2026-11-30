@@ -42,7 +42,7 @@ Every piece of config answers BOTH axes.
 | Category | Holds | Example |
 |---|---|---|
 | `rules/` | Behavioral/process rules: **what Claude MUST do** | `rules/testing.md`, `rules/git.md` |
-| `features/` | Tool/subsystem/integration docs: **how a thing works** | `features/llm-mini.md`, `features/claudew.md` |
+| `features/` | Tool/subsystem/integration docs: **how a thing works** | `features/claudew.md` |
 | `conventions/` | Output/authoring standards: **how artifacts look** | `conventions/html-output.md`, `conventions/cli-help-design.md` |
 | *(root)* | Indices + session-critical state + memory | `LOOKUP.md`, `mistake-patterns.md` (DERIVED, see `features/atone.md`), `compliments.md` (DERIVED), `memory/global/`. A new tool's log goes in `logs/` and its machine state in `state/`, not loose at the root |
 

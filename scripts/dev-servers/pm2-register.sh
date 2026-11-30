@@ -18,7 +18,9 @@
 
 set -euo pipefail
 
-REGISTRY="$HOME/.claude/scratchpad/global/port-registry.md"
+# Claims live in the port ledger (ports.sh); its derived view is
+# ~/.claude/dev-servers/port-registry.md, never edited by hand.
+PORTS="$HOME/.claude/scripts/dev-servers/ports.sh"
 TODAY=$(date +%Y-%m-%d)
 
 # Suffixes to never use:
@@ -33,10 +35,10 @@ info() { echo "  $*"; }
 hr() { echo "────────────────────────────────────────────────────────────"; }
 
 get_used_suffixes() {
-  # Extract 30xx/50xx port numbers from registry table rows, return last 2 digits
-  grep "^|" "$REGISTRY" 2>/dev/null \
-    | grep -v "^| Port\|^|---\|^| "$'\xe2\x80\x94'"" \
-    | grep -oE '\b[35]0[1-9][0-9]\b' \
+  # Every 30xx/50xx port the ledger holds, as its last 2 digits
+  bash "$PORTS" list 2>/dev/null \
+    | cut -f1 \
+    | grep -E '^[35]0[1-9][0-9]$' \
     | sed 's/^[35]0//' \
     | sort -u
 }
@@ -64,7 +66,7 @@ pick_suffix() {
     fi
     (( attempts++ ))
   done
-  die "No free port suffix found (10-99). Check port-registry.md."
+  die "No free port suffix found (10-99). Check ports.sh list."
 }
 
 validate_suffix() {
@@ -72,58 +74,24 @@ validate_suffix() {
   printf -v s "%02d" "$s"
   is_forbidden "$s" && die "Suffix ${s} is forbidden (reserved port range)."
   if get_used_suffixes | grep -qx "$s"; then
-    die "Suffix ${s} is already used. Check port-registry.md or pick another."
+    die "Suffix ${s} is already used. Check ports.sh list or pick another."
   fi
   echo "$s"
 }
 
-# Append a single row to the registry table (before ## sections)
+# Record one port in the ledger as <project>-<service>, owned by the project folder
 append_registry_row() {
-  local port="$1" service="$2" project="$3" ecosystem="$4"
-  local new_row="| ${port} | ${service} | ${project} | ${ecosystem} | online | ${TODAY} |"
-  python3 - "$REGISTRY" "$new_row" <<'PYEOF'
-import sys
-path, new_row = sys.argv[1], sys.argv[2]
-with open(path) as f:
-    lines = f.readlines()
-# Find the last table data row (not header or divider)
-insert_at = None
-for i, line in enumerate(lines):
-    stripped = line.strip()
-    if (stripped.startswith('|')
-            and not stripped.startswith('| Port')
-            and '---' not in stripped
-            and '| '$'\xe2\x80\x94''' not in stripped):
-        insert_at = i
-if insert_at is None:
-    lines.append(new_row + '\n')
-else:
-    lines.insert(insert_at + 1, new_row + '\n')
-with open(path, 'w') as f:
-    f.writelines(lines)
-PYEOF
+  local port="$1" service="$2" project="$3" ecosystem="$4" owner="${5:-$PWD}"
+  bash "$PORTS" claim "${project}-${service}" --tier 2 --port "$port" \
+    --note "pm2 ${service}, ${ecosystem}" --cwd "$owner" >/dev/null
 }
 
-# Remove all rows for a given project name from the registry
+# Release every ledger claim this tool made for a project
 remove_registry_rows() {
-  local project="$1"
-  python3 - "$REGISTRY" "$project" <<'PYEOF'
-import sys
-path, project = sys.argv[1], sys.argv[2]
-with open(path) as f:
-    lines = f.readlines()
-# Match rows where column 3 (project) equals the given name
-filtered = []
-for line in lines:
-    if line.startswith('|'):
-        cols = [c.strip() for c in line.split('|')]
-        # cols[0]='' cols[1]=port cols[2]=service cols[3]=project ...
-        if len(cols) > 3 and cols[3] == project:
-            continue
-    filtered.append(line)
-with open(path, 'w') as f:
-    f.writelines(filtered)
-PYEOF
+  local project="$1" svc
+  for svc in frontend backend; do
+    bash "$PORTS" free "${project}-${svc}" >/dev/null 2>&1 || true
+  done
 }
 
 # ── Ecosystem snippet generators ─────────────────────────────────────────────
@@ -247,15 +215,15 @@ cmd_register() {
   hr
 
   if [[ "$type" == "server" ]]; then
-    append_registry_row "$be_port" "backend" "$name" "$rel_ecosystem"
+    append_registry_row "$be_port" "backend" "$name" "$rel_ecosystem" "$cwd"
     info "Backend:  http://localhost:${be_port}"
     info "          http://local.${be_port}.run  (zero-config, via nginx+dnsmasq)"
     echo ""
     echo "── ecosystem.config.cjs snippet ─────────────────────────────────────"
     ecosystem_server "$name" "$be_port" "$cwd"
   else
-    append_registry_row "$fe_port" "frontend" "$name" "$rel_ecosystem"
-    append_registry_row "$be_port" "backend"  "$name" "$rel_ecosystem"
+    append_registry_row "$fe_port" "frontend" "$name" "$rel_ecosystem" "$cwd"
+    append_registry_row "$be_port" "backend"  "$name" "$rel_ecosystem" "$cwd"
     info "Frontend: http://localhost:${fe_port}"
     info "          http://local.${fe_port}.run"
     info "Backend:  http://localhost:${be_port}"
@@ -325,7 +293,7 @@ cmd_list() {
   echo ""
   echo "Port Registry"
   hr
-  grep "^|" "$REGISTRY" | grep -v "^|---" | head -30
+  bash "$PORTS" list | grep -E "^[35]0[1-9][0-9][[:space:]]" || echo "  (no 30xx/50xx claims)"
   echo ""
   echo "Live pm2 processes:"
   export PATH="$PATH:/opt/homebrew/bin"

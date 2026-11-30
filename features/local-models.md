@@ -19,7 +19,7 @@ triggers:
   - phrase:"does it match"
   - phrase:"compare these images"
   - phrase:"recreate this UI"
-related: [features/llm-mini.md, features/model-tier-harness.md]
+related: [features/model-tier-harness.md]
 tier: 2
 category: features
 updated: 2026-10-22

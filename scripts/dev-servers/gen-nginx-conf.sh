@@ -5,8 +5,9 @@
 # Usage:
 #   gen-nginx-conf.sh [--dry-run] [--output <path>]
 #
-# Reads ~/.claude/scratchpad/global/port-registry.md and generates nginx server
-# blocks. Each registered project gets:
+# Reads the port ledger (ports.sh list) and generates nginx server blocks for the
+# projects pm2-register.sh claimed, named <project>-frontend / <project>-backend.
+# Each registered project gets:
 #   pair:   <name>.test     → frontend port (30xx)  with WebSocket/HMR support
 #           <name>-api.test → backend port  (50xx)
 #   server: <name>.test     → backend port  (50xx)
@@ -19,7 +20,7 @@
 
 set -euo pipefail
 
-REGISTRY="$HOME/.claude/scratchpad/global/port-registry.md"
+PORTS="$HOME/.claude/scripts/dev-servers/ports.sh"
 DEFAULT_OUTPUT="/opt/homebrew/etc/nginx/servers/local-dev.conf"
 
 DRY_RUN=0
@@ -34,54 +35,36 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-# Generate nginx config via Python (handles markdown table parsing cleanly)
-GENERATED=$(python3 - "$REGISTRY" <<'PYEOF'
+# Generate nginx config via Python from the ledger's tab-separated claim list
+LEDGER="$(mktemp)"
+bash "$PORTS" list > "$LEDGER" 2>/dev/null || true
+GENERATED=$(python3 - "$LEDGER" <<'PYEOF'
 import sys, datetime
 
-registry_path = sys.argv[1]
-
-with open(registry_path) as f:
+with open(sys.argv[1]) as f:
     lines = f.readlines()
 
-# Parse ONLY the main port registry table (stop at ## sections).
-# Valid port rows: col[1] is a numeric port (30xx or 50xx).
+# Rows are: port, tier, status, name, note. Only pm2-register's claims count.
 import re
 
 projects = {}  # sanitized_name → {frontend: port, backend: port}
-in_main_table = False
 
 for line in lines:
-    stripped = line.strip()
-    # Stop parsing at any ## section after the table starts
-    if stripped.startswith('## ') and in_main_table:
-        break
-    if stripped.startswith('| Port'):
-        in_main_table = True
+    cols = line.rstrip('\n').split('\t')
+    if len(cols) < 4:
         continue
-    if not stripped.startswith('|') or '---' in stripped:
+    port, status, full = cols[0], cols[2], cols[3]
+    m = re.match(r'^(.+)-(frontend|backend)$', full)
+    if status != 'claimed' or not m or not re.match(r'^\d{4}$', port):
         continue
-    cols = [c.strip() for c in stripped.split('|')]
-    if len(cols) < 5:
-        continue
-    port, service, name = cols[1], cols[2], cols[3]
-    # Only accept numeric ports (30xx/50xx); skip header-like rows
-    if not re.match(r'^\d{4}$', port):
-        continue
-    if not service or not name:
-        continue
+    name, service = m.group(1), m.group(2)
     # Sanitize project name for use as nginx server_name:
     # lowercase, replace spaces/parens/special chars with hyphens, collapse
     safe_name = re.sub(r'[^a-z0-9-]', '-', name.lower())
     safe_name = re.sub(r'-{2,}', '-', safe_name).strip('-')
     if not safe_name:
         continue
-    svc = service.lower()
-    if safe_name not in projects:
-        projects[safe_name] = {'display': name}
-    if 'frontend' in svc or port.startswith('3'):
-        projects[safe_name]['frontend'] = port
-    else:
-        projects[safe_name]['backend'] = port
+    projects.setdefault(safe_name, {'display': name})[service] = port
 
 def nginx_block(server_name, port, websocket=True):
     """
@@ -143,6 +126,7 @@ for name, ports in sorted(projects.items()):
 print('\n'.join(out))
 PYEOF
 )
+rm -f "$LEDGER"
 
 if [[ "$DRY_RUN" == "1" ]]; then
   echo "=== DRY RUN (would write to: ${OUTPUT}) ==="

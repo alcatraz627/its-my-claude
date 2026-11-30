@@ -44,7 +44,7 @@ else
   C_RED=''
 fi
 
-# ─── Help-text formatters (mirror llm-mini-core.sh) ──────────────
+# ─── Help-text formatters ──────────────
 
 _section() { printf '\n%s%s%s%s\n' "$C_BOLD" "$C_YELLOW" "$1" "$C_RESET"; }
 _cmd()     { printf '  %s%-30s%s %s%s%s\n' "$C_CYAN"  "$1" "$C_RESET" "$C_DIM" "$2" "$C_RESET"; }

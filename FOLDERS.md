@@ -72,7 +72,6 @@ Owned by user-built systems. Names reference owning subsystem; safe to inspect.
 | `assets/magi/<YYYYMMDD-HHMM-slug>/` | `/magi` skill | Per-task MAGI archive: voter prompts, proposals, votes, supervisor nomination, final artifact, meta.json. Part of **seats** in NAMESPACE.md; design doc 20260518-magi-design.md |
 | `claudew/` | `claudew` CLI wrapper | Plugin source for the claude-wrapper CLI |
 | `code/` | `scripts/README.md` (the named home for one-off reference code) | Reference notes and templates, not runtime: `ideas/` for one-off analysis code, `templates/`, `README.md` |
-| `llm-mini-state/` | `mini` skill / Ollama | Cache + Ollama log for the local fast model |
 | `logs/` | misc | Hook/script logs (tab-title-emit.log, mistake-patterns-graduation.log) |
 | `review-lane/` | `scripts/review-lane/review-lane.py` | Telemetry only: `telemetry.jsonl`, one row per recorded review (lane, found, confirmed, false positives). Gitignored because it names private repos |
 | `state/` | hooks and session-start scripts (`scripts/hooks/ui-brief-nudge.sh`, `pr-review-gate.py`, `scripts/session-mgmt/resume-inject.sh`) | Once-per-session nudge markers and verdict files: `ui-brief-nudged/`, `ui-pr-screenshot-nudged/`, `resume-inject/`, `pr-review-gate/`, `mcp-discover-verdicts.json`. Safe to delete; the nudge fires again |
@@ -190,7 +189,6 @@ A common decision when writing files inside `~/.claude/`:
 | `keepwarm/` | 2.9M | 543 | 0 | 2026-11-30 |
 | `ledger-archive/` | 528K | 1 | 6 | 2026-10-15 |
 | `ledger/` | 2.3M | 10 | 0 | 2026-11-30 |
-| `llm-mini-state/` | 108K | 2 | 0 | 2026-05-04 |
 | `logs/` | 47M | 45 | 2 | 2026-11-30 |
 | `memory-domain/` | 212K | 5 | 2 | 2026-11-29 |
 | `memory/` | 152K | 0 | 1 | 2026-11-26 |

@@ -4,7 +4,7 @@
 
 ## When to write here
 
-- A new script or CLI tool worth referencing (`features/llm-mini.md`, `features/claudew.md`)
+- A new script or CLI tool worth referencing (`features/claudew.md`)
 - An MCP server's intent and usage pattern (`features/mcp-catalog.md`)
 - A hook system or pipeline (`features/hinter-pipeline.md`, `features/wal.md`)
 - An OS-level integration (`features/desktop-automation.md`, `features/tab-title.md`)

@@ -415,10 +415,15 @@ end tell
 APPLESCRIPT
 }
 
+# Calendar.app's scripting reports success deleting a recurring event and leaves it
+# in place, so deletes go through EventKit (cal-eventkit.js) and fall back to
+# AppleScript only when EventKit is unavailable.
+CAL_EK="$(dirname "${BASH_SOURCE[0]}")/cal-eventkit.js"
 calendar_delete() {
   # calendar_delete <event_uid>
   local uid="$1"
   [[ -z "$uid" ]] && return 0
+  osascript -l JavaScript "$CAL_EK" delete-uid "$uid" >/dev/null 2>&1 && return 0
   osascript <<APPLESCRIPT 2>/dev/null
 tell application "Calendar"
   tell calendar "Automations"
@@ -426,6 +431,28 @@ tell application "Calendar"
     repeat with ev in evList
       delete ev
     end repeat
+  end tell
+end tell
+APPLESCRIPT
+}
+
+# The schedule's events found by their title ("[cron-weekly] <name>: ..."), not by
+# the stored uid: a stored uid can miss an event (a --force re-add once left the
+# first one behind), and the title is what every companion event carries.
+calendar_count_named() {
+  # calendar_count_named <name>  → prints how many Automations events belong to it
+  osascript -l JavaScript "$CAL_EK" count-named "$1" 2>/dev/null \
+    || osascript -e "tell application \"Calendar\" to tell calendar \"Automations\" to return (count of (every event whose summary contains \"] $1:\"))" 2>/dev/null \
+    || echo 0
+}
+calendar_delete_named() {
+  # calendar_delete_named <name>
+  [[ -n "$1" ]] || return 0
+  osascript -l JavaScript "$CAL_EK" delete-named "$1" >/dev/null 2>&1 && return 0
+  osascript <<APPLESCRIPT 2>/dev/null
+tell application "Calendar"
+  tell calendar "Automations"
+    delete (every event whose summary contains "] $1:")
   end tell
 end tell
 APPLESCRIPT
@@ -942,6 +969,11 @@ _retire() {
   if [[ -n "$cal_uid" ]]; then
     calendar_delete "$cal_uid" && { [[ "$mode" != silent ]] && ok "Calendar event deleted: $cal_uid"; }
   fi
+  # and any other event carrying this schedule's title (a stale duplicate); an
+  # adopted entry's events are the user's, so they are left alone
+  if [[ "$adopted" != "true" ]] && [[ "$(calendar_count_named "$name")" != "0" ]]; then
+    calendar_delete_named "$name" && { [[ "$mode" != silent ]] && ok "Calendar events titled '$name' deleted"; }
+  fi
   # registry
   jq_inplace "$REGISTRY" "del(.[\"$name\"])"
   [[ "$mode" != silent ]] && ok "unregistered: $name"
@@ -1233,6 +1265,9 @@ cmd_doctor() {
   local report=""
   local name entry label plist script sched_dir cal_uid adopted
   local entry_issues
+  # One EventKit read of every companion series by name ("name<TAB>series"), shared below.
+  local cal_names=""
+  (( check_cal )) && cal_names=$(osascript -l JavaScript "$CAL_EK" names 2>/dev/null)
 
   # Pass 1: walk every entry in the registry
   while IFS= read -r name; do
@@ -1271,6 +1306,12 @@ cmd_doctor() {
         entry_issues+="    Calendar event missing (UID $cal_uid)  (manually deleted in Calendar.app?)"$'\n'
       fi
     fi
+    if (( check_cal )); then
+      local cal_named; cal_named=$(awk -F'\t' -v n="$name" '$1==n {print $2}' <<<"$cal_names")
+      if [[ "$cal_named" =~ ^[0-9]+$ ]] && (( cal_named > 1 )); then
+        entry_issues+="    $cal_named Calendar events for one schedule (stale duplicates; delete all but UID ${cal_uid:-?} in Calendar.app)"$'\n'
+      fi
+    fi
 
     if [[ -n "$entry_issues" ]]; then
       drift_count=$((drift_count+1))
@@ -1283,6 +1324,18 @@ cmd_doctor() {
   if (( GATEWAY )) && ! _is_loaded "$CRON_LABEL"; then
     report+="${RED}✗${RST} gateway mode is on but gcc-cron is not loaded: no timed job will run  (fix: launchctl bootstrap gui/$USER_UID $LAUNCHAGENTS/$CRON_LABEL.plist)"$'\n'
     drift_count=$((drift_count+1))
+  fi
+
+  # Pass 1b: Calendar series named for a schedule the registry no longer has (left
+  # by an rm before recurring events could be deleted)
+  if (( check_cal )); then
+    local cn _cc
+    while IFS=$'\t' read -r cn _cc; do
+      [[ -n "$cn" ]] || continue
+      jq -e --arg n "$cn" '.[$n]' "$REGISTRY" >/dev/null 2>&1 && continue
+      report+="${YLW}⚠${RST} orphan Calendar event: '$cn' ($_cc series) has no schedule  (delete: osascript -l JavaScript $CAL_EK delete-named $cn)"$'\n'
+      drift_count=$((drift_count+1))
+    done <<<"$cal_names"
   fi
 
   # Pass 2: orphan sched_dirs (filesystem entry without registry knowledge)

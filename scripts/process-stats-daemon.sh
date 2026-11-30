@@ -292,22 +292,25 @@ while ps -p "$TARGET_PID" -o command= 2>/dev/null | grep -q claude; do
     printf 'ext_changes=%s\n' "$ext_changes"
 
     # ── Port occupancy (only ports whose project dir matches current cwd) ──
-    # Parses port-registry table rows: | Port | Service | Project | Ecosystem file | ...
-    # Matches port to cwd by checking if the ecosystem file's directory == cwd (or parent).
-    port_reg="$HOME/.claude/scratchpad/global/port-registry.md"
+    # Folds the port ledger (dev-servers/port-events.jsonl, the same fold as
+    # ports.sh) to each live claim's port and owning folder, and shows a port only
+    # when cwd is at or under that folder and something listens on it.
+    port_events="$HOME/.claude/dev-servers/port-events.jsonl"
     ports_up=""
-    if [[ -f "$port_reg" ]]; then
-      while IFS='|' read -r _ port _ _ ecosystem _; do
-        port=$(echo "$port" | tr -d ' ')
-        [[ ! "$port" =~ ^[0-9]{4,5}$ ]] && continue
-        ecosystem=$(echo "$ecosystem" | tr -d ' ' | sed "s|^~|$HOME|")
-        proj_dir=$(dirname "$ecosystem" 2>/dev/null)
-        # Show port only when cwd is at or under the project directory
+    if [[ -f "$port_events" ]]; then
+      while IFS=$'\t' read -r port proj_dir; do
+        [[ "$port" =~ ^[0-9]{4,5}$ && -n "$proj_dir" ]] || continue
         [[ "$cwd" == "$proj_dir" || "$cwd" == "$proj_dir/"* ]] || continue
         if nc -z localhost "$port" 2>/dev/null; then
           ports_up="${ports_up:+$ports_up,}${port}"
         fi
-      done < <(grep -E '^\|[[:space:]]*[0-9]{4,5}[[:space:]]*\|' "$port_reg" 2>/dev/null)
+      done < <(jq -R -s -r '[split("\n")[] | fromjson? | select(.port != null)]
+          | reduce .[] as $e ({}; ($e.port|tostring) as $p
+              | if ($e.op|IN("pin","claim","revive")) then .[$p] = {cwd: ($e.cwd // .[$p].cwd // ""), live: true}
+                elif $e.op == "free" then del(.[$p])
+                elif $e.op == "reap" and has($p) then .[$p].live = false
+                else . end)
+          | to_entries[] | select(.value.live) | "\(.key)\t\(.value.cwd)"' "$port_events" 2>/dev/null)
     fi
     printf 'ports_up=%s\n' "$ports_up"
 

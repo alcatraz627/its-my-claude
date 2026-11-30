@@ -38,10 +38,10 @@ separately on a new machine; this repo only depends on their presence.
 ## Runtime / system state (NOT in git: re-provision on new machine)
 The migration kit (`~/mac-migration/kit/`) owns the heavy lifting; this is the
 std::claude-specific checklist that pairs with it:
-- **Symlinks** `~/.local/bin/{claudew,llm-mini,mini,fiber-snatcher,i-dream}` → `~/.claude/scripts/...` (MANIFEST §6 recreate step)
+- **Symlinks** `~/.local/bin/{claudew,fiber-snatcher,i-dream}` → `~/.claude/scripts/...` (MANIFEST §6 recreate step)
 - **Daemons / LaunchAgents** (MANIFEST §6b, `kit/launchd-agents.txt`): i-dream daemon+menubar+audit/daily/dreampass, claude-instances menubars, claude-startup, atone-consolidate + atone-snapshot
 - **Cron** (MANIFEST §6b): weekly-todo, asset cleanup, process-stats-daemon
-- **External deps** the scripts assume: ripgrep, jq, gum, trash, duti, fzf, ollama (llm-mini local mode), pm2: all in `kit/Brewfile` / `kit/npm-globals.txt`
+- **External deps** the scripts assume: ripgrep, jq, gum, trash, duti, fzf, ollama (lm local models), pm2: all in `kit/Brewfile` / `kit/npm-globals.txt`
 - **System registrations**: duti file-handler associations (if used); `/etc/hosts` + nginx local-proxy (MANIFEST §13)
 
 ## On a new machine (order)
