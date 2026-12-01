@@ -10,7 +10,9 @@ must not reach a public repo.
 Usage:
   drift-check.py [check] [--json]   report; exits 1 if anything needs attention
   drift-check.py ack SKILL|--all    after reading the source change, record it as reviewed
-It runs only when asked. Nothing schedules it.
+It runs only when asked. Nothing schedules it. It lives in maint/, not bin/, because
+Claude Code puts a plugin's bin/ on every installer's PATH, and this check only
+makes sense on the machine that holds the source config.
 """
 import datetime as dt
 import hashlib
@@ -128,7 +130,7 @@ def inspect():
     leaks, denied = [], []
     deny = [w.strip() for w in DENY.read_text().splitlines() if w.strip()] if DENY.exists() else []
     for p in sorted(PLUGIN.rglob("*")):
-        if not p.is_file() or "bin" in p.relative_to(PLUGIN).parts or p.suffix not in (".md", ".html", ".css", ".py", ".txt", ".json"):
+        if not p.is_file() or "maint" in p.relative_to(PLUGIN).parts or p.suffix not in (".md", ".html", ".css", ".py", ".txt", ".json"):
             continue
         if p.name in ("INVENTORY.md", "SOURCES.tsv", "README.md"):
             continue

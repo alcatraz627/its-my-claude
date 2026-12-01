@@ -104,7 +104,19 @@ class Printer:
         return self.status.sub(lambda m: self.style(m.lastgroup, m.group(0)), body) + "\n"
 
 
+USAGE = """printer.py: shows what the Printer class draws, so you can copy it into a tool.
+
+Usage:
+  python3 printer.py            print a demo: a command list, a labelled thing, a table
+  python3 printer.py --color    the same demo, with color even when not at a terminal
+  python3 printer.py --help     this text
+
+Set NO_COLOR to turn color off, CLICOLOR_FORCE=1 to force it on."""
+
 if __name__ == "__main__":
+    if "-h" in sys.argv or "--help" in sys.argv:
+        print(USAGE)
+        sys.exit(0)
     ui = Printer(color_wanted(), {"title_prefix": ""})
     ui.section("COMMANDS", "one line each, in one column")
     ui.rows([("tool logs <service>", "read a service's logs", ""), ("tool deploy <name>", "start a deploy; asks first", "(changes)")])

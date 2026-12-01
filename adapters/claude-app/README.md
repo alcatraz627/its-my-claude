@@ -85,6 +85,12 @@ table that maps your phrases to these skills, is in `profile-instructions.md`.
 5. Optional: create a claude.ai Project from `project-template/` for the
    ledger, callouts, design rulings and the latest handoff. Its README says how.
 
+In Claude Code it is one command:
+
+```
+/plugin install gcc-chat --marketplace alcatraz627/its-my-claude
+```
+
 To check it worked, start a new chat, type `/`, then `gcc-chat`. All 32
 skills should be listed.
 
@@ -101,7 +107,7 @@ lines or fewer. Check the plugin before pushing:
 
 ```bash
 claude plugin validate .
-python3 adapters/claude-app/bin/drift-check.py
+python3 adapters/claude-app/maint/drift-check.py
 ```
 
 Run both from the repo root. The second reports skills whose sources changed
