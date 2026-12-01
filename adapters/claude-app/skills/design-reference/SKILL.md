@@ -18,12 +18,14 @@ critique and it does not mock.
 
 | File | Read it when |
 |---|---|
+| `ui-brief.md` | Before writing any markup for a page, screen or tool, small ones included. The steps before building and the rules the user keeps repeating, each with a check. |
 | `visual-design.md` | Choosing colors, status lights, hierarchy, spacing, sizes, or making sibling surfaces agree. Also holds curated links per platform. |
 | `html-pages.md` | Building any HTML page or artifact. The mandatory dark and light toggle, the token floor, complexity tiers. |
 | `colors.css` | A page needs real color: brand, accent, status pills, filled buttons. Drop it in and change only the hues. |
 | `data-dashboard.html` | A "counts at a glance, then drill in" page over nested data. Copy and adapt. |
 | `mobile-patterns.md` | Designing or reviewing a mobile, capture, list, notes or task surface. |
 | `design-rulings.md` | The user has reviewed this app twice or more and keeps re-stating the same preferences. |
+| `token-census.md` | An existing codebase has no real design system and many near-identical sizes, colors or radii. Counts them, flags the sprawl and proposes one token file. |
 
 Read the one file the task needs, not the shelf.
 
@@ -77,6 +79,9 @@ own tokens and the user's rulings record outrank it whenever they exist.
 
 ## How to use this while building
 
+0. **Run the UI brief.** Before the first line of markup, work through
+   `ui-brief.md`: name the decision the page serves, read the rejection record,
+   open a sibling.
 1. **Read the rulings first.** If the user has a design-rulings record for
    this app (a doc, a Project file, a repo file), read it before anything else.
    If the app has earned one and has none, offer to start it from the feedback
@@ -98,7 +103,9 @@ own tokens and the user's rulings record outrank it whenever they exist.
 When a choice comes down to taste ("which accent", "how heavy should the
 header be"), do not settle it in prose. Render three to six variants with
 `mock-app` and let the user pick by looking. Log the pick in the rulings
-record.
+record. A color call across several groups has a ready picker artifact in
+`mock-app` (`references/palette-picker.md`), and motion for a surface starts from
+its `references/animation.md`.
 
 ## Boundaries
 

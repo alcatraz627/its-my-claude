@@ -1,6 +1,6 @@
 ---
 name: mock-app
-description: Builds a clickable HTML mock of an app as an artifact before production work, or renders 3 to 6 variants of one visual choice side by side. Use when a screen or a taste call needs the user's eye.
+description: Builds a clickable HTML mock, or 3 to 6 variants of one look side by side. Use for "what should this look like", a visual direction, a taste call or an animated sketch. Not for an existing page.
 ---
 
 # Mock app
@@ -20,6 +20,14 @@ A whole app or a flow with several screens is a mock. One element, one screen
 or one style question is a variants run. A taste question that comes up
 inside a mock round becomes a variants run, and its ruling goes back into the
 mock.
+
+## Which reference to read
+
+| The ask | Read |
+|---|---|
+| An animated sketch, a motion mock, a gallery of micro-interactions, "make it feel alive" | `references/animation.md` first. A sketch shows the ceiling and the product's limits are applied at build. |
+| A color call across several groups (header bands, tags, series) | `references/palette-picker.md`, a ready artifact with contrast checks |
+| Anything else | The steps below |
 
 Not for a page that already exists and works. Critique that one instead.
 
@@ -103,6 +111,8 @@ the next round extends the same system instead of starting over.
   generator for the mock.
 - Variants that differ on every channel at once teach the user nothing. Vary
   named channels.
+- An animated sketch is drawn at its ceiling, not at the product's limits. Put
+  the limits on the card as a "Cut at build" line (`references/animation.md`).
 - No production code before the user rules on the direction or the variant.
 
 ## Done means

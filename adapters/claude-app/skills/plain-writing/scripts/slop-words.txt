@@ -1,0 +1,72 @@
+# slop-words.txt: AI slop words and phrases, one per line. Read this list before
+# polishing prose, and cut or replace every hit. prose-lint.py loads the same file
+# and reports a hit as the "jargon-marketing" tell.
+#
+# Format: lines starting with # and blank lines are ignored. Matching is
+# case-insensitive and whole-word, so list each inflection you want caught
+# ("leverage", "leverages", "leveraging"). A phrase may hold spaces and hyphens.
+#
+# Exempt: a word inside backticks (`estate`), and a word that is part of a literal
+# file, path or code name (estate.toml, src/estate, estate_config), is never a hit.
+
+# marketing and hype
+leverage
+leverages
+leveraging
+highest-leverage
+high-leverage
+utilize
+utilizes
+facilitate
+facilitates
+comprehensive
+comprehensively
+crucial
+vital
+seamless
+seamlessly
+robust
+robustly
+holistic
+synergy
+paradigm
+cutting-edge
+effortless
+world-class
+revolutionary
+elegant
+delightful
+turnkey
+state-of-the-art
+game-changing
+game-changer
+battle-tested
+enterprise-grade
+supercharge
+unleash
+production-ready
+
+# the AI-voice vocabulary
+delve
+delves
+estate
+estates
+landscape
+landscapes
+tapestry
+unlock
+unlocks
+unlocking
+elevate
+elevates
+empower
+empowers
+navigate
+navigates
+navigating
+realm
+realms
+testament
+pivotal
+journey
+journeys

@@ -24,6 +24,10 @@ existing mocks is a common, avoidable miss.
   how.
 - **Every state.** Dark and light, open and closed, each breakpoint. Or scope
   the claim: "verified in dark mode only".
+- **Induce the states today's data does not show.** A crash, an empty list, a
+  failed read: today's data may never produce them. Render the artifact with
+  fixture data for each and read those frames too. A state you did not induce
+  is "not looked at".
 - **The tree is not the render.** An accessibility snapshot proves structure.
   If that is all you read, say "structure checked", not "verified".
 - **The set, not the row.** Each element can be correct and the surface still

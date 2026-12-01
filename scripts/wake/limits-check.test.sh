@@ -56,8 +56,17 @@ echo "== unknown must read as unknown, never as open =="
 # default this account keeps getting bitten by. It must say so instead.
 r=$(run '')
 [ "${r%% *}" = "UNKNOWN" ] && ok "no limits file -> UNKNOWN ($r)" || bad "missing file gave '$r', want UNKNOWN"
-r=$(run '{"week":{"pct":80},"resets_at":"9999999999"}')
-[ "${r%% *}" = "UNKNOWN" ] && ok "no 5h key -> UNKNOWN" || bad "absent 5h gave '$r', want UNKNOWN"
+r=$(run '{"resets_at":"9999999999"}')
+[ "${r%% *}" = "UNKNOWN" ] && ok "no 5h key and no week -> UNKNOWN" || bad "no 5h and no week gave '$r', want UNKNOWN"
+r=$(run '{"5h":{},"week":{"pct":80}}')
+[ "${r%% *}" = "UNKNOWN" ] && ok "a 5h key with no pct -> UNKNOWN" || bad "an empty 5h key gave '$r', want UNKNOWN"
+
+echo
+echo "== a plan with no 5h window has nothing to protect =="
+# Owner, 2026-12-01: 5h usage is optional. The statusline leaves the 5h key out on a
+# plan without one and still writes the week, so that shape is a known answer.
+r=$(run '{"week":{"pct":80},"resets_at_weekly":"1796662800"}')
+[ "${r%% *}" = "OPEN" ] && ok "week only -> OPEN ($r)" || bad "week only gave '$r', want OPEN"
 r=$(run 'not json at all')
 [ "${r%% *}" = "UNKNOWN" ] && ok "malformed json -> UNKNOWN" || bad "malformed gave '$r', want UNKNOWN"
 r=$(run '{"5h":{"pct":null},"resets_at":"9999999999"}')

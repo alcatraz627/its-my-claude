@@ -18,6 +18,11 @@ or read through a GitHub connector. With a connector, search the repo for the
 feature's terms, then open the files. With an archive, unpack it in the code
 sandbox and search it there.
 
+With a connector, note which branch and commit you are reading and whether it
+is the current one. A trace of a stale checkout or an old branch reads as fact
+and is wrong. Say "traced at <branch> <short sha>" in the answer, and if the
+user's question is about a different branch, read that one.
+
 If the material does not reach far enough to answer, say which hop is missing
 ("the handler calls `billing.charge()`, which is not in what you shared") and
 ask for that file. Never fill a missing hop with a guess presented as fact.
@@ -56,7 +61,9 @@ the path, note:
 
 Read the relevant functions, not whole files. Follow imports when the next hop
 lives in another module. Read the tests for the area, because they show the
-intended behavior and the edge cases the author thought about.
+intended behavior and the edge cases the author thought about. With a
+connector, read the recent commits that touched the area too: they show what
+changed lately and why, and often explain a branch the code alone does not.
 
 ## 4. Check configuration and guards
 

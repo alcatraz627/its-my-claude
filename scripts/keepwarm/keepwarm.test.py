@@ -249,6 +249,33 @@ for p in ("Your claude.ai usage limit has reset. Continue the task you were work
 expect("and the wake count survives them", json.load(open(os.path.join(T, "kw", "s12.json")))["wakes"] == 1)
 expect("the owner's own prompt still re-links", "no wake is pending" in ctx(hook("hook-prompt", session_id="s12", prompt="back")))
 
+# clanky-fable on 2026-12-01: background jobs reported in every few minutes all night,
+# each report's turn restarted the away clock, and four wakes priced the owner as
+# 52 minutes gone when they had been gone 5 hours or more.
+def st_of(sid):
+    return json.load(open(os.path.join(T, "kw", sid + ".json")))
+
+
+def set_work_at(sid, ago_min):
+    st = st_of(sid)
+    st["work_at"] = time.time() - ago_min * 60
+    json.dump(st, open(os.path.join(T, "kw", sid + ".json"), "w"))
+
+
+hook("hook-prompt", session_id="s13", prompt="x")
+hook("hook-stop", session_id="s13")
+set_work_at("s13", 300)
+hook("hook-prompt", session_id="s13", prompt="<task-notification> done </task-notification>")
+hook("hook-stop", session_id="s13")
+expect("a background job's turn does not restart the away clock", time.time() - st_of("s13")["work_at"] > 290 * 60)
+expect("but it does move the cache clock", time.time() - st_of("s13")["last_activity"] < 60)
+hook("hook-prompt", session_id="s13", prompt="Stop hook feedback: fix the format")
+hook("hook-stop", session_id="s13")
+expect("nor does a Stop hook's continuation of that turn", time.time() - st_of("s13")["work_at"] > 290 * 60)
+hook("hook-prompt", session_id="s13", prompt="back now")
+hook("hook-stop", session_id="s13")
+expect("the owner's own turn does", time.time() - st_of("s13")["work_at"] < 60)
+
 # The vg session on 2026-11-01: told to re-arm at its resume, it never did, and no
 # wake ever came again. The turn's end now checks.
 RESUME = "[usage-resume] The 5h window has reset. Continue the work you parked."

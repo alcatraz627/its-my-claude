@@ -103,7 +103,7 @@
     ],
     "defaultMode": "bypassPermissions"
   },
-  "model": "opus[1m]",
+  "model": "haiku",
   "enableAllProjectMcpServers": false,
   "disableClaudeAiConnectors": true,
   "hooks": {
@@ -1659,7 +1659,7 @@
       "effortLevel": "high"
     },
     "claude-fable-5-2": {
-      "effortLevel": "high"
+      "effortLevel": "medium"
     }
   },
   "promptSuggestionEnabled": false,

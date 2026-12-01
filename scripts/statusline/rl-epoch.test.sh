@@ -140,6 +140,34 @@ got=$(render_week_later 3 60 90)
 [ "$got" = "3" ] && ok "a freshly confirmed reading from a newer window still wins (-> $got)" \
                  || bad "a freshly confirmed reading from a newer window still wins: got '$got'"
 
+echo "== a plan with no 5h window writes no 5h figure =="
+# 2026-12-01: the Max x10 plan sends seven_day only. The merge kept writing back a
+# 5h figure from the day before, its reset 16 hours past, and the weekly reading
+# only reached the file because that dead 5h figure kept the write switched on.
+render_no5h() { # cached_5h_reset_offset_s -> "<5h key or none> <week pct> <render has 5h chip: yes|no>"
+  local T R out clean
+  T=$(mktemp -d); mkdir -p "$T/.claude/widgets"; R=$((NOW + 86400))
+  printf '{"5h":{"pct":2,"src_at":%s},"week":{"pct":40,"src_at":%s},"resets_at":"%s","resets_at_weekly":"%s"}' \
+    "$((NOW - 76000))" "$((NOW - 76000))" "$((NOW + $1))" "$R" > "$T/.claude/widgets/.limits.json"
+  jq -nc --arg cwd "$T" --arg r7 "$R" '{
+    session_id:"aaaabbbb-1111-2222-3333-444455556666", model:{display_name:"Test"},
+    workspace:{current_dir:$cwd}, transcript_path:"/dev/null",
+    rate_limits:{ seven_day:{used_percentage:50, resets_at:$r7} }}' > "$T/payload.json"
+  out=$(PJ="$T/payload.json" SL="$SL" HOME="$T" perl -e 'my $p=fork; if($p==0){setpgrp(0,0); open(STDIN,"<",$ENV{PJ}); exec("bash",$ENV{SL}) or exit 127}
+               local $SIG{ALRM}=sub{kill "KILL",-$p; exit 9}; alarm 25; waitpid($p,0); exit($?>>8)' 2>/dev/null)
+  clean=$(printf '%s' "$out" | sed 's/\x1b\[[0-9;]*m//g')
+  printf '%s %s %s\n' "$(jq -r 'if has("5h") then "5h" else "none" end' "$T/.claude/widgets/.limits.json")" \
+    "$(jq -r '.week.pct' "$T/.claude/widgets/.limits.json")" \
+    "$(printf '%s' "$clean" | rg -q '5h [0-9]+%' && echo yes || echo no)"
+  rm -rf "$T"
+}
+got=$(render_no5h -58000)
+[ "$got" = "none 50 no" ] && ok "a dead cached 5h figure is dropped and the week is still written (-> $got)" \
+                         || bad "a dead cached 5h figure is dropped and the week is still written: got '$got'"
+got=$(render_no5h 3600)
+[ "$got" = "none 50 no" ] && ok "a live cached 5h figure from another plan is not carried over (-> $got)" \
+                         || bad "a live cached 5h figure from another plan is not carried over: got '$got'"
+
 echo
 printf 'passed %d, failed %d\n' "$PASS" "$FAIL"
 [ "$FAIL" -eq 0 ]

@@ -75,6 +75,37 @@ reader can check.
 - Start every redraft from the original request, not the latest objection.
 - When told a sentence is wrong, fix the claim. Deleting it drops content.
 
+## Run the checker
+
+This skill bundles a checker in `scripts/`. It needs only Python 3 and its
+sibling files: `prose-lint.py`, `readability_core.py`, `profiles.json` and
+`slop-words.txt`. Keep the four together.
+
+1. Save the draft as a text or markdown file in the code sandbox. If the user
+   uploaded a file, use it as is. If they pasted text, write it to a file.
+2. Run `python3 scripts/prose-lint.py --profile doc draft.md` from the skill
+   folder. Pick the profile from where the text goes: `doc` (documents and
+   READMEs), `github` (PR and issue text), `commit`, `chat`, `deck`, `word`,
+   `comment`. Add `--only em-dash,jargon-marketing` to look at some tells.
+   Without `--profile` it prints one score line.
+3. Read the `findings` list. Each has a tell name, a line number and the
+   offending text. Fix every `block` finding. Treat `score` and `warn`
+   findings as prompts to reread the sentence, not as orders.
+4. Fix by restructuring, never by deleting a fact or swapping one splice mark
+   (an em dash) for another (a semicolon).
+5. Run it again. Say in one line which profile you ran and what it still
+   flags, if anything.
+
+The checker finds mechanical tells: em dashes, slop words, long sentences,
+verdict openers, dense blocks, spliced lines. It cannot judge shape or voice,
+and a doc can pass it and still read generated. It does not replace a fresh
+read, and it does not replace the checks below.
+
+Before polishing any prose, read `scripts/slop-words.txt`. It is the list of
+words that mark text as machine-written (leverage, utilize, robust, delve,
+tapestry, landscape, navigate, journey and more). Replace each one with the
+plain word. The checker reads the same file, so one edit updates both.
+
 ## Before handing it over
 
 Check the draft against `references/ai-tells.md`. A list of tells is a

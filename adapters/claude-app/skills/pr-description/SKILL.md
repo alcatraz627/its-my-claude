@@ -107,10 +107,24 @@ Sections, kept only when they have content:
 
 **Blocking rules.** No invented specifics: a number you did not compute does
 not appear, and test data is not production customers. No em-dashes. No
-assistant or tool trailers. No homework for the author in their own document.
+assistant or tool trailers, apart from the one marker line below. No homework
+for the author in their own document.
 
 **Advisory.** Density, section balance, register. These improve a draft and
 never discard one. The merged corpus outranks any of them.
+
+**Attribution marker.** Text posted to GitHub goes out under the user's
+account, so a reader should be able to tell an agent drafted it. Put one
+blockquote line near the top of the body, before the lead:
+
+```
+> Drafted with Claude.
+```
+
+Keep it neutral and on one line. Add it to the draft, never to the middle of
+the text. If the repo's merged PRs show a different marker the team already
+uses, use that one. The same line goes on any issue or comment text drafted
+for GitHub.
 
 Hand the body over in a single fenced markdown block, ready to paste. Never
 create or edit the PR through a connector unless the user asks for that in so

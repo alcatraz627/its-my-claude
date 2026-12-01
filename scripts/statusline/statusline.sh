@@ -586,7 +586,14 @@ _own_r5_int=$(printf '%.0f' "${rate_5h:-0}" 2>/dev/null || echo 0)
 _cached_r5_int=$(printf '%.0f' "${_cached_r5:-0}" 2>/dev/null || echo 0)
 _r5_ep=$_own_r5_ep
 _r5_src=$_rl_now
-if [[ -n "$_cached_r5" ]]; then
+# The 5h window is optional: some plans have one and some do not (owner, 2026-12-01).
+# A session that got rate limits with no five_hour block is on a plan without it, so
+# the cached 5h figure belongs to an earlier plan and must not be carried forward.
+# A cached figure whose own reset has passed describes a window that is over.
+_plan_has_r5=1
+[[ -z "${rate_5h:-}" && -n "${rate_7d:-}" ]] && _plan_has_r5=0
+(( _cached_r5_ep > 0 && _cached_r5_ep <= _rl_now )) && _cached_r5=""
+if [[ -n "$_cached_r5" ]] && (( _plan_has_r5 )); then
   if   (( _cached_r5_ep >  _own_r5_ep && ( _own_r5_ep == 0 || _rl_now - _cached_r5_src <= _RL_CONFIRM_S ) )); then
     rate_5h="$_cached_r5"; rate_5h_resets="$_cached_r5_resets"; _r5_ep=$_cached_r5_ep; _r5_src=$_cached_r5_src
   elif (( _cached_r5_ep == _own_r5_ep && _cached_r5_int > _own_r5_int && _rl_now - _cached_r5_src <= _RL_CONFIRM_S )); then
@@ -609,20 +616,24 @@ r5=0; has_rate=0; [[ -n "${rate_5h:-}" && "$rate_5h" != "null" ]] && { r5=$(prin
 # Use [[ ]] for all conditions, or guard with || true.
 has_countdown=0; [[ $r5 -gt 0 && -n "${rate_5h_resets:-}" && "$rate_5h_resets" != "null" ]] && has_countdown=1
 # Side-effect: write rate limits to widgets cache for claude-instances-bar
-if (( has_rate )); then
+has_week=0; [[ -n "${rate_7d:-}" && "$rate_7d" != "null" ]] && has_week=1
+if (( has_rate || has_week )); then
   _r7_int=$(printf "%.0f" "${rate_7d:-0}" 2>/dev/null || echo 0)
-  _limits_json="{\"5h\":{\"pct\":${r5},\"used\":0,\"cap\":0,\"src_at\":${_r5_src:-0}}"
-  [[ $_r7_int -gt 0 ]] && _limits_json+=",\"week\":{\"pct\":${_r7_int},\"used\":0,\"cap\":0,\"src_at\":${_r7_src:-0}}"
+  # The 5h block is left out entirely on a plan with no 5h window, so readers see
+  # "no 5h window" rather than a number.
+  _limits_json="{"
+  (( has_rate )) && _limits_json+="\"5h\":{\"pct\":${r5},\"used\":0,\"cap\":0,\"src_at\":${_r5_src:-0}},"
+  [[ $_r7_int -gt 0 ]] && _limits_json+="\"week\":{\"pct\":${_r7_int},\"used\":0,\"cap\":0,\"src_at\":${_r7_src:-0}},"
   # Persist resets_at timestamps if available (ISO string or epoch).
-  # `resets_at` is the 5h-window reset (existing); `resets_at_weekly` is the
-  # 7d-window reset (new: read by claude-instances-bar's 7d countdown).
-  if [[ -n "${rate_5h_resets:-}" && "$rate_5h_resets" != "null" ]]; then
-    _limits_json+=",\"resets_at\":\"${rate_5h_resets}\""
+  # `resets_at` is the 5h-window reset; `resets_at_weekly` is the 7d-window reset
+  # (read by claude-instances-bar's 7d countdown).
+  if (( has_rate )) && [[ -n "${rate_5h_resets:-}" && "$rate_5h_resets" != "null" ]]; then
+    _limits_json+="\"resets_at\":\"${rate_5h_resets}\","
   fi
   if [[ -n "${rate_7d_resets:-}" && "$rate_7d_resets" != "null" ]]; then
-    _limits_json+=",\"resets_at_weekly\":\"${rate_7d_resets}\""
+    _limits_json+="\"resets_at_weekly\":\"${rate_7d_resets}\","
   fi
-  _limits_json+="}"
+  _limits_json="${_limits_json%,}}"
   mkdir -p "$HOME/.claude/widgets" 2>/dev/null || true
   printf '%s' "$_limits_json" > "$HOME/.claude/widgets/.limits.json" 2>/dev/null || true
   # The whole rate_limits object as Claude Code sent it, so the Switchboard can
@@ -1071,18 +1082,21 @@ if [[ "${pc_state:-}" == "warm" || "${pc_state:-}" == "cold" ]]; then
 fi
 
 # 5h and weekly limits with reset countdowns
-if seg_on rate "$has_rate" && (( has_rate )); then
-  if   (( r5 > 80 )); then _rc="$C_BAD"; elif (( r5 > 50 )); then _rc="$C_WARN"; else _rc="$C_FG"; fi
-  _rp="${r5}%"; (( r5 >= 90 )) && _rp="${_ESC}[5m${_rp}${_ESC}[25m"
-  _rseg="${C_LBL}5h ${_rc}${_rp}"
-  if seg_on countdown "$has_countdown" && (( has_countdown )) && (( _r5_ep > _NOW )); then
-    _dur "$(( _r5_ep - _NOW ))"; _rseg+=" ${C_LBL}↻${_D}"
-    if (( cols >= 140 )); then
-      _clock '%-I:%M%p' "$_r5_ep" r5; [[ -n "$_CLK" ]] && _rseg+=" ${C_LBL}${_CLK}"
+_has_any_rate=0; (( has_rate || has_week )) && _has_any_rate=1
+if seg_on rate "$_has_any_rate" && (( _has_any_rate )); then
+  if (( has_rate )); then
+    if   (( r5 > 80 )); then _rc="$C_BAD"; elif (( r5 > 50 )); then _rc="$C_WARN"; else _rc="$C_FG"; fi
+    _rp="${r5}%"; (( r5 >= 90 )) && _rp="${_ESC}[5m${_rp}${_ESC}[25m"
+    _rseg="${C_LBL}5h ${_rc}${_rp}"
+    if seg_on countdown "$has_countdown" && (( has_countdown )) && (( _r5_ep > _NOW )); then
+      _dur "$(( _r5_ep - _NOW ))"; _rseg+=" ${C_LBL}↻${_D}"
+      if (( cols >= 140 )); then
+        _clock '%-I:%M%p' "$_r5_ep" r5; [[ -n "$_CLK" ]] && _rseg+=" ${C_LBL}${_CLK}"
+      fi
     fi
+    _chip "$_rseg"; _add "$_CHIP"
   fi
-  _chip "$_rseg"; _add "$_CHIP"
-  if [[ -n "${rate_7d:-}" && "$rate_7d" != "null" ]]; then
+  if (( has_week )); then
     _r7=$(printf "%.0f" "$rate_7d" 2>/dev/null || echo 0)
     if   (( _r7 > 80 )); then _rc="$C_BAD"; elif (( _r7 > 50 )); then _rc="$C_WARN"; else _rc="$C_FG"; fi
     if (( _r7_ep > 0 && _r7_ep < _NOW )); then

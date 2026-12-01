@@ -7,23 +7,89 @@ surfaced. Interactive pickers and launchers are in `tui-design.md`.
 
 ## Help text
 
-1. **Header.** Tool name and a one-line purpose, in bold or color when the
-   terminal supports it.
+1. **Header.** Tool name and a one-line purpose, in bold when the terminal
+   supports it.
 2. **Order.** USAGE, EXAMPLES, OPTIONS, SUBCOMMANDS, CONFIGURATION. Readers scan
    top-down, so the most-used information goes first.
 3. **Examples over descriptions.** Four to six real commands with a `# comment`
    on each. People copy examples more than they read option docs.
-4. **Color coding.** Section titles in bold yellow, commands and subcommands in
-   cyan, flags in green, descriptions and comments dim. Never rely on color
-   alone. The text must read without it.
-5. **Aligned columns.** Flags left-aligned in a 20-character column,
-   descriptions at a fixed column: `printf '  %-20s %s\n'`.
+4. **Color coding.** Section titles in bold white with no rule or box around
+   them. Commands and subcommands in cyan, flags in green, descriptions and
+   comments dim. Never rely on color alone. The text must read without it.
+5. **One line per command.** The description sits on the command's own line, in
+   one straight column. Shorten the words until they fit. At a narrow terminal,
+   cut with `…` rather than wrap.
 6. **Show defaults inline.** `--max-tokens N   Max output tokens (default: 200)`.
 7. **Group related options** under labeled sections, not one flat list.
-8. **No pager.** Help fits in about 60 lines. Longer means the tool does too
-   much or the help needs trimming.
+8. **Short by default.** Bare help (and `help`) fits 40 lines. An `examples`
+   command fits 50. The rest goes behind `more`, `help <verb>` and
+   `examples --all`. A longer bare help means the tool does too much or the
+   help needs trimming.
 9. **Fallback.** Help works with no color library installed. Test it with
    `TERM=dumb` and piped to `cat`.
+
+These rules were tightened on 2026-11-01. If the user's project already has
+help text in the older style (yellow titles, a fixed 20-character flag column,
+about 60 lines), say so and offer to bring it in line rather than mixing the
+two.
+
+## Structured output: one printer
+
+Everything a tool prints that has a shape goes through one printer object:
+headings, labelled lines, tables, command lists, and the coloring of another
+tool's output. The look is then decided in one place, and a `[theme]` table in
+the tool's config can change it.
+
+`scripts/printer.py` (next to this skill's `SKILL.md`) is the printer in about
+115 lines of standard-library Python. Copy the class into the tool, or write the
+file out for the user. Run it to see the demo.
+
+```python
+ui = Printer(color_wanted(), config.get("theme", {}))
+ui.section("SERVICES", "forge")                          # a white heading, with a dim note
+ui.rows([("tool logs <svc>", "read logs", ""),           # one line per command, one column
+         ("tool deploy <name>", "start it", "(changes)")])
+ui.field("region", "us-west1")                           # a labelled line
+ui.table(["NAME", "STATUS"], [["web", "READY"]])         # columns that stay lined up with color in them
+print(ui.paint(line), end="")                            # color headings and status words in another tool's output
+```
+
+| Role | Default | Colors |
+|---|---|---|
+| `title` | `1;37` | headings |
+| `command` | `36` | commands in a list |
+| `note`, `label` | `2` | quiet text |
+| `header` | `1` | table column names |
+| `good`, `wait`, `bad` | `32`, `33`, `31` | status words |
+| `mark` | `33` | end-of-row marks such as `(changes)` |
+| `title_prefix` | empty | text in front of every heading |
+
+Stream another tool's output line by line through `paint`, so a follow or a
+build log still arrives as it is written. Leave it unpainted under `--json` and
+in a pipe.
+
+## What a command-line tool should offer
+
+- **An `examples` command.** Worked commands live on each verb, so
+  `help <verb>` and `examples <verb>` show the same ones. A test fails a verb
+  without any.
+- **Aliases for the words people reach for.** A test stops an alias clashing
+  with a positional name such as a project.
+- **Two levels of agreement.** An ordinary change asks at a terminal and needs
+  `-y` without one. A dangerous one refuses without `-y`, even from a person,
+  so a stray key cannot pass it.
+- **`--dry-run` shows every step.** It has no short form. A step that depends
+  on an earlier answer prints a placeholder such as `<region>`. `-n N` is a
+  count, as in `head -n`.
+- **Reserved flags keep one meaning.** `-h -V -y -n -q -v -i -o -O -0 --json
+  --plain --dry-run --force` mean the same thing in every tool of a family, and
+  a tool never reuses one for something else, even when it does not offer the
+  real meaning.
+- **An AI lookup is explicit and checked.** It says that words leave the
+  machine, drops any suggestion that does not name a real verb, removes control
+  characters, and never runs what it suggests.
+- **A mistyped flag stops the command.** Refuse it, or pass it to a tool that
+  will. Never drop it and carry on.
 
 ## Pipe-friendly mode
 
@@ -96,6 +162,16 @@ drops rows) needs guards a read-only tool does not.
 - **Refuse with a pointer.** When you block an action, name the conflict and
   the safe alternative in one message: `'rg' already exists (/usr/bin/rg). Use
   'mytool scan' instead.` A bare "refused" makes the user guess.
+- **Front-load the system path.** A tool that shells out to `ps`, `lsof` or
+  `pgrep` starts with `export PATH=/bin:/usr/bin:/sbin:/usr/sbin:$PATH`. A
+  shadowing stub earlier on PATH returns nothing, and the tool silently does the
+  wrong thing.
+- **Refuse source equal to destination.** An overwrite in place destroys the
+  input.
+- **Confirm returns no without a terminal.** A confirm helper never answers yes
+  on its own when there is no tty to ask on.
+- **Keep the destructive core callable without the UI**, as a hidden verb (see
+  below), so tests can exercise it.
 
 ## Make an interactive tool testable headless
 
@@ -109,7 +185,8 @@ that take arguments and print or act with no UI. One seam then serves both:
   `--bind "ctrl-k:execute-silent(tool --__kill TERM one {1})+reload(tool --__feed)"`.
 
 The interactive shell stays thin and is checked by hand. Everything under it
-runs in tests.
+runs in tests. The full blueprint, the failure catalog and the screen rules are
+in `tui-screens.md` and `tui-failure-modes.md`.
 
 ## Robustness for tools that own files, symlinks or a registry
 

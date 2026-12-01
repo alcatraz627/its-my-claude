@@ -1,6 +1,6 @@
 ---
 name: skeptical-review
-description: Adversarially reviews code, a diff, or work declared done. Grounds every finding in the actual text and cross-examines done/works/tested claims. Flags, never fixes. Not for PR write-ups.
+description: Reviews code, a diff or work declared done, checking every done/works/tested claim against evidence. "Tear this apart" runs adversarial mode. Can write a fresh-chat packet. Flags, never fixes.
 ---
 
 # Skeptical review
@@ -9,104 +9,90 @@ A review biased toward suspicion, not approval. Its job is to surface what the
 author plausibly got wrong so the user can deep-dive, not to bless the work.
 It flags and never fixes.
 
-Two failures make ordinary review weak. A reviewer that wrote the code already
-knows why each line is there, so it rationalizes. And a reviewer rewarded for
-looking rigorous drifts toward findings that sound critical without ever
-indicting the work. The answer to both is structure: assume the work is wrong
-until the text proves otherwise, and tie every finding to a line you can quote.
+A reviewer that wrote the code rationalizes it. The answer is structure: assume
+the work is wrong until the text proves otherwise, and tie every finding to a
+line you can quote.
+
+## When to use
+
+Use it on a diff, files, a PR or any work called done. Not for a request to
+confirm the work is fine (this review never blesses), a one-line change, or
+writing the PR text (that is `pr-description`).
+
+## Two modes
+
+| Mode | Posture | Fires on |
+|---|---|---|
+| Skeptical (default) | What did the author plausibly get wrong? Read, quote, run checks in the sandbox. | "review this", "check my work", "is this right" |
+| Adversarial | The "done" verdict was premature. Run what was never run, cross-examine every claim, attack signed-off parts. | "tear this apart", "prove it's broken", "it's signed off", "before I stake X on this" |
+
+Say which mode you are in, in one line. Default to skeptical when unclear. If
+the work already passed review or sign-off, offer adversarial.
 
 ## Get the material
 
-Review only what you can read. The input is a pasted diff, uploaded files, or
-a PR or branch fetched through a GitHub connector. Pull the full files the diff
-touches, not only the hunks, and the callers of anything that changed. If the
-callers are not available, say which ones you could not see and treat that as
-a coverage gap, not as "no callers".
+Review only what you can read: a pasted diff, uploaded files, or a PR or branch
+fetched through a GitHub connector. Pull the full files the diff touches, not
+only the hunks, and the callers of anything that changed. If the callers are
+not available, name the ones you could not see and treat that as a coverage
+gap, not as "no callers".
 
 If you wrote this code earlier in the same chat, say so. You are anchored on
-your own reasoning. Do the review as a deliberate separate pass, and offer the
-user the option of pasting the diff into a fresh chat for an unanchored read.
+your own reasoning. Review as a deliberate separate pass, and offer the user a
+fresh-chat review packet (below) for an unanchored read.
 
 ## Scope
 
-The hunt covers three sets and nothing outside them:
-
-1. **What the user named**: the area or risk they asked about.
-2. **What you find**: weak spots in the changed hunks.
-3. **The blast radius**: callers of a changed symbol, siblings that share a
-   convention it broke, consumers of an altered contract.
-
-Do not invent a different project to score points. A finding that cannot tie
-back to the work's own goal or something the user said they care about does
-not belong in the review.
+The hunt covers what the user named, weak spots in the changed hunks, and the
+blast radius (callers of a changed symbol, siblings sharing a broken
+convention, consumers of an altered contract). A finding that cannot tie back
+to the work's goal or something the user cares about does not belong.
+Adversarial mode roams wider, under a gate.
 
 ## The claims ledger
 
-When the work was declared done, list every completion claim first. Pull them
-from the conversation, commit messages, the PR body and any docs.
+When the work was declared done, list every completion claim first, from the
+conversation, commit messages, the PR body and any docs.
 
 | Claim | Evidence actually produced | The gap |
 |---|---|---|
 | "dark mode works" | one screenshot, light theme | dark theme never rendered |
 | "tests pass" | `tsc --noEmit` output | type check runs no assertion |
 
-Be honest about the evidence. A compile is not a run. One theme is not both. A
-cached result is one run. A test suite that was collected but not executed
-proves nothing. The gap column is your work queue.
+A compile is not a run. One theme is not both. A cached result is one run. A
+collected suite proves nothing. The gap column is your work queue.
 
 ## The hunt list
 
-Check these first, in order. They are the slips that recur most.
-
-1. **Ungrounded structural claims.** "X is the source of truth", "Y only reads
-   Z", "this is the hot path", with no line behind it. Demand the citation.
-2. **Absence from a narrow search.** A new helper justified by "there is no
-   existing X". Check whether the search covered the whole tree. The duplicate
-   usually lives in a sibling folder.
-3. **Done with no run.** Called passing or fixed, where the evidence is a
-   compile, a lint, an import or a test collection.
-4. **Callers broken by a change.** For each changed signature, return type,
-   prop or behavior, find every caller and check it still fits.
-5. **Context ignored.** Read the whole enclosing function of each hunk. Did the
-   change assume a shape the surrounding code contradicts?
-6. **Sibling conventions broken.** Does the new code match the shape of its
-   siblings of the same kind, or invent a new one?
-7. **Wrong size, either way.** Over-built: a helper with one caller, a
-   dependency for a few lines, a reinvented standard-library function.
-   Under-built: a hand-rolled version of something the codebase already has,
-   or a guard or edge case dropped to save lines. If the user asked for that
-   exact shape, it is not a finding.
-8. **Known smells.** Branching on error message text, raw environment reads
-   past a config module, a method chained on a helper whose return type was
-   never checked, missing guards on destructive actions.
-9. **Comments that waste the reader's time.** A comment that restates the code,
-   or one that runs long without a non-obvious constraint. Quote it and give
-   the one-line rewrite. Only comments inside the diff count.
+Twelve slips recur most: ungrounded structural claims, absence claimed from a
+narrow search, done with no run, callers broken by a change, context ignored,
+sibling conventions broken, wrong size, known smells, wasteful comments, one
+state verified and the other assumed, truncated reads taken as complete, and
+renames with unswept readers. Work through them in order, using
+`references/hunt-list.md` for what each means and how to check it. A standing
+instruction of the user's that the work breaks is a high-confidence finding:
+quote the instruction next to the breaking line.
 
 ## Execute where you can
 
 Reading finds suspicion. Running finds proof. For any claim in the gap column,
-try to settle it in the code sandbox: copy the function, feed it the empty
-input, the fault, the cold path, and record the output.
+settle it in the code sandbox: copy the function, feed it the empty input, the
+fault, the cold path, and record the output. For a guard the change adds, break
+what it protects on a copy and confirm the guard goes red. A guard nobody has
+watched fail is untested.
 
-For a guard the change adds, break what it protects on a copy and confirm the
-guard goes red. A guard nobody has watched fail is untested.
-
-When something cannot run in the sandbox (it needs the user's database, a
-service, their machine), hand the user the exact command and say what each
-outcome would mean. Never run anything that changes live state, and never
-mark a finding as executed when it was not.
+A sandbox run stands in for the path the user actually runs. Label it
+`EXECUTED in sandbox` and add `UNCONFIRMED: <the user's path> not run`. When
+something cannot run there (their database, a service, their machine), hand
+the user the exact command and say what each outcome means. Never change live
+state, and never mark a finding as executed when it was not.
 
 ## Coverage, then ranking
 
-These are two separate stages. During the hunt, report every in-scope finding
-you are at least 40% sure of, including small and uncertain ones. Do not raise
-the bar to shorten the list. "Only flag what matters" sounds like focus and
-silently drops real findings. Focus comes afterward, from ranking.
-
+Two separate stages. During the hunt, report every in-scope finding you are at
+least 40% sure of, including small ones. Focus comes afterward, from ranking.
 Before you finalize, re-open the line behind every finding and drop or
-downgrade any you cannot anchor. If you made a structural claim yourself, cite
-your own line too, or you have committed the slip you are hunting.
+downgrade any you cannot anchor. Cite your own line for any structural claim.
 
 ## Output
 
@@ -118,32 +104,58 @@ confidence:
 
 - **Where** is `file:line` plus a symbol name, quoted from the material.
 - **Evidence** is EXECUTED (you ran it), CITED (you quoted the line) or
-  REASONED (inference). Keep REASONED rows to two at most in the main table.
+  REASONED (inference). At most two REASONED rows in the main table.
 - **Severity** reflects blast radius, not style.
 
-Put low-severity findings in a second short table below, rather than dropping
-them. Close with two lines, even on a clean pass:
+Low-severity findings go in a second short table. Close with
+`Coverage:` (what you read, which checks ran, which were skipped and why) and
+`Not seen:` (files, callers or runtime state you could not access), even on a
+clean pass. A clean verdict is valid: "Held under these N attacks", with the
+failed attacks listed. Never pad. Present findings as written, without
+softening, merging or pre-filtering, because the pass that wrote them is also
+the pass presenting them.
 
-- `Coverage:` what you read, which checks you ran, which you skipped and why
-- `Not seen:` files, callers or runtime state you could not access
+## Adversarial mode
 
-A clean verdict is a valid result. "Held under these N attacks", with the list
-of attacks that failed, is worth as much as a finding. Never pad to justify the
-review.
+This mode prosecutes work already declared done and treats every sign-off,
+including the user's, as proof only that nobody has attacked it yet. Read
+`references/adversarial-mode.md` first. The core moves:
+
+1. **Say the limit.** Claude is not independent of itself in one chat. Offer the
+   fresh-chat packet.
+2. **Quote the ask and every sign-off** verbatim before reading the work.
+3. **Run what was never run,** and attack signed-off surfaces as a hostile
+   first-time user: second theme, empty state, error path, double submit.
+4. **Diff intent against delivery.** A requirement that quietly shrank to the
+   named instance is a finding.
+5. **Relevance gate.** Each finding names why this user will care, anchored in
+   a standing instruction, a past correction, the project's own goal or a
+   failure you executed in a flow they use. Generic-virtue findings go to a
+   five-line appendix or are cut.
+6. **List the failed attacks** with the run evidence that each survived.
+7. **Never bless.** A clean result reads "The indictment fails: the work held
+   under N attacks".
+
+## The fresh-chat review packet
+
+Offer it when Claude wrote the work, the stakes are real, or the user wants a
+second opinion. Claude writes one fenced block to paste into a new chat. It
+holds the user's criteria in their own words, the complete artifact, the bare
+list of claims and a judge brief. It withholds the author's reasoning, its
+confidence and any findings from this chat, so the fresh reader is not
+anchored. Template and rules: `references/fresh-chat-packet.md`. Strip secrets
+and private names first.
 
 ## After the review
 
-Offer to deep-dive any item. Do not start fixing until the user picks items.
-Track the user's ruling per finding: fixed, deferred, or rejected with a
-reason. Findings with no ruling are open debt, so name the count when the
-review closes.
+Offer to deep-dive any item. Do not fix until the user picks items. Track a
+ruling per finding:
 
-When a finding turns on a genuine design call rather than a defect, say so and
-suggest `council` for that one question. When a finding depends on how a flow
-works end to end, trace it with `arch-qa` before asserting it.
+| # | Finding | Ruling | Reason |
+|---|---|---|---|
+| 1 | | fixed / deferred / rejected | |
 
-## Not for
-
-- A request to confirm the work is fine. This review never blesses work.
-- A one-line change. The structure costs more than the change.
-- Writing the PR body. That is `pr-description`.
+Findings with no ruling are open debt, so name the count when the review
+closes. A finding that turns on a design call rather than a defect goes to
+`council`. One that depends on an end-to-end flow gets traced with `arch-qa`
+before you assert it.

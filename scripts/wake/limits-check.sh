@@ -67,6 +67,13 @@ command -v jq >/dev/null 2>&1 || {
 # compare "43.5" and would abort. `tonumber?` swallows everything that is not a
 # number (absent, null, true, "abc", a malformed file), leaving pct empty.
 pct=$(jq -r '(."5h".pct | tonumber? | floor) // empty' "$LIMITS" 2>/dev/null)
+# Some plans have no 5h window at all (owner, 2026-12-01): the statusline then writes
+# the weekly reading and no 5h block. That is a known answer, not a missing one, and
+# there is no 5h budget to protect, so it is open.
+if [ -z "$pct" ] && jq -e 'has("5h") | not' "$LIMITS" >/dev/null 2>&1 \
+   && jq -e '(.week.pct | tonumber?) != null' "$LIMITS" >/dev/null 2>&1; then
+  say OPEN "" "this plan has no 5h window: nothing to protect"; exit 0
+fi
 [ -n "$pct" ] || { say UNKNOWN "" "no numeric 5h.pct in $LIMITS"; exit 2; }
 
 # State what a reading LOOKS like, and reject everything else. Not the reverse.

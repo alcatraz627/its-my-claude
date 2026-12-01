@@ -33,7 +33,8 @@ You write vector markup directly, and the `/svg` skill is your toolchain.
 - The **first frame must read on its own**: QuickLook, many previewers, and reduced-motion
   readers see frame zero. Respect `prefers-reduced-motion` with a media query that pauses motion.
 - Keep it light: under about 60 KB, a loop of 4 to 12 seconds, and no more than two things
-  moving at once, or the page feels like an ad.
+  moving at once, or the page feels like an ad. That cap is for a README image only. An
+  animated UI sketch or motion mock follows `conventions/animation-guide.md`, which asks for more.
 
 ## Method
 

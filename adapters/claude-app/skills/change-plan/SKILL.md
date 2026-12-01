@@ -1,6 +1,6 @@
 ---
 name: change-plan
-description: Plans a code change before writing it. Every clause carries a command, a file:line or a named artifact, and "no build" is a valid result. For backend, refactor, migration or script work.
+description: Use when asked how to implement or refactor backend code, a migration or a script. Plans it with a runnable check behind every step. "No build" is a valid result. Not for page or UI builds.
 ---
 
 # Change plan
@@ -8,6 +8,11 @@ description: Plans a code change before writing it. Every clause carries a comma
 A plan where every clause can be checked. Each problem, directive and promise
 has a command, a `file:line` or a named artifact behind it. The plan stops
 before implementation, and it is allowed to say there is nothing to do.
+
+This covers backend changes, refactors, data migrations and scripts. It does
+not cover building or restyling a page or any other UI. If the request is a
+page, a screen or a component's look, say so and plan it as a UI task with
+`design-reference` and `ui-critique`, not with the steps below.
 
 A planner that can never recommend doing nothing will find a reason for
 whatever it was pointed at. A plan that never writes down current behavior
@@ -137,7 +142,7 @@ first slice, then sequencing and what the change must not touch.
 
 Offer the plan as an artifact when it is long, so it outlives the chat. Then
 stop for the user's ruling. Questions the plan cannot settle go to
-`decision-bundle`.
+`decisions`.
 
 ## Not for
 

@@ -740,8 +740,15 @@ def hook_prompt(inp):
     # A turn is starting, so the waiter from the last one has nothing left to wait for.
     # A prompt does not stop that process by itself; it must notice it was replaced.
     idle_token(sid, None)
+    # Whether the owner started this turn. A background job's notification or a wake
+    # keeps the cache warm but says nothing about the owner, so it must not restart
+    # the clock of how long they have been away. A Stop hook's feedback continues the
+    # turn already running, so it keeps that turn's answer.
+    if "Stop hook feedback" not in prompt[:200]:
+        st["bg_turn"] = prompt.startswith(PREFIX) or not_owner(prompt)
     if not prompt.startswith(PREFIX) and not_owner(prompt):
         log(sid, "not-owner", head=prompt[:40])
+        save(sid, st)
         # A wake skipped during a spent window schedules nothing, so this resume is
         # the chain's only way back. The Stop hook checks the turn really re-armed.
         if prompt.startswith("[usage-resume]") or LIMIT_RESET.search(prompt[:200]):
@@ -1280,7 +1287,11 @@ def hook_stop(inp):
     if not st.get("stopped") and dump_ran_since(inp.get("transcript_path") or "", st.get("work_at", now_s())):
         st["stopped"] = True
         log(sid, "stop", why="dump-in-turn")
-    st.update(last_activity=now_s(), work_at=now_s(), answered=True, account=account())
+    if st.get("bg_turn"):
+        # The cache was used, but the owner's absence goes on.
+        st.update(last_activity=now_s(), account=account())
+    else:
+        st.update(last_activity=now_s(), work_at=now_s(), answered=True, account=account())
     # The owner's turn ended: its reply's closing line, or none, is what the next wake follows.
     if declared:
         st["declared"] = declared
@@ -1346,6 +1357,19 @@ def hook_start(inp):
         st.pop("armed_at", None)
         save(sid, st)
         log(sid, "stop", why="clear")
+        return 0
+    if inp.get("source") == "compact":
+        # A compaction is the same session going on with a smaller context, usually
+        # with nobody watching. It is not the owner coming back, so a session already
+        # dumped stays finished, and the wake count, the away clock and any /away hold
+        # carry on. Only the cache is new. The process, and any job it holds, lives on.
+        st["last_activity"] = now_s()
+        save(sid, st)
+        log(sid, "compact", wakes=st.get("wakes", 0), stopped=bool(st.get("stopped")))
+        if idle_mode(st):
+            return emit({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": (
+                "Keep-warm is on. A message starting \"Keep-warm wake\" is a keep-warm wake: do only what it says."
+                + HIBERNATE_BRIEF + DECLARE_BRIEF)}})
         return 0
     st.update(last_activity=now_s(), work_at=now_s(), wakes=0, stopped=False, answered=False, dumped=False)
     st.pop("hint", None)

@@ -11,9 +11,11 @@ when it was right and the user was hasty). The juror catches the second
 without rubber-stamping every complaint, which would just be flattery in a
 different form. It pairs with the "under pushback" rule in `house-rules`.
 
-In the source config this was a separate reviewer feeding a mistake log.
-Here Claude adopts it inline, before replying to a correction, as a short
-deliberate pass. Nothing is logged.
+Claude adopts it inline, before replying to a correction, as a short
+deliberate pass. The `ledger` skill runs it first and writes an entry only
+when the verdict says the slip was real. Written in the same chat as the work,
+it is anchored on that work's reasoning. Say so when the stakes are high, and
+offer a fresh chat for an unanchored read.
 
 ## Fits when
 

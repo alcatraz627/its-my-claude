@@ -1,6 +1,6 @@
 ---
 name: write-docs
-description: Writes technical docs from code the user pastes or connects (API reference, guide, ADR, changelog, onboarding, README, RCA). Picks the template by doc type. Not for PR text.
+description: House rules for technical docs from code (API reference, guide, ADR, changelog, onboarding, README, RCA). Use with the built-in docs and Word tools, not instead. Not for PR text.
 ---
 
 # Write docs
@@ -12,7 +12,9 @@ disagreement goes to the user.
 
 Voice comes from `plain-writing`. This skill adds the structure: which shape
 each doc type takes, how tables and diagrams carry facts, and how to mark what
-is unfinished or unverified.
+is unfinished or unverified. When the doc is built as a docs artifact, a Word
+file or a Google Doc, claude.ai's built-in tools make the file and these rules
+sit on top. For a Google Doc, also use `gdoc`.
 
 ## 1. Pick the doc type and the reader
 
@@ -30,9 +32,8 @@ is unfinished or unverified.
 Read the template before drafting. When the doc will live on GitHub, also read
 `references/github-markdown.md` for what renders and what does not.
 
-Mixed requests are common: a design note with a decision inside it, an
-onboarding doc that needs an API table. Pick the type of the reader's first
-question and host the other as a section. Do not write two documents.
+Mixed requests are common. Pick the type of the reader's first question and
+host the other as a section. Do not write two documents.
 
 ## 2. Gather the sources
 
@@ -89,6 +90,13 @@ Then draft against the template. Rules that hold for every type:
   legend above. How to draw them lives in `diagrams`.
 - **Headings name what the reader searches for** ("Quota checks", not "What
   happens next").
+- **Say what to do.** "Run `npm install`", not "You can install dependencies by
+  running...". Each section answers "what do I do?", not "what is this?"
+- **One idea per paragraph.** At most 3 sentences in API docs and 5 in guides.
+- **No agent codes.** Translate labels such as S3 or D2 into what they mean.
+- **Shape before sentences.** Fix a hard-to-read section by changing its shape,
+  not by trimming words. Read `references/shape-before-sentences.md` when a
+  draft trips a size signal.
 
 ## 5. Mark what is unfinished or unverified
 
@@ -119,16 +127,22 @@ tag it. Do not hedge in prose instead.
 - [ ] No section depends on "as described above".
 - [ ] For an API reference, every route found in step 2 has a section with a
       request and a response example.
+- [ ] No sentence over 35 words, paragraph over 120, bullet with two sentences,
+      table cell holding a clause, or section over 500 words. A trip is fixed by
+      changing the shape, never by deleting a fact.
+- [ ] No "Open questions" or "TBD" section. An unknown fact a reader wants goes
+      in one last `## Unresolved questions` table (Question, Affects).
 - [ ] The draft passes the checks in `plain-writing`.
 
 ## 7. Deliver
 
 - Hand the doc over as a markdown file the user can download, or in one
   fenced block when it is short. For a long doc the user will read in the
-  browser, an artifact is also fine.
+  browser, an artifact is also fine. For a Word file or a Google Doc, hand the
+  finished markdown to the built-in tool (and `gdoc`) to build it.
 - Look at the rendered result before calling it done: tables render, the H1
-  is intact, code fences close, and no anchor is broken. In chat, render it
-  as an artifact or read the markdown back with that list in hand.
+  is intact, code fences close, no anchor is broken. Render it as an artifact
+  or read the markdown back with that list in hand.
 - End with a short note: what the doc covers, what it leaves out, and every
   open `[VERIFY]` or `[STUB]` tag.
 - Never create files in the user's repo, open a PR, or edit a Drive doc

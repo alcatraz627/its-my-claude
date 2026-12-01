@@ -1,6 +1,6 @@
 ---
 name: tool-design
-description: Designs CLI tools, TUIs, small single-user dashboards and tools an agent will drive. Help text, pipe mode, destructive-op safety, fzf launchers, safe state, one-command run checks.
+description: Designs CLIs, fzf screens, local dashboards and agent-driven tools. Use when building a command, its help text, a picker or a status page: pipe mode, destructive safety, safe state, run checks.
 ---
 
 # Tool design
@@ -9,10 +9,19 @@ How to design a tool someone will use from a terminal, a local browser tab, or
 an agent's tool calls. The question that picks the reference is who the user
 is, and how they see the output.
 
+## When to use
+
+- "Build me a CLI", "write the help text", "make an fzf picker", "a little
+  dashboard for X", "a tool Claude can call"
+- Reviewing a tool's design before it is written, or why a screen opens blank
+
+Not for a web app or a product UI (use `design-reference` and `mock-app`), and
+not for one-off scripts that need no help text or safety.
+
 | The tool's user | They see output as | Read |
 |---|---|---|
 | A person typing commands | Text in a terminal, often piped | `references/cli-design.md` |
-| A person browsing a list and acting on it | An interactive terminal screen | `references/tui-design.md` |
+| A person browsing a list and acting on it | An interactive terminal screen | `references/tui-design.md`, then `references/tui-screens.md` to build it and `references/tui-failure-modes.md` to test it |
 | A person watching local state in a browser | A single-page local dashboard | `references/dashboard-tools.md` |
 | An AI agent calling the tool | Bytes it pays attention for, with no eyes | `references/agent-first-tools.md` |
 | Anyone, while you build it | The one command that proves it works | `references/run-and-observe.md` |
@@ -59,13 +68,23 @@ existing conventions outrank these defaults.
 **Structure**
 - Split the UI from the actions. Hidden verbs (`tool --__feed`,
   `tool --__kill ...`) that take arguments and print let tests drive the logic
-  and let the interactive shell stay thin.
+  and let the interactive shell stay thin. The self-re-running fzf blueprint is
+  in `references/tui-screens.md`.
 - Pick the lightest stack. A list-browse-act tool is fzf, not a framework. A
   dashboard is vanilla JS on one page, not a build pipeline.
 
 **Verification**
 - Before the first feature, build the one command that runs the tool and shows
   the result, including the warning state and the empty input.
+- A terminal screen is checked by the name the user types at a prompt, never the
+  source path. A screen that passes every test from the source folder can still
+  open blank once installed as a link on PATH (`references/tui-failure-modes.md`).
+
+**Help text**
+- Section titles bold white with no rule or box. One line per command, the
+  description on the same line in one straight column. Bare help fits 40 lines,
+  an `examples` command 50, the rest behind `more` and `help <verb>`
+  (`references/cli-design.md`). `scripts/printer.py` is the shared printer.
 
 ## Working through a design
 

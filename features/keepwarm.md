@@ -8,7 +8,7 @@ triggers:
 related: [features/usage-speedbumps.md, features/context-retention.md]
 tier: 2
 category: features
-updated: 2026-11-30
+updated: 2026-12-01
 stale_after_days: 90
 ---
 
@@ -18,6 +18,19 @@ Keep-warm holds an idle session's prompt cache warm while the owner is away, the
 leaves a `/core-dump` before it stops, so they return to either a warm session or a
 checkpoint. The switch is `~/.claude/.keepwarm-on`; the code is
 `~/.claude/scripts/keepwarm/keepwarm.py`.
+
+## Each session is judged on its own
+
+Owner ruling, 2026-12-01: keep-warm looks only at the session it is keeping warm. It
+never reads what the owner is doing in other sessions, and no signal from another
+session (a recent prompt elsewhere, "the owner is at the desk") may feed its clock, its
+return chance or its decisions. Being at the desk says nothing about coming back to this
+chat. Coming back means loading its context, checking what was done and writing the next
+prompt, and with several sessions running the owner often chooses not to.
+
+This keeps being proposed, because the telemetry does show a desk-level clock predicting
+returns a little better (Brier 0.203 against 0.227, on 207 pings to 2026-12-01). The
+answer stays no. Improve the per-session model instead.
 
 ## How a session waits
 
@@ -133,7 +146,11 @@ worth, 3M by default. A larger session has to clear a higher bar, so it dumps so
 
 **The chance** comes from `~/.claude/scripts/keepwarm/return_model.py`: a small logistic
 model of time away so far and the hour on this laptop's clock, so a timezone change
-carries over. The hour is a smooth curve with no hard edge. It starts from the
+carries over. Time away starts at the end of the owner's last turn. A turn the owner did
+not start (a background job's report, a peer message, a wake, a Stop hook's follow-up on
+one of those) keeps the cache warm but does not restart that clock. Before 2026-12-01 it
+did: one session whose background jobs reported all night was priced at 52 minutes away
+when the owner had been gone more than 5 hours, and it warmed four times instead of once. The hour is a smooth curve with no hard edge. It starts from the
 Copernican rule from *Algorithms to Live By* (expect to wait about as long again as you
 already have) and moves only as far as the data pushes it.
 
@@ -153,6 +170,12 @@ old, and keeps the old model unless the new fit beats Copernican.
 
 Checked at every fire once the owner has been gone 15 minutes. It always wins, because
 the record comes first. A mini dump carries a line saying how to build the full one.
+
+The 5h window is optional (owner, 2026-12-01). The Max x10 plan has none and the Max x5
+plan has one, so the 5h rules below apply only while Claude Code sends a `five_hour`
+reading. On a plan without it, the statusline leaves the 5h block out of
+`~/.claude/widgets/.limits.json`, keep-warm has no 5h reading, and only the weekly gate
+counts. `limits-check.sh` reports such a plan as open.
 
 - The 5h window is at 95% or more: mini dump.
 - The pings still needed until the reset, at 0.75 of a point each across every session
@@ -190,6 +213,10 @@ one at 52 idle minutes in the middle of a conversation.
   checks neither.
 - **The dump text** tells the agent to finish or park unblocked work of its own first, and to
   start nothing new, instead of "start nothing else".
+- **A compaction is not the owner coming back.** A session start after an auto-compact keeps
+  the finished state, the wake count, the away clock and any `/away` hold; only the cache
+  clock restarts. Before 2026-12-01 it reset all of them, so a session dumped near its
+  compact point was compacted by its own dump turn and then warmed again on a fresh count.
 
 ## /away
 

@@ -1,6 +1,6 @@
 ---
 name: feature-doc-set
-description: For a feature PR being raised or reviewed. Writes the owner brief, engineering guide, team brief, PR text and a review contract from the code. Not for a lone PR body (use pr-description).
+description: Use when a feature PR is ready and several readers need docs: product owner, engineers, the team. Writes each brief and the PR text from the code. Not for a lone PR body.
 ---
 
 # Feature doc set
@@ -92,14 +92,17 @@ reader of one feature's set can read the next without relearning it.
 
 | Document | Reader | Register | Sections |
 |---|---|---|---|
-| `owner-brief.md` | The product owner | Plain words, no code references, what a customer sees and pays | The controls a customer has, what each does, what is charged and what never is, allowances and prices, edge cases worth knowing, what was decided since the first draft |
+| `product-brief.md` | The product owner | Plain words, no code references, what a customer sees and pays | The controls a customer has, what each does, what is charged and what never is, allowances and prices, edge cases worth knowing, what was decided since the first draft |
 | `engineering-guide.md` | A developer changing this later | Dense, file and line, contracts and invariants | One section per mechanism (state machine, settle rule, idempotence, counting rules), where each piece lives, running the checks, deploying a preview, what to know before changing this |
 | `team-brief.md` | The wider team | Two minutes to read | What shipped, what changed from the proposal and why, what is open, where the detail lives |
 | `pr-description.md` | The PR reviewer | The author briefing the reviewer | What a user can now do, decisions a reviewer must ratify, the verification boundary with a verdict line, how to read the diff, follow-ups not in this PR |
 
 The PR description follows `pr-description`: the behavioral inventory is the
 source, never commit subjects, and the body is handed over for the user to
-paste.
+paste. It opens with the one-line marker `> Drafted with Claude.` near the
+top, because it is posted to GitHub under the user's account. Any other text
+drafted for GitHub (an issue, a PR comment) carries the same line. The
+internal docs (brief, guide, contract, README) do not.
 
 A `README.md` indexes the folder: what each doc is for, what it replaces,
 where the code disagreed with the working docs, and a release readiness
@@ -111,11 +114,14 @@ support it.
 Before delivery, on every file:
 
 1. Strip local machine paths, session IDs and screenshot locations. A doc
-   names repo-relative paths and file and line pointers only.
+   names repo-relative paths and file and line pointers only. Check it by
+   searching every file in the sandbox for `/Users/`, `/home/`, `scratchpad`
+   and `session`. The search returns nothing, or each hit is justified.
 2. Apply `plain-writing`, including its AI-tells check. Zero em-dashes.
 3. Offer a voice pass by a fresh reader who did not write the docs (a new
-   chat, or another person). For a content review by engineer, product and
-   on-call readers, `doc-review-panel` fits.
+   chat, or another person), because four docs are written at once and the
+   author cannot hear its own voice. For a content review by engineer,
+   product and on-call readers, `doc-review-panel` fits.
 4. Re-read the Verified column one last time. A claim without a named test or
    a dated build becomes `UNCONFIRMED`.
 

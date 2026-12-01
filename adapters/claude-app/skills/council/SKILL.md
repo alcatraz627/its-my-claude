@@ -1,6 +1,6 @@
 ---
 name: council
-description: For an architecture, scope or "should we" decision. Argues it from three opposed lenses in separate passes, then a supervisor picks and answers each dissent. Not for one-right-answer tasks.
+description: For an architecture, scope or "should we" decision. Argues it from three opposed lenses in turn within one reply, then picks and answers each dissent. Can run each lens in a fresh chat.
 ---
 
 # Council
@@ -10,6 +10,19 @@ settles on the first one that sounds right. The council argues the decision
 from lenses built to disagree, then decides. The tension between the lenses is
 the value. A council where every lens agrees from the start has usually been
 fed the same framing, so treat full agreement as a warning, not a result.
+
+## What this does and does not do
+
+The lenses here run one after another inside a single reply. Each later lens
+has read every earlier one, so they are not independent and cannot be blind to
+each other. Say this to the user in one sentence at the start of the reply.
+What the structure still buys is forced coverage: three questions that would
+not otherwise all get asked, written out before a pick is made.
+
+True independence needs separate chats. For a consequential call, offer the
+user that version: they run each lens in its own fresh chat and paste the
+results back. Step 3 gives the prompt to hand over. Offer it without pressing,
+and run the single-reply version when the user declines or the call is small.
 
 ## When to use
 
@@ -55,12 +68,14 @@ three real ones before any lens runs.
 Convergence means something only when the lenses got there from different
 starting points. Before writing the passes, assign each lens its primary
 source: one grounds in the user's stated goal and constraints, one in the
-code, documents or files supplied, one in outside practice (a web search when
-available). Shared facts are fine. A shared interpretation is not. Do not
+code, documents or files supplied, one in outside practice. For outside
+practice, run at least one real web search when search is available, and cite
+what it returned. If search is not available, say so and mark that lens
+"from memory". Shared facts are fine. A shared interpretation is not. Do not
 write your own summary first and hand it to every lens, because that is how
 agreement gets manufactured.
 
-### 3. Write each pass blind to the others
+### 3. Write the passes in turn
 
 Each lens gets its own clearly delimited section, written in full before the
 next one starts. In each pass:
@@ -70,9 +85,16 @@ next one starts. In each pass:
 - Fill its scorecard
 - End with a recommendation in one sentence
 
-Do not let a later pass refer to an earlier pass's conclusion. If you notice
-a lens drifting toward what the previous one said, return to its core
-questions and its evidence.
+Do not let a later pass lean on an earlier pass's conclusion. If you notice a
+lens drifting toward what the previous one said, return to its core questions
+and its evidence. You cannot make the passes blind, so do not claim they are.
+
+For the fresh-chat version, give the user one block per lens to paste into a
+new chat: the question, the options, the constraints, the raw facts and the
+lens file's core questions, and nothing from any other pass or from your own
+leaning. The Contrarian is the one most worth running this way, because it is
+the pass most pulled by the others. Then ask the user to paste the results
+back, and continue from step 4.
 
 ### 4. Write your own pick before cross-examining
 
@@ -119,6 +141,8 @@ answered, even when rejected.
 - The lenses are tools, not characters. No role-play voice, no names beyond
   the lens labels.
 - The council advises. The user decides. If the decision blocks other work,
-  hand the open questions over with `decision-bundle`.
+  hand the open questions over with `decisions`.
 - If every lens agreed with no objection worth stating, say so and say what
   might have caused it (a shared framing, a question with one answer).
+- If you skipped a step (no search, no Contrarian, no cross-examination), say
+  which one and why. A skipped step that is not declared reads as one done.

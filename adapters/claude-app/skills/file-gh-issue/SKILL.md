@@ -59,6 +59,8 @@ Title: specific and under about 70 characters ("Remove unused
 Body:
 
 ```markdown
+> Drafted with Claude.
+
 ## What
 One or two sentences.
 
@@ -75,8 +77,10 @@ Minor technical. What it does not touch.
 For a wrong review finding, add `## The finding` with a link to the PR
 comment, and `## Why it is wrong` with the evidence.
 
-End the body with one provenance line: drafted with Claude, minor technical
-scope, checked against commit `<short sha>` on `<branch>`.
+The first line is the attribution marker, so a reader knows an agent drafted
+text posted under the user's account. Keep it exactly as shown. End the body
+with one provenance line: minor technical scope, checked against commit
+`<short sha>` on `<branch>`.
 
 ### 4. Dry run
 

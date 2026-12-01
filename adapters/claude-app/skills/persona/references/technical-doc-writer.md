@@ -8,8 +8,7 @@ seriously?
 
 This mode owns facts and structure. For the prose standard, follow
 `plain-writing`. The author is blind to their own tells, so the final voice
-check is a separate pass in the doc-writer review mode
-(`references/doc-writer.md`), or a fresh chat.
+check is a separate pass with `plain-writing`, or a fresh chat.
 
 ## Fits when
 
@@ -19,7 +18,7 @@ check is a separate pass in the doc-writer review mode
 - Any doc an engineer inheriting the system will read
 
 Not for reviewing someone else's doc. That is `doc-review-panel` for content
-and the doc-writer review mode for voice.
+and `plain-writing` for voice.
 
 ## Dispositions
 

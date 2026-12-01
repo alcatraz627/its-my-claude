@@ -1,6 +1,6 @@
 ---
 name: html-report
-description: Turns markdown or findings into a self-contained HTML report in one of 13 styles, as an artifact or .html file, with an optional PDF. Not for slide decks (use deck).
+description: Turns markdown or findings into a styled one-file HTML report in 13 styles, with optional PDF. For a report page, not an editable doc or Word file (built-in tools). Not for decks.
 ---
 
 # HTML report
@@ -10,8 +10,11 @@ one HTML page that opens anywhere: all CSS inline, no build step, dark and
 light themes. The value is in the 13 tested styles under `references/`, so
 build from them instead of writing a stylesheet from scratch.
 
-Not for slide decks with presenter notes (use `deck`) or for clickable app
-mocks (use `mock-app`).
+Not for an editable document people will share and comment on, or a Word file.
+Claude.ai's built-in docs and Word tools are the path for those, and this
+skill's rules (`write-docs` structure, `plain-writing` voice) sit on top of
+them. Not for slide decks with presenter notes (use `deck`) or clickable app
+mocks (use `mock-app`). For a dashboard of live data, see `design-reference`.
 
 ## Step 1: Shape the content
 
@@ -41,7 +44,8 @@ pick from the content:
 
 When no kind of content clearly dominates, use `default`. Say in one line
 which style you picked and why, and name two alternatives the user can ask
-for.
+for. If the user wants to compare, render the same page in two or three styles
+and show them side by side.
 
 ## Step 3: Build the page
 
@@ -53,7 +57,8 @@ for.
 3. Put the theme script from the skeleton first in `<body>` and place the
    theme toggle where the style body marks `{toggle}`. Every report must open
    in the viewer's system theme and switch both ways.
-4. Escape `<`, `>` and `&` in code before adding the token spans.
+4. Escape `<`, `>` and `&` in code before adding the token spans. Wrap a table
+   of more than 20 rows in a scroll container so the page does not stretch.
 5. Leave out search, width pickers and the code expand dialog. They needed a
    script that is not part of this skill.
 6. No remote images. Fonts from Google Fonts and KaTeX from jsDelivr are the
@@ -93,6 +98,7 @@ print sheets in `references/pdf/` and is light only.
 
 | Sheet | Use for |
 |---|---|
+| `default.css` | API docs, READMEs, technical specs, internal reports. Dark code blocks, blue accents, compact margins |
 | `professional.css` | Client-facing docs, proposals, handoffs. Serif headings, wide margins |
 | `academic.css` | Papers and formal reports. Justified text, LaTeX feel |
 | `compact.css` | Cheat sheets and dense reference. Smallest type and margins |
@@ -126,3 +132,4 @@ End with four lines:
 
 - `plain-writing` for prose written into the report.
 - `diagrams` or `svg` for a figure the report needs.
+- `design-reference` for dashboard-class pages and colour rules.

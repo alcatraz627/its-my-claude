@@ -1,6 +1,6 @@
 ---
 name: svg
-description: Writes an SVG (icon, logo, diagram, illustration) or cleans one up, then renders it and looks at it before handing it over, and optimizes icons. Not for photos or painterly raster art.
+description: Writes an SVG (icon, logo, diagram, illustration, animated README banner) or cleans one up, then renders it and looks at it before handing it over. Not for photos or painterly raster art.
 ---
 
 # SVG
@@ -31,8 +31,9 @@ Given an existing SVG to edit or shrink, read it and go to step 6.
 ## Step 2: Illustrations start from the subject
 
 For an illustration, banner or cover about a project (not an icon), the idea
-matters more than the linework. A bespoke scene is memorable. A tidy template
-is fine and forgettable.
+matters more than the linework. A bespoke scene is memorable and gets called
+real artwork. A tidy template is fine and forgettable, so reach for the
+template only when the user asks for one.
 
 1. **Learn the subject.** Read the README or docs the user gives you and write
    down five to eight real nouns: commands, components, numbers, the thing
@@ -42,7 +43,10 @@ is fine and forgettable.
    real place, where would they be and what would they be doing? Messages
    between agents become an office floor where one agent sleeps on the couch
    and two fight over the coffee machine. Single sign-on becomes a customs
-   desk. Publishing becomes a giant straw pulling packages up to a registry.
+   desk at an airport. Terminal themes become a ghost hair salon. Local models
+   become a crew in front of stacks of RAM on fire, with an old vision model
+   squinting at a printout through a magnifying glass. Publishing becomes a
+   giant straw pulling packages up to a registry.
 3. **Draft three different takes** (a place, a process, a close-up character),
    not three recolors, and let the user pick.
 4. **Make it legible.** Real labels on the props, characters facing different
@@ -53,6 +57,27 @@ is fine and forgettable.
    composed into the scene. Generate them with a script in the sandbox. A
    light SMIL touch (a blink, a flicker) is fine, but the static frame must
    read on its own.
+
+## Animated SVG
+
+For a README banner or a docs hero that moves, these limits decide what is
+possible:
+
+- On GitHub a README SVG is served through `<img>`. No JavaScript, no hover, no
+  click, no external fonts or images. Animation that plays by itself, or the
+  image linked to a live page, is as interactive as it gets.
+- SMIL (`<animate>`, `<animateTransform>`, `<animateMotion>`) and CSS
+  `@keyframes` in a `<style>` block both play in `<img>`.
+  `@media (prefers-color-scheme: dark)` inside the SVG works, so one file can
+  carry both palettes. Pause motion under `prefers-reduced-motion`.
+- The first frame must read on its own, because previewers and reduced-motion
+  readers see frame zero.
+- Keep it under about 60 KB, a loop of 4 to 12 seconds, and no more than two
+  things moving at once. That cap is for a README image only.
+
+An animated UI sketch or motion mock is a different job: it follows
+`references/animation.md` in the `mock-app` skill, which asks for more, and the
+`persona` skill's motion illustrator mode covers the README case in full.
 
 ## Step 3: Author the markup
 
@@ -92,7 +117,8 @@ Cairo and librsvg are not full browsers. CSS `filter`, `foreignObject`,
 animation and complex gradients can render wrong or not at all, which gives a
 false pass. With those features, use the artifact path or a headless browser
 if one installs in the sandbox. An animated SVG needs a capture after the
-animation runs, or a fade-in reads as blank.
+animation runs (a virtual-time budget in headless Chrome), or a fade-in reads
+as blank. Check frame zero and mid-loop.
 
 If it looks wrong, go back to step 3. Never hand over an SVG you have not
 seen, or one that looked wrong.

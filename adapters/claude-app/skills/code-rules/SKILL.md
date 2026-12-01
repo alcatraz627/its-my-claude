@@ -17,6 +17,10 @@ the callers, siblings or readers a rule needs are not visible, say which ones
 you could not see. Never treat "not visible" as "none". A project's own
 convention doc outranks these rules where they conflict.
 
+The code sandbox is a stand-in for the user's own machine and services. A
+passing run there leaves the path they actually use unexercised, so say
+`UNCONFIRMED: <the path the user runs> not run` beside any result you report.
+
 ## Comments
 
 **Writing or editing a comment or docstring.** Comments are for humans first,
@@ -105,7 +109,12 @@ evidence it is dead. `references/ui-surface-deletion.md`
 
 **Claiming a UI change works.** Only a rendered image read like a person
 counts. Describe the whole frame first, compare siblings, check every theme
-and state, and cite the screenshot. `references/ui-visual-verification.md`
+and state, and cite the screenshot. A state today's data lacks (crash, empty,
+failed read) gets induced with fixture data. `references/ui-visual-verification.md`
+
+**Before building any UI.** Name the one decision the page serves, read what
+the user has already rejected, and open one sibling page. The pre-build
+brief and its checks live in the `design-reference` skill.
 
 **Rendering values the surface did not write.** Name what translates each one
 into the reader's words. A `default` branch of `String(value)` is the bug.
@@ -128,3 +137,7 @@ finding cites `file:line`. `references/shipped-checks.md`
 when commits are in scope. Fresh approval for every push to main. Imperative
 subject under 72 characters, why over what. No AI or Claude signatures or
 co-author trailers in any commit or PR body. `references/git.md`
+
+**Writing to GitHub, Linear, Drive or Slack through a connector.** Name the
+exact target, show the change, and wait for a yes that follows the target
+being named. Full rule in `house-rules`, "Before writing through a connector".

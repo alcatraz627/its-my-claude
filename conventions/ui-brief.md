@@ -32,6 +32,7 @@ Owner, 2026-11-01: "needs a much better UI, the html and ui best practices for v
 2. Read `conventions/visual-design.md`, and run `frontend-design` for anything new or reshaped. An existing surface goes through `/ui`, which needs a list of what it does today.
 3. Look up what the owner already rejected on this surface: its charter (`conventions/ui-charter.md`), its git log, and `rg -il "<surface name>" ~/.claude/memory ~/.claude/projects/*/memory`. A fix that restores a rejected look is the worst outcome here. It nearly happened on the hub: the cure for "this looks like plain text" was a boxed dropdown and a blue button on every row, the exact look already rejected.
 4. Open one sibling page and follow it, or say in a sentence why this one differs.
+5. Anything that moves (an animated sketch, a motion mock, a micro-interaction) starts from `conventions/animation-guide.md`: work out your own homework and checks for the job, draw every state including motion off, and in a sketch draw the richest version first.
 
 ## What the owner sees first
 

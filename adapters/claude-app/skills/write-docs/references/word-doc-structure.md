@@ -11,7 +11,7 @@ Name the reader's question first. The archetype follows from it.
 | Archetype | The reader asks | Sections, in order | Length |
 |---|---|---|---|
 | Decision memo or proposal | Should we do X? | Summary (the recommendation), problem, options with a comparison table, recommendation and why, risks and what stays the same, next steps | 1 to 3 pages |
-| Design note | How will X work? | Summary, context and constraints, design (diagram first, then parts), alternatives considered, rollout, open questions | 3 to 8 pages |
+| Design note | How will X work? | Summary, context and constraints, design (diagram first, then parts), alternatives considered, rollout, risks | 3 to 8 pages |
 | Report or analysis | What did we find? | Summary (numbered findings), method and data, one section per finding with evidence in tables, limits of the data, recommendations | 2 to 6 pages |
 | Guide or how-to | How do I do X? | What this gets you, before you start, numbered steps with one outcome each, check it worked, when it goes wrong | As long as the steps |
 | Runbook | What do I do right now? | When to use this, preconditions, numbered imperative steps, rollback, contacts | 1 to 3 pages |
@@ -68,8 +68,14 @@ appendix material.
   sentences. A reader who stops there leaves with the point.
 - **What stays the same:** a change document carries it, because what
   survives the change is what a reviewer cannot see in the diff.
-- **The ending** is what the reader does next, or what is still open. A doc
-  that ends on a table trails off.
+- **The ending** is what the reader does next. A doc that ends on a table
+  trails off.
+- **Unknown facts** never get an "Open questions", "TBD" or "Not yet known"
+  section. They invite padding and chores dressed as facts. When a fact a
+  reader wants is truly missing, add one last section before any related
+  links: `## Unresolved questions`, a two-column table of Question and
+  Affects, one short question per row, "Affects" naming the section that
+  depends on the answer. A task is never a row. No unknown facts, no section.
 - **Date, author and status** ("Draft for review") near the top.
 
 ## The outline

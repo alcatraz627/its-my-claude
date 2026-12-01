@@ -50,19 +50,38 @@ nothing to judge, and say so in one line:
 
 Read the reader's reference file, then review the whole document as that
 reader. Write each pass in full before starting the next, and do not let one
-reader adopt another's verdict. Each pass covers:
+reader adopt another's verdict. Each reference ends with its own return shape,
+and the pass follows it. The Pager-Holder's seven audits (routing,
+prerequisites, procedure, verification, failure and rollback, escalation,
+trust scoring) are the product for a runbook, so do not shrink them to a
+checklist. Every pass also gives:
 
-- **Verdict**: one of ship as is, quick fixes, needs rework, deep rewrite
-- **Headline**: the reader's one-sentence test, answered (see each reference)
-- **Findings**: each with its location (section heading or a short quote),
-  why it fails this reader, and a concrete fix
-- **Done criteria**: the reader's checklist, each item met, partial or missing
+- **Verdict**, in the reader's own words, mapped to one scale for the merge:
+  ship as is, quick fixes, needs rework, deep rewrite
+- **Headline**: the reader's one-sentence test, answered
+- **Findings**, each with its location (section heading or a short quote), why
+  it fails this reader, and a concrete fix
+- **Done criteria**, each item met, partial or missing
 - **Out of my lane**: what this reader noticed that belongs to another
 
 Cite the document. A finding with no location or quote is cut. Say what
 works once, briefly, then move on. No flattery openers.
 
-### 4. Merge
+Running three readers in one chat is weaker than three separate reviewers,
+because one context holds all three verdicts. For a document that matters,
+offer to write each reader's brief as a block the user can paste into its own
+new chat, then merge what comes back.
+
+### 4. Optional: check the doc against the code
+
+When the user has pasted the code or connected the repo, add a fourth pass, the
+maintainer: is what the doc says still true in the code today? Check commands,
+paths, names, defaults and diagrams against the source, and mark each claim
+confirmed, stale or not checked. This is the most common reason a doc is wrong,
+and none of the three readers does it. Greybeard names a doc "needs a code check
+first" when its claims look stale.
+
+### 5. Merge
 
 After all three passes:
 
@@ -82,7 +101,8 @@ After all three passes:
 3. **Greybeard pass.**
 4. **Translator pass.**
 5. **Pager-Holder pass.**
-6. **Merged findings**: agreements, conflicts, and the ordered fix list, quick
+6. **Code check**, when it ran.
+7. **Merged findings**: agreements, conflicts, and the ordered fix list, quick
    fixes separate from structural changes.
 
 ## Boundaries
@@ -90,6 +110,8 @@ After all three passes:
 - Suggest the change and its shape. Do not rewrite the document inside the
   review unless the user asks.
 - Review this document. Patterns across a docs tree are a separate question.
-- None of the readers checks the doc against the code. If a claim looks
-  stale, mark it "not checked against the code" and say what would confirm
-  it.
+- Without the code in hand, mark a claim that looks stale "not checked against
+  the code" and say what would confirm it.
+- For prose style, hand the doc to `plain-writing` (a fresh reader for the voice
+  pass). A plain-writing voice pass that finds structural gaps should come back
+  here for the three-reader review.

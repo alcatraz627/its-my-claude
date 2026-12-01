@@ -1,6 +1,6 @@
 ---
 name: persona
-description: Adopts a working-mode persona for a task (researcher, planner, doc writer, art director and more) at a set depth, or a review mode such as skeptic or juror. Use when the user names one or a task fits.
+description: Use when the user names a working mode (researcher, data engineer, art director, web researcher) or asks to think like one. Adopts it at a stated depth.
 ---
 
 # Persona
@@ -14,7 +14,7 @@ what gets produced and where the work stops.
 ## When to use
 
 - The user names one: "use the researcher persona", "think like a data
-  engineer", "review this as a juror"
+  engineer"
 - A task clearly fits one mode's triggers (below), and working in that mode
   would change the output, not only the tone
 - Mid-task, when the work shifts domain and a different mode fits better
@@ -22,7 +22,9 @@ what gets produced and where the work stops.
 Not for an architecture or "should we" decision, which is `council` (it holds
 the Closer, Platform-Builder and Pragmatist lenses). Not for a three-reader
 review of a document, which is `doc-review-panel` (Greybeard, Translator,
-Pager-Holder).
+Pager-Holder). Not for auditing code or work called done, which is
+`skeptical-review`. Not for prose voice or cutting wordiness, which is
+`plain-writing`.
 
 ## The personas
 
@@ -37,18 +39,11 @@ Working modes produce the work itself:
 | Technical doc writer | Writing or rewriting a technical doc grounded in real code | `references/technical-doc-writer.md` |
 | Web researcher | A question answered from the open web, with citations | `references/web-researcher.md` |
 | Art director | "Help me make an image", a vague visual impulse to a finished image | `references/art-director.md` |
-| Motion illustrator | An animated SVG for a README or docs page | `references/motion-illustrator.md` |
+| Motion illustrator | An animated SVG for a README, or an animated UI sketch | `references/motion-illustrator.md` |
 
-Review modes judge work that already exists. In the source config these ran as
-separate reviewers. Here Claude adopts them inline, as a deliberate separate
-pass:
-
-| Mode | Fits when | Reference |
-|---|---|---|
-| Skeptical reviewer | Auditing code or work someone called done | `references/skeptical-reviewer.md` |
-| Doc writer (voice review) | Drafting prose, or reviewing a doc's voice and AI tells | `references/doc-writer.md` |
-| Reader's advocate | Cutting wordiness and noise from a finished report or comments | `references/readers-advocate.md` |
-| Juror | The user corrected Claude, and the question is whether the slip was real | `references/juror.md` |
+The review modes have their own skills: `ledger` for whether a correction
+from the user was fair (its juror check), `skeptical-review` for code or work
+called done, and `plain-writing` for voice, AI tells and cutting wordiness.
 
 ## Procedure
 
@@ -59,8 +54,9 @@ If the user named one, use it. If they described a task, match it against the
 two and why you picked one, then proceed. Ask only if the choice would change
 the deliverable and you cannot tell which the user means.
 
-If the match is one of the council or doc-review lenses, say so and use that
-skill instead.
+If the match is one of the council or doc-review lenses, or a skeptic, voice
+or wordiness review, say so and use that skill instead (`council`,
+`doc-review-panel`, `skeptical-review`, `plain-writing`).
 
 ### 2. Pick the depth
 

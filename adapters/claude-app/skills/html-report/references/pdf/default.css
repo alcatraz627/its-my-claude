@@ -1,0 +1,183 @@
+@page {
+  size: A4;
+  margin: 14mm 16mm 16mm 16mm;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  font-size: 10.5pt;
+  line-height: 1.58;
+  color: #1e293b;
+  max-width: none;
+}
+
+/* ── Headings ── */
+h1 {
+  font-size: 20pt;
+  font-weight: 700;
+  color: #0f172a;
+  border-bottom: 2.5px solid #3b82f6;
+  padding-bottom: 7px;
+  margin: 4px 0 18px 0;
+}
+
+h2 {
+  font-size: 13.5pt;
+  font-weight: 600;
+  color: #1e293b;
+  border-left: 4px solid #3b82f6;
+  padding-left: 10px;
+  margin: 22px 0 10px 0;
+  page-break-after: avoid;
+}
+
+h3 {
+  font-size: 11pt;
+  font-weight: 600;
+  color: #334155;
+  margin: 14px 0 5px 0;
+  page-break-after: avoid;
+}
+
+h4 {
+  font-size: 10pt;
+  font-weight: 600;
+  color: #475569;
+  margin: 10px 0 4px 0;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* ── Body text ── */
+p { margin: 0 0 8px 0; }
+
+strong { font-weight: 600; color: #0f172a; }
+
+em { color: #334155; }
+
+a { color: #2563eb; text-decoration: none; }
+
+/* ── Inline code ── */
+code:not(pre code) {
+  font-family: 'SF Mono', 'Fira Code', 'JetBrains Mono', 'Menlo', Consolas, monospace;
+  font-size: 8.5pt;
+  background: #f1f5f9;
+  color: #0f172a;
+  border: 1px solid #e2e8f0;
+  border-radius: 3px;
+  padding: 1px 5px;
+}
+
+/* ── Code blocks ── */
+pre {
+  background: #0f172a !important;
+  border-radius: 6px;
+  padding: 11px 14px;
+  margin: 6px 0 12px 0;
+  border-left: 3px solid #3b82f6;
+  page-break-inside: avoid;
+}
+
+pre code,
+pre code.hljs {
+  font-family: 'SF Mono', 'Fira Code', 'JetBrains Mono', 'Menlo', Consolas, monospace;
+  font-size: 8pt;
+  line-height: 1.55;
+  background: transparent !important;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  color: #e2e8f0;
+}
+
+/* Syntax token overrides (atom-one-dark base + adjustments) */
+.hljs                { background: #0f172a !important; color: #e2e8f0 !important; }
+.hljs-keyword,
+.hljs-selector-tag   { color: #93c5fd !important; font-weight: 600; }
+.hljs-string,
+.hljs-attr-value     { color: #86efac !important; }
+.hljs-comment,
+.hljs-quote          { color: #64748b !important; font-style: italic; }
+.hljs-number,
+.hljs-literal        { color: #fbbf24 !important; }
+.hljs-function,
+.hljs-title          { color: #60a5fa !important; }
+.hljs-type,
+.hljs-class          { color: #f9a8d4 !important; }
+.hljs-built_in       { color: #67e8f9 !important; }
+.hljs-variable       { color: #fcd34d !important; }
+.hljs-params         { color: #fdba74 !important; }
+.hljs-attr           { color: #a5f3fc !important; }
+.hljs-symbol,
+.hljs-bullet         { color: #34d399 !important; }
+.hljs-tag            { color: #f472b6 !important; }
+.hljs-name           { color: #93c5fd !important; }
+.hljs-meta           { color: #94a3b8 !important; }
+.hljs-deletion       { color: #fca5a5 !important; background: rgba(239,68,68,0.15) !important; }
+.hljs-addition       { color: #86efac !important; background: rgba(34,197,94,0.15) !important; }
+
+/* ── Tables ── */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 9.5pt;
+  margin: 6px 0 12px 0;
+  page-break-inside: avoid;
+}
+
+thead tr {
+  background: #1e293b;
+  color: #f8fafc;
+}
+
+th {
+  padding: 7px 10px;
+  text-align: left;
+  font-weight: 600;
+  font-size: 8.5pt;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+td {
+  padding: 6px 10px;
+  border-bottom: 1px solid #e2e8f0;
+  vertical-align: top;
+}
+
+tbody tr:nth-child(even) { background: #f8fafc; }
+
+/* ── Blockquotes ── */
+blockquote {
+  margin: 8px 0;
+  padding: 8px 12px;
+  border-left: 3px solid #94a3b8;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 9.5pt;
+  font-style: italic;
+  border-radius: 0 4px 4px 0;
+}
+blockquote p { margin: 0; }
+
+/* ── Lists ── */
+ul, ol {
+  padding-left: 18px;
+  margin: 3px 0 8px 0;
+}
+li { margin-bottom: 3px; }
+li > ul, li > ol { margin-top: 2px; margin-bottom: 2px; }
+
+/* Nested list tighter */
+ul ul, ol ol, ul ol, ol ul { margin-bottom: 0; }
+
+/* ── Horizontal rule ── */
+hr {
+  border: none;
+  border-top: 1px solid #e2e8f0;
+  margin: 12px 0;
+}
+
+/* ── Page break rules ── */
+h1, h2, h3 { page-break-after: avoid; }
+pre, table, blockquote { page-break-inside: avoid; }

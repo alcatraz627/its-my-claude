@@ -17,6 +17,7 @@
 ## Reference
 - [Repo census 2026-09-30](reference_repo_census.md): every versable-git and alcatraz627 repo classified with evidence. Reuse it before surveying repos.
 - [Test logins](reference_test-logins.md): Speedway FLIP and F3 accounts, Walmart test account. Read before any browser test or login ask.
+- [Versable team](reference_versable-team.md): who is on the team, role and technical level (Divyam: PM, onboarded 2026-11-30). Read before writing setup docs or answering a teammate's how-to.
 - [PIES and ACES data classes](reference_pies_aces_data_classes.md): what data classes an auto part needs for a PIM, and what stayed unconfirmed. Read before defining "PIM ready".
 
 ## Feedback: Communication & Autonomy

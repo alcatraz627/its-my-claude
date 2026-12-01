@@ -156,6 +156,24 @@ hook("hook-start", session_id="old", source="resume")
 expect("a resumed session moves to the waiter, its job died with its process",
        "recurring_at" not in read_state("old"))
 
+# An auto-compaction is not the owner coming back. Seen 2026-12-01: ls-spec-9f was
+# dumped, compacted two minutes later, and that start cleared its finished state, so
+# keep-warm pinged it twice more on a fresh count.
+state("cmp", stopped=True, dumped=True, wakes=2, work_at=ago(120), last_activity=ago(3),
+      hint={"until": time.time() + 3600, "kind": "hard"})
+out = hook("hook-start", session_id="cmp", source="compact")
+st = read_state("cmp")
+expect("a compacted session that was dumped stays finished", st["stopped"] is True and st["dumped"] is True)
+expect("its wake count carries on", st["wakes"] == 2)
+expect("its away clock carries on", time.time() - st["work_at"] > 110 * 60)
+expect("an /away hold survives it", "hint" in st)
+expect("only the cache clock restarts", time.time() - st["last_activity"] < 60)
+expect("the compacted context is told what a wake looks like",
+       "Keep-warm wake" in ((out.get("hookSpecificOutput") or {}).get("additionalContext") or ""))
+state("cmp2", wakes=1, work_at=ago(70))
+hook("hook-start", session_id="cmp2", source="compact")
+expect("a live session's count survives compaction too", read_state("cmp2")["wakes"] == 1)
+
 # The turn end and the owner's return ask for nothing either.
 state("s2")
 expect("a turn's end does not ask for a job", hook("hook-stop", session_id="s2", transcript_path="") == {})
