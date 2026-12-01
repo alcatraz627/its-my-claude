@@ -103,7 +103,7 @@
     ],
     "defaultMode": "bypassPermissions"
   },
-  "model": "haiku",
+  "model": "opus",
   "enableAllProjectMcpServers": false,
   "disableClaudeAiConnectors": true,
   "hooks": {
