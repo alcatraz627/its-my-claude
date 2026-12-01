@@ -16,6 +16,17 @@
 
 ---
 
+## session: keep-warm fixes, gcc-chat restructure, SHARE.md [kwarm-chk-a3]: 2026-12-01
+Purpose: check keep-warm after the 11-30 changes, then rebuild the gcc-chat plugin and add a sharing catalog.
+- Keep-warm away clock was reset by background-job turns and compaction cleared a finished state; both fixed with mutation-tested cases. Owner ruling: keep-warm judges each session alone, never cross-session signals (features/keepwarm.md, memory feedback_keepwarm-per-session-only).
+- 5h usage is optional per plan (Max x10 has none): the statusline was resurrecting a dead 5h figure, and the weekly figure only got written because of it.
+- gcc-chat review found omission and drift, not bad ports; restructure to 32 skills shipped with adapters/claude-app/maint/drift-check.py (stale sources, INVENTORY coverage, leaks, private names via ~/.config/gcc-chat/deny.txt, SHARE.md links).
+- A plugin's bin/ goes on every installer's PATH in Claude Code; keep maintenance scripts out of bin/.
+- A peer session's sync commit swept in-progress plugin work mid-run and pushed it; check git log before claiming what is unpushed.
+---
+
+---
+
 ## gdoc: pageless layout audit [gdoc-vis-4e]: 2026-11-26
 
 **Purpose:** Find why published Docs look awkward and fix it in the spec and script, not per Doc.
