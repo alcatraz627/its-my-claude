@@ -1,5 +1,5 @@
 ---
-brief: A UI claim is verified only by a rendered image read as a person would: describe the whole frame before answering any prepared question, compare each row with its sibling, exercise both themes, and cite the screenshot. An accessibility tree, a DOM assertion, a 200, or a click handler firing is not the render. S3 at 10x; three instances on one board in one evening.
+brief: A UI claim is verified only by a rendered image read as a person would: describe the whole frame before answering any prepared question, compare each row with its sibling, exercise both themes, and cite the screenshot. An accessibility tree, a DOM assertion, a 200, or a click handler firing is not the render.
 triggers:
   - topic:ui
   - topic:frontend
@@ -21,10 +21,10 @@ stale_after_days: 180
 
 For a UI change: start the dev server, use the feature in a browser, golden path and edge cases. Type checks and suites verify code, not the feature. A verified claim means you drove headless Chrome, read the screenshot back, and judged it; cite the screenshot path.
 
-- **[design-mocks]** Before implementing any user-facing UI, grep for mocks or Figma specs for the surface and consult them.
+- **[design-mocks]** Before any user-facing UI, find and read its mocks or Figma specs.
 - **Before building:** `conventions/ui-brief.md`, small tools included.
-- **Every state:** dark AND light, open and closed, each breakpoint, or scope the claim. A state today's data lacks (crash, failed read) gets induced with a stand-in API. `lm see` is a cheap second reader.
-- **Enforced:** `scripts/hooks/ui-states-stop.py` holds once a report that names a state with no frame read for it (name the state in the frame's file name or the step before it, or write "not looked at"); `ui-pr-screenshot-nudge.sh` suggests screenshots on a UI pull request.
+- **Every state:** dark AND light, open and closed, each breakpoint, or scope the claim. A state today's data lacks (crash, failed read) gets induced with a stand-in API.
+- **Enforced:** a Stop gate holds a report naming a state with no frame read for it; name the state in the frame's file name, or write "not looked at". Hooks: see provenance.
 - **Describe the frame before the question.** Write what is on screen first, then answer your prepared question; a prepared question turns looking into a slow DOM assertion.
 - **Compare siblings**; say which rows differ and how.
 - **The tree is not the render.** An accessibility snapshot proves structure; say "structure checked".

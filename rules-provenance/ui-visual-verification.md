@@ -41,6 +41,16 @@ For UI or frontend changes, start the dev server and use the feature in a browse
 - **The set, not the row.** Six rows for one decision set were each correct and the
   surface was still wrong. Ask what the owner will meet, not whether each element works.
 
+## Moved out of the rule to fit its size cap (2026-12-01)
+
+- Severity: S3 at 10x; three instances on one board in one evening.
+- The enforcing hooks: `scripts/hooks/ui-states-stop.py` holds once a report that names a
+  state with no frame read for it (name the state in the frame's file name or the step
+  before it, or write "not looked at"); `ui-pr-screenshot-nudge.sh` suggests screenshots on
+  a UI pull request.
+- `lm see` is a cheap second reader of a screenshot.
+- Design mocks: grep for mocks or Figma specs for the surface before implementing.
+
 ## Diagnostic signal
 
 You are about to write "verified", "renders", or "looks right" about a surface and the
