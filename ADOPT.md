@@ -4,6 +4,8 @@ You are an AI coding agent. Your user pointed you at this repo because they want
 
 This repo is one person's live Claude Code configuration (`~/.claude`). Nothing here is a package. Every file assumes the author's machine, tools and taste, so you translate rather than copy.
 
+If you were sent one capability (a link into [SHARE.md](SHARE.md)), fetch what that section lists and use these ground rules to adapt it. Prefer its self-contained copy when one exists: those skills are already written for any agent. You can skip Steps 2 and 3 below, which are for surveying the whole repo.
+
 ## Ground rules
 
 1. **Read the user's config before you read this repo.** You cannot judge what would help until you know what they already have.

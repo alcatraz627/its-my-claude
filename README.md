@@ -96,6 +96,7 @@ ls its-my-claude/skills                                       # one folder per s
 
 | Document | What it covers |
 | --- | --- |
+| [SHARE.md](SHARE.md) | One section per capability you can hand to another person or agent, with raw links and what it needs |
 | [ADOPT.md](ADOPT.md) | How an agent picks pieces of this repo and adapts them to your config |
 | [CLAUDE.md](CLAUDE.md) | The always-loaded instructions: core rules, mechanisms, and pointers to everything else |
 | [LOOKUP.md](LOOKUP.md) | Address book for scripts, skills, features and data files |

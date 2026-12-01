@@ -123,6 +123,21 @@ def inspect():
         if lines > BODY_MAX:
             add("body:" + s, False, "%d lines, limit %d" % (lines, BODY_MAX))
 
+    share = GCC / "SHARE.md"
+    if share.exists():
+        text = share.read_text()
+        tracked = set(subprocess.run(["git", "-C", str(GCC), "ls-files"], capture_output=True, text=True).stdout.split("\n"))
+        broken = []
+        for path in re.findall(r"its-my-claude/(?:main|tree/main)/([^)\s#]+)", text):
+            path = path.rstrip("/")
+            if path not in tracked and not any(t.startswith(path + "/") for t in tracked):
+                broken.append(path)
+        # GitHub's heading anchor: lowercase, spaces to hyphens, most punctuation dropped.
+        anchors = {re.sub(r"[^a-z0-9 -]", "", h.lower()).replace(" ", "-") for h in re.findall(r"^## (.+)$", text, re.M)}
+        broken += ["#" + a for a in re.findall(r"\]\(#([^)]+)\)", text) if a not in anchors]
+        add("share-links", not broken, ("not in the pushed repo or no such heading: " + ", ".join(broken)) if broken
+            else "every link resolves")
+
     m = re.search(r"All (\d+)\s+skills", README.read_text()) if README.exists() else None
     add("readme-count", bool(m) and int(m.group(1)) == len(skills),
         "README says %s, folder has %d" % (m.group(1) if m else "nothing", len(skills)))
@@ -170,7 +185,7 @@ def main(argv):
         print(json.dumps({"ok": not bad, "checks": checks}, indent=2))
     else:
         for c in checks:
-            if not c["ok"] or c["name"] in ("inventory", "readme-count", "local-leak", "private-names"):
+            if not c["ok"] or c["name"] in ("inventory", "readme-count", "local-leak", "private-names", "share-links"):
                 print("%-4s %-28s %s" % ("ok" if c["ok"] else "FAIL", c["name"], c["detail"]))
         print("%d checks, %d need attention" % (len(checks), len(bad)))
     return 1 if bad else 0

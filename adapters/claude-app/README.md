@@ -112,7 +112,8 @@ python3 adapters/claude-app/maint/drift-check.py
 
 Run both from the repo root. The second reports skills whose sources changed
 since they were last reviewed, sources with no INVENTORY row, descriptions over
-the limit, and any mention of the local config. After reading a source change
+the limit, any mention of the local config, and any link in the repo's
+`SHARE.md` that points at a file not in the repo or a heading that does not exist. After reading a source change
 and porting it (or deciding no chat change is needed), record it with
 `drift-check.py ack <skill>`. It also scans for private names listed in
 `~/.config/gcc-chat/deny.txt`, a file kept outside this public repo on purpose.
