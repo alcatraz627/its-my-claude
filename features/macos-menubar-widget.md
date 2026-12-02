@@ -328,6 +328,8 @@ file:line for every verdict, is in
 | Panel | Hang flush under the icon (no popover arrow); close on Esc and on a click outside | Click the icon on the real screen | ntfsutil `AnchoredPanel` |
 | Main window | One window for everything the panel cannot hold, with tabs or a sidebar; open on the screen under the pointer | `--snapshot … --view <tab>` for each tab | switchboard, i-dream-bar |
 | Translucency | Layered per §14, with `state = .active` | The real screen; a snapshot cannot show blur | ntfsutil `StatusPanel.swift` |
+| Settings window | The System Settings layout: a translucent sidebar of pages, each with a coloured icon tile, under a see-through title bar, and the page's grouped `Form` beside it. Never one long form | Screenshot the real window | sys-monitor `Settings/SettingsView.swift` |
+| Done means used | Before calling an app done, open its main surface on the real screen and read it with live data. A menu or Dock check proves the wiring, not the app | A screenshot of the panel showing real rows | (owner, 2026-12-03: an i-dream-bar showing "status exited 9" was reported done) |
 | One copy | A second launch tells the first to show itself, then exits | Launch twice | ntfsutil `takeSingleInstanceLock` |
 | Quitting | Ask first only when quitting would lose something; never block a shutdown | Quit with the risky state set up | ntfsutil `applicationShouldTerminate` |
 | Words on screen | Plain sentences: the state, why, and the one fix. No codes or jargon | Read every string in the snapshots aloud | ntfsutil `Blocker.sentence`/`.fix` |
@@ -384,6 +386,23 @@ key window:
 osascript -e 'tell application "System Events" to tell process "NTFSUtil" to set frontmost to true' \
           -e 'tell application "System Events" to tell process "NTFSUtil" to click menu item "Close" of menu 1 of menu bar item "Window" of menu bar 1'
 ```
+
+### A helper binary the kernel refuses
+
+A CLI the app shells out to can start dying with `exit 9` (SIGKILL) while
+`codesign -v` still says it is valid. The kernel log shows
+`load code signature error 2 for file "<name>"`: the signature cached for that
+file no longer matches. A fresh copy clears it:
+
+```bash
+cp -p ~/.local/bin/i-dream ~/.local/bin/i-dream.fresh
+~/.local/bin/i-dream.fresh --version          # runs: the copy is accepted
+mv ~/.local/bin/i-dream ~/.local/bin/i-dream.stale
+mv ~/.local/bin/i-dream.fresh ~/.local/bin/i-dream
+```
+
+Find it with:
+`/usr/bin/log show --last 1h --style compact --predicate 'eventMessage CONTAINS "code signature error"'`
 
 ### Words on screen: no word salad
 
