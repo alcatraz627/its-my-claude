@@ -340,6 +340,34 @@ file:line for every verdict, is in
 | Repo files | `README.md`, `CHANGELOG.md`, `LICENSE`, `AGENTS.md`, `docs/`, `VERSION` | `ls` | ntfsutil |
 | Releases | A version bump, a changelog entry, a tag and a GitHub release | `gh release list` | xenon-doctor (self-update from releases) |
 
+### More rows (owner, 2026-12-03)
+
+| Area | The app must | Check it with |
+|---|---|---|
+| Title bar icon | Every main window shows the app icon beside its title: `DockPresence.decorate(window)` | Screenshot the window |
+| Switcher setting | Settings has "Show in Dock and app switcher while a window is open". macOS ties the Dock icon and Cmd-Tab together (`.regular` gives both), so there is no switcher-only mode; the Dock is decided per app and is usually off | Toggle it, open the window, `lsappinfo info -only applicationtype <App>` |
+| Search | A window with more than a handful of pages or entries gets search on Cmd-F. It searches everything: pages, page sections, each setting, created entries. It shows what matched and where, keeps the last query until cleared, and steps through matches with Return and Shift-Return (or the arrow buttons). Not needed for small windows (audio-doctor, xenon-doctor); required for sys-monitor Settings and the i-dream dashboard | Cmd-F, type a setting's name, see it highlighted; close and reopen, the query is still there |
+| Not bland | A sidebar of pages opens with a non-clickable header card: app icon, app name, one-line subtitle (version or state). Every screen gets a blandness pass: a plain list beside a plain box fails | Screenshot; name the one thing that gives it character |
+| Icons on titles | Section and card titles carry an SF Symbol in the section's tint | Screenshot |
+| Times | Times read relative where recency matters ("4m ago", "today 04:30") and absolute in a tooltip, in the user's locale and time zone | Hover a time |
+| Tooltips | Every icon-only control and every abbreviation has a tooltip (`.help`) | Hover each |
+| Appearance | Settings offers appearance (System, Light, Dark), text size, and any other common visual options | Flip each and screenshot |
+| Updates | Settings shows the version, the update channel (stable or beta) and when it last checked, with "Check now". Self-updating apps follow xenon-doctor's `Updater.swift` | Read the row |
+| Keyboard | Every shortcut is listed in Settings, and the ones that are not system standards can be changed | Change one, use it |
+| Status words | Every state line is short and plain: one idea, no codes, no run-on sentences ("Working", "Muted at the system level") | Read each state in the panel, the hover card, the window |
+
+### Window kinds, to pick from
+
+| Kind | Looks like | Example | Use it for |
+|---|---|---|---|
+| Doctor window | Segmented tabs over a stack of cards on a translucent backdrop | audio-doctor, xenon-doctor | A small app with a few views of one thing |
+| Settings window | System Settings: translucent sidebar of pages with a header card, a grouped form per page, search | sys-monitor Settings | Preferences, anything with many knobs |
+| Dashboard | Translucent sidebar, a grid of solid summary cards, charts, lists, a status line, keyboard help | i-dream dashboard | A dense live overview. The best template here; improve it with the header card and search |
+| Manager | A few tabs of cards on a translucent backdrop | ntfsutil manager | Acting on a short list of things |
+| Panel | Flush under the menu bar icon, a header with state and the main switch, cards, a footer of actions | ntfsutil, audio-doctor | The everyday glance and actions |
+
+Planned shared composites (later, after this round is reviewed): text editor, graph, card, sidebar list, search, logging, start-up and crash recovery.
+
 ### The app menu and the Dock: copy this file
 
 A menu bar app has no menu bar, but macOS still routes Cmd-Q, Cmd-W and the
