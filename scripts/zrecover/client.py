@@ -322,10 +322,31 @@ def attach_session(a):
 
 
 def end_session(a):
+    yes = any(x in ("-y", "--yes") for x in a)
+    dry = any(x in ("--dry-run", "--dry") for x in a)
+    a = [x for x in a if x not in ("-y", "--yes", "--dry-run", "--dry")]
+    for x in a:
+        if x.startswith("-"):
+            die(f"unknown option {x!r} for end  try: zrecover end -h", 2)
     if not a:
-        die("usage: zrecover end PID|ALIAS", 2)
+        die("usage: zrecover end PID|ALIAS [-y] [--dry-run]", 2)
     w = find_session(a[0])
     pid = w["pid"]
+    # Ending hangs the session up for good, and whatever it was doing is lost. Ask first, and with
+    # no terminal to ask on, refuse unless -y was given.
+    if dry:
+        print(f"would end session {pid} ({w.get('alias') or w.get('name') or 'no name'}) in {w.get('cwd') or '?'}; nothing ended")
+        return
+    if not yes:
+        if not (os.isatty(0) and os.isatty(1)):
+            die(f"not ended: no terminal to ask on  try: zrecover end {pid} -y")
+        try:
+            ans = input(f"End session {pid} ({w.get('alias') or w.get('name') or 'no name'}) in {w.get('cwd') or '?'}? "
+                        "Its running work is lost. [y/N] ")
+        except EOFError:
+            ans = ""
+        if ans.strip().lower() not in ("y", "yes"):
+            die("cancelled, nothing ended")
     s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     s.settimeout(3.0)
     try:

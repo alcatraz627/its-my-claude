@@ -153,6 +153,65 @@ finally:
         os.remove(os.path.join(scratch, n))
     os.rmdir(scratch)
 
+# a typed value that is not a number or a time is a usage error, never a traceback
+# (each of these stops before it writes anything)
+for args, why in ((("top", "-n", "abc"), "top -n abc"), (("top", "-n", "0"), "top -n 0"),
+                  (("allow", "--match", "x", "--gb", "abc"), "allow --gb abc"),
+                  (("allow", "--match", "x", "--gb", "-3"), "allow --gb -3"),
+                  (("allow", "--pid", "abc", "--gb", "1"), "allow --pid abc"),
+                  (("restore", "--reconstruct", "--before", "nonsense"), "restore --before nonsense"),
+                  (("restore", "--reconstruct", "--hours", "abc"), "restore --hours abc"),
+                  (("log", "-n", "abc"), "log -n abc")):
+    r = run(*args)
+    expect(f"{why}: exit 2 and a sentence, no traceback", r.returncode == 2 and "Traceback" not in r.stderr and r.stderr.startswith("zrecover:"))
+r = run("status", "-h")
+expect("status -h shows the status line, not the whole page", r.returncode == 0 and "readings, daemon" in r.stdout and "EXAMPLES" not in r.stdout)
+
+# end asks first. The session here is a plain sleep that find_session is told about; the holder
+# socket does not exist, so a confirmed end falls back to SIGHUP, which is what we watch for.
+import client  # noqa: E402
+
+
+def lone_sleeper():
+    """A sleep whose parent has exited, so it is not our child and leaves no zombie."""
+    p = subprocess.Popen(["sh", "-c", "sleep 60 & echo $!"], stdout=subprocess.PIPE, text=True)
+    pid = int(p.stdout.readline())
+    p.wait()
+    return pid
+
+
+def pid_alive(pid):
+    try:
+        os.kill(pid, 0)
+        return True
+    except OSError:
+        return False
+
+
+sleeper = lone_sleeper()
+client.find_session = lambda want: {"pid": sleeper, "alias": "cli-test", "cwd": "/tmp", "sock": "/nonexistent/zr.sock"}
+real_isatty = client.os.isatty
+client.os.isatty = lambda fd: False
+try:
+    client.end_session([str(sleeper)])
+    expect("end with no terminal and no -y is refused", False)
+except SystemExit as e:
+    expect("end with no terminal and no -y is refused (exit 1), session untouched", e.code == 1 and pid_alive(sleeper))
+import io, contextlib  # noqa: E402
+with contextlib.redirect_stdout(io.StringIO()) as cap:
+    client.end_session([str(sleeper), "--dry-run"])
+expect("end --dry-run says what it would end and ends nothing", "would end session" in cap.getvalue() and pid_alive(sleeper))
+try:
+    client.end_session(["-x"])
+    expect("end refuses an unknown option", False)
+except SystemExit as e:
+    expect("end refuses an unknown option (exit 2)", e.code == 2 and pid_alive(sleeper))
+with contextlib.redirect_stdout(io.StringIO()):
+    client.end_session([str(sleeper), "-y"])
+time.sleep(0.3)
+expect("end -y ends it (the refusals above were not just a broken end)", not pid_alive(sleeper))
+client.os.isatty = real_isatty
+
 # pause file with expiry, on a scratch path
 reaper.PAUSE_FILE = os.path.join(tempfile.gettempdir(), "zrecover-cli-pause")
 zrecover.cmd_pause(["--for", "1h"])

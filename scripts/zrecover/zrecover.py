@@ -101,6 +101,17 @@ def parse_duration(s):
     return float(m.group(1)) * {"": 60, "s": 1, "m": 60, "h": 3600, "d": 86400}[m.group(2)]
 
 
+def num(raw, what, kind=float, low=None):
+    """A number the person typed, or a plain usage error (exit 2) instead of a traceback."""
+    try:
+        v = kind(raw)
+    except (TypeError, ValueError):
+        die(f"{what} wants {'a whole number' if kind is int else 'a number'}, not {raw!r}", code=2)
+    if low is not None and v < low:
+        die(f"{what} must be at least {low}, not {raw!r}", code=2)
+    return v
+
+
 def opt(a, name, default=None):
     return a[a.index(name) + 1] if name in a and a.index(name) + 1 < len(a) else default
 
@@ -146,6 +157,23 @@ def help_main():
     row("doctor [--json]", "check everything the suite depends on; exit 1 on any issue")
     row("test [--no-claude] · examples · help <topic> · version", "")
     print(f"  {C.d('more examples: zrecover examples · topics: help crash|slow|big|alias · doc: ~/.claude/features/zrecover.md')}")
+
+
+def verb_help(verb):
+    """The lines of the main help that describe one verb; the whole page if none do."""
+    import contextlib, io
+    on, C.on = C.on, False
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        help_main()
+    C.on = on
+    mine = [ln for ln in buf.getvalue().splitlines() if re.match(rf"\s+{re.escape(verb)}\b", ln)]
+    if not mine:
+        print(buf.getvalue(), end="")
+        return
+    print(f"{C.b(SELF + ' ' + verb)}")
+    print("\n".join(mine))
+    print(C.d(f"  more: {SELF} help, {SELF} examples"))
 
 
 def help_topic(t):
@@ -286,7 +314,7 @@ def cmd_plan(a):
 
 
 def cmd_top(a):
-    n = int(opt(a, "-n", 20))
+    n = num(opt(a, "-n", 20), "-n", int, 1)
     by = opt(a, "--by", "mem")
     if by not in ("mem", "cpu"):
         die(f"--by must be mem or cpu, not {by!r}", code=2)
@@ -367,7 +395,7 @@ def fmt_log(x):
 
 
 def cmd_log(a):
-    n = next((int(x) for x in a if x.isdigit()), 20)
+    n = num(opt(a, "-n"), "-n", int, 1) if "-n" in a else next((int(x) for x in a if x.isdigit()), 20)
     kinds = set(opt(a, "--kind", "").split(",")) - {""}
     try:
         with open(reaper.LOG) as f:
@@ -442,6 +470,10 @@ def cmd_allow(a):
             re.compile(match)
         except re.error as e:
             die(f"bad --match: {e}", code=2)
+    if pid:
+        pid = str(num(pid, "--pid", int, 1))
+    if gb:
+        num(gb, "--gb", float, 0.1)
     if pid and not reaper.alive(int(pid)):
         die(f"pid {pid} is not running", "zrecover top", 1)
     cfg = reaper.load_config()
@@ -715,8 +747,8 @@ def cmd_attach(a):
 
 
 def cmd_end(a):
-    split_client("end", a, f"{C.b('zrecover end')} PID|ALIAS   "
-                           + C.d("hang a --split session up: SIGHUP, then SIGKILL 5 s later"))
+    split_client("end", a, f"{C.b('zrecover end')} PID|ALIAS [-y] [--dry-run]   "
+                           + C.d("hang a --split session up: SIGHUP, then SIGKILL 5 s later; asks first, -y with no terminal"))
 
 
 def load_snapshot(path):
@@ -813,9 +845,12 @@ def crash_snapshot(a):
     if "--from" in a:
         return load_snapshot(opt(a, "--from")), f"from {opt(a, '--from')}"
     if "--reconstruct" in a:
-        before = time.mktime(time.strptime(opt(a, "--before"), "%Y-%m-%d %H:%M")) if "--before" in a \
-            else (sess.latest_panic_ts() or boot)
-        hours = float(opt(a, "--hours", 12))
+        try:
+            before = time.mktime(time.strptime(opt(a, "--before") or "", "%Y-%m-%d %H:%M")) if "--before" in a \
+                else (sess.latest_panic_ts() or boot)
+        except ValueError:
+            die(f"--before wants a time like '2026-12-03 09:30', not {opt(a, '--before')!r}", code=2)
+        hours = num(opt(a, "--hours", 12), "--hours", float, 0.1)
         live = {s.get("session_id") for s in (load_snapshot(reaper.SESSIONS) or {"sessions": []})["sessions"]}
         ipc = reaper.ipc_sessions()
         succeeded = set()
@@ -1188,9 +1223,23 @@ def main():
     a = ["--dry-run" if x == "--dry" else x for x in a]   # --dry is the family's short spelling
     check_flags(a[0], a[1:])
     if wants_help(a[1:]) and a[0] not in OWN_HELP:
-        help_main()
+        verb_help(a[0])
         return
-    fn(a[1:])
+    try:
+        fn(a[1:])
+    except BrokenPipeError:
+        # `zrecover top | head`: the reader left early, which is not an error.
+        try:
+            sys.stdout = open(os.devnull, "w")
+        except OSError:
+            pass
+        sys.exit(0)
+    except KeyboardInterrupt:
+        sys.exit(130)
+    except Exception as e:  # a plain sentence, never a traceback; ZRECOVER_TRACE=1 shows it
+        if os.environ.get("ZRECOVER_TRACE"):
+            raise
+        die(f"{a[0]} failed: {type(e).__name__}: {e}", f"zrecover doctor  (ZRECOVER_TRACE=1 shows the details)", 1)
 
 
 if __name__ == "__main__":
