@@ -310,6 +310,191 @@ Code: `~/Code/Personal/ntfsutil/app/Sources/StatusPanel.swift` (`VisualEffect`,
 `PanelSurface`, `AnchoredPanel`). The rollout to the other apps is
 `prop-20261202-182246-f3`.
 
+## 15. The standard every Claude-made Mac app meets
+
+Reader: an agent building a new Mac menu bar app, or bringing an existing one up
+to standard. Each row is checkable. The audit that produced this list, with a
+file:line for every verdict, is in
+`~/.claude/assets/reports/20261203-mac-app-audit/audit.md`
+
+### The checklist
+
+| Area | The app must | Check it with | Best example |
+|---|---|---|---|
+| Icon | Ship an `.icns` and name it in `CFBundleIconFile` | `rg CFBundleIconFile build.sh` | ntfsutil `app/make-icon.sh` |
+| App menu | Install `AppMenu` at launch: Quit Cmd-Q, Hide Cmd-H, Close Cmd-W, Minimize Cmd-M, and the Edit keys | Open a window, then `osascript … get name of menu bar items` | ntfsutil `app/Sources/AppMenu.swift` |
+| App switcher | Join the Dock, Cmd-Tab and AltTab while a window is open; leave when it closes; reopen from a Dock click | `lsappinfo info -only applicationtype <App>`: `Foreground` while open, `UIElement` after | `DockPresence` in the same file |
+| Menu bar item | A template icon that changes with state, plus a hover card for the glance | Read every state's icon in `--snapshot` | audio-doctor `UI/StatusController.swift` |
+| Panel | Hang flush under the icon (no popover arrow); close on Esc and on a click outside | Click the icon on the real screen | ntfsutil `AnchoredPanel` |
+| Main window | One window for everything the panel cannot hold, with tabs or a sidebar; open on the screen under the pointer | `--snapshot … --view <tab>` for each tab | switchboard, i-dream-bar |
+| Translucency | Layered per §14, with `state = .active` | The real screen; a snapshot cannot show blur | ntfsutil `StatusPanel.swift` |
+| One copy | A second launch tells the first to show itself, then exits | Launch twice | ntfsutil `takeSingleInstanceLock` |
+| Quitting | Ask first only when quitting would lose something; never block a shutdown | Quit with the risky state set up | ntfsutil `applicationShouldTerminate` |
+| Words on screen | Plain sentences: the state, why, and the one fix. No codes or jargon | Read every string in the snapshots aloud | ntfsutil `Blocker.sentence`/`.fix` |
+| Errors | Every failure reaches the screen as a sentence with what to do. External commands have a timeout | `rg "try\?"` and read each hit | switchboard `Lights.swift:82` |
+| Resources | Nothing samples, animates or redraws while closed. Timers carry a tolerance | `top -l 5 -s 4 -pid <pid>` at idle | sys-monitor §9 |
+| Headless checks | `--dump` (state as text), `--snapshot` (a view as a PNG), `--self-test` (the decision logic) | Run each flag | ntfsutil, switchboard |
+| Tests | Cover the decisions and edge cases, not every function | See "Tests" below | ntfsutil `tests/`, sys-monitor `SelfTest.swift` |
+| Repo files | `README.md`, `CHANGELOG.md`, `LICENSE`, `AGENTS.md`, `docs/`, `VERSION` | `ls` | ntfsutil |
+| Releases | A version bump, a changelog entry, a tag and a GitHub release | `gh release list` | xenon-doctor (self-update from releases) |
+
+### The app menu and the Dock: copy this file
+
+A menu bar app has no menu bar, but macOS still routes Cmd-Q, Cmd-W and the
+editing keys through `NSApp.mainMenu`. Without one, those keys do nothing in the
+app's windows and text fields. Copy
+`~/Code/Personal/ntfsutil/app/Sources/AppMenu.swift` as is, then wire three
+lines:
+
+```swift
+// At launch, once:
+AppMenu.install(appName: "NTFSUtil", settings: (self, #selector(openSettings)))
+
+// Where the main window is shown:
+DockPresence.windowOpened()          // .regular + activate
+window.makeKeyAndOrderFront(nil)
+
+// NSWindowDelegate and the Dock icon:
+func windowWillClose(_ n: Notification) { DockPresence.windowClosed() }
+func applicationShouldHandleReopen(_ s: NSApplication, hasVisibleWindows: Bool) -> Bool {
+    if !hasVisibleWindows { showMainWindow() }
+    return true
+}
+```
+
+`AppMenu` and `DockPresence` are `@MainActor`. AppKit delegate methods already
+are, but a plain class or a static helper is not, and Swift then refuses the
+call ("call to main actor-isolated static method in a synchronous nonisolated
+context"). Window code always runs on the main thread, so wrap the call:
+`MainActor.assumeIsolated { DockPresence.windowOpened() }` (Switchboard
+`Transcript.swift`, Xenon Doctor `DoctorWindow.swift`).
+
+A probe or test that compiles a hand-picked list of sources needs `AppMenu.swift`
+added to that list (Switchboard `tests/fixtures/*-probe.sh`).
+
+Set `.accessory` in `main.swift` before `app.run()`, and leave `LSUIElement` out
+of `Info.plist`. The code already keeps the app out of the Dock at launch.
+NTFSUtil dropped the plist flag so that app switchers which read it treat the app
+like any other while its window is open. UNCONFIRMED: AltTab's own behaviour.
+
+Testing Close by script needs the app frontmost first, because Close goes to the
+key window:
+
+```bash
+osascript -e 'tell application "System Events" to tell process "NTFSUtil" to set frontmost to true' \
+          -e 'tell application "System Events" to tell process "NTFSUtil" to click menu item "Close" of menu 1 of menu bar item "Window" of menu bar 1'
+```
+
+### Words on screen: no word salad
+
+- Every state is one short sentence a person would say: "Windows did not shut
+  down fully on this drive."
+- Every problem gets a second line with the one thing that clears it:
+  "Start Windows with this drive attached and choose Shut down."
+- No status codes, enum names, paths or stack traces in the panel. Put them in
+  an Activity or log view the owner can copy.
+- Buttons are verbs naming what happens: "Mount for writing", "Eject". Avoid
+  "OK" and "Proceed".
+- A risky action states the cost in its confirmation: "Anything those apps have
+  not saved to the drive yet is lost."
+- Prose rules: `rules/audience-aware-writing.md`,
+  `rules/machine-token-where-human-words-belong.md`.
+
+### Errors
+
+```swift
+// A shell-out always has a deadline, and a timeout is a sentence, not a hang.
+if done.wait(timeout: .now() + timeout) == .timedOut {
+    p.terminate()
+    return (nil, "The bulbs did not answer in time.")
+}
+```
+
+- `try?` is fine for a value that has a sensible default. It is never fine for an
+  action the owner asked for: that failure goes to the screen.
+- A failed action leaves a visible line on its row with a dismiss button, and an
+  entry in the activity log.
+- Code that runs as root or touches data defaults to refusing and says why.
+
+### Resources
+
+- Feed the panel only while it is open (§9). A closed panel must cost about 0%
+  CPU.
+- Give repeating timers a tolerance (`timer.tolerance = interval * 0.2`), and
+  stop them when nothing reads them.
+- Animate only what is on screen (§10). Remove a hover card's host view when it
+  hides.
+- Measure after any change that adds work: `top -l 5 -s 4 -pid <pid>`
+
+### Tests: key paths and edge cases, not unit-test spam
+
+Three layers, each one small:
+
+1. **The decision table.** One flag (`--self-test` or `--probe-engine`) runs the
+   pure decision logic through every case that matters, including the awkward
+   ones (unplugged mid-write, asleep, stale state). Examples: ntfsutil
+   `--probe-engine` (59 cases), sys-monitor `SelfTest.swift`.
+2. **A picture of every state.** Fixtures plus `--snapshot` for each view, read
+   in dark and light. They catch what no assertion does.
+3. **One live smoke test.** Launch the real app, cause one real event, check it
+   reacts, quit. Example: ntfsutil `tests/live-app.sh`.
+
+Skip getters, one-line wrappers and SwiftUI layout. A test earns its place when
+breaking the thing it protects turns it red (`rules/exercise-based-verification.md` §5).
+
+### Repo files
+
+**AGENTS.md** holds what an agent needs to work on the repo. It is the setup
+guide:
+
+```markdown
+# <App> agent guide
+
+## Layout
+| Part | Code | Job |
+
+## Build, run, test
+<the exact commands: build, install, each test, each headless flag>
+
+## Before calling a change done
+<which suites, which snapshots, what to check on the real screen>
+
+## Release
+<version file, changelog, tag, gh release>
+
+## Constraints
+<what must never break, and why>
+```
+
+**CHANGELOG.md**, newest first, plain sentences:
+
+```markdown
+## 1.3.0 (2026-12-03)
+
+### Added
+- The app now has a standard menu bar: Cmd-Q quits, Cmd-W closes the window.
+
+### Fixed
+- The self-test no longer fails when run as root.
+```
+
+**README.md** sections, in this order: a banner or cover, one line on what it
+does, badges, a screenshot, what it does, install, everyday use, develop and
+test, a docs table, license.
+
+### Releases
+
+1. Bump `VERSION`. `build.sh` reads it into `CFBundleShortVersionString`
+2. Add the `CHANGELOG.md` entry
+3. Build, run every suite, install, and look at the real app
+4. Commit, then push
+5. `gh release create vX.Y.Z --notes-file <notes>`, with the notes taken from
+   the changelog entry
+6. Attach a zip only when the app is self-contained. Ad-hoc signed downloads
+   need the quarantine cleared once (`xattr -dr com.apple.quarantine <App>.app`)
+   or a right-click Open. xenon-doctor's `Updater.swift` shows self-update from
+   releases.
+
 ## The apps built this way
 
 One page each: what it is, where it lives, how to run it, and what to borrow.
