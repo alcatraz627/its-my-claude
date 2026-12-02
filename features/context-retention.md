@@ -34,14 +34,14 @@ At the start of every session, generate a short session ID from the initial user
 ## Session rules for context retention
 
 - **`/core-dump` runs only when the owner asks** (a typed `/core-dump`, also inline in a longer message) **or on keep-warm's last wake, or when a large session finishes its work at the 5h usage limit** (`usage5h.py plan` says so; owner 2026-10-21: "finish and core-dump (even through compaction) if the total work isn't enough to justify re-awakening"; see `features/usage-speedbumps.md`). An agent never runs it on its own otherwise. The transcript-only fallback for a session that stopped without one is `/catchup --from <alias|sid>`. A task notification, ipc mail, goal check-in or context nudge is not the owner. Owner ruling 2026-10-13: "I want to cut down on core-dump usage, but make it valuable when it happens." The transcript is the crash fallback (`/retro-dump`, `/revive`).
-- **Suggest once, in one line:** at a task boundary with 60% or more context used and work queued, say that `/core-dump` then `/clear` would pay for itself after about 50 calls. Then keep working.
+- **Compacting through is the agent's call when its own work is queued** (owner 2026-12-03: "have agents consider going through compaction on their own when they have work queued up like this ... agent judgement call in the same framework as keepwarm"). At 70% or more, with open tasks, a running sub-agent, or a go the owner already gave, the agent makes the Task list and notes current, runs `compact-gate.sh on`, says `Compacting through: <why>` in one line, and keeps working. The owner overrides with `compact-gate.sh off` or a word. With nothing queued, it does not compact: it suggests `/core-dump` then `/clear` once, in one line, and keeps working. The ctx-pressure hook (80/90) and the auto-checkpoint hook carry this text.
 - **Auto-checkpoint at tool #30:** write a WAL checkpoint (cheap, no model synthesis).
 - **After compaction:** re-verify state before acting (`rules/testing-patterns.md` `[post-compact]`).
 - **Approvals carry across compaction and /clear** as Standing authorizations: the owner's verbatim words, the target, one-shot or standing. Re-ask only when the target moved. Push-to-main and policy asks are Switchboard's gates and are unaffected.
 
 ## 70% context
 
-At 70% and above, keep the session workspace notes current. Do not dump on your own.
+At 70% and above, keep the session workspace notes current. Do not dump on your own. Compacting through is allowed when your own work is queued (see above).
 
 ## Compaction preservation
 

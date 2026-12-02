@@ -90,10 +90,15 @@ if (( band <= last_band )) && (( now - last_ts < 600 )); then
 fi
 { echo "ts=$now"; echo "band=$band"; } > "$state"
 
+# The 80 and 90 bands hand the agent one judgment (owner 2026-12-03): with its
+# own work still queued it may compact through on its own say-so; with nothing
+# queued, it only suggests a dump. Same shape as keep-warm: the agent decides,
+# says its call in one line, and the owner can override.
+judge="Your call, keep-warm style: if work of yours is still queued (open tasks, a running sub-agent, a go the owner already gave), make the Task list and notes current, run 'bash ~/.claude/scripts/session-mgmt/compact-gate.sh on', say 'Compacting through: <why>' in one line and keep working. If nothing is queued, suggest /core-dump then /clear to the owner in one line instead. Never run /core-dump yourself."
 if (( used >= 90 )); then
-  msg="[ctx-pressure] Context is ~${used}% full, deep in the rate-limit zone (most transient 429s strike above 80% fill). Do not run /core-dump yourself. At the next task boundary, suggest it to the owner in one line: /core-dump then /clear drops each later call to about 170k tokens. Then keep working.${enq}"
+  msg="[ctx-pressure] Context is ~${used}% full, deep in the rate-limit zone (most transient 429s strike above 80% fill). ${judge}${enq}"
 elif (( used >= 80 )); then
-  msg="[ctx-pressure] Context is ~${used}% full, entering the rate-limit danger zone. Update the session workspace notes now. Do not run /core-dump yourself; if a task boundary is near and more work is queued, suggest /core-dump then /clear to the owner in one line.${enq}"
+  msg="[ctx-pressure] Context is ~${used}% full, entering the rate-limit danger zone. Update the session workspace notes now. ${judge}${enq}"
 else
   msg="[ctx-pressure] Context is ~${used}% full. Notes-hygiene checkpoint: update the session workspace notes (/workspace) with milestones completed so far. Do not run /core-dump; the owner asks for one when they want it.${enq}"
 fi

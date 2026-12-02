@@ -115,7 +115,7 @@ if (( new_total > 0 && new_total % 30 == 0 )); then
     if (( new_total == 30 )); then
       msg="Tool count 30, context ~${used}% full: consider a WAL checkpoint to preserve session state."
     else
-      msg="Tool count ${new_total}, context ~${used}% full (measured). Do not run /core-dump yourself; at 60% or more and a task boundary, you may suggest /core-dump then /clear to the owner in one line."
+      msg="Tool count ${new_total}, context ~${used}% full (measured). At 70% or more with your own work still queued, you may run compact-gate.sh on yourself and say 'Compacting through: <why>' in one line; with nothing queued, suggest /core-dump then /clear to the owner in one line. Never run /core-dump yourself."
     fi
     jq -nc --arg m "[auto-checkpoint] $msg" '{hookSpecificOutput:{hookEventName:"PostToolUse",additionalContext:$m}}'
   fi
