@@ -379,11 +379,11 @@ $paretoset
 EOF
     while IFS=$'\t' read -r kb cat p; do
       if grep -qxF "$p" "$disp.p"; then mark="★"; else mark=" "; fi
-      printf '%s\t%s %-8s  %-16s %s\n' "$p" "$mark" "$(human_kb "$kb")" "$cat" "$p"
+      printf '%s %-8s\t%-16s\t%s\n' "$mark" "$(human_kb "$kb")" "$cat" "$p"
     done < "$delsorted" > "$disp"
-    # tui_pick_key shows col2+, returns col1 (the path)
+    # tui_pick_many shows every column, so the path appears once, as the last one, and is read back from there.
     printf '%s\n' "$(cat "$disp")" | tui_pick_many --prompt 'select dirs to delete (TAB) > ' \
-      | awk -F'\t' '{print $1}' > "$chosen" || true
+      | awk -F'\t' '{print $NF}' > "$chosen" || true
     rm -f "$disp" "$disp.p"
     [ -s "$chosen" ] || { printf '%sNo selection.%s\n' "$D" "$R"; rm -f "$del" "$trk" "$delsorted" "$chosen"; return 0; }
     # chosen currently holds only paths; refill size/cat for display
