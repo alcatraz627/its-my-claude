@@ -442,6 +442,9 @@ def agents_toggle(r, on):
             print("note: gcc-cron starts every timed job; while it is off, none of them run", file=sys.stderr)
         launchctl("bootout", target)
         launchctl("disable", target)
+        # Say so only if it really is unloaded now, the same check `on` makes.
+        if r["label"] in launchd_state()[0]:
+            die("could not unload %s: launchctl bootout did not take effect" % r["name"], 1, "launchctl bootout %s" % target)
         print("off: %s (unloaded, stays off at login; gcc agents on %s to undo)" % (r["name"], r["name"]))
     return 0
 

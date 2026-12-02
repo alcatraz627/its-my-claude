@@ -37,14 +37,19 @@ with open(os.path.join(HOME, ".claude", "scheduled", "registry.json"), "w") as f
     json.dump({}, f)
 stub = os.path.join(BIN, "launchctl")
 with open(stub, "w") as f:
+    # list shows the entry until a bootout has been asked for, unless STUB_STUCK is set (a bootout that does not take)
     f.write('#!/bin/sh\necho "$@" >> "%s"\n'
-            'case "$1" in list) printf "PID\\tStatus\\tLabel\\n-\\t0\\tcom.alcatraz.testsvc\\n";; esac\n' % LOG)
+            '[ "$1" = bootout ] && touch "%s.gone"\n'
+            'case "$1" in list) printf "PID\\tStatus\\tLabel\\n"; '
+            '{ [ -e "%s.gone" ] && [ -z "$STUB_STUCK" ]; } || printf -- "-\\t0\\tcom.alcatraz.testsvc\\n";; esac\n' % (LOG, LOG, LOG))
 os.chmod(stub, os.stat(stub).st_mode | stat.S_IXUSR)
 META = os.path.join(HOME, ".claude", "scheduled", "agents-meta.json")
 
 
-def run(*args):
+def run(*args, stuck=False):
     env = {**os.environ, "HOME": HOME, "PATH": BIN + ":/usr/bin:/bin"}
+    if stuck:
+        env["STUB_STUCK"] = "1"
     env.pop("NO_COLOR", None)
     return subprocess.run([PY, HUB, *args], capture_output=True, text=True, env=env, stdin=subprocess.DEVNULL)
 
@@ -82,9 +87,12 @@ try:
            r.returncode == 0 and "would switch off" in r.stdout and calls() == "", r.stdout + r.stderr)
     r = run("agents", "on", "gcc-testsvc", "--dry-run")
     expect("on --dry-run changes nothing", r.returncode == 0 and calls() == "", r.stdout + r.stderr)
+    r = run("agents", "off", "gcc-testsvc", "-y", stuck=True)
+    expect("off that did not unload says so (exit 1) and does not print 'off:'",
+           r.returncode == 1 and "could not unload" in r.stderr and "off:" not in r.stdout, r.stdout + r.stderr)
     r = run("agents", "off", "gcc-testsvc", "-y")
     expect("off -y unloads and disables (the refusals above were not just a broken off)",
-           r.returncode == 0 and "bootout" in calls() and "disable gui" in calls(), r.stdout + r.stderr + calls())
+           r.returncode == 0 and "off: gcc-testsvc" in r.stdout and "bootout" in calls() and "disable gui" in calls(), r.stdout + r.stderr + calls())
 
     # notes: a damaged file is never read as empty and written over
     with open(META, "w") as f:
