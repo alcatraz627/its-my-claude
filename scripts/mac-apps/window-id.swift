@@ -14,5 +14,8 @@ for w in list where (w[kCGWindowOwnerName as String] as? String) == name && (w[k
     let id = w[kCGWindowNumber as String] as? Int ?? 0
     let title = w[kCGWindowName as String] as? String ?? ""
     let b = w[kCGWindowBounds as String] as? [String: Double] ?? [:]
-    print("\(id)\t\(Int(b["Width"] ?? 0))x\(Int(b["Height"] ?? 0))\t\(title)")
+    // Origin and on-screen state tell a window on another Space (photographable,
+    // but not clickable or reachable through System Events) from one in view.
+    let onscreen = (w[kCGWindowIsOnscreen as String] as? Bool) == true ? "onscreen" : "offscreen"
+    print("\(id)\t\(Int(b["Width"] ?? 0))x\(Int(b["Height"] ?? 0))\t\(title)\t@\(Int(b["X"] ?? 0)),\(Int(b["Y"] ?? 0))\t\(onscreen)")
 }

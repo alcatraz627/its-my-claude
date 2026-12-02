@@ -16,6 +16,29 @@
 
 ---
 
+## session: keep-warm fix, zterminal inbox, CLI/TUI standard, zshowcase [keepw-c4]: 2026-12-03
+Purpose: fix keep-warm's premature dumps, build the zterminal inbox and usage toggles, write and twice-review the CLI/TUI standard, build zshowcase.
+- Two prosecutors from different model families earn their cost: Codex gpt-6.2-sol found 6 real defects (valid-JSON damaged records, `done ID -x`) after the Claude opus pass had been "fixed".
+- freeze ignores SGR 49 (background reset), so a frame with `48;2...m` then `49m` renders as a solid block; swap 49 for 0 before rendering to judge it.
+- Reading a pty in a test on macOS: read while the child runs (select loop); data still buffered when every writer closes is dropped.
+- A bash helper that appends to an array inside `$(...)` loses the append; make shared state (a run folder) in the main shell.
+- Parallel agents in one repo: tell each to `git commit --only <its paths>`; it kept three agents from committing each other's files.
+---
+
+---
+
+## session: Patti reset question + Clanky crab-thread defects [clanky-email-bug]: 2026-12-01
+Purpose: answer Patti's "reset no longer shows the temp password" (no bug: she pressed Email reset link), then diagnose and ship fixes for Clanky's crab-preset thread defects (slack-automation #559, released dae025b).
+- The prod audit_log (account_reset_link_sent vs account_password_reset) and email_delivery answer "did something change" in one read-only query; scripts/db.mjs works with a 4-line env file (INSTANCE_CONNECTION_NAME, DB_NAME, DB_USER, GOOGLE_CLOUD_PROJECT) when the checkout has no .env.
+- slack-automation/scripts/test-review/thread.py pulls any Slack thread by link with the bot token; deleted bot messages survive only as req= log trails (gcloud logging, project versable-forge-v6).
+- The owner's "it gave a proper answer in my DM" was the key: diffing a bad channel run against the same ask on another door isolates the path defect (the crab preset's own ask text).
+- Never restore a mutated file with `git checkout --` while fixes are uncommitted: it wipes them. Commit first, then mutate, then `git checkout`.
+- In pr-board/intern and work.py, grep the name before adding a helper: parts share one namespace and a later def silently wins (asker_words collision).
+- ci-kit "rules are pinned" (rule-audit.cjs) takes ~2.5 h in CI; main has no required checks, so run the step's inputs locally and merge.
+---
+
+---
+
 ## session: keep-warm fixes, gcc-chat restructure, SHARE.md [kwarm-chk-a3]: 2026-12-01
 Purpose: check keep-warm after the 11-30 changes, then rebuild the gcc-chat plugin and add a sharing catalog.
 - Keep-warm away clock was reset by background-job turns and compaction cleared a finished state; both fixed with mutation-tested cases. Owner ruling: keep-warm judges each session alone, never cross-session signals (features/keepwarm.md, memory feedback_keepwarm-per-session-only).
