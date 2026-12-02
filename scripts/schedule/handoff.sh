@@ -16,7 +16,8 @@
 #   `times`, re-dates it a week out or trashes it, and tells `reply-to`.
 #
 # Usage:
-#   handoff.sh raise <name> <title> <cwd> <model> <prompt-file>
+#   handoff.sh raise <name> <title> <cwd> <model> <prompt-file> [session-name]
+#                                    also posts to the terminal inbox (zterminal inbox)
 #   handoff.sh done  <name>          mark the card done (the session's last step)
 #   handoff.sh tag   "<note>" [--title T] [--kind review|decide|do|fyi] [--after YYYY-MM-DD]
 #                    [--times N] [--domain D] [--reply-to ALIAS|PROJECT|MSG] [--ref R]...
@@ -32,12 +33,28 @@ HIST="$DIR/history.jsonl"
 mkdir -p "$TAGS"
 
 write_meta() { [[ -n "${GCC_SCHED_META:-}" ]] && printf '%s\n' "$@" > "$GCC_SCHED_META"; return 0; }
+
+# The terminal inbox: every new tab shows an open card, with the command that runs it, until the
+# session marks it done. Best effort: a missing zterminal never stops a card from being raised.
+INBOX_PY="${HANDOFF_INBOX_PY:-$HOME/Code/Claude/its-my-config/shell/zcmd/tools/zterminal-inbox.py}"
+inbox_post() { # name title cwd model prompt-file session carried
+  [[ -f "$INBOX_PY" ]] || return 0
+  local prompt runner subject
+  prompt=$(tr '\n' ' ' < "$5" | sed -e 's/ *$//' -e 's/"/\\"/g')
+  if [[ "$4" == opus ]]; then runner="clo"; else runner="claude --dangerously-skip-permissions --model $4"; fi
+  subject="$2"
+  [[ "$7" -eq 1 ]] && subject="$2 (raised again: waiting since last time)"
+  [[ "$7" -gt 1 ]] && subject="$2 (raised $(( $7 + 1 )) times, never run)"
+  /usr/bin/python3 "$INBOX_PY" add "$subject" --key "$1" --source handoff \
+    --body "(cd ${3/#$HOME/~} && $runner -n $6 \"$prompt\")" >/dev/null 2>&1 || true
+}
 now() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 
 cmd="${1:-list}"; shift || true
 case "$cmd" in
   raise)
     name="${1:?name}"; title="${2:?title}"; cwd="${3:?cwd}"; model="${4:?model}"; pfile="${5:?prompt file}"
+    session="${6:-$name}"
     [[ -f "$pfile" ]] || { echo "handoff: prompt file not found: $pfile" >&2; write_meta "outcome=failed" "reason=no_prompt"; exit 1; }
     card="$DIR/$name.json"
     carried=0
@@ -50,8 +67,9 @@ case "$cmd" in
       > "$card.tmp" && mv -f "$card.tmp" "$card"
     jq -nc --arg ev raised --arg name "$name" --arg at "$(now)" --argjson carried "$carried" \
       '{ev:$ev, name:$name, at:$at, carried:$carried}' >> "$HIST"
-    msg="$title is waiting. Copy its prompt from Switchboard, or run: handoff.sh list"
-    [[ "$carried" -gt 0 ]] && msg="$title is still waiting (carried over $carried time(s))."
+    inbox_post "$name" "$title" "$cwd" "$model" "$pfile" "$session" "$carried"
+    msg="$title is waiting. Your next terminal tab shows how to run it (zterminal inbox)."
+    [[ "$carried" -gt 0 ]] && msg="$title is still waiting (carried over $carried time(s)). See zterminal inbox."
     [[ -n "${HANDOFF_QUIET:-}" ]] || osascript -e "display notification \"$msg\" with title \"Needs you\"" >/dev/null 2>&1 || true
     write_meta "outcome=ok" "reason=handed_off" "detail=carried_$carried"
     echo "raised: $card"
@@ -61,6 +79,7 @@ case "$cmd" in
     [[ -f "$card" ]] || { echo "handoff: no card named $name" >&2; exit 1; }
     jq --arg at "$(now)" '.done_at = $at' "$card" > "$card.tmp" && mv -f "$card.tmp" "$card"
     jq -nc --arg ev done --arg name "$name" --arg at "$(now)" '{ev:$ev, name:$name, at:$at}' >> "$HIST"
+    [[ -f "$INBOX_PY" ]] && /usr/bin/python3 "$INBOX_PY" done "$name" >/dev/null 2>&1
     echo "done: $name"
     ;;
   tag)
