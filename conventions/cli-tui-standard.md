@@ -399,8 +399,7 @@ Three rules make the suite worth running:
    thing it protects, watch the test fail, restore it (`rules/exercise-based-verification.md`).
    That includes the unknown-flag guard and its exemption for hidden verbs.
 3. The suite is wired in: `tests/all.sh` runs it, and the tool's first read-only
-   verb is in the `w=(...)` case of `standard.test.sh:113-118`. (`ztrash.test.sh`
-   is not in `tests/all.sh` yet, see "Known gaps".)
+   verb is in the `w=(...)` case of `standard.test.sh:113-118`.
 
 Why: a suite that does not cover the way the owner starts the tool measures a
 different program.
@@ -742,12 +741,15 @@ remove the guard there, run the suite and read the red line, then delete the cop
 - Open work on the family test: the gaps above (rows 13, 14, 17, 22, 55, 58) are
   candidates for new checks in `standard.test.sh`.
 
-### Known gaps in the references (2026-12-03, not fixed here)
+### Known gaps in the references
 
-- `vg`, the section 1 example, is not in `manifest.tsv`, so the family test never
-  runs on it, and the `vg` on PATH is a different copy (`~/Code/Versable/vg/vg`).
-- `tests/ztrash.test.sh`, the section 12 reference suite, is not in `tests/all.sh`
-  (row 55 fails for it).
+Closed 2026-12-03: `vg` is registered in `manifest.tsv` as an outside tool (the real
+one is `~/Code/Versable/vg/vg`; the template copy in zcmd was removed), and
+`tests/ztrash.test.sh` runs in `tests/all.sh`. Every tool in the manifest has an
+audit report in `~/.claude/assets/reports/20261203-cli-tui-audit/`.
+
+Still open:
+
 - `standard.test.sh` has no after-verb check for `ztrash` and `gcc-hub` (its
   first-verb list skips them) and no no-`~/.claude` help check for tools that wrap
   code in `~/.claude` (`zreclaim`, `zrecover`, `gcc-hub`).
