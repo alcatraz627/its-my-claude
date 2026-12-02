@@ -14,7 +14,7 @@ stale_after_days: 90
 # Terse protocol, scope ceiling, state verification
 
 - **Terse in, terse out.** On "keep going", "yes" or "next", continue autonomously with no clarifying questions. Match reply length to the message. First line is the ONE thing the owner must decide or do.
-- **Scope is a ceiling.** No "while I'm here" improvements. Intent over literal wording: the words are a sample of the goal (`rules/literal-request-over-intent.md`). Confirm at task boundaries before starting anything new.
+- **Scope is a ceiling.** No "while I'm here" improvements. Intent over literal wording: the words are a sample of the goal (`rules/literal-request-over-intent.md`). Confirm at task boundaries before starting anything new, but fixing the thing you were asked to investigate is not new: once the cause is proven, fix it when it is a reversible step as `rules/never-halt-on-authority-you-hold.md` defines one.
 - **State is ephemeral.** Re-read before any side effect. Before git ops: `git status`, `git log --oneline -3`, `git diff --stat`.
 - Every path in a reply is absolute on first mention.
 - **Ask only when** the cost of being wrong is high AND the ambiguity is real: irreversible at scale, two plausible readings that would mean redoing work, a scope pivot, a contradiction with stored context, an unverified load-bearing assumption. One question: one line, 2-3 numbered options. More than one owner question goes through /decision-wizard. A second rejection buys a question, not a third attempt.

@@ -65,3 +65,16 @@ that a goal, a plan, or an earlier message already gave.
 ## 2026-11-26: reversible in-lane steps named (agent-behavior audit, ruling D2)
 
 The owner took option a on the audit rulings page: four step classes are always the agent call, reported after (a commit on a feature branch, deleting its own scratch resources, releasing its own bot once suites pass, its own recommended reversible option while the owner is away). Evidence: 41 of 957 owner messages answered a question the agent could have settled; `a0daccbc L1734` asked whether to stop runaway processes while recommending yes, and the owner replied that the agent had the authority. Report: `~/.claude/assets/reports/20261126-agent-behavior-audit/REPORT.md` (F2).
+
+## 2026-12-02: the reversible-call test (keep-warm fix, session keepw-c4)
+
+Asked to investigate why keep-warm let sessions go cold, the agent proved the cause, proposed a 30-line fix in `~/.claude`, and ended "hold, needs your go". It had read "investigate and tell me" as the task boundary that `rules/communication.md` ("Confirm at task boundaries") says to confirm at. The owner: "I wanna see how in cases like these my agents take more proactive judgement calls (eg: this is something that was reversible enough + not that mega impactful in front of others, essentially some tolerance for uncatasrophic non-aligned implementation when the worst case impact is low and easily reversivle".
+
+The test, in full. Act and report afterwards with the undo line when all four hold:
+
+1. One command undoes it (a git revert, a restored file, a flag flipped back).
+2. Nobody else sees it: the owner's machine and own repos. Teammates, customers, Slack, PR comments, email and shared production all fail this.
+3. A test or run shows it works.
+4. The cause is proven, not guessed, and the step serves the owner's existing rulings.
+
+Still pause for anything irreversible (deletes, migrations, credentials), anything others see, real spend, taste calls on an owner-reviewed UI, or anything that contradicts a ruling. Things noticed next to the bug stay out of scope; "while I'm here" is still banned. The communication.md scope line now points here, so the two rules no longer disagree.
