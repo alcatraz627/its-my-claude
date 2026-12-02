@@ -1,5 +1,5 @@
 ---
-brief: The owner's standard for command-line and terminal-UI tools (the z- family in zcmd and anything like it), written as rules with a reason, a real snippet and a check each, ending in a 72-row audit checklist whose commands run as copied and which says which rows a machine already checks. Load it before building, reviewing or auditing a CLI or TUI.
+brief: The owner's standard for command-line and terminal-UI tools (the z- family in zcmd and anything like it), written as rules with a reason, a real snippet and a check each, ending in a 74-row audit checklist whose commands run as copied and which says which rows a machine already checks. Load it before building, reviewing or auditing a CLI or TUI.
 triggers:
   - topic:cli-standard
   - topic:cli-audit
@@ -153,8 +153,8 @@ main script (a Python `sys.exit("message")` exits 1, so a usage error there need
 flags green, notes dim.
 
 Python helpers cannot source `z.sh`. They carry their own small colour gate
-with the same rule, and they say why. A helper with more than a few coloured
-lines copies the `Printer` class from `~/.claude/scripts/tui/printer.py` (the one
+with the same rule, and they say why. Any helper that prints rows (row 72)
+copies the `Printer` class from `~/.claude/scripts/tui/printer.py` (the one
 printer, `cli-help-design.md`) and gates it the same way, so the look is decided
 in one place:
 
@@ -548,8 +548,10 @@ No output from an `rg` check means no match.
 | 70 | A bulk destroy prints the count and ids before it asks, and any "all" sentinel has a floor check | read the verb | no |
 | 71 | Output meant for saving is source by default, and the pretty form needs `--render` | no box-drawing in the saved file | no |
 | 72 | Structured output goes through one printer (`z_row` and `z_title` in shell, `Printer` in Python) | each file uses it for its rows | no |
+| 73 | A listing a person might pipe offers `--json`, and `--plain` for the same rows with no colour or boxes (`cli-help-design.md` pipe mode) | both exit 0 and print the same items | yes |
+| 74 | Help runs USAGE, then EXAMPLES (3 to 7, notes in a straight column), then the commands (`STANDARD.md` Help) | read the order and count the examples | no |
 
-Rows 61 to 72 were added after the first audit and are not in the zterminal report yet.
+Rows 61 to 74 were added after the first audit.
 The family test checks rows 1 to 3, 5, 6 (format only), 11, 12 (one verb), 17
 (help only), 21, 22 (main file only), 48 and 54. Everything else on the table is
 what a green `standard.test.sh` does not tell you.
@@ -591,8 +593,10 @@ python3 tests/standard_check.py reserved TOOL /tmp/cli-audit/h1.txt
 # 12
 TOOL --zz-not-a-flag
 TOOL VERB --zz-not-a-flag
-# 13
+# 13: a stray flag in place of the operand, and next to a valid one (scratch state, a real id)
 TOOL VERB -x
+env <SCRATCH> TOOL VERB REAL-ID -x
+env <SCRATCH> TOOL VERB -h --zz-not-a-flag
 # 14, step 1: the hidden verbs the tool runs on itself
 rg -o -e '--__[a-z-]+' tools/TOOL
 # 14, step 2: only a read-only one, against scratch state (zterminal shown)
@@ -608,9 +612,11 @@ rg -c '\x1b\[' /tmp/cli-audit/o.txt
 # 17, the exception: a feed verb piped must still print a count
 env <SCRATCH> TOOL VERB --__rows > /tmp/cli-audit/feed.txt
 rg -c '\x1b\[' /tmp/cli-audit/feed.txt
-# 18
-env NO_COLOR=1 TOOL VERB > /tmp/cli-audit/o.txt
-env TERM=dumb TOOL VERB > /tmp/cli-audit/o.txt
+# 18: run on a terminal (script gives one), so a pipe is not what turns colour off
+script -q /tmp/cli-audit/c1.txt env NO_COLOR=1 TOOL VERB
+script -q /tmp/cli-audit/c2.txt env TERM=dumb TOOL VERB
+script -q /tmp/cli-audit/c3.txt bash -c 'TOOL VERB 2>/tmp/cli-audit/err.txt'
+rg -c '\x1b\[' /tmp/cli-audit/c1.txt /tmp/cli-audit/c2.txt /tmp/cli-audit/c3.txt
 rg -n 'isatty|-t 1|-t 2' tools/TOOL*
 # 19
 TOOL list --json
@@ -651,12 +657,17 @@ rg -n 'mkstemp|os.replace|mv ' tools/TOOL*
 rg -n 'write_text' tools/TOOL*
 # 40
 rg -n 'flock|lockf' tools/TOOL*
-# 41, step 1: a corrupt scratch store (zterminal shown)
+# 41, step 1: make the folder, seed a banner to compare against, then a cut-off store
+mkdir -p /tmp/cli-audit/corrupt
+printf 'banner before\n' > /tmp/cli-audit/corrupt/inbox.txt
 printf '{"items": [' > /tmp/cli-audit/corrupt/inbox.json
-# 41, step 2: a read verb, then the render verb, then a write verb
+# 41, step 2: a read verb, then the render verb, then a write verb; after each, the store and
+# the banner must be byte-for-byte as before (cmp them against copies)
 env ZTERMINAL_INBOX_FILE=/tmp/cli-audit/corrupt/inbox.json ZTERMINAL_INBOX_RENDER=/tmp/cli-audit/corrupt/inbox.txt zterminal inbox list
 env ZTERMINAL_INBOX_FILE=/tmp/cli-audit/corrupt/inbox.json ZTERMINAL_INBOX_RENDER=/tmp/cli-audit/corrupt/inbox.txt zterminal inbox render
 env ZTERMINAL_INBOX_FILE=/tmp/cli-audit/corrupt/inbox.json ZTERMINAL_INBOX_RENDER=/tmp/cli-audit/corrupt/inbox.txt zterminal inbox add "x scratch"
+# 41, step 3: repeat step 2 with valid JSON but a record missing a field readers need
+printf '{"items":[{"id":"m0001"}]}' > /tmp/cli-audit/corrupt/inbox.json
 # 42 (zterminal shown)
 env ZTERMINAL_INBOX_PY=/nonexistent/x.py zterminal inbox list
 # 44
@@ -712,6 +723,11 @@ TOOL VERB > /tmp/cli-audit/o.txt
 rg -c '[│╭╮╰╯]' /tmp/cli-audit/o.txt
 # 72
 rg -n -e 'Printer' -e 'z_row' -e 'z_title' tools/TOOL*
+# 73
+env <SCRATCH> TOOL list --json
+env <SCRATCH> TOOL list --plain
+# 74
+TOOL -h
 ```
 
 Row 59 has no one-line command: copy the tool and its tests to a scratch folder,
