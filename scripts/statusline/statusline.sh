@@ -568,7 +568,29 @@ _own_r7_int=$(printf '%.0f' "${rate_7d:-0}" 2>/dev/null || echo 0)
 _cached_r7_int=$(printf '%.0f' "${_cached_r7:-0}" 2>/dev/null || echo 0)
 _r7_ep=$_own_r7_ep   # epoch of whichever 7d reset wins the merge (0 = unknown)
 _r7_src=$_rl_now     # when the winning value was last read by a session itself
-if [[ -n "$_cached_r7" ]]; then
+# A session whose own weekly reading has not moved for _RL_FROZEN_S is not refetching
+# (a long-running session can hold one number for days). Such a reading must not outvote
+# or refresh a lower cached one in the same window: after the weekly counter restarted
+# (2026-12-03 00:00, 99% down to 0 under an unchanged resets_at) five frozen sessions
+# kept rewriting 73-98%, each write "confirming" the stale figure, and the limits file
+# read 98% while every live session read 20%. Each session notes when it first saw its
+# current number in widgets/.rl-seen/<session>.
+_RL_FROZEN_S=1800
+_own_frozen7=0
+if [[ -n "${session_id:-}" && -n "${rate_7d:-}" ]]; then
+  _seen_f="$HOME/.claude/widgets/.rl-seen/${session_id:0:8}"
+  _seen_v=""; _seen_t=""
+  [[ -f "$_seen_f" ]] && { read -r _seen_v _seen_t < "$_seen_f" 2>/dev/null || true; }
+  if [[ "$_seen_v" == "$_own_r7_int" && "$_seen_t" =~ ^[0-9]+$ ]]; then
+    (( _rl_now - _seen_t >= _RL_FROZEN_S )) && _own_frozen7=1
+  else
+    mkdir -p "${_seen_f%/*}" 2>/dev/null || true
+    printf '%s %s\n' "$_own_r7_int" "$_rl_now" > "$_seen_f" 2>/dev/null || true
+  fi
+fi
+if [[ -n "$_cached_r7" ]] && (( _own_frozen7 && _cached_r7_ep == _own_r7_ep && _own_r7_int > _cached_r7_int )); then
+  rate_7d="$_cached_r7"; rate_7d_resets="$_cached_r7_resets"; _r7_ep=$_cached_r7_ep; _r7_src=$_cached_r7_src
+elif [[ -n "$_cached_r7" ]]; then
   # A later reset wins only when this session has no reset of its own or the cached
   # value was confirmed recently: a day-old 2% once beat a live 47% this way.
   if   (( _cached_r7_ep >  _own_r7_ep && ( _own_r7_ep == 0 || _rl_now - _cached_r7_src <= _RL_CONFIRM_S ) )); then
@@ -638,7 +660,16 @@ if (( has_rate || has_week )); then
   printf '%s' "$_limits_json" > "$HOME/.claude/widgets/.limits.json" 2>/dev/null || true
   # The whole rate_limits object as Claude Code sent it, so the Switchboard can
   # show any per-model window (fable, opus) the moment one appears.
-  printf '%s' "$input" | jq -c '.rate_limits // empty' > "$HOME/.claude/widgets/.rate-limits-raw.json" 2>/dev/null || true
+  # The five_hour and seven_day figures are the merged ones, not this session's own stdin:
+  # the Switchboard reads this file, and a long-running session's stale number would
+  # show there whenever it happened to render last.
+  printf '%s' "$input" | jq -c --arg r5 "${rate_5h:-}" --arg r7 "${rate_7d:-}" '
+    (try ($r5 | tonumber) catch null) as $n5
+    | (try ($r7 | tonumber) catch null) as $n7
+    | .rate_limits // empty
+    | if (.five_hour | type) == "object" and $n5 != null then .five_hour.used_percentage = $n5 else . end
+    | if (.seven_day | type) == "object" and $n7 != null then .seven_day.used_percentage = $n7 else . end
+  ' > "$HOME/.claude/widgets/.rate-limits-raw.json" 2>/dev/null || true
 fi
 # Thinking effort → percentage for visual bar
 # Persist last seen non-zero effort for 10 minutes so the bar stays visible

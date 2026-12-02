@@ -168,6 +168,41 @@ got=$(render_no5h 3600)
 [ "$got" = "none 50 no" ] && ok "a live cached 5h figure from another plan is not carried over (-> $got)" \
                          || bad "a live cached 5h figure from another plan is not carried over: got '$got'"
 
+echo "== a session that stopped refetching must not hold the weekly figure up =="
+# 2026-12-03: the weekly counter restarted under an unchanged resets_at. Five long-running
+# sessions kept their pre-restart 73-98%, each render rewrote that figure as freshly read, and
+# the limits file said 98% while live sessions read 20% (the Switchboard showed whichever
+# session rendered last).
+render_frozen() { # cached_pct own_pct seen_age_s|none -> "<limits week pct> <raw seven_day pct>"
+  local T R
+  T=$(mktemp -d); mkdir -p "$T/.claude/widgets"; R=$((NOW + 86400))
+  printf '{"week":{"pct":%s,"src_at":%s},"resets_at_weekly":"%s"}' "$1" "$((NOW - 30))" "$R" > "$T/.claude/widgets/.limits.json"
+  if [ "$3" != none ]; then
+    mkdir -p "$T/.claude/widgets/.rl-seen"; printf '%s %s\n' "$2" "$((NOW - $3))" > "$T/.claude/widgets/.rl-seen/aaaabbbb"
+  fi
+  jq -nc --arg cwd "$T" --argjson own "$2" --arg r7 "$R" '{
+    session_id:"aaaabbbb-1111-2222-3333-444455556666", model:{display_name:"Test"},
+    workspace:{current_dir:$cwd}, transcript_path:"/dev/null",
+    rate_limits:{ seven_day:{used_percentage:$own, resets_at:$r7} }}' > "$T/payload.json"
+  PJ="$T/payload.json" SL="$SL" HOME="$T" perl -e 'my $p=fork; if($p==0){setpgrp(0,0); open(STDIN,"<",$ENV{PJ}); exec("bash",$ENV{SL}) or exit 127}
+               local $SIG{ALRM}=sub{kill "KILL",-$p; exit 9}; alarm 25; waitpid($p,0); exit($?>>8)' >/dev/null 2>&1
+  printf '%s %s\n' "$(jq -r '.week.pct' "$T/.claude/widgets/.limits.json")" \
+    "$(jq -r '.seven_day.used_percentage' "$T/.claude/widgets/.rate-limits-raw.json")"
+  rm -rf "$T"
+}
+got=$(render_frozen 20 98 7200)
+[ "$got" = "20 20" ] && ok "a reading frozen for 2h does not overwrite a fresh lower one, in either file (-> $got)" \
+                     || bad "a reading frozen for 2h does not overwrite a fresh lower one, in either file: got '$got'"
+got=$(render_frozen 20 98 60)
+[ "$got" = "98 98" ] && ok "a reading that moved a minute ago still counts (-> $got)" \
+                     || bad "a reading that moved a minute ago still counts: got '$got'"
+got=$(render_frozen 20 98 none)
+[ "$got" = "98 98" ] && ok "a session's first render still counts (-> $got)" \
+                     || bad "a session's first render still counts: got '$got'"
+got=$(render_frozen 98 20 7200)
+[ "$got" = "98 98" ] && ok "a frozen LOWER reading still gives way to a fresh higher cache, and the raw file agrees (-> $got)" \
+                     || bad "a frozen LOWER reading still gives way to a fresh higher cache, and the raw file agrees: got '$got'"
+
 echo
 printf 'passed %d, failed %d\n' "$PASS" "$FAIL"
 [ "$FAIL" -eq 0 ]

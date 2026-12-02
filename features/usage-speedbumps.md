@@ -124,7 +124,13 @@ automatically; it is for the owner to choose.
   nothing has rendered for 30 minutes, or its reset time has passed, the zone is
   `unknown` and nothing fires. Within one window a higher cached value outranks
   a session's lower reading only while a session confirmed it in the last 20
-  minutes (`src_at`), so a real drop is no longer frozen out.
+  minutes (`src_at`), so a real drop is no longer frozen out. A session whose own
+  weekly number has not moved for 30 minutes is not refetching, so it can no longer
+  outvote or refresh a lower cached figure (each session notes when it first saw its
+  number in `widgets/.rl-seen/`). `widgets/.rate-limits-raw.json`, which the
+  Switchboard reads, carries the same merged five_hour and seven_day figures, not
+  whichever session rendered last. (2026-12-03: after the weekly counter restarted,
+  five frozen sessions held the file at 98% while live ones read 20%.)
 - Live agents are sessions with a tool call in the last 10 minutes, plus their
   subagents seen in that time.
 - PostToolUse `additionalContext` does reach the subagent that made the call:
