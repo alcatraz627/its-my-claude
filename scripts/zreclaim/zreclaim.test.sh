@@ -144,6 +144,51 @@ if grep -q "Nothing to reclaim" "$TMP/min_hi.txt"; then ok "clean --min above al
 bash "$ZR" clean --dry-run --min 0 "$LO" > "$TMP/min_lo.txt" 2>/dev/null
 if grep -q "node_modules" "$TMP/min_lo.txt"; then ok "clean --min 0 considers the node_modules candidate"; else bad "min: --min 0 missed a candidate" "$(cat "$TMP/min_lo.txt")"; fi
 
+# ── 15. a clone that happens to be named like a cache dir is never a candidate ─
+NG="$TMP/nested"; mkdir -p "$NG/build/.git" "$NG/node_modules"
+echo keep > "$NG/build/precious.txt"; echo x > "$NG/node_modules/a"
+bash "$ZR" --__candidates "$NG" > "$TMP/ng_c.txt" 2>/dev/null
+bash "$ZR" --__tracked "$NG" > "$TMP/ng_t.txt" 2>/dev/null
+if grep -q "/build" "$TMP/ng_c.txt"; then bad "nested repo: build/ with its own .git listed as deletable" "$(cat "$TMP/ng_c.txt")"; else ok "a build/ holding its own .git is not a candidate"; fi
+if have "/build" "$TMP/ng_t.txt"; then ok "a build/ holding its own .git is flagged as excluded"; else bad "nested repo: not flagged" "$(cat "$TMP/ng_t.txt")"; fi
+if bash "$ZR" --__delete "$NG/build" >/dev/null 2>&1; then bad "delete: accepted a dir holding a git repo"; else ok "delete refuses a dir holding its own .git"; fi
+[ -f "$NG/build/precious.txt" ] && ok "refused delete left the nested repo intact" || bad "nested repo was removed"
+
+# ── 16. --json is valid when a path has a space or a quote ───────────────────
+JS="$TMP/js one"; mkdir -p "$JS/node_modules" "$TMP/js\"q/node_modules"
+dd if=/dev/zero of="$JS/node_modules/a" bs=1m count=2 >/dev/null 2>&1
+dd if=/dev/zero of="$TMP/js\"q/node_modules/a" bs=1m count=2 >/dev/null 2>&1
+bash "$ZR" scan --json "$JS" "$TMP/js\"q" > "$TMP/js.json" 2>/dev/null
+if python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert len(d["roots"])==2 and len(d["reclaimable"])==2' "$TMP/js.json" 2>/dev/null; then ok "scan --json is valid with a space and a quote in the paths"; else bad "json: spaces or quotes break it" "$(cat "$TMP/js.json")"; fi
+
+# ── 17. a value flag with no value, or a bad one, is a usage error ───────────
+for args in "scan --min" "scan --min abc" "scan --big" "clean --pareto 0" "clean --pareto abc" "clean --min -1" "git-large --min"; do
+  out="$(bash "$ZR" $args "$TMP/plain" 2>&1 >/dev/null)"; rc=$?
+  if [ "$rc" = 2 ] && ! printf '%s' "$out" | grep -q 'unbound'; then ok "$args: exit 2 with a sentence"; else bad "$args: rc=$rc" "$out"; fi
+done
+bash "$ZR" scan --help >/dev/null 2>&1 && ok "scan --help exits 0" || bad "scan --help"
+
+# ── 18. gc asks first, can be rehearsed, and refuses with no terminal ────────
+GC="$TMP/gcrepo"; mkdir -p "$GC"
+( cd "$GC" && git init -q && git config user.email t@t && git config user.name t && echo a > f && git add f && git commit -qm one ) >/dev/null 2>&1
+packs() { ls "$GC/.git/objects/pack" 2>/dev/null | grep -c '\.pack$'; }
+bash "$ZR" gc "$GC" </dev/null >/dev/null 2>&1; rc=$?
+[ "$rc" = 1 ] && [ "$(packs)" = 0 ] && ok "gc with no terminal and no -y refuses and changes nothing" || bad "gc headless (rc=$rc packs=$(packs))"
+out="$(bash "$ZR" gc --dry-run "$GC" 2>&1)"; rc=$?
+[ "$rc" = 0 ] && [ "$(packs)" = 0 ] && printf '%s' "$out" | grep -q "$(cd "$GC" && pwd -P)" && ok "gc --dry-run lists the repo and changes nothing" || bad "gc --dry-run (rc=$rc packs=$(packs))" "$out"
+bash "$ZR" gc -y "$GC" </dev/null >/dev/null 2>&1; rc=$?
+[ "$rc" = 0 ] && [ "$(packs)" -ge 1 ] && ok "gc -y runs (the guards above are not just a broken gc)" || bad "gc -y (rc=$rc packs=$(packs))"
+
+# ── 19. clean with no terminal and no -y refuses; its temp folder is gone ────
+CL="$TMP/cleanme"; mkdir -p "$CL/node_modules"; dd if=/dev/zero of="$CL/node_modules/a" bs=1m count=2 >/dev/null 2>&1
+mkdir -p "$TMP/tmpd"
+TMPDIR="$TMP/tmpd" bash "$ZR" clean "$CL" </dev/null >/dev/null 2>&1; rc=$?
+[ "$rc" = 1 ] && [ -d "$CL/node_modules" ] && ok "clean with no terminal and no -y deletes nothing (exit 1)" || bad "clean headless (rc=$rc)"
+[ -z "$(ls -A "$TMP/tmpd")" ] && ok "no temp files are left behind" || bad "temp files left behind" "$(ls -A "$TMP/tmpd")"
+if command -v zreclaim >/dev/null 2>&1; then
+  out="$(zreclaim -V 2>&1)"; [ "$out" = "zreclaim 1.1.0" ] && ok "the installed name zreclaim starts this script" || bad "installed name" "$out"
+fi
+
 echo
 printf 'total: %d passed, %d failed\n' "$PASS" "$FAIL"
 [ "$FAIL" -eq 0 ]

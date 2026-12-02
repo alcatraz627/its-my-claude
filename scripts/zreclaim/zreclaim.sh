@@ -18,12 +18,30 @@ SELF="zreclaim"
 _tuidir="$HOME/.claude/scripts/tui"
 # shellcheck disable=SC1090
 { . "$_tuidir/colors.sh"; . "$_tuidir/require.sh"; . "$_tuidir/tty.sh"; . "$_tuidir/pick.sh"; } 2>/dev/null || true
+# shellcheck disable=SC2034  # the palette names are read by the printers below
 command -v tui_colors_init >/dev/null 2>&1 && tui_colors_init || { B=''; Y=''; C=''; D=''; R=''; G=''; RED=''; MAG=''; BLU=''; T=''; }
 
 # ── small helpers ────────────────────────────────────────────────────────────
 # die MESSAGE [CODE]: print to stderr and exit (1 for a failure, 2 for a usage error).
 die()  { printf '%s%s: %s%s\n' "${RED}" "$SELF" "$1" "${R}" >&2; exit "${2:-1}"; }
 warn() { printf '%s%s%s\n' "${Y}" "$*" "${R}" >&2; }
+
+# Every temp file lives in one folder that is removed on any exit path (Ctrl-C included).
+TMPD=$(mktemp -d "${TMPDIR:-/tmp}/zreclaim.XXXXXX") || { echo "zreclaim: cannot make a temp folder" >&2; exit 1; }
+trap 'rm -rf "$TMPD"' EXIT
+trap 'exit 130' INT TERM
+mk() { mktemp "$TMPD/f.XXXXXX"; }
+
+# need_val FLAG VALUE: a flag that takes a value must be given one.
+need_val() { [ -n "${2+x}" ] || die "$1 needs a value (try: $SELF --help)" 2; }
+# need_num FLAG VALUE [MIN] [MAX]: a whole number in range, or a usage error.
+need_num() {
+  need_val "$1" "${2:-}"
+  case "$2" in ''|*[!0-9]*) die "$1 takes a whole number, not '$2' (try: $SELF --help)" 2 ;; esac
+  [ "$2" -ge "${3:-0}" ] && [ "$2" -le "${4:-1000000000}" ] || die "$1 takes a number from ${3:-0} to ${4:-1000000000}, not $2" 2
+}
+# json_str TEXT: TEXT as a JSON string (quotes and backslashes escaped).
+json_str() { local v=$1; v=${v//\\/\\\\}; v=${v//\"/\\\"}; printf '"%s"' "$v"; }
 
 human_kb() {  # KB → human size
   local kb=${1:-0}
@@ -91,6 +109,10 @@ is_candidate_name() {
   esac
 }
 
+# has_own_git PATH: 0 when PATH holds a git repo of its own (a clone that happens to be
+# named build or venv). Deleting it would lose commits that exist nowhere else.
+has_own_git() { [ -e "$1/.git" ]; }
+
 # is_tracked PATH: 0 if git tracks it (→ excluded from deletion), 1 otherwise.
 is_tracked() {
   local p=$1 repo rel
@@ -113,7 +135,7 @@ collect() {
       is_candidate_name "$base" "$parent" || continue
       kb=$(du -sk "$p" 2>/dev/null | awk '{print $1}')
       case "$kb" in ''|*[!0-9]*) kb=0 ;; esac
-      if is_tracked "$p"; then
+      if has_own_git "$p" || is_tracked "$p"; then
         printf '%s\t%s\t%s\n' "$kb" "$base" "$p" >> "$out_trk"
       else
         printf '%s\t%s\t%s\n' "$kb" "$base" "$p" >> "$out_del"
@@ -128,7 +150,7 @@ EOF
 # pareto SORTED_DESC_FILE PCT: echo the fewest top lines whose cumulative size
 # reaches PCT% of the total. size_kb is field 1.
 pareto() {
-  local file=$1 pct=$2 total=0 acc=0 target
+  local file=$1 pct=$2 total=0 target
   total=$(awk -F'\t' '{s+=$1} END{print s+0}' "$file")
   [ "$total" -gt 0 ] || { cat "$file"; return; }
   target=$(awk "BEGIN{printf \"%d\", $total*$pct/100}")
@@ -143,6 +165,9 @@ do_delete() {  # revalidates each path before removing (defense in depth)
   [ -d "$p" ] || { warn "skip (not a dir): $p"; return 1; }
   if ! is_candidate_name "$base" "$parent"; then
     warn "REFUSED (not an allowlisted cache/build dir): $p"; return 1
+  fi
+  if has_own_git "$p"; then
+    warn "REFUSED (holds a git repo of its own): $p"; return 1
   fi
   if is_tracked "$p"; then
     warn "REFUSED (tracked in git): $p"; return 1
@@ -194,17 +219,18 @@ cmd_scan() {
   while [ $# -gt 0 ]; do case "$1" in
     --json) json=1; shift ;;
     --plain) shift ;;                 # colors already gated by TTY
-    --min) min=$2; shift 2 ;;         # itemize floor (MB); smaller dirs summarized
-    --big) big=$2; shift 2 ;;         # large-loose-file threshold (MB)
-    -*) die "scan: unknown option $1" 2 ;;
+    --min) need_num --min "${2:-}"; min=$2; shift 2 ;;         # itemize floor (MB); smaller dirs summarized
+    --big) need_num --big "${2:-}"; big=$2; shift 2 ;;         # large-loose-file threshold (MB)
+    -h|--help) show_help; exit 0 ;;
+    -*) die "scan: unknown option $1 (try: $SELF scan --help)" 2 ;;
     *) roots+=("$1"); shift ;;
   esac; done
   [ ${#roots[@]} -gt 0 ] || roots=(".")
   local rr=(); local r a; for r in "${roots[@]}"; do a=$(resolve_root "$r") || exit 1; rr+=("$a"); done
 
-  local del trk; del=$(mktemp); trk=$(mktemp)
+  local del trk; del=$(mk); trk=$(mk)
   collect "$del" "$trk" "${rr[@]}"
-  local delsorted; delsorted=$(mktemp); sort -t$'\t' -k1,1 -rn "$del" > "$delsorted"
+  local delsorted; delsorted=$(mk); sort -t$'\t' -k1,1 -rn "$del" > "$delsorted"
 
   if [ "$json" = 1 ]; then
     scan_json "$delsorted" "$trk" "${rr[@]}"
@@ -236,14 +262,14 @@ cmd_scan() {
   fi
 
   if [ -s "$trk" ]; then
-    printf '\n%s⚠ tracked in git (EXCLUDED: you committed these; delete manually if intended):%s\n' "$Y" "$R"
+    printf '\n%s⚠ tracked in git or holding a repo of their own (EXCLUDED; delete by hand if intended):%s\n' "$Y" "$R"
     sort -t$'\t' -k1,1 -rn "$trk" | while IFS=$'\t' read -r kb cat p; do
       printf '  %s%-9s%s %-16s %s\n' "$Y" "$(human_kb "$kb")" "$R" "$cat" "$p"
     done
   fi
 
   # .git sizes (gc-able via `zreclaim gc`)
-  local repos; repos=$(mktemp); for r in "${rr[@]}"; do find_repos "$r"; done > "$repos"
+  local repos; repos=$(mk); for r in "${rr[@]}"; do find_repos "$r"; done > "$repos"
   if [ -s "$repos" ]; then
     printf '\n%sgit repos (.git size: reclaim with `%s gc`):%s\n' "$B" "$SELF" "$R"
     while IFS= read -r repo; do
@@ -255,7 +281,7 @@ cmd_scan() {
 
   # large tracked files (report only)
   printf '\n%slarge files tracked in git (report only: decide per file):%s\n' "$B" "$R"
-  local bigf; bigf=$(mktemp)
+  local bigf; bigf=$(mk)
   while IFS= read -r repo; do
     [ -n "$repo" ] || continue
     git -C "$repo" ls-tree -r -l HEAD 2>/dev/null | while IFS= read -r line; do
@@ -278,7 +304,7 @@ cmd_scan() {
 
   # large loose files OUTSIDE deletion scope (report only: you decide)
   printf '\n%slarge files not auto-deletable (>= %sMB, report only: you decide):%s\n' "$B" "$big" "$R"
-  local loose; loose=$(mktemp)
+  local loose; loose=$(mk)
   for r in "${rr[@]}"; do large_loose_files "$r" "$big"; done > "$loose"
   if [ -s "$loose" ]; then
     sort -t$'\t' -k1,1 -rn "$loose" | head -25 | while IFS=$'\t' read -r sz p; do
@@ -293,23 +319,22 @@ cmd_scan() {
 
 scan_json() {
   local delsorted=$1 trk=$2; shift 2
-  local roots="$*"
   printf '{\n  "roots": ['
   local first=1 r
-  for r in $roots; do [ "$first" = 1 ] && first=0 || printf ','; printf '"%s"' "$r"; done
+  for r in "$@"; do [ "$first" = 1 ] && first=0 || printf ','; json_str "$r"; done
   printf '],\n  "reclaimable": [\n'
   first=1
   while IFS=$'\t' read -r kb cat p; do
     [ -n "$kb" ] || continue
     [ "$first" = 1 ] && first=0 || printf ',\n'
-    printf '    {"size_kb": %s, "category": "%s", "path": "%s"}' "$kb" "$cat" "$p"
+    printf '    {"size_kb": %s, "category": %s, "path": %s}' "$kb" "$(json_str "$cat")" "$(json_str "$p")"
   done < "$delsorted"
   printf '\n  ],\n  "excluded_tracked": [\n'
   first=1
   while IFS=$'\t' read -r kb cat p; do
     [ -n "$kb" ] || continue
     [ "$first" = 1 ] && first=0 || printf ',\n'
-    printf '    {"size_kb": %s, "category": "%s", "path": "%s"}' "$kb" "$cat" "$p"
+    printf '    {"size_kb": %s, "category": %s, "path": %s}' "$kb" "$(json_str "$cat")" "$(json_str "$p")"
   done < "$trk"
   local total; total=$(awk -F'\t' '{s+=$1} END{print s+0}' "$delsorted")
   printf '\n  ],\n  "total_reclaimable_kb": %s\n}\n' "$total"
@@ -318,35 +343,36 @@ scan_json() {
 cmd_clean() {
   local pct=90 dry=0 yes=0 pick=0 all=0 min=1; local roots=()
   while [ $# -gt 0 ]; do case "$1" in
-    --pareto) pct=$2; shift 2 ;;
-    --min) min=$2; shift 2 ;;
+    --pareto) need_num --pareto "${2:-}" 1 100; pct=$2; shift 2 ;;
+    --min) need_num --min "${2:-}"; min=$2; shift 2 ;;
+    -h|--help) show_help; exit 0 ;;
     --dry-run|--dry) dry=1; shift ;;
     --yes|-y) yes=1; shift ;;
     --pick) pick=1; shift ;;
     --all) all=1; shift ;;
     --trash) DELETE_MODE="trash"; shift ;;
     --rm) DELETE_MODE="rm"; shift ;;
-    -*) die "clean: unknown option $1" 2 ;;
+    -*) die "clean: unknown option $1 (try: $SELF clean --help)" 2 ;;
     *) roots+=("$1"); shift ;;
   esac; done
   [ ${#roots[@]} -gt 0 ] || roots=(".")
   local rr=(); local r a; for r in "${roots[@]}"; do a=$(resolve_root "$r") || exit 1; rr+=("$a"); done
 
-  local del trk; del=$(mktemp); trk=$(mktemp)
+  local del trk; del=$(mk); trk=$(mk)
   collect "$del" "$trk" "${rr[@]}"
-  local delsorted; delsorted=$(mktemp)
+  local delsorted; delsorted=$(mk)
   local min_kb=$((min*1024))
   sort -t$'\t' -k1,1 -rn "$del" | awk -F'\t' -v f="$min_kb" '$1>=f' > "$delsorted"
   if [ ! -s "$delsorted" ]; then
     printf '%sNothing to reclaim at or above %sMB (lower with --min).%s\n' "$D" "$min" "$R"; rm -f "$del" "$trk" "$delsorted"; return 0
   fi
 
-  local chosen; chosen=$(mktemp)
+  local chosen; chosen=$(mk)
   if [ "$all" = 1 ]; then
     cp "$delsorted" "$chosen"
   elif [ "$pick" = 1 ]; then
     # show all, pareto marked with ★; return whatever the user selects
-    local disp; disp=$(mktemp)
+    local disp; disp=$(mk)
     local paretoset; paretoset=$(pareto "$delsorted" "$pct")
     awk -F'\t' '{print $3}' <<EOF > "$disp.p"
 $paretoset
@@ -361,7 +387,7 @@ EOF
     rm -f "$disp" "$disp.p"
     [ -s "$chosen" ] || { printf '%sNo selection.%s\n' "$D" "$R"; rm -f "$del" "$trk" "$delsorted" "$chosen"; return 0; }
     # chosen currently holds only paths; refill size/cat for display
-    local tmp; tmp=$(mktemp)
+    local tmp; tmp=$(mk)
     while IFS= read -r p; do grep -F $'\t'"$p" "$delsorted" | head -1; done < "$chosen" > "$tmp"
     mv "$tmp" "$chosen"
   else
@@ -384,7 +410,7 @@ EOF
 
   if [ "$yes" != 1 ]; then
     if ! tui_confirm "Delete these ${n} dir(s) via ${DELETE_MODE}?"; then
-      printf '%sAborted.%s\n' "$Y" "$R"; rm -f "$del" "$trk" "$delsorted" "$chosen"; return 0
+      printf '%sAborted, nothing deleted.%s\n' "$Y" "$R" >&2; return 1
     fi
   fi
 
@@ -399,15 +425,29 @@ EOF
 }
 
 cmd_gc() {
-  local aggressive=0; local roots=()
+  local aggressive=0 dry=0 yes=0; local roots=()
   while [ $# -gt 0 ]; do case "$1" in
     --aggressive) aggressive=1; shift ;;
-    -*) die "gc: unknown option $1" 2 ;;
+    --dry-run|--dry) dry=1; shift ;;
+    --yes|-y) yes=1; shift ;;
+    -h|--help) show_help; exit 0 ;;
+    -*) die "gc: unknown option $1 (try: $SELF gc --help)" 2 ;;
     *) roots+=("$1"); shift ;;
   esac; done
   [ ${#roots[@]} -gt 0 ] || roots=(".")
   local rr=(); local r a; for r in "${roots[@]}"; do a=$(resolve_root "$r") || exit 1; rr+=("$a"); done
-  local repos; repos=$(mktemp); for r in "${rr[@]}"; do find_repos "$r"; done > "$repos"
+  local repos; repos=$(mk); for r in "${rr[@]}"; do find_repos "$r"; done > "$repos"
+  local nrepo; nrepo=$(wc -l < "$repos" | tr -d ' ')
+  [ "$nrepo" -gt 0 ] || { printf '%sNo git repos under those paths.%s\n' "$D" "$R"; return 0; }
+  # gc prunes unreachable objects at once and rewrites .git, which can trip a program using the repo at that moment.
+  printf '%sabout to gc %d repo(s)%s%s\n' "$B" "$nrepo" "$R" "$([ "$aggressive" = 1 ] && printf ' (aggressive)')"
+  while IFS= read -r repo; do printf '  %s\n' "$repo"; done < "$repos"
+  if [ "$dry" = 1 ]; then printf '\n%s--dry-run: nothing changed.%s\n' "$Y" "$R"; return 0; fi
+  if [ "$yes" != 1 ]; then
+    if ! tui_confirm "Run git gc on these ${nrepo} repo(s)?"; then
+      printf '%sAborted, nothing changed.%s\n' "$Y" "$R" >&2; return 1
+    fi
+  fi
   local nice_lvl=10
   while IFS= read -r repo; do
     [ -n "$repo" ] || continue
@@ -431,15 +471,16 @@ cmd_git_large() {
   local history=0 min_mb=5; local roots=()
   while [ $# -gt 0 ]; do case "$1" in
     --history) history=1; shift ;;
-    --min) min_mb=$2; shift 2 ;;
-    -*) die "git-large: unknown option $1" 2 ;;
+    --min) need_num --min "${2:-}"; min_mb=$2; shift 2 ;;
+    -h|--help) show_help; exit 0 ;;
+    -*) die "git-large: unknown option $1 (try: $SELF git-large --help)" 2 ;;
     *) roots+=("$1"); shift ;;
   esac; done
   [ ${#roots[@]} -gt 0 ] || roots=(".")
   local rr=(); local r a; for r in "${roots[@]}"; do a=$(resolve_root "$r") || exit 1; rr+=("$a"); done
-  local repos; repos=$(mktemp); for r in "${rr[@]}"; do find_repos "$r"; done > "$repos"
+  local repos; repos=$(mk); for r in "${rr[@]}"; do find_repos "$r"; done > "$repos"
   local minb=$((min_mb*1024*1024))
-  local out; out=$(mktemp)
+  local out; out=$(mk)
   while IFS= read -r repo; do
     [ -n "$repo" ] || continue
     if [ "$history" = 1 ]; then
@@ -473,14 +514,14 @@ cmd_git_large() {
 # ── hidden headless-testable verbs ───────────────────────────────────────────
 internal_candidates() {  # __candidates ROOT... → size_kb\tcategory\tpath (deletable only)
   local rr=(); local r a; for r in "$@"; do a=$(resolve_root "$r") || exit 1; rr+=("$a"); done
-  local del trk; del=$(mktemp); trk=$(mktemp)
+  local del trk; del=$(mk); trk=$(mk)
   collect "$del" "$trk" "${rr[@]}"
   sort -t$'\t' -k1,1 -rn "$del"
   rm -f "$del" "$trk"
 }
 internal_tracked_candidates() {  # __tracked ROOT... → excluded (tracked) candidates
   local rr=(); local r a; for r in "$@"; do a=$(resolve_root "$r") || exit 1; rr+=("$a"); done
-  local del trk; del=$(mktemp); trk=$(mktemp)
+  local del trk; del=$(mk); trk=$(mk)
   collect "$del" "$trk" "${rr[@]}"
   sort -t$'\t' -k1,1 -rn "$trk"
   rm -f "$del" "$trk"
@@ -565,8 +606,8 @@ ${T}OPTIONS${R}
   ${G}--pareto PCT${R}   (clean) Coverage target for the auto-selection (default: 90)
   ${G}--pick${R}        (clean) Interactive multi-select instead of the pareto set
   ${G}--all${R}         (clean) Select every candidate above --min
-  ${G}--dry-run${R}     (clean) Show what would be deleted, delete nothing (or --dry)
-  ${G}--yes, -y${R}     (clean) Skip the confirm prompt
+  ${G}--dry-run${R}     (clean, gc) Show what would change, change nothing (or --dry)
+  ${G}--yes, -y${R}     (clean, gc) Skip the confirm prompt (needed with no terminal)
   ${G}--trash${R}       (clean) Send to macOS Trash (recoverable) instead of ${G}--rm${R} (default)
 
 ${T}SAFETY${R}
