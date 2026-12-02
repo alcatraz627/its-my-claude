@@ -26,7 +26,8 @@ ENV = dict(os.environ, KEEPWARM_DIR=os.path.join(T, "kw"), KEEPWARM_SWITCH=SWITC
            KEEPWARM_ONESHOT_FILE=os.path.join(T, "oneshot"), KEEPWARM_CRON_FILE=os.path.join(T, "cron"),
            KEEPWARM_MODEL=MODEL, KEEPWARM_HOUR="15", KEEPWARM_COLD_GATE_MUTE=os.path.join(T, "mute"),
            KEEPWARM_CHECKPOINTS=os.path.join(T, "index.jsonl"), USAGE_GATE_FILE=os.path.join(T, "gate.json"),
-           USAGE_GATE_PCT="90", KEEPWARM_IDLE_SETTLE_S="0", KEEPWARM_IDLE_TICK_S="0.2")
+           USAGE_GATE_PCT="90", KEEPWARM_IDLE_SETTLE_S="0", KEEPWARM_IDLE_TICK_S="0.2",
+           KEEPWARM_WATCH_5H="on", KEEPWARM_WATCH_7D="on")
 os.makedirs(ENV["KEEPWARM_TASK_STORE"])
 os.makedirs(ENV["KEEPWARM_DIR"])
 json.dump({"5h": {"pct": 10}, "week": {"pct": 10}}, open(ENV["USAGE_GATE_FILE"], "w"))

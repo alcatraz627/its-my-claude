@@ -25,7 +25,8 @@ ENV = dict(os.environ, KEEPWARM_DIR=os.path.join(T, "kw"), KEEPWARM_SWITCH=SWITC
            CLAUDE_CODE_ENTRYPOINT="cli", KEEPWARM_NO_STATUSLINE="1",
            USAGE5H_LIMITS=LIMITS, USAGE5H_DIR=os.path.join(T, "u5"),
            USAGE5H_CLAUDE_JSON=os.path.join(T, "claude.json"), KEEPWARM_TASK_STORE=os.path.join(T, "tasks"),
-           USAGE_GATE_FILE=os.path.join(T, "gate-open.json"), USAGE_GATE_PCT="90")
+           USAGE_GATE_FILE=os.path.join(T, "gate-open.json"), USAGE_GATE_PCT="90",
+           KEEPWARM_WATCH_5H="on", KEEPWARM_WATCH_7D="on")
 os.makedirs(ENV["KEEPWARM_TASK_STORE"])
 # Without its own gate file the suite read the machine's real usage, so a real weekly
 # window past 90% closed the gate and turned every due wake below into a dump.
@@ -85,6 +86,18 @@ def wake(sid, tokens, idle):
 
 def ctx(out):
     return (out.get("hookSpecificOutput") or {}).get("additionalContext", "")
+
+
+def state1(sid):
+    return json.load(open(os.path.join(T, "kw", sid + ".json")))
+
+
+def wake_turn_ends(sid, dumped):
+    p = os.path.join(T, "%s-wake-%d.jsonl" % (sid, time.time() * 1000))
+    block = {"type": "tool_use", "name": "Skill", "input": {"skill": "core-dump"}} if dumped else {"type": "text", "text": "busy"}
+    stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    open(p, "w").write(json.dumps({"type": "assistant", "timestamp": stamp, "message": {"content": [block]}}) + "\n")
+    hook("hook-stop", session_id=sid, transcript_path=p)
 
 
 # Off: no arming, every wake skipped.
@@ -309,7 +322,9 @@ limits(96)
 text = ctx(wake("s33", 300000, 56))
 expect("above 95%% a wake writes the mini dump", "/core-dump mini" in text and "96%" in text)
 expect("the mini dump says how to build the full one", "Build the full dump" in text and "dump again" in text)
-expect("and keep-warm is finished", json.load(open(os.path.join(T, "kw", "s33.json")))["stopped"] is True)
+expect("it is asked, not finished, until the wake turn really ran it", state1("s33").get("dump_asked") and not state1("s33").get("stopped"))
+wake_turn_ends("s33", dumped=True)
+expect("and keep-warm is finished", state1("s33")["stopped"] is True)
 expect("so the next wake never runs", wake("s33", 300000, 56).get("decision") == "block")
 
 hook("hook-prompt", session_id="s34", prompt="x")
@@ -367,6 +382,56 @@ with open(ENV["USAGE_GATE_FILE"], "w") as f:
     json.dump({"5h": {"pct": 95}, "week": {"pct": 10}}, f)
 text = ctx(wake("s39b", 300000, 56))
 expect("a gate closed on 5h against a fresh 10% reading does not dump", "/core-dump" not in text)
+ENV.update(gate_env)
+
+# A closed usage gate follows the recurring job's rules: the dump waits for the due fire, a
+# busy session is not dumped, the owner's per-window switches count, the dump is confirmed
+# by the wake turn really running /core-dump, and an existing dump ends it.
+shut_env = dict(ENV)
+ENV["USAGE_GATE_FILE"] = os.path.join(T, "gate-shut.json")
+with open(ENV["USAGE_GATE_FILE"], "w") as f:
+    json.dump({"5h": {"pct": 10}, "week": {"pct": 95}}, f)
+
+
+hook("hook-prompt", session_id="g1", prompt="x")
+text = ctx(wake("g1", 300000, 20))
+expect("a closed gate does not dump before the wake is due", "/core-dump" not in text and "not due" in text)
+expect("and nothing is marked asked or stopped", not state1("g1").get("dump_asked") and not state1("g1").get("stopped"))
+text = ctx(wake("g1", 300000, 56))
+expect("it dumps at the due fire", "full /core-dump" in text)
+expect("asked, not yet finished, and the chain re-armed", state1("g1").get("dump_asked") and not state1("g1").get("stopped")
+       and "CronCreate" in text)
+wake_turn_ends("g1", dumped=False)
+expect("a wake turn that declined the dump leaves the session live", not state1("g1").get("stopped")
+       and not state1("g1").get("dumped") and state1("g1").get("declines") == 1)
+wake("g1", 300000, 56)
+wake_turn_ends("g1", dumped=True)
+expect("a wake turn that really ran /core-dump finishes it", state1("g1")["stopped"] is True and state1("g1")["dumped"] is True)
+
+hook("hook-prompt", session_id="g2", prompt="x")
+st = state1("g2")
+st["dumped"] = True
+json.dump(st, open(os.path.join(T, "kw", "g2.json"), "w"))
+expect("a closed gate with a dump already written goes quiet", wake("g2", 300000, 56).get("decision") == "block")
+expect("and stops", state1("g2")["stopped"] is True)
+
+hook("hook-prompt", session_id="g3", prompt="x")
+ENV["KEEPWARM_WATCH_7D"] = "off"
+expect("a weekly gate the owner switched off does not dump", "/core-dump" not in ctx(wake("g3", 300000, 56)))
+ENV["KEEPWARM_WATCH_7D"] = "on"
+
+fake_bin = os.path.join(T, "bin")
+os.makedirs(fake_bin, exist_ok=True)
+with open(os.path.join(fake_bin, "claude-ipc"), "w") as f:
+    f.write("#!/bin/sh\necho 'owed: 1 ask from peer'\n")
+os.chmod(os.path.join(fake_bin, "claude-ipc"), 0o755)
+hook("hook-prompt", session_id="g4", prompt="x")
+ENV["PATH"] = fake_bin + os.pathsep + shut_env["PATH"]
+text = ctx(wake("g4", 300000, 56))
+ENV["PATH"] = shut_env["PATH"]
+expect("a session still owing an ipc answer is not dumped by the gate", "/core-dump" not in text)
+ENV.clear()
+ENV.update(shut_env)
 ENV.update(gate_env)
 
 # A spent 5h window: the wake would be refused, so it is skipped before the model runs.

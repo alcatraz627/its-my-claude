@@ -879,18 +879,33 @@ def hook_prompt(inp):
     save(sid, st)
     if idle_min >= OWNER_NEARBY_MIN:
         forced = window_dump(reading, pending_chains())
-        # Either window past the usage gate means no more warm-ups are worth paying
-        # for, which is the moment to leave a dump, not to go quiet without one.
-        if not forced and usage_gated(sid, reading):
-            forced = "dump"
+        # A closed usage gate (a window past its limit that the owner still watches) means
+        # no more warm-ups are worth paying for, so leave a dump. It is not an emergency:
+        # it waits for the due fire, and a session with its own work open is not dumped.
+        busy = False
+        if not forced and idle_min >= DUE_MIN and usage_gated(sid, reading):
+            busy = ipc_owed(sid)
+            if not busy:
+                forced = "dump"
+        if forced and st.get("dumped"):
+            st["stopped"] = True
+            st.pop("in_wake", None)
+            save(sid, st)
+            log(sid, "stop", why="usage-window-dump-exists")
+            return skip_wake("keep-warm finished: the usage window is closed and a dump exists")
         if forced:
             n = st.get("wakes", 0) + 1
             pct = reading["pct"] if reading else "?"
-            st.update(wakes=n, stopped=True, last_activity=now_s())
+            # Asked, not done: hook-stop marks the session stopped only once the wake turn
+            # really ran /core-dump, and a declined dump keeps the chain going, so the
+            # re-arm goes in too.
+            st.update(wakes=n, last_activity=now_s(), dump_asked={"at": now_s(), "carry_on": False})
+            text = UPKEEP[forced].format(n=n, pct=pct) + " " + rearm_text(now_s(), st)
             save(sid, st)
             log(sid, "wake", n=n, action=forced, why="usage-window", pct=pct, idle_min=round(idle_min))
-            return emit({"hookSpecificOutput": {"hookEventName": "UserPromptSubmit",
-                                                "additionalContext": UPKEEP[forced].format(n=n, pct=pct)}})
+            return emit({"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": text}})
+        if busy:
+            log(sid, "gate-busy", idle_min=round(idle_min))
     if reading and reading["pct"] >= reading["spent_pct"]:
         # Close enough to the limit that only a dump is worth a turn, and the owner
         # was here too recently for one.

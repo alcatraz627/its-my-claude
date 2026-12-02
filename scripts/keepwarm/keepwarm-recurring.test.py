@@ -30,7 +30,7 @@ ENV = dict(os.environ, KEEPWARM_DIR=os.path.join(T, "kw"), KEEPWARM_SWITCH=SWITC
            KEEPWARM_ONESHOT_FILE=os.path.join(T, "oneshot"), KEEPWARM_MODEL=MODEL, KEEPWARM_HOUR="15",
            KEEPWARM_COLD_GATE_MUTE=os.path.join(T, "mute"), KEEPWARM_CHECKPOINTS=INDEX,
            USAGE_GATE_FILE=os.path.join(T, "gate.json"), USAGE_GATE_PCT="90",
-           KEEPWARM_CRON_FILE=os.path.join(T, "cron"))
+           KEEPWARM_CRON_FILE=os.path.join(T, "cron"), KEEPWARM_WATCH_5H="on", KEEPWARM_WATCH_7D="on")
 open(ENV["KEEPWARM_CRON_FILE"], "w").close()
 os.makedirs(ENV["KEEPWARM_TASK_STORE"])
 json.dump({"oauthAccount": {"organizationUuid": "org-a"}}, open(ENV["USAGE5H_CLAUDE_JSON"], "w"))
@@ -285,6 +285,8 @@ spec = importlib.util.spec_from_file_location("keepwarm_mod", KW)
 os.environ.update({k: ENV[k] for k in ("KEEPWARM_MODEL", "KEEPWARM_DIR", "KEEPWARM_SWITCH")})
 K = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(K)
+# Never the owner's live Switchboard switches: they would change what the gate tests see.
+K.WATCH_OVERRIDE.update({"5h": "on", "7d": "on"})
 
 # Rows Claude Code never writes must not crash the search for the job.
 odd = job_transcript("m18", [["CronCreate", "[keepwarm]"], {"type": "assistant", "message": "CronCreate [keepwarm]"},

@@ -279,7 +279,13 @@ reach the model, such as `/clear`, pass. Mute: `touch ~/.claude/.no-cold-gate`.
 
 `touch ~/.claude/.keepwarm-oneshot` restores the earlier chain of one-shot jobs and its
 fixed plan (small: warm, warm, dump; large: warm, dump). Sessions on a one-shot move to
-the recurring job at their next fire when the file is absent.
+the recurring job at their next fire when the file is absent. Nothing in the gcc creates
+that file; only the owner's `touch` turns the mode on, so it stays as a documented
+escape hatch. A closed usage gate follows the same rules there as in the recurring job:
+the dump waits for the due fire, a session with an open ipc ask is not dumped, a window
+switched off in Switchboard does not count, an existing dump ends the chain, and the dump
+only counts once the wake turn really ran `/core-dump` (a declined one keeps the chain
+armed). The one-shot plan's own last dump is still marked stopped without that check.
 
 ## Limits worth knowing
 
