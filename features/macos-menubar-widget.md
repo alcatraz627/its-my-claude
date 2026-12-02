@@ -277,6 +277,52 @@ The running copy may be the repo bundle while the docs say the installed one is
 live. Rebuilding a bundle in place under a running instance invalidates its
 signature, so restart it afterwards.
 
+## 14. Translucency: layered, not blanket
+
+macOS surfaces let the desktop show through, blurred. An opaque panel reads as
+a web page pasted into the menu bar (owner, 2026-12-02, on ntfsutil). Use the
+system materials through an `NSVisualEffectView` with
+`blendingMode = .behindWindow`. SwiftUI's `.regularMaterial` blurs only within
+the window, so it does not give this effect.
+
+Apply it by layer, the way Apple's own apps do:
+
+| Layer | Material | Why |
+|---|---|---|
+| Panel hanging from the menu bar | `.popover` (or `.menu`) | Matches system dropdowns |
+| Hover card on the icon | `.toolTip` | Lighter than the panel it previews |
+| Window sidebar, title bar, toolbar | `.sidebar`, `.titlebar` | The chrome is translucent |
+| Window content pane (lists, logs, forms) | opaque `.windowBackgroundColor` | Dense text stays legible over any wallpaper |
+| Cards on a translucent layer | a light fill plus a hairline stroke | Groups content without hiding the blur |
+
+The full-window blanket (a whole window on `.underWindowBackground`) is only
+for small single-purpose windows whose content is a few cards, as in ntfsutil's
+manager. A window with a sidebar or a long list goes layered.
+
+Two gotchas:
+- Set `state = .active`. An `.accessory` app is never frontmost, so the default
+  follows the window's active state and turns the material flat grey.
+- An offscreen `--snapshot` cannot render behind-window blur; it draws nothing.
+  Snapshot on a coloured backdrop to check layout, and check the blur itself on
+  the real screen.
+
+Code: `~/Code/Personal/ntfsutil/app/Sources/StatusPanel.swift` (`VisualEffect`,
+`PanelSurface`, `AnchoredPanel`). The rollout to the other apps is
+`prop-20261202-182246-f3`.
+
+## The apps built this way
+
+One page each: what it is, where it lives, how to run it, and what to borrow.
+
+| App | Page | Borrow it for |
+|---|---|---|
+| Switchboard | `features/mac-app-switchboard.md` | The starting kit: design kit, packaging, headless flags |
+| Audio Doctor | `features/mac-app-audio-doctor.md` | The panel hanging from the icon, the hover card, one Theme file |
+| NTFSUtil | `features/mac-app-ntfsutil.md` | Translucent panel and window, root work behind one sudoers line, a snapshot per state |
+| sys-monitor | `features/mac-app-sys-monitor.md` | Near-zero idle cost, process reading, a WidgetKit widget |
+| Xenon Doctor | `features/mac-app-xenon-doctor.md` | Repair-then-recheck rows, self-update from GitHub releases |
+| i-dream | `features/mac-app-i-dream.md` | A glance widget whose every row opens its source |
+
 ## Source of truth
 
 - `~/Code/Claude/switchboard-mac/` (§0, §6-8): `Sources/DesignKit.swift`,

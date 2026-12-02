@@ -72,7 +72,13 @@
 | `features/plugins.md` | Disabled plugins registry + plugin-vs-skill | `topic:plugins`, `topic:skill-selection` |
 | `features/desktop-automation.md` | macOS GUI: screencapture/osascript/cliclick | `tool:desktop.sh`, `topic:macos-windows` |
 | `features/agent-policy.md` | The owner's agent policy: allow/block switches, choices and thresholds for what agents may do as the owner, global with per-repo overrides and timed flips; menu bar panel plus `pol.sh`, read live by hooks | `topic:agent-policy`, `tool:pol.sh`, `phrase:"agent policy"` |
-| `features/macos-menubar-widget.md` | AppKit menu-bar widget patterns: settings window, live-propagation, composited badge, hover popover | `topic:macos-menubar`, `topic:appkit`, `tool:claude-instances` |
+| `features/macos-menubar-widget.md` | AppKit menu-bar widget patterns: settings window, live-propagation, composited badge, hover popover, layered translucency | `topic:macos-menubar`, `topic:appkit`, `tool:claude-instances` |
+| `features/mac-app-ntfsutil.md` | NTFSUtil: NTFS read-write mounting app and CLI; anchored translucent panel, root helper | `tool:ntfsutil` |
+| `features/mac-app-audio-doctor.md` | Audio Doctor: keeps sound on preferred devices; AnchoredPanel, hover card, Theme | `tool:audio-doctor` |
+| `features/mac-app-xenon-doctor.md` | Xenon Doctor: gamepad chain with one-click repairs; self-update from releases | `tool:xenon-doctor` |
+| `features/mac-app-sys-monitor.md` | sys-monitor: menu bar system monitor; two-tier sampling, panel-only store | `tool:sys-monitor` |
+| `features/mac-app-switchboard.md` | Switchboard: the switches app and the template new Mac apps copy | `tool:switchboard` |
+| `features/mac-app-i-dream.md` | i-dream: background signal reader and its menu bar widget | `tool:i-dream` |
 | `features/hooks-tui-limits.md` | Hook TUI display limitation (alt-screen buffer) | `topic:hooks`, `topic:terminal-display` |
 | `features/dev-servers.md` | Three-tier port policy (pinned, pm2 + 51xx, one-off 62xx with TTL), the `ports.sh` ledger, the svc idle reaper and the leak reaper (testing browsers, hung tests, stray pm2) | `tool:pm2`, `topic:dev-servers` |
 | `features/ghostty-open.md` | How agents open a terminal: a tab in the owner's window, never a stray copy | `topic:ghostty` |
