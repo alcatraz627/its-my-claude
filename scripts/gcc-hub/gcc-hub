@@ -237,14 +237,22 @@ def human_fire_at(kind, fire_at):
     return "once " + (fire_at or "?")
 
 
+def launchctl(*args):
+    """launchctl with a deadline, so a stuck launchd is a sentence and not a hang."""
+    try:
+        return subprocess.run(["launchctl", *args], capture_output=True, text=True, timeout=15)
+    except subprocess.TimeoutExpired:
+        die("launchctl %s did not answer in 15 s" % " ".join(args), 1, "try again, or: launchctl list")
+
+
 def launchd_state():
     loaded, disabled = set(), set()
-    out = subprocess.run(["launchctl", "list"], capture_output=True, text=True).stdout
+    out = launchctl("list").stdout
     for line in out.splitlines()[1:]:
         parts = line.split("\t")
         if len(parts) == 3:
             loaded.add(parts[2])
-    out = subprocess.run(["launchctl", "print-disabled", "gui/%d" % UID], capture_output=True, text=True).stdout
+    out = launchctl("print-disabled", "gui/%d" % UID).stdout
     for line in out.splitlines():
         if "=> disabled" in line:
             disabled.add(line.split('"')[1])
@@ -424,22 +432,32 @@ def agents_toggle(r, on):
         return subprocess.run([os.path.join(S, "schedule", "schedule.sh"), sub, r["name"]]).returncode
     target = "gui/%d/%s" % (UID, r["label"])
     if on:
-        subprocess.run(["launchctl", "enable", target])
-        res = subprocess.run(["launchctl", "bootstrap", "gui/%d" % UID, r["plist"]], capture_output=True, text=True)
+        launchctl("enable", target)
+        res = launchctl("bootstrap", "gui/%d" % UID, r["plist"])
         if r["label"] not in launchd_state()[0]:
             die("could not load %s: %s" % (r["name"], res.stderr.strip() or "launchctl gave no reason"), 1)
         print("on: %s (loaded, stays on at login)" % r["name"])
     else:
         if r["label"] == "com.alcatraz.gcc-cron":
             print("note: gcc-cron starts every timed job; while it is off, none of them run", file=sys.stderr)
-        subprocess.run(["launchctl", "bootout", target], capture_output=True)
-        subprocess.run(["launchctl", "disable", target])
+        launchctl("bootout", target)
+        launchctl("disable", target)
         print("off: %s (unloaded, stays off at login; gcc agents on %s to undo)" % (r["name"], r["name"]))
     return 0
 
 
 def agents_meta(r, field, text):
-    meta = load_json(META, {})
+    # A damaged notes file must not be read as empty and then written over: that would lose every title and note.
+    if os.path.exists(META):
+        try:
+            with open(META) as f:
+                meta = json.load(f)
+            if not isinstance(meta, dict):
+                raise ValueError("not an object")
+        except (OSError, ValueError) as e:
+            die("cannot read %s (%s); nothing changed" % (META, e), 1, "fix or move that file, then run this again")
+    else:
+        meta = {}
     meta.setdefault(r["label"], {})[field] = text
     tmp = META + ".tmp"
     with open(tmp, "w") as f:
@@ -449,9 +467,56 @@ def agents_meta(r, field, text):
     return 0
 
 
+AGENTS_HELP = """gcc agents: every startup entry (LaunchAgents and gcc-cron's timed jobs)
+
+USAGE
+  gcc agents [list]                  every entry with cadence and state
+  gcc agents show <name>             program, plist, logs, last and next run
+  gcc agents on <name>               load it and keep it on at login
+  gcc agents off <name> [-y]         unload it and keep it off; asks first
+  gcc agents title|note <name> "text"   what the entry is, in your words
+
+OPTIONS
+  --json        the rows as data
+  --plain       no colour (already off when piped)
+  --dry-run     off: say what would change, change nothing
+  -y, --yes     off: skip the question (needed with no terminal)
+"""
+
+
+def confirm_off(r, yes, dry):
+    """Switching an entry off unloads it now and keeps it off at login; ask first."""
+    if dry:
+        print("would switch off %s (%s), unload it and keep it off at login; nothing changed" % (r["name"], r["label"]))
+        return False
+    if yes:
+        return True
+    if not (sys.stdin.isatty() and sys.stdout.isatty()):
+        die("not switched off: no terminal to ask on", 1, "gcc agents off %s -y" % r["name"])
+    try:
+        ans = input("Switch off %s (%s)? It stays off at login. [y/N] " % (r["name"], r["state"]))
+    except EOFError:
+        ans = ""
+    if ans.strip().lower() not in ("y", "yes"):
+        die("cancelled, nothing changed", 1)
+    return True
+
+
 def cmd_agents(args):
     as_json = "--json" in args
-    args = [a for a in args if a != "--json"]
+    yes = any(a in ("-y", "--yes") for a in args)
+    dry = any(a in ("--dry-run", "--dry") for a in args)
+    if "--plain" in args:
+        C.on = False
+    if any(a in ("-h", "--help") for a in args):
+        print(AGENTS_HELP)
+        return 0
+    args = [a for a in args if a not in ("--json", "--plain", "-y", "--yes", "--dry-run", "--dry")]
+    # Words after title/note are free text; for every other form a dash word is a typo.
+    if not args or args[0] not in ("title", "note"):
+        for a in args:
+            if a.startswith("-"):
+                die("unknown option: %s" % a, 2, "gcc agents --help")
     rows = collect()
     if not args or args[0] in ("list", "ls"):
         return agents_list(rows, as_json)
@@ -461,10 +526,16 @@ def cmd_agents(args):
     if sub == "show":
         return agents_show(find(rows, rest[0]), as_json)
     if sub in ("on", "off"):
-        return agents_toggle(find(rows, rest[0]), sub == "on")
+        r = find(rows, rest[0])
+        if sub == "off" and not confirm_off(r, yes, dry):
+            return 0
+        if sub == "on" and dry:
+            print("would switch on %s (%s); nothing changed" % (r["name"], r["label"]))
+            return 0
+        return agents_toggle(r, sub == "on")
     if sub in ("title", "note"):
         return agents_meta(find(rows, rest[0]), sub, " ".join(rest[1:]))
-    die("unknown: gcc agents %s" % sub, 2, "gcc agents [list|show|on|off|title|note]")
+    die("unknown: gcc agents %s" % sub, 2, "gcc agents --help")
 
 
 HELP = """gcc-hub: one front door to your own tools (v%s)
@@ -526,6 +597,11 @@ def main(argv):
     if verb == "agents":
         return cmd_agents(rest)
     if verb == "tools":
+        for a in rest:
+            if a not in ("--json", "--plain"):
+                die("unknown option: %s" % a, 2, "gcc tools [--json]")
+        if "--plain" in rest:
+            C.on = False
         return cmd_tools("--json" in rest)
     for v, _, prefix, _a in VERBS:
         if v == verb and prefix:
