@@ -60,6 +60,15 @@ GitHub MCP meets the same switch.
 Every session gets a one-line summary at start (`pol.sh inject`, in the
 synchronous SessionStart lane) listing values changed from their defaults.
 
+## What is versioned
+
+`registry.json` (which switches exist) is tracked in git: it is the schema, holds
+no values, secrets or paths, and the test suites copy it. `policy.json` (the
+owner's choices, per-repo overrides keyed by absolute project paths, timed
+snoozes) is not: the repo is pushed to GitHub and the file names private client
+repos. It stays local, moves by rsync like the other ledgers, and keeps rotating
+`.bak.N` copies beside it. The rule lives in the `policy/` block of `~/.claude/.gitignore`.
+
 ## Changing a policy (the owner)
 
 Click the faders icon in the menu bar to open the Switchboard, its own app since

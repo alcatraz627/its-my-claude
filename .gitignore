@@ -72,6 +72,15 @@
 !/style/glossary-hints.tsv
 !/style/profiles.json
 !/style/slop-words.txt
+# policy/: registry.json declares which switches exist (key, label, type, default).
+# It is the schema the panel and the test suites copy, holds no values, no secrets
+# and no paths, so it is tracked. policy.json is the owner's own values, with
+# per-repo overrides keyed by absolute project paths (private client repos), timed
+# snoozes, and a store that hooks guard against edits; this repo is pushed to GitHub,
+# so it stays local and moves by rsync. The .bak.N copies are churn. (2026-12-03)
+!/policy/
+/policy/*
+!/policy/registry.json
 
 # accumulated LEARNED state: real value, version it (all tiny unless noted)
 !/memory/
