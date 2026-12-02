@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Picks who reviews a change: codex first, then gemini-4-argon, then a Claude
+"""Picks who reviews a change: codex first, then gemini-4-neon, then a Claude
 sonnet seat, with opus when the work demands it (owner, 2026-10-24). Each outside
 lane is probed with a one-word call before a seat is spent on it, so a lane that
 is down, capped or refusing its model falls through instead of burning a dispatch.
@@ -71,16 +71,16 @@ def probe_codex():
 
 
 def probe_gemini():
-    rc, out = run(["lm", "gemini", "-m", "gemini-4-argon", PROBE], 90)
+    rc, out = run(["lm", "gemini", "-m", "gemini-4-neon", PROBE], 90)
     ok = rc == 0 and re.search(r"\bOK\b", out) is not None
-    return {"ok": ok, "detail": "gemini-4-argon" if ok else why(out)}
+    return {"ok": ok, "detail": "gemini-4-neon" if ok else why(out)}
 
 
 LANES = [
     ("codex", probe_codex,
      "codex seat: Agent subagent_type codex:codex-rescue, then /codex-handback to review its work"),
-    ("gemini-4-argon", probe_gemini,
-     "lm gemini -m gemini-4-argon with the diff on stdin; untrusted output, sample-check every finding"),
+    ("gemini-4-neon", probe_gemini,
+     "lm gemini -m gemini-4-neon with the diff on stdin; untrusted output, sample-check every finding"),
     ("sonnet", None, "Claude seat: Agent model sonnet, built with /subagent (shape review)"),
     ("opus", None, "Claude seat: Agent model opus, effort medium, built with /subagent (shape review)"),
 ]

@@ -67,8 +67,9 @@ AUTO_WAIT_GRACE_S = 60
 AUTO_WAIT_RESTARTS = 1
 IPC_TIMEOUT_S = 10
 MAX_BLOCKS = 2
-# The owner's cap on fix-and-review rounds per PR; past it, leftover findings go to the owner.
-MAX_ROUNDS = int(os.environ.get("PR_REVIEW_GATE_MAX_ROUNDS", 4))
+# The owner's cap on fix-and-review rounds per PR (6, owner 2026-12-03; was 4); past it, leftover
+# findings go to the owner.
+MAX_ROUNDS = int(os.environ.get("PR_REVIEW_GATE_MAX_ROUNDS", 6))
 CONCERN_MAX = 140
 GH_TIMEOUT_S = 10
 # stop-arbiter.py gives each gate 55 s; stay well inside it so

@@ -263,13 +263,14 @@ says what was measured. Read this before asking a seat what it is doing.
 ## Models on this account
 
 Codex here signs in with a ChatGPT account, which limits the models it accepts.
-Checked 2026-10-10 with `codex exec --model <m> "Reply with the single word ok"`:
+Checked 2026-12-03 with `codex exec --model <m> "Reply with the single word ok"`.
+Use the GPT 6.2 family (owner, 2026-12-03); the GPT 6, 6.1 and 5.6 models are older
+generations.
 
 | Model | Works? | Use |
 |---|---|---|
-| `gpt-6-astra` | yes | the default in `~/.codex/config.toml` |
-| `gpt-6-sol` | yes | pass `--model gpt-6-sol` for a heavier seat |
-| `gpt-6.1-sol` | no | refused: "not supported when using Codex with a ChatGPT account" |
+| `gpt-6.2-sol` | yes | the default in `~/.codex/config.toml`: fast, for coding and everyday seats |
+| `gpt-6.2-astra` | yes | pass `--model gpt-6.2-astra` for a heavier seat: hard reviews, complex code |
 
 A model missing from this table is untested; run the same one-line check
 before you dispatch a seat on it.

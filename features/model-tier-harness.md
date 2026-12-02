@@ -75,7 +75,7 @@ Scheduled (gcc-schedule, calendar-visible): **image-tools-review** one-shot Tue
 
 It lives in the local-models suite (`~/Code/local-models/lib/gemini`, front door
 `lm gemini`), NOT here. See `features/local-models.md` and that repo's CAPABILITIES.md.
-Contract highlights: the model is pinned to `gemini-3.5-flash`. **Claude never invokes the `gemini`
+Contract highlights: the default model is `gemini-4-hydrogen`, with `-m gemini-4-neon` for a stronger seat. **Claude never invokes the `gemini`
 binary directly, wrapper only**, which isolates the deprecated gemini-cli backend (EOL
 2026-12-18; a later swap to Antigravity/ACP is wrapper-internal). Sessions are per project
 (ingest/ask). A structured `gemini_unavailable` error means the agent FLAGS it to the user and

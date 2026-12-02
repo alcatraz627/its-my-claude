@@ -11,20 +11,20 @@ has() { case "$2" in *"$3"*) pass=$((pass+1)); printf 'ok   %s\n' "$1" ;; *) fai
 
 cp /tmp/review-lane-probe.json "$T/probe.keep" 2>/dev/null
 now=$(date +%s)
-printf '{"codex":{"ok":true,"detail":"m","at":%s},"gemini-4-argon":{"ok":true,"detail":"g","at":%s}}' "$now" "$now" > /tmp/review-lane-probe.json
+printf '{"codex":{"ok":true,"detail":"m","at":%s},"gemini-4-neon":{"ok":true,"detail":"g","at":%s}}' "$now" "$now" > /tmp/review-lane-probe.json
 has "codex leads when it is up" "$(python3 "$RL" pick)" "lane: codex"
-printf '{"codex":{"ok":false,"detail":"capped","at":%s},"gemini-4-argon":{"ok":true,"detail":"g","at":%s}}' "$now" "$now" > /tmp/review-lane-probe.json
+printf '{"codex":{"ok":false,"detail":"capped","at":%s},"gemini-4-neon":{"ok":true,"detail":"g","at":%s}}' "$now" "$now" > /tmp/review-lane-probe.json
 out=$(python3 "$RL" pick)
-has "a down codex falls through to gemini" "$out" "lane: gemini-4-argon"
+has "a down codex falls through to gemini" "$out" "lane: gemini-4-neon"
 has "and says why codex was skipped" "$out" "skipped: codex (capped)"
-printf '{"codex":{"ok":false,"detail":"x","at":%s},"gemini-4-argon":{"ok":false,"detail":"y","at":%s}}' "$now" "$now" > /tmp/review-lane-probe.json
+printf '{"codex":{"ok":false,"detail":"x","at":%s},"gemini-4-neon":{"ok":false,"detail":"y","at":%s}}' "$now" "$now" > /tmp/review-lane-probe.json
 has "both outside lanes down falls to sonnet" "$(python3 "$RL" pick)" "lane: sonnet"
 has "ab offers two lanes" "$(python3 "$RL" ab)" "B: opus"
 
-printf '{"codex":{"ok":true,"detail":"m","at":%s},"gemini-4-argon":{"ok":true,"detail":"g","at":%s}}' "$now" "$now" > /tmp/review-lane-probe.json
-python3 "$RL" lead gemini-4-argon >/dev/null
+printf '{"codex":{"ok":true,"detail":"m","at":%s},"gemini-4-neon":{"ok":true,"detail":"g","at":%s}}' "$now" "$now" > /tmp/review-lane-probe.json
+python3 "$RL" lead gemini-4-neon >/dev/null
 out=$(python3 "$RL" pick)
-has "a set lead goes first even when codex is up" "$out" "lane: gemini-4-argon"
+has "a set lead goes first even when codex is up" "$out" "lane: gemini-4-neon"
 has "and pick says codex is back" "$out" "codex is answering again"
 python3 "$RL" lead --reset >/dev/null
 has "reset restores codex first" "$(python3 "$RL" pick)" "lane: codex"

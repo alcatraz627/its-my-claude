@@ -508,7 +508,11 @@ fixture "t" "6698630aaa" ""
 track s53 "git push" "https://github.com/versable-git/demo/pull/7"
 check "no review and usage available: a headless run is still told to wait" "$(env $HEADLESS python3 "$GATE" stop <<< '{"session_id":"s53"}')" "pr-review-gate.py wait versable-git/demo#7"
 
-# The round cap: four rounds get the usual demand, the fifth review goes to the owner once.
+# The round cap. The default is the owner's 6; the checks below pin it to 4 so the fixtures
+# stay small, since the cap logic does not depend on the number.
+check "the default cap is the owner's 6 rounds" "$(rg -o 'PR_REVIEW_GATE_MAX_ROUNDS", [0-9]+' "$GATE")" 'PR_REVIEW_GATE_MAX_ROUNDS", 6'
+export PR_REVIEW_GATE_MAX_ROUNDS=4
+# Four rounds get the usual demand, the fifth review goes to the owner once.
 track s60 "git push" "https://github.com/versable-git/demo/pull/7"
 fixture "t" "abc1234def" "abc1234" rounds3
 out=$(stop s60)

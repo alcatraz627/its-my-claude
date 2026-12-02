@@ -31,7 +31,7 @@ tokens; spend more only when efficacy measurably demands it. Full spec + provena
 | Lane | Cost | Right for | Trust posture |
 |---|---|---|---|
 | **local lm** (`q`/`see`/`review`/`imagine`/`lm fleet`/`lm index`) | ~$0, throttle-immune | volume audit/verify/recon, vision reads, imagegen, judged batch work | trust = a passing gate, never model confidence |
-| **gemini** (`lm gemini`, pinned gemini-3.5-flash) | separate, abundant budget | massive context ingestion, breadth ideation, throughput | untrusted content: Claude verifies before load-bearing use |
+| **gemini** (`lm gemini`, default gemini-4-hydrogen, opt-in gemini-4-neon) | separate, abundant budget | massive context ingestion, breadth ideation, throughput | untrusted content: Claude verifies before load-bearing use |
 | **haiku** | ¢ | trivial sub-agent lookups | low |
 | **sonnet** | $ | DEFAULT sub-agent: research, inventory, mechanical multi-step | verify what matters |
 | **opus** | $$ | main daily driver; judgment/review sub-agent seats | high |

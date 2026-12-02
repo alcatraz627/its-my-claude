@@ -89,8 +89,8 @@ r = run_seat("compose", good, "--role", "judge", "--model", "sonnet", "--no-cold
 expect("a judge does not see the background", "What we already know" not in r.stdout and "pyte IndexError" not in r.stdout)
 r = run_seat("compose", good, "--role", "worker", "--model", "sonnet", "--no-cold-read")
 expect("a worker without --scope is refused", r.returncode == 2)
-r = run_seat("compose", good, "--role", "reviewer", "--model", "gpt-6-sol", "--provider", "codex", "--no-cold-read")
-expect("a codex seat prints the codex-gcc command", "codex-gcc exec --no-brief --model gpt-6-sol" in r.stdout)
+r = run_seat("compose", good, "--role", "reviewer", "--model", "gpt-6.2-sol", "--provider", "codex", "--no-cold-read")
+expect("a codex seat prints the codex-gcc command", "codex-gcc exec --no-brief --model gpt-6.2-sol" in r.stdout)
 
 r = run_seat("land", sid, "--outcome", "ok")
 expect("landing without the output file warns and fails", r.returncode == 1 and "output file missing" in r.stdout)

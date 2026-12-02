@@ -2,7 +2,7 @@
 #   ~/.agents/skills/<name> -> ~/.claude/skills/<name>
 #
 # Curated on purpose. Codex budgets its skills list at 2% of the context window
-# (about 5k characters on gpt-6-astra) and shortens descriptions past that, so a
+# (about 5k characters on gpt-6.2-sol) and shortens descriptions past that, so a
 # blanket symlink of all 70+ gcc skills would make every skill invisible.
 # Excluded by design: any skill whose value is `context: fork` (bloop, magi,
 # skeptical-review, arch-qa ...), skills that drive Claude-only tools

@@ -14,7 +14,7 @@ Usage:
   pr-title.py ... --title "TITLE" [--json]   (check a given title: the checker alone)
 
 Exit 0 with the title on stdout; exit 3 when no title could be made, so a caller
-keeps its own. Writer and checker models: PR_TITLE_WRITER (default gpt-6-luna,
+keeps its own. Writer and checker models: PR_TITLE_WRITER (default gpt-6.2-sol,
 through codex) and PR_TITLE_CHECKER (default sonnet, through claude -p).
 """
 import argparse
@@ -27,7 +27,7 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 HOME = os.path.expanduser("~")
-WRITER = os.environ.get("PR_TITLE_WRITER", "gpt-6-luna")
+WRITER = os.environ.get("PR_TITLE_WRITER", "gpt-6.2-sol")
 CHECKER = os.environ.get("PR_TITLE_CHECKER", "sonnet")
 CLAUDE_BIN = os.environ.get("CLAUDE_BIN", os.path.join(HOME, ".local", "bin", "claude"))
 DIFF_CAP = 24000   # characters of diff; the commit subjects and file list are never cut

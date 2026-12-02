@@ -78,7 +78,7 @@ Name the shape from the goal. A goal with two shapes is two seats.
 | digest | compress a large input to what matters | sonnet | medium |
 
 For a review seat, ask `python3 ~/.claude/scripts/review-lane/review-lane.py pick`
-first. It probes codex, then gemini-4-argon, then falls back to a sonnet seat (add
+first. It probes codex, then gemini-4-neon, then falls back to a sonnet seat (add
 `--need opus` when the work calls for opus). After the review, record what it found
 with `review-lane.py record` so `review-lane.py report` can compare the lanes.
 
