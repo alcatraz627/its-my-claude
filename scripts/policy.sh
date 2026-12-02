@@ -13,7 +13,10 @@
 # Sources: ~/.claude/widgets/.limits.json (statusline) and the codex cache that
 # codex-usage-gate.py maintains. A missing or stale source is UNKNOWN, never OK.
 #
-#   policy.sh fable|codex|general [--json]
+#   5h       the same WARN >80 / STRONG >90 tiers for the 5h window, on plans that
+#            have one (owner, 2026-12-03, with the ops.usage_watch_5h switch)
+#
+#   policy.sh fable|codex|general|5h [--json]
 # Test overrides: POLICY_LIMITS, POLICY_CODEX, POLICY_MAX_AGE_S (default 1800).
 set -uo pipefail
 LANE="${1:-}"; shift || true
@@ -21,7 +24,7 @@ JSON=0; [ "${1:-}" = "--json" ] && JSON=1
 LIMITS="${POLICY_LIMITS:-$HOME/.claude/widgets/.limits.json}"
 CODEX="${POLICY_CODEX:-$HOME/.claude/adapters/codex/state/limits.json}"
 MAX_AGE="${POLICY_MAX_AGE_S:-1800}"
-case "$LANE" in fable|codex|general) ;; *) echo "usage: policy.sh fable|codex|general [--json]" >&2; exit 64;; esac
+case "$LANE" in fable|codex|general|5h) ;; *) echo "usage: policy.sh fable|codex|general|5h [--json]" >&2; exit 64;; esac
 command -v jq >/dev/null 2>&1 || { printf 'UNKNOWN\tjq unavailable\n'; exit 0; }
 
 say() { # tier detail
@@ -58,6 +61,19 @@ case "$LANE" in
       elif [ "$wk" -gt 80 ]; then say WARN "general week at ${wk}% ($rs): estimate big actions in one line before running them"
       else say OK "general week at ${wk}%"; fi
     fi;;
+  5h)
+    # Only on plans that have a 5h window (Max x5); Max x10 sends none, which is UNKNOWN.
+    fresh "$LIMITS" || say UNKNOWN "no fresh general limits at $LIMITS (statusline not rendering?)"
+    h5=$(jq -r '(.["5h"].pct | tonumber? | floor) // empty' "$LIMITS" 2>/dev/null)
+    [[ "$h5" =~ ^[0-9]+$ ]] || say UNKNOWN "no 5h window on this plan"
+    at=$(jq -r '(.resets_at | tonumber? | floor) // 0' "$LIMITS" 2>/dev/null)
+    # A reading whose own reset is past describes a window that is over (usage-gate.sh does the same).
+    [[ "$at" =~ ^[0-9]+$ ]] && [ "$at" -gt 0 ] && [ "$at" -lt 9999999999 ] && [ "$at" -le "$(date +%s)" ] \
+      && say UNKNOWN "5h reading predates its reset"
+    rs=$(reset_in "$at")
+    if [ "$h5" -gt 90 ]; then say STRONG "5h window at ${h5}% ($rs): before any big action name its cost and get a go"
+    elif [ "$h5" -gt 80 ]; then say WARN "5h window at ${h5}% ($rs): estimate big actions in one line before running them"
+    else say OK "5h window at ${h5}%"; fi;;
   codex)
     fresh "$CODEX" || say UNKNOWN "no fresh codex limits at $CODEX (run codex-usage-gate.py --fresh)"
     used=$(jq -r '.rateLimits.secondary.usedPercent // empty' "$CODEX" 2>/dev/null)

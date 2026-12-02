@@ -11,12 +11,17 @@ ok(){ pass=$((pass+1)); echo "  ok    $1"; }; ko(){ fail=$((fail+1)); echo "  FA
 T=$(mktemp -d); REAL="$HOME"; export HOME="$T"; mkdir -p "$HOME/.claude/logs" "$HOME/.claude/scripts/hooks" "$HOME/.claude/hinters"
 cp /Users/alcatraz627/.claude/scripts/hooks/hook-common.sh "$HOME/.claude/scripts/hooks/"
 cp /Users/alcatraz627/.claude/hinters/25-weekly-usage.sh "$HOME/.claude/hinters/"; H="$HOME/.claude/hinters/25-weekly-usage.sh"
+cp /Users/alcatraz627/.claude/scripts/policy.sh "$HOME/.claude/scripts/"
 : > "$HOME/.claude/logs/weekly-usage-hint.jsonl"   # empty log, so the +2 check below starts from a real zero
 export CLAUDE_HINT_SID=t25weekly; ST=/tmp/claude-weeklyhint-t25weekl
 SEN=/tmp/claude-clear-reset-t25weekl
 trash "$ST" "$SEN" 2>/dev/null || true
 echo '{"week":{"pct":85},"5h":{"pct":20}}' > "$T/hot.json"
-echo '{"week":{"pct":72},"5h":{"pct":95}}' > "$T/cool.json"   # 5h has NO bearing
+echo '{"week":{"pct":72},"5h":{"pct":95}}' > "$T/cool.json"   # week cool, 5h hot
+echo '{"week":{"pct":72},"5h":{"pct":40}}' > "$T/calm.json"
+echo '{"week":{"pct":95},"5h":{"pct":20}}' > "$T/strong.json"
+# The switches default to on; each case below that needs one off says so.
+export WEEKLY_HINT_WATCH_7D=on WEEKLY_HINT_WATCH_5H=off
 LOG="$HOME/.claude/logs/weekly-usage-hint.jsonl"; lines_before=$(wc -l < "$LOG" 2>/dev/null || echo 0)
 run(){ printf '%s' "$2" | WEEKLY_HINT_LIMITS="$1" bash "$H"; }
 
@@ -31,8 +36,15 @@ trash "$ST" "$SEN" 2>/dev/null || true
 [ -z "$(run "$T/hot.json" "Warden 3h check-in (docs-skill duty). Review...")" ] && ok "warden check-in payload: quiet" || ko "check-in payload fired"
 [ -z "$(run "$T/hot.json" "<system-reminder>x")" ] && ok "machine turn: quiet" || ko "machine turn fired"
 trash "$ST" 2>/dev/null || true
-[ -z "$(run "$T/cool.json" "a real prompt")" ] && ok "under 80 (even with 5h at 95): silent" || ko "under-threshold fired"
-[ ! -f "$ST" ] && ok "under 80: no state file written (model not bothered, no slot spent)" || ko "state written below threshold"
+[ -z "$(run "$T/cool.json" "a real prompt")" ] && ok "week under 80, 5h switched off: silent even with 5h at 95" || ko "under-threshold fired"
+[ ! -f "$ST" ] && ok "silent case: no state file written (model not bothered, no slot spent)" || ko "state written below threshold"
+WEEKLY_HINT_WATCH_5H=on run "$T/cool.json" "a real prompt" | rg -q "usage · 5h · STRONG" && ok "5h switched on: a 95% 5h window warns" || ko "5h on stayed silent"
+trash "$ST" 2>/dev/null || true
+[ -z "$(WEEKLY_HINT_WATCH_5H=on run "$T/calm.json" "a real prompt")" ] && ok "5h on but at 40%: silent" || ko "calm 5h fired"
+[ -z "$(WEEKLY_HINT_WATCH_7D=off run "$T/strong.json" "a real prompt")" ] && ok "weekly switched off: a 95% week is silent" || ko "weekly off still fired"
+trash "$ST" 2>/dev/null || true
+run "$T/strong.json" "a real prompt" | rg -q "that is the go: state the cost in one line and proceed" && ok "STRONG text says a request for the work is the go" || ko "STRONG text lacks the go rule"
+trash "$ST" 2>/dev/null || true
 touch "$HOME/.claude/.no-weekly-usage-hint"
 [ -z "$(run "$T/hot.json" "a real prompt")" ] && ok "mute honoured" || ko "mute ignored"
 trash "$HOME/.claude/.no-weekly-usage-hint"
@@ -40,6 +52,6 @@ touch -t 202601010000 "$T/hot.json"
 trash "$ST" 2>/dev/null || true
 [ -z "$(run "$T/hot.json" "a real prompt")" ] && ok "stale limits file: silent (no reading is not a hot reading)" || ko "stale file fired"
 lines_after=$(wc -l < "$LOG" 2>/dev/null || echo 0)
-[ $(( lines_after - lines_before )) -eq 2 ] && ok "exactly the 2 real fires reached the telemetry log" || ko "log rows: expected +2, got +$(( lines_after - lines_before ))"
+[ $(( lines_after - lines_before )) -eq 4 ] && ok "exactly the 4 real fires reached the telemetry log" || ko "log rows: expected +4, got +$(( lines_after - lines_before ))"
 export HOME="$REAL"; trash "$ST" "$SEN" "$T" 2>/dev/null || true
 echo "---- pass=$pass fail=$fail"; [ $fail -eq 0 ]

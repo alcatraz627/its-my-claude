@@ -21,6 +21,14 @@ echo "== general =="
 lim 92; out=$(run general); rc=$?; [ "$rc" -eq 2 ] && printf '%s' "$out" | rg -q 'per session' && ok "92%: STRONG, names per-session snooze" || bad "general 92: $out"
 lim 82; out=$(run general); rc=$?; [ "$rc" -eq 1 ] && ok "82%: WARN" || bad "general 82: $out ($rc)"
 
+echo "== 5h =="
+h5() { printf '{"5h":{"pct":%s},"week":{"pct":10},"resets_at":"%s"}' "$1" "${2:-$(( $(date +%s) + 3600 ))}" > "$T/limits.json"; }
+h5 95; out=$(run 5h); rc=$?; [ "$rc" -eq 2 ] && [[ "$out" == STRONG*"5h window at 95%"* ]] && ok "95%: STRONG" || bad "5h 95: $out ($rc)"
+h5 85; out=$(run 5h); rc=$?; [ "$rc" -eq 1 ] && ok "85%: WARN" || bad "5h 85: $out ($rc)"
+h5 40; out=$(run 5h); rc=$?; [ "$rc" -eq 0 ] && [[ "$out" == OK* ]] && ok "40%: OK" || bad "5h 40: $out ($rc)"
+h5 95 "$(( $(date +%s) - 60 ))"; out=$(run 5h); [[ "$out" == UNKNOWN*predates* ]] && ok "a reading past its reset is UNKNOWN" || bad "5h stale: $out"
+printf '{"week":{"pct":10}}' > "$T/limits.json"; out=$(run 5h); rc=$?; [[ "$out" == UNKNOWN* ]] && [ "$rc" -eq 0 ] && ok "a plan with no 5h window is UNKNOWN" || bad "no 5h: $out ($rc)"
+
 echo "== codex =="
 cdx 30; out=$(run codex); rc=$?; [ "$rc" -eq 0 ] && ok "30%: OK" || bad "codex 30: $out"
 cdx 85; out=$(run codex); rc=$?; [ "$rc" -eq 1 ] && printf '%s' "$out" | rg -q 'worth' && ok "85%: WARN, asks about value" || bad "codex 85: $out ($rc)"

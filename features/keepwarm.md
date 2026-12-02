@@ -217,6 +217,12 @@ one at 52 idle minutes in the middle of a conversation.
   start nothing new, instead of "start nothing else". It also says why the dump fired now
   (which window, at what reading) and that an agent whose own work is still running may
   decline in one line.
+- **Each window has an off switch** (2026-12-03). `ops.usage_watch_7d` and `ops.usage_watch_5h`
+  (Switchboard, Agents tab, Limits) default to on. A window switched off is dropped from the gate
+  check, so a full week or 5h window no longer stops warming or forces the gate dump, and the
+  usage warning (`hinters/25-weekly-usage.sh`) stays quiet for it. The 95% 5h record dump
+  (`window_dump`) is not the gate and still runs; the warden's stand-down is untouched. The gate
+  event logs `verdict: watch-off` with the windows it dropped.
 - **A closed gate is not an emergency** (2026-12-02). With the weekly window at 92 to 98%,
   the gate check ran ahead of the due check and the busy hold, so every session was dumped
   about 15 minutes after the owner's last turn, and the wake said "the usage window will not

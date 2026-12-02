@@ -332,6 +332,22 @@ expect("an open gate is open", K.usage_gated("g1", fresh(2)) is False)
 gl = [e for e in events("g1") if e["ev"] == "gate"]
 expect("a closed gate logs what it read", [e["verdict"] for e in gl] == ["ignored", "gated", "gated", "gated"]
        and "5h=95%" in gl[0]["detail"] and gl[0]["own_5h"] == 2)
+
+# The owner's Switchboard switches, ops.usage_watch_5h and ops.usage_watch_7d (2026-12-03).
+K.WATCH_OVERRIDE.update({"5h": "on", "7d": "off"})
+gate_run(10, 99, int(time.time()) + 3600)
+expect("weekly switched off: a full week does not stop warming", K.usage_gated("w1", None) is False)
+expect("and the log says the switch did it", [e for e in events("w1") if e["ev"] == "gate"][-1]["verdict"] == "watch-off")
+gate_run(95, 99, int(time.time()) + 3600)
+expect("weekly off, 5h on: a full 5h window still counts", K.usage_gated("w1", None) is True)
+expect("and the wake names only the 5h window", "5h at 95%" in K.LAST_GATE["detail"] and "weekly" not in K.LAST_GATE["detail"])
+K.WATCH_OVERRIDE.update({"5h": "off", "7d": "on"})
+expect("5h off, weekly on: a full week still counts", K.usage_gated("w1", None) is True)
+gate_run(95, 10, int(time.time()) + 3600)
+expect("5h switched off: a full 5h window does not stop warming", K.usage_gated("w1", None) is False)
+expect("but the 95% record dump still runs, since it is not the gate", step(pct=96, gated=False) == "mini")
+K.WATCH_OVERRIDE.update({"5h": "on", "7d": "on"})
+gate_run(10, 10, int(time.time()) + 3600)
 json.dump({"5h": {"pct": 10}, "week": {"pct": 10}}, open(ENV["USAGE_GATE_FILE"], "w"))
 
 d = K.declared_default("All done.\nIf no reply: nothing")

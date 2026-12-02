@@ -43,6 +43,9 @@ WAKE_PROMPT = "[keepwarm] idle check"
 # little early would find the session not yet due, so pad by one minute.
 ARM_PAD_S = 60
 USAGE_GATE = os.path.join(HOME, ".claude", "scripts", "cron", "usage-gate.sh")
+POL_SH = os.environ.get("POL_SH") or os.path.join(HOME, ".claude", "scripts", "pol", "pol.sh")
+# Tests set these to on/off instead of reading the owner's Switchboard switches.
+WATCH_OVERRIDE = {w: os.environ.get("KEEPWARM_WATCH_" + w.upper(), "") for w in ("5h", "7d")}
 USAGE5H = os.path.join(HOME, ".claude", "scripts", "usage", "usage5h.py")
 RESOLVE_STORE = os.path.join(HOME, ".claude", "scripts", "task-table", "resolve-store.sh")
 # Prompts that reach the session without the owner typing them. They are not the
@@ -321,17 +324,39 @@ def usage_gated(sid=None, reading=None):
         return False
     detail = r.stdout.strip()
     m = GATE_DETAIL.search(detail)
+    if not m:
+        log(sid or "-", "gate", verdict="gated", detail=detail, own_5h=reading.get("pct") if reading else None)
+        return True
+    gate = int(m.group(3))
+    over = {w: int(v) for w, v in (("7d", m.group(2)), ("5h", m.group(1))) if v != "?" and int(v) > gate}
     verdict = "gated"
-    if m and reading and reading.get("pct") is not None and reading["pct"] < TIGHT_PCT:
-        week_over = m.group(2) != "?" and int(m.group(2)) > int(m.group(3))
-        if not week_over:
-            verdict = "ignored"
-    log(sid or "-", "gate", verdict=verdict, detail=detail, own_5h=reading.get("pct") if reading else None)
-    if m and verdict == "gated":
-        parts = ["%s at %s%%" % (name, v) for name, v in (("weekly", m.group(2)), ("5h", m.group(1)))
-                 if v != "?" and int(v) > int(m.group(3))]
-        LAST_GATE["detail"] = "%s, over the %s%% gate" % (" and ".join(parts) or "usage", m.group(3))
-    return verdict == "gated"
+    if "5h" in over and reading and reading.get("pct") is not None and reading["pct"] < TIGHT_PCT:
+        over.pop("5h")
+        verdict = "ignored"
+    # The owner's per-window switches (Switchboard, ops.usage_watch_5h / _7d): a window
+    # switched off does not stop warming, however full it is.
+    off = [w for w in list(over) if not watching(w)]
+    for w in off:
+        over.pop(w)
+    if not over:
+        verdict = "watch-off" if off else "ignored"
+    log(sid or "-", "gate", verdict=verdict, detail=detail, own_5h=reading.get("pct") if reading else None,
+        **({"watch_off": off} if off else {}))
+    if over:
+        names = {"7d": "weekly", "5h": "5h"}
+        LAST_GATE["detail"] = "%s, over the %s%% gate" % (" and ".join("%s at %s%%" % (names[w], p) for w, p in over.items()), gate)
+    return bool(over)
+
+
+def watching(window):
+    """Does the owner want keep-warm to act on this usage window ("5h" or "7d")? Unreadable means yes."""
+    if WATCH_OVERRIDE.get(window):
+        return WATCH_OVERRIDE[window] != "off"
+    try:
+        r = subprocess.run(["bash", POL_SH, "get", "ops.usage_watch_" + window], capture_output=True, text=True, timeout=5)
+    except (OSError, subprocess.SubprocessError):
+        return True
+    return r.stdout.strip() != "off"
 
 
 def usage5h():
