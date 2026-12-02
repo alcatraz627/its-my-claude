@@ -118,8 +118,11 @@ def tasks_for(session_id):
 
 
 def resume_command(cwd, session_id):
-    resume = f" --resume {session_id}" if session_id else ""
-    return f"cd {shlex.quote(cwd or '~')} && zrecover run claude{resume}"
+    # The id comes from transcript names and the registry, so it is quoted like the folder. With no
+    # folder the home dir is used, and ~ stays unquoted so the shell can expand it.
+    resume = f" --resume {shlex.quote(session_id)}" if session_id else ""
+    where = shlex.quote(cwd) if cwd else "~"
+    return f"cd {where} && zrecover run claude{resume}"
 
 
 def find_transcript(session_id):

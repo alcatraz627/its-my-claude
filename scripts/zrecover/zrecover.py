@@ -59,6 +59,19 @@ class C:
     def d(cls, s): return cls._c("2", s)
 
 
+def save_user(user):
+    """Write the overrides file, but never over one that could not be read: an unreadable file reads as empty,
+    so saving would drop every override and the protected-names list with it."""
+    try:
+        with open(reaper.CONFIG) as f:
+            json.load(f)
+    except FileNotFoundError:
+        pass
+    except (OSError, ValueError) as e:
+        die(f"{reaper.CONFIG} is not readable ({e}); nothing changed", "fix or move that file, then run this again", 1)
+    reaper.save_user_config(user)
+
+
 def sec(title):
     print(f"\n{C.t(title)}")
 
@@ -593,11 +606,11 @@ def cmd_profile(a):
         if a[1] not in reaper.profile_names():
             die(f"no profile named {a[1]!r}", "zrecover profile list", 1)
         user["profile"] = a[1]
-        reaper.save_user_config(user)
+        save_user(user)
         print(f"profile {a[1]}. {C.d('zrecover daemon restart to apply')}")
     elif sub == "clear":
         user.pop("profile", None)
-        reaper.save_user_config(user)
+        save_user(user)
         print(f"no profile. {C.d('zrecover daemon restart to apply')}")
     else:
         die("usage: zrecover profile list | show [name] | use <name> | clear", code=2)
@@ -635,7 +648,7 @@ def cmd_protect(a):
                 die(f"{name!r} is not in the list", "zrecover protect list", 1)
             names.remove(name)
         user["protected"] = names
-        reaper.save_user_config(user)
+        save_user(user)
         print(f"{sub} {name}: {len(names)} protected names. {C.d('zrecover daemon restart to apply')}")
     else:
         die("usage: zrecover protect list | add <name> | rm <name>", code=2)
@@ -677,13 +690,13 @@ def cmd_config(a):
         if not isinstance(val, want) or isinstance(val, bool) is not (want is bool):
             die(f"{key} wants {want.__name__}, got {type(val).__name__}", code=2)
         user[key] = val
-        reaper.save_user_config(user)
+        save_user(user)
         print(f"{key} = {json.dumps(val)}  {C.d('zrecover daemon restart to apply')}")
     elif sub == "unset" and len(a) > 1:
         if a[1] not in user:
             die(f"{a[1]!r} is not overridden", "zrecover config show", 1)
         del user[a[1]]
-        reaper.save_user_config(user)
+        save_user(user)
         print(f"{a[1]} back to default {json.dumps(reaper.DEFAULTS[a[1]])}  {C.d('zrecover daemon restart to apply')}")
     elif sub == "edit":
         ed = os.environ.get("VISUAL") or os.environ.get("EDITOR") or "nano"

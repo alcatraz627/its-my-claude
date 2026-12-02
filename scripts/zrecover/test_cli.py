@@ -148,6 +148,20 @@ try:
         except SystemExit as e:
             expect(f"allow refuses {why} (exit 2)", e.code == 2)
     expect("refused grants wrote nothing", json.load(open(reaper.GRANTS)) == [])
+
+    # a damaged overrides file is never read as empty and written over
+    with open(cfgpath, "w") as f:
+        f.write('{"protected": ["Finder", "Dock"')
+    damaged = open(cfgpath).read()
+    for what, call in (("protect add", lambda: zrecover.cmd_protect(["add", "X"])),
+                       ("config set", lambda: zrecover.cmd_config(["set", "kill_proc_gb", "20"])),
+                       ("profile clear", lambda: zrecover.cmd_profile(["clear"]))):
+        try:
+            call()
+            expect(f"{what} on a damaged config refuses", False)
+        except SystemExit as e:
+            expect(f"{what} on a damaged config refuses (exit 1), names the file, leaves it as it was",
+                   e.code == 1 and open(cfgpath).read() == damaged)
 finally:
     for n in os.listdir(scratch):
         os.remove(os.path.join(scratch, n))
@@ -211,6 +225,19 @@ with contextlib.redirect_stdout(io.StringIO()):
 time.sleep(0.3)
 expect("end -y ends it (the refusals above were not just a broken end)", not pid_alive(sleeper))
 client.os.isatty = real_isatty
+
+# the resume command restore prints and opens: ids are quoted, and a missing folder means home
+import sessions as sess  # noqa: E402
+evil = "abc; touch /tmp/zrecover-pwned-by-test"
+cmd = sess.resume_command("/tmp", evil)
+shown = subprocess.run(["bash", "-c", 'zrecover() { for a in "$@"; do echo "[$a]"; done; }; ' + cmd],
+                       capture_output=True, text=True).stdout.splitlines()
+expect("a session id with a shell metacharacter reaches zrecover as one argument", shown == ["[run]", "[claude]", "[--resume]", f"[{evil}]"])
+expect("and nothing in it ran", not os.path.exists("/tmp/zrecover-pwned-by-test"))
+expect("no folder means cd ~, which the shell expands", sess.resume_command(None, "abc123").startswith("cd ~ &&"))
+home_out = subprocess.run(["bash", "-c", "zrecover() { pwd; }; " + sess.resume_command(None, None)], capture_output=True, text=True,
+                          cwd="/").stdout.strip()
+expect("and it lands in the home folder", os.path.realpath(home_out) == os.path.realpath(os.path.expanduser("~")))
 
 # pause file with expiry, on a scratch path
 reaper.PAUSE_FILE = os.path.join(tempfile.gettempdir(), "zrecover-cli-pause")
