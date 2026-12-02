@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/python3
 """A day-or-week view of Claude Code usage as stacked bars and a flame (icicle) graph.
 
 Reads the session transcripts Claude Code already keeps on disk, counts each API
@@ -34,13 +34,44 @@ from urllib.parse import quote
 
 HERE = Path(__file__).resolve().parent
 ROOT = Path(os.environ.get("CLAUDE_CONFIG_DIR", Path.home() / ".claude"))
-CACHE = HERE / ".cache" / "requests.json"
+CACHE = Path(os.environ.get("ZUSAGE_CACHE", HERE / ".cache" / "requests.json"))
 DEFAULT_OUT = ROOT / "assets" / "reports" / "usage-flame" / "index.html"
 BUCKET = 300  # seconds; the page re-bins from this
 CACHE_VERSION = 1
 
 # Request tuple layout, shared by the cache and the aggregation step.
 TS, MODEL, ENT, SIDE, AGENT, SKILL, PROJ, SESS, EFF, TIN, TOUT, TCR, TC5, TC1 = range(14)
+
+
+def fail(msg, hint=None, code=1):
+    """One plain sentence on stderr, then exit: never a traceback."""
+    print(f"zusage: {msg}", file=sys.stderr)
+    if hint:
+        print(f"  {hint}", file=sys.stderr)
+    sys.exit(code)
+
+
+def write_whole(path, text):
+    """Write `text` to a temp file beside `path`, then rename, so a reader or an interrupted run never sees half a file."""
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    try:
+        tmp.write_text(text)
+        os.replace(tmp, path)
+    finally:
+        try:
+            tmp.unlink()
+        except OSError:
+            pass
+
+
+def days_arg(text):
+    try:
+        n = int(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"{text!r} is not a whole number of days")
+    if n < 1:
+        raise argparse.ArgumentTypeError("the window must be at least 1 day")
+    return n
 
 
 def load_usage_stats():
@@ -128,10 +159,14 @@ def collect(days, rebuild):
         if hit and hit["m"] == mtime and hit["s"] == size:
             fresh[path] = hit
             continue
-        fresh[path] = {"m": mtime, "s": size, "r": read_file(path, cutoff)}
+        try:
+            fresh[path] = {"m": mtime, "s": size, "r": read_file(path, cutoff)}
+        except OSError as exc:  # a transcript removed or locked mid-run is skipped, not fatal
+            print(f"warning: skipped {path} ({exc.strerror or exc})", file=sys.stderr)
+            continue
         reread += 1
     CACHE.parent.mkdir(parents=True, exist_ok=True)
-    CACHE.write_text(json.dumps({"v": CACHE_VERSION, "cutoff": cutoff, "files": fresh}))
+    write_whole(CACHE, json.dumps({"v": CACHE_VERSION, "cutoff": cutoff, "files": fresh}))
     merged = {}
     for entry in fresh.values():
         for mid, row in entry["r"].items():
@@ -205,7 +240,10 @@ def head_tags(stamp, icon):
 
 def render(data, out):
     sys.path.insert(0, str(ROOT / "scripts" / "pages"))
-    import pagekit
+    try:
+        import pagekit
+    except ImportError:
+        fail(f"the page kit is missing: {ROOT / 'scripts' / 'pages' / 'pagekit.py'}", "restore ~/.claude/scripts/pages, or set CLAUDE_CONFIG_DIR")
 
     try:
         icon = (HERE / "icon.svg").read_text()
@@ -224,7 +262,7 @@ def render(data, out):
     stamp = datetime.fromtimestamp(data["built"]).strftime("%a %d %b %Y, %H:%M")
     html = html.replace("<title>Usage</title>", head_tags(stamp, icon), 1)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(html)
+    write_whole(out, html)
 
 
 def main():
@@ -234,7 +272,7 @@ def main():
                                  description="Builds the page in your browser; the path goes to stdout.")
     ap.add_argument("-h", "--help", action="store_true", help="show this help")
     ap.add_argument("-V", "--version", action="version", version="zusage 1.0.0")
-    ap.add_argument("--days", type=int, default=14, help="window to include (default 14)")
+    ap.add_argument("--days", type=days_arg, default=14, help="window to include (default 14)")
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT, help="where to write the page")
     ap.add_argument("--no-open", action="store_true", help="write the file, do not open it")
     ap.add_argument("--rebuild", action="store_true", help="ignore the cache and re-read everything")
@@ -255,8 +293,12 @@ def main():
         return
 
     started = time.time()
-    data = aggregate(collect(args.days, args.rebuild), load_usage_stats())
-    render(data, args.out)
+    try:
+        data = aggregate(collect(args.days, args.rebuild), load_usage_stats())
+        render(data, args.out)
+    except OSError as exc:
+        where = exc.filename if exc.filename and not str(exc.filename).endswith(".tmp") else args.out
+        fail(f"cannot write {where}: {exc.strerror or exc}", "check --out and the folders under ~/.claude/projects")
     print(f"{args.out} ({len(data['rows'])} rows, {time.time() - started:.1f}s)")
     if not args.no_open and sys.platform == "darwin":
         subprocess.run(["open", str(args.out)], check=False)
