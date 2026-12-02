@@ -14,7 +14,8 @@ actually about pixels. This skill is the same discipline in general vocabulary,
 for the backend change, the refactor, the migration, and the CLI that previously
 had nothing between a four-line sketch and writing the code.
 
-It emits one plan and stops. It does not implement, and it does not commit.
+It emits one plan. When the owner asked for the change itself, the build follows at once
+(Phase 8); when they asked only for a plan, the run stops there.
 
 ## Step 0: Load shared guidelines and runtime context
 
@@ -157,7 +158,7 @@ Right-size both to the change. Climb the ladder from reusing what is here, to
 the standard library, to a dependency, and stop at the first rung that holds.
 Do not introduce a helper for a caller that does not exist yet.
 
-## Phase 8: Emit the plan, then stop for the ruling
+## Phase 8: Emit the plan, then build it or stop, by what was asked
 
 **Section titles are for the reader, not for you.** Before emitting, list your own
 phase names from this file. No section title in the document may contain a content
@@ -192,8 +193,18 @@ parity ledger, the directives, the skeleton, the first running slice, then
 sequencing and anything the change must not touch. Optional sections go after,
 and only when they carry weight.
 
-Then stop. This skill does not implement. Hand the plan to `/bloop` for a built
-and validated change, or to the owner when the plan itself needs a ruling.
+This skill does not implement; the plan is its output. What happens next depends on what
+the owner asked for:
+
+- **They asked for the change itself** (a spec plus "build", "do it", or a request for the
+  feature rather than for a plan), and did not say to wait for their review: the plan is a
+  step, not a stopping point. Write it, then build it straight away, yourself or through
+  `/bloop`. Reversible work does not wait for a go the owner already gave by asking. A
+  usage hint saying "get a go" is satisfied by that request: state the cost in one line
+  and proceed (owner, 2026-12-03).
+- **They asked for a plan**, or said to wait for review, or the plan contains a call only
+  they can make (`refuse` rows, irreversible steps, something others will see): stop and
+  hand it to them, naming that call.
 
 State the model plan when the work will fan out, per
 `~/.claude/rules/model-tier-routing.md`.
@@ -235,7 +246,8 @@ decoration.
 - [ ] The first running slice is named, with the command that exercises it
 - [ ] The plan written to a date-and-time stamped output path, so the parity
       ledger survives a `/clear` or a compaction
-- [ ] The plan stops before implementation
+- [ ] The plan itself contains no implementation; after it, the build starts at once when the
+      owner asked for the change, or the run stops naming the owner's call when they asked for a plan
 - [ ] Run recorded via `skill-log.sh record build-change`
 
 Anything less is a draft, not a plan.

@@ -21,12 +21,12 @@ stale_after_days: 180
 A halt is right only when INFORMATION no derivation supplies is missing. It is wrong when what is missing is AUTHORITY already held. Before stopping, name which. Owner's words: "NEVER HALT. If something is a blocker, step aside and complete the rest."
 
 None of these earns a halt:
-- A go-ahead already given by the goal, the plan, standing orders or an earlier message. Check the ruling's text, then act.
+- A go already given: goal, plan, standing orders, an earlier message, or a spec handed over without "wait for my review". A skill's "stop" or a hint's "get a go" does not undo it.
 - Naming the next work. "Next I would do X" is the next line of work.
-- A question you were asked. Answer it; do not ask for approval to answer.
+- A question you were asked: answer it, without asking leave.
 - A judgment the owner assigned to you. Make it and state it.
 - A blocked item with other items open. Do the rest; escalate the blocker once, in the record.
-- Being the supervisor. A supervisory seat that starts implementing has drifted; dispatch.
+- Being the supervisor. A supervisor that implements has drifted; dispatch.
 - A reversible step: one command undoes it, nobody else sees it, a run shows it works, the cause is proven (a feature-branch commit, your own scratch, a fix to the bug you were asked to investigate). Do it; report the undo line.
 
 This rule wins over the escape-hatch list in `rules/communication.md`.

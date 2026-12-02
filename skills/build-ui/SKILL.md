@@ -480,7 +480,7 @@ Two failure modes, both cheap to detect:
 embryo are the surface-conversion slices. Trait tables are swept separately with
 grep done-conditions.
 
-## Phase 11. Emit the plan, then stop for the ruling
+## Phase 11. Emit the plan, then stop for the ruling (or build, when asked and taste-free)
 
 **Section titles are for the reader, not for you.** Before emitting, list your own
 phase names from this file. No section title in the document may contain a content
@@ -520,6 +520,12 @@ without it, and the second silently overwrites the first.
 Then **stop and present to the owner.** No implementation code before the ruling.
 Batch every judgment the plan needs into one surface; `/decision-wizard` handles
 more than about three.
+
+One exception (owner, 2026-12-03): when the owner asked for the build itself, with a
+spec and no "wait for my review", and the plan holds no taste call they have to make
+(every visual choice is inherited from siblings or the design language), the plan is
+a step: build it at once through `/bloop`. A taste call, a removed surface or anything
+others will see still stops here.
 
 **The hand-off block, written into "Other instructions" before you stop.** The
 plan names its own executor and the terms, or the loop ends at the ruling:
