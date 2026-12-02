@@ -17,15 +17,16 @@ check "raise writes an open card with the prompt" \
   '[[ "$(jq -r .prompt "$HANDOFF_DIR/wk.json")" == "Do the weekly thing." && "$(jq -r ".done_at // \"open\"" "$HANDOFF_DIR/wk.json")" == open ]]'
 bash "$H" raise wk "Weekly session" /tmp opus "$T/p.md" >/dev/null
 check "re-raising an open card counts a carry-over" '[[ "$(jq -r .carried "$HANDOFF_DIR/wk.json")" == 1 ]]'
-check "a raise shows in the inbox with the command that runs it" \
-  'grep -q "clo -n wk \"Do the weekly thing.\"" "$T/inbox.txt"'
+check "a raise stores the command that runs it, and new tabs show how to run it" \
+  '[[ "$(jq -r ".items[0].body" "$T/inbox.json")" == *"clo -n wk \"Do the weekly thing.\""* ]] && grep -q "zterminal inbox run wk" "$T/inbox.txt"'
 check "a carried card says it was raised again, as one inbox message" \
-  '[[ "$(jq ".items | length" "$T/inbox.json")" == 1 ]] && grep -q "raised again" "$T/inbox.txt"'
+  '[[ "$(jq ".items | length" "$T/inbox.json")" == 1 ]] && [[ "$(jq -r ".items[0].subject" "$T/inbox.json")" == *"raised again"* ]]'
 bash "$H" done wk >/dev/null
 check "done stamps done_at" 'jq -e .done_at "$HANDOFF_DIR/wk.json" >/dev/null'
 check "done clears it from new tabs" '[[ ! -s "$T/inbox.txt" ]]'
 bash "$H" raise rv "Review" /tmp opus "$T/p.md" weekly-review >/dev/null
-check "a session name changes the -n in the command" 'grep -q "clo -n weekly-review" "$T/inbox.txt"'
+check "a session name changes the -n in the command" \
+  '[[ "$(jq -r ".items[] | select(.key==\"rv\") | .body" "$T/inbox.json")" == *"clo -n weekly-review"* ]]'
 bash "$H" done rv >/dev/null
 bash "$H" raise wk "Weekly session" /tmp opus "$T/p.md" >/dev/null
 check "raising after done starts a fresh card" '[[ "$(jq -r .carried "$HANDOFF_DIR/wk.json")" == 0 ]] && ! jq -e .done_at "$HANDOFF_DIR/wk.json" >/dev/null'
