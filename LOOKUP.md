@@ -119,6 +119,7 @@
 | `conventions/doc-naming.md` | YYYYMMDD- prefix, session tags, living-doc rules | `topic:doc-naming`, `phrase:"session tag"` |
 | `conventions/asset-management.md` | assets/<type>/ + asset.sh + CWD double-nest | `tool:asset.sh`, `topic:assets` |
 | `conventions/cli-help-design.md` | --help structure, colors, columns, no-pager | `topic:cli-help`, `phrase:"--help"` |
+| `conventions/cli-tui-standard.md` | The CLI/TUI tool standard with a 72-row audit checklist (which rows a machine checks, which a person judges) | `topic:cli-standard`, `phrase:"audit a cli"` |
 | `conventions/pages.md` | Which surface to show something on, plus the shared page kit and page check | `topic:html-output`, `topic:reports`, `topic:artifacts`, `skill:page` |
 | `conventions/html-output.md` | Older HTML guidance: the colour system the kit uses, complexity tiers, snippets | `topic:html-output` |
 | `conventions/ascii-diagrams.md` | Proactive box-drawing diagrams; /diagram for complex | `skill:diagram`, `topic:diagrams` |

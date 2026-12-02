@@ -425,3 +425,4 @@ folder (A10); and `smoke.sh` opens each screen by its installed name, one `--key
 | `/dev/tty`, bash-3.2, `find /tmp`, timeout traps | [`bash-gotchas.md`](../skills/shared/bash-gotchas.md) |
 | what a hook can/can't put on screen | [`hooks-tui-limits.md`](../features/hooks-tui-limits.md) |
 | run-before-done discipline | [`exercise-based-verification.md`](../rules/exercise-based-verification.md) |
+| the whole tool as one audit checklist (help, state, safety, tests, setup) | [`cli-tui-standard.md`](cli-tui-standard.md) |

@@ -25,7 +25,8 @@ interactive TUI patterns (fzf-as-launcher, color-vs-search fields) see
 --shape flag|verbs|tui|wrap`, which writes a tool on the shared helpers
 (`~/.zcmd/lib/z.sh`) that already passes the family test. The rules for that
 family (help shape, reserved flags, streams, names, the `# z-handroll:` marker
-for a deliberate hand-rolled piece) are in `~/.zcmd/docs/STANDARD.md`.
+for a deliberate hand-rolled piece) are in `~/.zcmd/docs/STANDARD.md`. To audit
+a finished tool front to back, use the checklist in [`cli-tui-standard.md`](cli-tui-standard.md).
 
 ## Principles
 
