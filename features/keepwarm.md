@@ -181,9 +181,11 @@ counts. `limits-check.sh` reports such a plan as open.
 - The pings still needed until the reset, at 0.75 of a point each across every session
   with a job, would reach 98%: full dump.
 - The window is at 85% or more and its pace so far would reach 98% by the reset: full dump.
-- The usage gate is closed (either window past `ops.usage_gate_pct`): full dump. A gate closed
-  on the 5h window alone is not believed while keep-warm's own fresh 5h reading is under 85%
-  (see "Guards against a premature dump"); a closed weekly window always counts.
+- The usage gate is closed (either window past `ops.usage_gate_pct`): no more warm pings, so
+  the next due fire is a full dump instead. Unlike the three lines above, this one is not an
+  emergency: it waits for the cache to be due and holds while the session is busy. A gate
+  closed on the 5h window alone is not believed while keep-warm's own fresh 5h reading is
+  under 85% (see "Guards against a premature dump"); a closed weekly window always counts.
 
 A hard `/away` hold carries on after a full dump if the window allows.
 
@@ -212,7 +214,20 @@ one at 52 idle minutes in the middle of a conversation.
   waiter was started with, so it covers `hook-idle`; the recurring job checks ipc only, and one-shot mode
   checks neither.
 - **The dump text** tells the agent to finish or park unblocked work of its own first, and to
-  start nothing new, instead of "start nothing else".
+  start nothing new, instead of "start nothing else". It also says why the dump fired now
+  (which window, at what reading) and that an agent whose own work is still running may
+  decline in one line.
+- **A closed gate is not an emergency** (2026-12-02). With the weekly window at 92 to 98%,
+  the gate check ran ahead of the due check and the busy hold, so every session was dumped
+  about 15 minutes after the owner's last turn, and the wake said "the usage window will not
+  last", which agents read as the misfire this section exists to stop. The gate now only ends
+  warm pings: it dumps at the due fire, never while busy.
+- **A dump counts once it ran.** A dump wake records `dump_asked`; `hook-stop` marks the
+  session dumped and finished only when that turn really called `/core-dump`. A declined
+  dump is logged `dump-declined` and the session stays live, so keep-warm asks again at the
+  next due fire; after `MAX_DECLINES` (3) in one absence it stops asking. Before 2026-12-02 a
+  dump wake marked the session finished when it was sent, so slack-automation 7906e55b,
+  which declined because its jobs were running, went cold with no dump at all.
 - **A compaction is not the owner coming back.** A session start after an auto-compact keeps
   the finished state, the wake count, the away clock and any `/away` hold; only the cache
   clock restarts. Before 2026-12-01 it reset all of them, so a session dumped near its

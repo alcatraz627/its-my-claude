@@ -357,6 +357,13 @@ expect("a cold cache never pings, whatever else is true", step(cache=70, hint={"
 expect("95% writes the mini dump", step(pct=96) == "mini")
 expect("the window not lasting writes the full dump", step(pct=90, reset_min=120) == "dump")
 expect("a closed usage gate writes the full dump", step(gated=True) == "dump")
+# 2026-12-02: with the weekly window past the gate, every session was dumped 15 minutes
+# after the owner's last turn, ahead of the due check and the busy hold.
+expect("a closed gate leaves a cache that is not due alone", step(gated=True, cache=15, away=15) == "wait")
+expect("a closed gate does not dump a busy session", step(gated=True, busy=True) == "warm")
+expect("a closed gate does not dump someone just here", step(gated=True, away=5, cache=45) == "warm")
+expect("a closed gate after a dump stops", step(gated=True, dumped=True) == "stop")
+expect("a hard hold carries on after a gate dump", step(gated=True, dumped=True, hint={"until": 2000, "kind": "hard"}) == "warm")
 expect("no window dump for someone just here", step(pct=96, away=5, cache=45) == "warm")
 expect("a spent window with someone just here waits", step(pct=99, away=5, cache=45) == "wait")
 expect("a window dump already written ends it", step(pct=96, dumped=True) == "stop")
@@ -444,7 +451,20 @@ set_state("a3", wakes=1)
 out = fire("a3", tokens=900000, away=600)
 expect("the last wake dumps", "full /core-dump" in ctx(out))
 expect("and removes its own job", "CronDelete" in ctx(out))
-expect("and is finished", state("a3")["stopped"] is True and "recurring_at" not in state("a3"))
+expect("a dump wake is only asked, not yet finished", state("a3").get("dump_asked") and not state("a3").get("stopped"))
+
+
+def wake_turn_ends(sid, dumped):
+    """The wake's turn ends, having run /core-dump or having declined to."""
+    p = os.path.join(T, "%s-wake-%d.jsonl" % (sid, time.time() * 1000))
+    block = {"type": "tool_use", "name": "Skill", "input": {"skill": "core-dump"}} if dumped else {"type": "text", "text": "busy"}
+    open(p, "w").write(json.dumps({"type": "assistant", "timestamp": dt.datetime.now(dt.timezone.utc).isoformat().replace(
+        "+00:00", "Z"), "message": {"content": [block]}}) + "\n")
+    hook("hook-stop", session_id=sid, transcript_path=p)
+
+
+wake_turn_ends("a3", dumped=True)
+expect("and is finished once the dump really ran", state("a3")["stopped"] is True and "recurring_at" not in state("a3"))
 expect("later fires are blocked", fire("a3").get("decision") == "block")
 out = hook("hook-prompt", session_id="a3", prompt="back")
 expect("the owner returning arms it again", "no wake is pending" in ctx(out) and "recurring true" in ctx(out))
@@ -454,7 +474,23 @@ begin("a4")
 limits(96)
 out = fire("a4", away=60)
 expect("above 95% a fire writes the mini dump", "/core-dump mini" in ctx(out) and "96%" in ctx(out) and "Build the full dump" in ctx(out))
+expect("and says why it fired now", "Why now: the 5h window" in ctx(out))
+wake_turn_ends("a4", dumped=True)
 limits(10)
+
+# 7906e55b, 2026-12-02: the agent declined a dump wake because its own jobs were still
+# running, and keep-warm had already marked the session finished, so it went cold with
+# no dump at all. A declined dump must leave the session live.
+begin("a4d")
+set_state("a4d", wakes=1)
+fire("a4d", tokens=900000, away=600)
+wake_turn_ends("a4d", dumped=False)
+expect("a declined dump wake leaves the session live", not state("a4d").get("stopped") and not state("a4d").get("dumped"))
+expect("and is logged as declined", any(e["ev"] == "dump-declined" for e in events("a4d")))
+for _ in range(K.MAX_DECLINES - 1):
+    fire("a4d", tokens=900000, away=600)
+    wake_turn_ends("a4d", dumped=False)
+expect("after the cap keep-warm stops asking", state("a4d")["stopped"] is True)
 
 begin("a5")
 limits(100)
@@ -590,7 +626,9 @@ expect("the owner's replaces a soft one", away("d3", "4h").returncode == 0 and s
 begin("d4")
 away("d4", "done", "wrapping up")
 expect("/away done is recorded and stops nothing yet", state("d4")["hint"]["done"] is True and not state("d4").get("stopped"))
-expect("the next fire dumps and stops", "full /core-dump" in ctx(fire("d4", cache=2, away=2)) and state("d4")["stopped"] is True)
+out = fire("d4", cache=2, away=2)
+wake_turn_ends("d4", dumped=True)
+expect("the next fire dumps and stops", "full /core-dump" in ctx(out) and state("d4")["stopped"] is True)
 begin("d5")
 away("d5", "3h")
 expect("/away soon clears a hold", away("d5", "soon").returncode == 0 and "hint" not in state("d5"))

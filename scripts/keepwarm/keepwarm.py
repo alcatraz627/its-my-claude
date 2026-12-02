@@ -95,6 +95,8 @@ IDLE_SETTLE_S = float(os.environ.get("KEEPWARM_IDLE_SETTLE_S", "5"))
 JOB_LIFE_S = 6.5 * 86400
 # How many times a session's Stop hook re-asks for a job the model has not created.
 MAX_ARM_ASKS = 3
+# How many dump wakes an agent may decline in one absence before keep-warm stops asking.
+MAX_DECLINES = 3
 WAKE_DIR = os.environ.get("KEEPWARM_WAKE_DIR", "/tmp")
 # Past this the cache has already lapsed (usually a sleeping laptop), so a ping would
 # pay to rebuild it for nobody.
@@ -297,6 +299,9 @@ def klass(pct):
     return "large" if pct >= LARGE_PCT else "small"
 
 
+GATE_WHY = "the usage gate is closed, so no more warm pings"
+# What the last closed gate read, so a dump wake can name the window that closed it.
+LAST_GATE = {"detail": ""}
 GATE_DETAIL = re.compile(r"5h=(\d+|\?)%\s+wk=(\d+|\?)%.*threshold (\d+)%")
 
 
@@ -322,6 +327,10 @@ def usage_gated(sid=None, reading=None):
         if not week_over:
             verdict = "ignored"
     log(sid or "-", "gate", verdict=verdict, detail=detail, own_5h=reading.get("pct") if reading else None)
+    if m and verdict == "gated":
+        parts = ["%s at %s%%" % (name, v) for name, v in (("weekly", m.group(2)), ("5h", m.group(1)))
+                 if v != "?" and int(v) > int(m.group(3))]
+        LAST_GATE["detail"] = "%s, over the %s%% gate" % (" and ".join(parts) or "usage", m.group(3))
     return verdict == "gated"
 
 
@@ -388,23 +397,32 @@ def next_step(ctx_tokens, pct, reset_min, spent_pct, gated, wakes, away_min, cac
         return "stop", "the cache has already gone cold"
     if away_min >= OWNER_NEARBY_MIN:
         reading = {"pct": pct, "reset_min": reset_min, "spent_pct": spent_pct} if pct is not None else None
-        forced = window_dump(reading, chains) or ("dump" if gated else None)
+        forced = window_dump(reading, chains)
         if forced:
             if not dumped:
-                return forced, "the usage window will not last"
+                return forced, "the 5h window will not last until its reset"
             if not (hard and forced == "dump"):
-                return "stop", "the usage window will not last and a dump exists"
+                return "stop", "the 5h window will not last and a dump exists"
     if hint and hint.get("done"):
         return finish("the owner said they are done")
     if pct is not None and pct >= spent_pct:
         return "wait", "the window is spent"
     if cache_age_min < due_min:
         return "wait", "not due"
-    if holding:
-        return "warm", "holding until the owner's time"
     # A dump that is only a choice, never a need, waits while the session still has a
     # background job running or an ipc ask unanswered: it is not idle, so not done.
     choose = lambda why: ("warm", "its own background job or ipc ask is still open") if busy and not dumped else finish(why)
+    # A closed usage gate (usually the weekly window past ops.usage_gate_pct) means no
+    # more warm pings are worth paying for. It is not an emergency: the cache is left
+    # alone until it is due, and a busy session is not dumped out from under its work.
+    # It comes before a hold so a held session still gets its record; a hard hold then
+    # carries on warming (see begin_wake).
+    if gated and away_min >= OWNER_NEARBY_MIN:
+        if dumped:
+            return ("warm", "holding until the owner's time") if hard else ("stop", "the usage gate is closed and a dump exists")
+        return choose(GATE_WHY)
+    if holding:
+        return "warm", "holding until the owner's time"
     # An empty task list only says the agent's checklist is empty, and the owner may be
     # mid-conversation. Only the agent saying "If no reply: nothing" makes the first wake a dump.
     if wakes == 0 and declared_done and tasks_left is not True:
@@ -772,6 +790,8 @@ def hook_prompt(inp):
                    or "<command-name>/core-dump</command-name>" in prompt)
         st.update(last_activity=now_s(), work_at=now_s(), wakes=0, stopped=dumping, dumped=False)
         st.pop("in_wake", None)
+        st.pop("declines", None)
+        st.pop("dump_asked", None)
         st.pop("hint", None)
         relink = (not dumping and os.path.exists(SWITCH) and os.environ.get("CLAUDE_CODE_ENTRYPOINT") == "cli"
                   and not idle_mode(st) and chain_broken(st))
@@ -952,14 +972,14 @@ def begin_wake(sid, st, nums, action, why, ctx_tokens, due_min, closing):
     else:
         hint = st.get("hint") or {}
         carry_on = (action == "dump" and hint.get("kind") == "hard" and (hint.get("until") or 0) > now_s()
-                    and why.startswith("the usage window"))
-        st["dumped"] = True
-        if carry_on:
-            text = UPKEEP["dump-hold"].format(n=n)
-        else:
-            st["stopped"] = True
-            st.pop("recurring_at", None)
-            text = UPKEEP[action].format(n=n, pct=pct) + closing
+                    and (why.startswith("the 5h window") or why == GATE_WHY))
+        # Asked, not done: hook-stop marks the session dumped only once the wake turn
+        # really ran /core-dump. An agent that declines keeps its session live.
+        st["dump_asked"] = {"at": now_s(), "carry_on": carry_on}
+        reason = why + (" (%s)" % LAST_GATE["detail"] if why == GATE_WHY and LAST_GATE["detail"] else "")
+        text = (UPKEEP["dump-hold"].format(n=n) if carry_on else UPKEEP[action].format(n=n, pct=pct) + closing)
+        text += (" Why now: %s. If your own work is still running and a dump now would cut it off, say so in one "
+                 "line and carry on instead; keep-warm asks again later." % reason)
     save(sid, st)
     log(sid, "wake", n=n, action=action, why=why, chance=round(chance, 3), ctx_k=round(ctx_tokens / 1000),
         pct=pct, hour=round(nums["hour"], 1), away_min=round(nums["away_min"]))
@@ -1277,6 +1297,22 @@ def hook_stop(inp):
         # "warm" leaves the earlier declaration (and whether it was handed over) alone.
         if declared:
             st["declared"] = declared
+        asked = st.pop("dump_asked", None)
+        if asked:
+            if dump_ran_since(inp.get("transcript_path") or "", asked.get("at", 0) - 5):
+                st["dumped"] = True
+                if not asked.get("carry_on"):
+                    st["stopped"] = True
+                    st.pop("recurring_at", None)
+                log(sid, "stop" if st.get("stopped") else "dumped", why="dump-wake")
+            else:
+                # The agent judged its own work too live to dump. The wake still warmed the
+                # cache, so keep-warm carries on and asks again at the next due fire; after
+                # MAX_DECLINES it stops asking, and the transcript stays the fallback.
+                st["declines"] = st.get("declines", 0) + 1
+                if st["declines"] >= MAX_DECLINES:
+                    st["stopped"] = True
+                log(sid, "dump-declined", declines=st["declines"], stopped=bool(st.get("stopped")))
         save(sid, st)
         # Record only: the verdict never delays or changes the owner's next message.
         verdict, read, create = judge_ping(last_usage(inp.get("transcript_path") or ""))
@@ -1372,6 +1408,8 @@ def hook_start(inp):
                 + HIBERNATE_BRIEF + DECLARE_BRIEF)}})
         return 0
     st.update(last_activity=now_s(), work_at=now_s(), wakes=0, stopped=False, answered=False, dumped=False)
+    st.pop("declines", None)
+    st.pop("dump_asked", None)
     st.pop("hint", None)
     st.pop("arm_asks", None)
     # The job of the process that held this state died with it, so a resumed session

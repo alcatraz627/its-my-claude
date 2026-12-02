@@ -24,8 +24,13 @@ open(ONESHOT, "w").close()
 ENV = dict(os.environ, KEEPWARM_DIR=os.path.join(T, "kw"), KEEPWARM_SWITCH=SWITCH, KEEPWARM_ONESHOT_FILE=ONESHOT,
            CLAUDE_CODE_ENTRYPOINT="cli", KEEPWARM_NO_STATUSLINE="1",
            USAGE5H_LIMITS=LIMITS, USAGE5H_DIR=os.path.join(T, "u5"),
-           USAGE5H_CLAUDE_JSON=os.path.join(T, "claude.json"), KEEPWARM_TASK_STORE=os.path.join(T, "tasks"))
+           USAGE5H_CLAUDE_JSON=os.path.join(T, "claude.json"), KEEPWARM_TASK_STORE=os.path.join(T, "tasks"),
+           USAGE_GATE_FILE=os.path.join(T, "gate-open.json"), USAGE_GATE_PCT="90")
 os.makedirs(ENV["KEEPWARM_TASK_STORE"])
+# Without its own gate file the suite read the machine's real usage, so a real weekly
+# window past 90% closed the gate and turned every due wake below into a dump.
+with open(ENV["USAGE_GATE_FILE"], "w") as f:
+    json.dump({"5h": {"pct": 10}, "week": {"pct": 10}}, f)
 
 
 def tasks(*statuses):
@@ -362,8 +367,7 @@ with open(ENV["USAGE_GATE_FILE"], "w") as f:
     json.dump({"5h": {"pct": 95}, "week": {"pct": 10}}, f)
 text = ctx(wake("s39b", 300000, 56))
 expect("a gate closed on 5h against a fresh 10% reading does not dump", "/core-dump" not in text)
-ENV.pop("USAGE_GATE_FILE")
-ENV.pop("USAGE_GATE_PCT")
+ENV.update(gate_env)
 
 # A spent 5h window: the wake would be refused, so it is skipped before the model runs.
 hook("hook-prompt", session_id="s13", prompt="x")
