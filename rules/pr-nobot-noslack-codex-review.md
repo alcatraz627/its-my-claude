@@ -1,5 +1,5 @@
 ---
-brief: The [nobot] [noslack] PR title tags are a per-repo call (a repo's own rule wins; otherwise [noslack] on working PRs, [nobot] when a bot review would not help); review the branch locally with a cheap codex seat before opening it, and paste that verdict as the PR's agent comment
+brief: Before gh pr create, start from the title pr-title.py writes (edit it only where it misleads) and review the branch locally with a cheap codex seat, posting its verdict as the agent comment; the [noslack] [nobot] tags are a per-repo call
 triggers:
   - phrase:"open a PR"
   - phrase:"pull request"
@@ -17,7 +17,7 @@ paths:
   - "zz-on-demand--never-autoloads"
 tier: 2
 category: rules
-updated: 2026-10-21
+updated: 2026-12-03
 stale_after_days: 180
 ---
 
@@ -48,13 +48,17 @@ review locally for near nothing.
 4. `read-the-comments-on-a-pr-you-raised.md` still binds for comments humans
    or bots leave anyway; the tags remove the default noise, not the duty to
    answer what lands.
-5. **The title is written from the branch, not by hand.** On `gh pr create`,
-   `scripts/hooks/guard-pr-title-tags.sh` adds the repo's tags and replaces the
-   words with the title `scripts/pr-title/pr-title.py` writes from the branch's
-   commits and diff, reading the worktree a `--head` names. When the branch is
-   checked out nowhere it says the step was skipped; run
-   `python3 ~/.claude/scripts/pr-title/pr-title.py -C <checkout>` yourself.
-   `PR_TITLE_KEEP=1` in front of the command keeps your own title.
+5. **Start from the standard title, then edit it if you need to** (owner,
+   2026-12-03). Before `gh pr create`, run
+   `python3 ~/.claude/scripts/pr-title/pr-title.py -C <checkout>` and use the
+   title it prints, changed only where it misleads. It writes from the raw
+   commits and diff, a second model checks it, and it writes better titles than
+   the main agent does. Tags are your call. If you skip this step,
+   `scripts/hooks/guard-pr-title-tags.sh` refuses the first `gh pr create` for
+   that branch head and shows the tool's title. The next run takes whatever
+   title you pass, and adds a note when it differs from the tool's, so you say
+   why in your reply. When the branch is checked out nowhere, the hook says the
+   step was skipped.
 
 ## Diagnostic signal
 

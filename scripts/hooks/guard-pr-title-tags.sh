@@ -26,6 +26,13 @@
 # `--fill` without `--title` (the title then comes from the commit message) are
 # refused instead, with the corrected command or the flag to add.
 #
+# The title step: a new PR starts from the title pr-title.py writes from the
+# branch's commits and diff (owner, 2026-12-03). If the tool never ran on this
+# branch head, the first `gh pr create` is refused once with the tool's title.
+# After that, the agent's title goes through as written, with a note when it
+# differs, so the agent says why. The tool leaves a record per head in
+# ~/.claude/state/pr-title/. PR_TITLE_KEEP=1 skips the step for one command.
+#
 # One-call override, no machine-wide mute needed: put `PR_TITLE_TAGS_OFF=1` in
 # front of that one gh command, for a PR that should open without the tags.
 #
@@ -58,6 +65,9 @@ OVERRIDE_HINT = ("To open this PR without the tags, put %s=1 in front of that on
 TITLE_TOOL = os.environ.get("PR_TITLE_TOOL", os.path.expanduser("~/.claude/scripts/pr-title/pr-title.py"))
 KEEP = "PR_TITLE_KEEP"
 STEP_MUTE = os.path.expanduser("~/.claude/.no-pr-title-step")
+# pr-title.py leaves one record per branch head it named (owner, 2026-12-03: agents
+# start from the standard title, then may edit it).
+RECORD_DIR = os.environ.get("PR_TITLE_RECORD_DIR", os.path.expanduser("~/.claude/state/pr-title"))
 STEP_TIMEOUT_S = 240
 
 
@@ -181,25 +191,60 @@ def worktree_for(top, branch):
     return ""
 
 
-def title_step(argv, top, cwd):
-    """The title pr-title writes for the PR's branch, plus a note when the step was skipped.
+def recorded_title(sha):
+    """The title pr-title.py made for this branch head, or None when it never ran on it."""
+    if not sha:
+        return None
+    try:
+        with open(os.path.join(RECORD_DIR, sha + ".json")) as f:
+            return json.load(f).get("title") or None
+    except (OSError, ValueError):
+        return None
 
-    Returns (title or None, note or None). The branch's git data is read where the
+
+def remember(sha, title):
+    """Notes that the agent has now been shown the standard title for this head."""
+    if not sha:
+        return
+    try:
+        os.makedirs(RECORD_DIR, exist_ok=True)
+        with open(os.path.join(RECORD_DIR, sha + ".json"), "w") as f:
+            json.dump({"title": title}, f)
+    except OSError:
+        pass
+
+
+def words_of(title):
+    """A title without its [tags], for comparing what it says."""
+    return re.sub(r"\[[^\]\s]+\]\s*", "", title or "").strip()
+
+
+def title_step(argv, top, cwd):
+    """The standard title for the PR's branch, and whether the agent has already seen it.
+
+    Returns (title or None, note or None, seen). The branch's git data is read where the
     branch is checked out: the command's own checkout, or the worktree a --head
-    names (the usual worktree flow runs gh from the main checkout). A --head with no
-    checkout anywhere, or a -R repo cloned elsewhere, cannot be read; the first says
-    so, so the agent learns the tool exists. Any failure keeps the agent's title.
+    names (the usual worktree flow runs gh from the main checkout). When pr-title.py
+    already ran on this head (the agent ran it, or this hook showed its title once),
+    seen is True and the title is the recorded one, so the agent's own title goes
+    through. Otherwise the tool runs now. A --head with no checkout anywhere, or a -R
+    repo cloned elsewhere, cannot be read; the first says so. Any failure keeps the
+    agent's title.
     """
     if os.path.exists(STEP_MUTE) or os.environ.get("PR_TITLE_STEP_OFF") == "1" or not top or top != toplevel(cwd):
-        return None, None
+        return None, None, False
     head = flag_value(argv, "-H", "--head")
     if head and head != git(top, "rev-parse", "--abbrev-ref", "HEAD"):
         wt = worktree_for(top, head)
         if not wt:
             return None, ("title step skipped: %s is not checked out in %s or any of its worktrees, so its commits "
                           "could not be read. To name the PR from its git data, run python3 %s -C <the branch's "
-                          "checkout> and use that title." % (head, top, TITLE_TOOL))
+                          "checkout> and use that title." % (head, top, TITLE_TOOL)), False
         top = wt
+    sha = git(top, "rev-parse", "HEAD")
+    seen = recorded_title(sha)
+    if seen:
+        return seen, None, True
     cmd = ["python3", TITLE_TOOL, "-C", top, "--json"]
     base = flag_value(argv, "-B", "--base")
     if base:
@@ -209,8 +254,11 @@ def title_step(argv, top, cwd):
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=STEP_TIMEOUT_S)
         res = json.loads(r.stdout) if r.returncode == 0 else {}
     except Exception:
-        return None, None
-    return (res.get("title") if res.get("shape_ok") else None), None
+        return None, None, False
+    title = res.get("title") if res.get("shape_ok") else None
+    if title:
+        remember(sha, title)
+    return title, None, False
 
 
 def readable(word, command):
@@ -279,31 +327,34 @@ def judge(cmd, cwd, scanner, step=True):
             continue
 
         word = c.argv[at] if at is not None and at < len(c.argv) else None
-        stepped = None
         keep = any(n == KEEP and str(v).strip() in ("1", "true", "yes") for n, v in c.assignments)
         if step and sub == "create" and not keep and word is not None and readable(word, c):
-            stepped, skipped = title_step(argv[k + 2:], top, cwd)
+            standard, skipped, seen = title_step(argv[k + 2:], top, cwd)
             if skipped:
                 notes.append(skipped)
-        if stepped:
-            # Tags the agent chose stay; only the words after them are replaced.
-            kept = re.findall(r"\[[^\]\s]+\]", title)
-            stepped = " ".join(kept + [stepped]) if stepped != title else None
-        base_title = stepped or title
-        missing = [t for t in tags if not tag_re(t).search(base_title)]
-        if not missing and not stepped:
+            if standard and not seen:
+                # The agent has not looked at the standard title for this head yet. Show it
+                # once and let the agent decide; the next run takes whatever title it passes.
+                chosen = re.findall(r"\[[^\]\s]+\]", title)
+                shown = " ".join(chosen + [t for t in tags if not any(tag_re(t).search(x) for x in chosen)] + [standard])
+                refusals.append(
+                    "pr-title: start from the standard title. pr-title.py named this PR from its commits and "
+                    "diff: \"%s\" (yours was \"%s\"). Use it, or edit it if it misleads, and run the command "
+                    "again: the next run takes whatever title you pass. Tags are your call. If you change the "
+                    "words, say why in your reply." % (shown, title))
+                continue
+            if standard and seen and words_of(title) != words_of(standard):
+                notes.append("the title differs from pr-title.py's \"%s\"; say in your reply why you changed it."
+                             % standard)
+        missing = [t for t in tags if not tag_re(t).search(title)]
+        if not missing:
             continue
-        fixed = (" ".join(missing) + " " + base_title) if missing else base_title
+        fixed = " ".join(missing) + " " + title
         if word is not None and readable(word, c):
             rep = shlex.quote(fixed)
             if attached:
                 rep = "--title=" + rep
-            if stepped:
-                note = ("the title step named this PR from its commits and diff: \"%s\" (your title was \"%s\"). "
-                        "If it misleads, keep yours: put %s=1 in front of the gh command, or fix it after with "
-                        "%s=1 gh pr edit <number> --title \"...\"" % (fixed, title, KEEP, KEEP))
-            else:
-                note = "%s title is now \"%s\", as %s requires (source: %s)" % (sub, fixed, where, source)
+            note = "%s title is now \"%s\", as %s requires (source: %s)" % (sub, fixed, where, source)
             edits.append((word.span, rep, note))
             continue
         refusals.append(

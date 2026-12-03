@@ -199,8 +199,30 @@ def main(argv):
     if result.get("disputed") and not a.json:
         print("pr-title: the checker flagged the title (%s) and its fix did not fit" % result["why"], file=sys.stderr)
         return 3
+    if not a.title and not a.input and not a.pr and result["shape_ok"]:
+        remember(os.path.abspath(a.repo), a.head, final)
     print(json.dumps(result) if a.json else final)
     return 0
+
+
+def remember(repo, head, title):
+    """Notes the title made for this branch head, so the PR hook knows the agent has seen it.
+
+    The hook (guard-pr-title-tags.sh) asks an agent to start from this title once per
+    head; after that, whatever title the agent passes goes through. A failed write is
+    ignored: the hook then just shows the title again.
+    """
+    try:
+        sha = git(repo, "rev-parse", head).strip()
+    except RuntimeError:
+        return
+    folder = os.environ.get("PR_TITLE_RECORD_DIR", os.path.join(HOME, ".claude", "state", "pr-title"))
+    try:
+        os.makedirs(folder, exist_ok=True)
+        with open(os.path.join(folder, sha + ".json"), "w") as f:
+            json.dump({"title": title, "repo": repo, "head": head}, f)
+    except OSError:
+        pass
 
 
 if __name__ == "__main__":

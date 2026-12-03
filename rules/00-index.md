@@ -16,7 +16,7 @@ stale_after_days: 365
 
 65 rules in `rules/`: 36 scoped, 29 always-on.
 DERIVED from each rule's frontmatter; regenerate with `bash ~/.claude/scripts/rules-index.sh`.
-Regenerated 2026-12-03 00:01.
+Regenerated 2026-12-03 17:55.
 
 ## Scoped rules: not in your context
 
@@ -44,7 +44,7 @@ rule also loads by itself when you touch a matching file; the rest never load un
 | `js-escape-sequences-in-template-literals` | template literals · server side rendering · "renderPage" · "backtick" · "inline script" · autoloads on *.ts *.tsx *.js *.jsx *.mjs +1 | JS inside server-side backtick template literals needs DOUBLE escapes; `node --check` won't catch it, so verify in a real browser |
 | `machine-token-where-human-words-belong` | ui · rendering · error messages · "object Object" · "renders as" · "shows the code" · autoloads on *.tsx *.jsx *.vue *.svelte ** +1 | A value crossing from a machine to a person's screen is written in the machine's vocabulary, and something has to translate it |
 | `no-self-permitted-exceptions` | adr · exceptions · "just for testing" · "temporary" | When a request touches a surface an ADR or hard rule protects, never invent a test-only, temporary, or dev-convenience exception the rule does not contain |
-| `pr-nobot-noslack-codex-review` | pr · code review · `gh` · "open a PR" · "pull request" · "gh pr create" | The [nobot] [noslack] PR title tags are a per-repo call |
+| `pr-nobot-noslack-codex-review` | pr · code review · `gh` · "open a PR" · "pull request" · "gh pr create" | Before gh pr create, start from the title pr-title.py writes (edit it only where it misleads) and review the branch locally with a cheap codex seat |
 | `proposed-fix-breaks-design-invariant` | design doc · design invariant · "lean vs enriched" · "trades freshness" · "fast vs correct" | Before writing any "mode A trades X for Y" design framing (lean/enriched, cached/live, fast/correct), re-check the doc's OWN goals and constraints section as a checklist |
 | `read-the-comments-on-a-pr-you-raised` | pull request · pr review · `gh` · "opened a PR" · "raised a PR" · "PR is up" · "ready for review" | A PR you opened is not done when it is pushed. Poll its comments at 5s then 30s, and for every review finding either fix it or argue |
 | `refusal-is-not-a-fix` | resolution · ambiguity · "cannot determine" · "requires the user to specify" · "no reliable way to" · autoloads on *.sh *.py *.js *.cjs *.ts | When a tool cannot determine something, refusing and making the human supply it is not a fix, it is moving the cost onto them |

@@ -158,42 +158,56 @@ o=$(jq -nc --arg d "$FOUNDRY" '{tool_name:"Bash", tool_input:{command:"gh pr cre
 o=$(jq -nc --arg d "$FOUNDRY" '{tool_name:"Bash", tool_input:{command:"gh pr create --title t"}, cwd:$d}' | PR_TITLE_TAGS_OFF=1 bash "$HOOK" 2>/dev/null)
 [ -z "$o" ] && ok "process-wide PR_TITLE_TAGS_OFF=1: untouched" || bad "process override ignored: ${o:0:100}"
 
-echo "== the title step names a new PR from its git data (owner ruling D21a)"
+
+echo "== a new PR starts from pr-title.py's title, then the agent's choice goes through (owner, 2026-12-03)"
+export PR_TITLE_RECORD_DIR="$ROOT/records"
 step_out() { ( export PR_TITLE_TOOL="$ROOT/good-title.py"; out_of "$1" "$2" ); }
 calls() { [ -f "$ROOT/good-title.py.called" ] && wc -l < "$ROOT/good-title.py.called" | tr -d ' ' || echo 0; }
+dec_of() { printf '%s' "$1" | jq -r '.hookSpecificOutput.permissionDecision // empty' 2>/dev/null; }
+why_of() { printf '%s' "$1" | jq -r '.hookSpecificOutput.permissionDecisionReason // empty' 2>/dev/null; }
+ctx_of() { printf '%s' "$1" | jq -r '.hookSpecificOutput.additionalContext // empty' 2>/dev/null; }
+git -C "$FOUNDRY" -c user.email=t@t -c user.name=t commit -q --allow-empty -m base 2>/dev/null
+STD="fix(llm): add model id to the cache key"
 : > "$ROOT/good-title.py.called"
 o=$(step_out 'gh pr create --title "update the cache" --body-file b' "$FOUNDRY")
-new=$(printf '%s' "$o" | jq -r '.hookSpecificOutput.updatedInput.command' 2>/dev/null)
-ctx=$(printf '%s' "$o" | jq -r '.hookSpecificOutput.additionalContext' 2>/dev/null)
-[ "$new" = "gh pr create --title '[noslack] fix(llm): add model id to the cache key' --body-file b" ] && ok "the step's title replaces the agent's, with the repo's tag" || bad "step title not applied: $new :: ${o:0:160}"
-[[ "$ctx" == *"title step"* && "$ctx" == *"PR_TITLE_KEEP=1"* && "$ctx" == *"update the cache"* ]] && ok "the agent is told, with its old title and the keep override" || bad "step note incomplete: ${ctx:0:200}"
-[ "$(calls)" = 1 ] && ok "the read-back of the rewrite does not run the models again" || bad "tool ran $(calls) times"
+[ "$(dec_of "$o")" = deny ] && [[ "$(why_of "$o")" == *"start from the standard title"*"[noslack] $STD"*"update the cache"* ]] && ok "a hand-written first title is refused once, showing the tool's title with the repo's tag" || bad "first run not refused with the standard title: ${o:0:200}"
 o=$(step_out 'gh pr create --title "[nobot] update the cache"' "$FOUNDRY")
-new=$(printf '%s' "$o" | jq -r '.hookSpecificOutput.updatedInput.command' 2>/dev/null)
-[ "$new" = "gh pr create --title '[noslack] [nobot] fix(llm): add model id to the cache key'" ] && ok "tags the agent chose are kept in front of the step's title" || bad "agent tag lost: $new"
+[ "$(dec_of "$o")" != deny ] && ok "the second run is not refused" || bad "second run refused again: ${o:0:160}"
+[ "$(calls)" = 1 ] && ok "the models run once per branch head" || bad "tool ran $(calls) times"
+o=$(step_out 'gh pr create --title "[noslack] update the cache"' "$FOUNDRY")
+[ "$(dec_of "$o")" != deny ] && [[ "$(ctx_of "$o")" == *"differs from pr-title.py"*"$STD"* ]] && ok "an edited title goes through, with a note to say why it changed" || bad "edited title: want pass plus note, got ${o:0:200}"
+o=$(step_out "gh pr create --title \"[noslack] $STD\"" "$FOUNDRY")
+[ -z "$o" ] && ok "the standard title goes through untouched" || bad "standard title changed or noted: ${o:0:160}"
+# A new commit is a new head, so the agent is shown the title again.
+git -C "$FOUNDRY" -c user.email=t@t -c user.name=t commit -q --allow-empty -m more 2>/dev/null
+o=$(step_out 'gh pr create --title "[noslack] update the cache"' "$FOUNDRY")
+[ "$(dec_of "$o")" = deny ] && ok "a new head shows the standard title again" || bad "new head not refused: ${o:0:160}"
+# The agent ran pr-title.py itself: its record counts, nothing is refused.
+git -C "$FOUNDRY" -c user.email=t@t -c user.name=t commit -q --allow-empty -m again 2>/dev/null
+printf '{"title": "%s"}' "$STD" > "$PR_TITLE_RECORD_DIR/$(git -C "$FOUNDRY" rev-parse HEAD).json"
+: > "$ROOT/good-title.py.called"
+o=$(step_out "gh pr create --title \"[noslack] $STD\"" "$FOUNDRY")
+[ -z "$o" ] && [ "$(calls)" = 0 ] && ok "a title the agent got from pr-title.py itself goes straight through" || bad "self-run record ignored: calls=$(calls) ${o:0:160}"
 o=$(step_out 'PR_TITLE_KEEP=1 gh pr create --title "[noslack] my own title"' "$FOUNDRY")
-[ -z "$o" ] && ok "PR_TITLE_KEEP=1 keeps the agent's title" || bad "keep override ignored: ${o:0:120}"
+[ -z "$o" ] && ok "PR_TITLE_KEEP=1 skips the step" || bad "keep override ignored: ${o:0:120}"
 o=$(step_out 'gh pr edit 3 --title "[noslack] renamed"' "$FOUNDRY")
-[ -z "$o" ] && ok "a title edit is the agent's own call, the step does not run" || bad "edit was re-titled: ${o:0:120}"
+[ -z "$o" ] && ok "a title edit on an open PR is the agent's own call" || bad "edit was stopped: ${o:0:120}"
 o=$(step_out 'gh pr create --head other-branch --title "[noslack] mine"' "$FOUNDRY")
-new=$(printf '%s' "$o" | jq -r '.hookSpecificOutput.updatedInput.command // empty' 2>/dev/null)
-ctx=$(printf '%s' "$o" | jq -r '.hookSpecificOutput.additionalContext // empty' 2>/dev/null)
-[ -z "$new" ] && [[ "$ctx" == *"title step skipped"*"other-branch"*"good-title.py -C <the branch's checkout>"* ]] && ok "a --head branch checked out nowhere keeps the agent's title and says the step was skipped" || bad "other-branch PR: want unchanged command plus skip note, got ${o:0:160}"
+[ "$(dec_of "$o")" != deny ] && [[ "$(ctx_of "$o")" == *"title step skipped"*"other-branch"*"good-title.py -C <the branch's checkout>"* ]] && ok "a --head branch checked out nowhere keeps the agent's title and says the step was skipped" || bad "other-branch PR: ${o:0:160}"
 # The worktree flow: gh runs from the main checkout with --head naming a branch that
 # lives in its own worktree. The step reads that worktree.
-git -C "$FOUNDRY" -c user.email=t@t -c user.name=t commit -q --allow-empty -m base 2>/dev/null
 git -C "$FOUNDRY" worktree add -q -b feat-x "$ROOT/wt-feat-x" 2>/dev/null
+git -C "$ROOT/wt-feat-x" -c user.email=t@t -c user.name=t commit -q --allow-empty -m feat 2>/dev/null
 : > "$ROOT/good-title.py.called"
 o=$(step_out 'gh pr create --head feat-x --title "update the cache"' "$FOUNDRY")
-new=$(printf '%s' "$o" | jq -r '.hookSpecificOutput.updatedInput.command' 2>/dev/null)
-[ "$new" = "gh pr create --head feat-x --title '[noslack] fix(llm): add model id to the cache key'" ] && ok "a --head branch in its own worktree is named from that worktree" || bad "worktree PR not re-titled: $new :: ${o:0:160}"
-[[ "$(cat "$ROOT/good-title.py.called")" == *"-C $ROOT/wt-feat-x"* || "$(cat "$ROOT/good-title.py.called")" == *"wt-feat-x"* ]] && ok "the tool read the worktree, not the main checkout" || bad "tool ran with: $(cat "$ROOT/good-title.py.called")"
+[ "$(dec_of "$o")" = deny ] && [[ "$(cat "$ROOT/good-title.py.called")" == *"wt-feat-x"* ]] && ok "a --head branch in its own worktree is named from that worktree" || bad "worktree PR: $(cat "$ROOT/good-title.py.called") ${o:0:160}"
 o=$(step_out 'gh pr create -R versable-git/walmart-mvp --title "[noslack] mine"' "$FOUNDRY")
-[ -z "$o" ] && ok "a PR for a repo other than the working checkout keeps the agent's title" || bad "other-repo PR re-titled: ${o:0:120}"
-o=$( ( export PR_TITLE_STEP_OFF=1; step_out 'gh pr create --title "[noslack] mine"' "$FOUNDRY" ) )
+[ -z "$o" ] && ok "a PR for a repo other than the working checkout keeps the agent's title" || bad "other-repo PR stopped: ${o:0:120}"
+o=$( ( export PR_TITLE_STEP_OFF=1; step_out 'gh pr create --title "[noslack] fresh"' "$FOUNDRY" ) )
 [ -z "$o" ] && ok "PR_TITLE_STEP_OFF=1 turns the step off" || bad "step-off ignored: ${o:0:120}"
+git -C "$FOUNDRY" -c user.email=t@t -c user.name=t commit -q --allow-empty -m last 2>/dev/null
 o=$(out_of 'gh pr create --title "[noslack] mine"' "$FOUNDRY")
-[ -z "$o" ] && ok "a tool that writes no title keeps the agent's" || bad "failed tool changed the title: ${o:0:120}"
+[ -z "$o" ] && ok "a tool that writes no title keeps the agent's" || bad "failed tool stopped the PR: ${o:0:120}"
 
 echo "---- pass=$pass fail=$fail"
 [ $fail -eq 0 ]
