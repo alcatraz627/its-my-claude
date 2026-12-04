@@ -220,15 +220,19 @@ def wait(_cmd, bare, _cwd, inp):
 FILE_TARBALL = re.compile(r'"file:[^"]*\.tgz"')
 
 
-def package_tarball(_cmd, bare, cwd, _inp):
+def package_tarball(cmd, bare, cwd, _inp):
     """A commit never adds a package tarball, nor a package.json that installs one (owner, 2026-12-04).
 
     Deleting a tarball is allowed: only added or changed files are read."""
-    if not re.search(GIT + r"commit\b", bare):
+    commit = re.search(START + r"git((?:\s+-[Cc]\s+\S+)*)\s+commit\b", cmd)
+    if not commit or not re.search(GIT + r"commit\b", bare):
         return
-    staged = git(cwd, "diff", "--cached", "--name-only", "--diff-filter=AM").splitlines()
+    # The repo is the one `git -C <dir>` names, read from the raw command so a quoted path survives.
+    for d in re.findall(r"-C\s+('[^']*'|\"[^\"]*\"|\S+)", commit.group(1)):
+        cwd = os.path.join(cwd, os.path.expanduser(d.strip("'\"")))
+    staged = git(cwd, "diff", "--cached", "--name-only", "--no-renames", "--diff-filter=d").splitlines()
     if re.search(GIT + r"commit\b[^;&|\n]*\s(?:-a\b|--all\b|-[a-zA-Z]*a[a-zA-Z]*\b)", bare):
-        staged += git(cwd, "diff", "--name-only", "--diff-filter=M").splitlines()
+        staged += git(cwd, "diff", "--name-only", "--no-renames", "--diff-filter=d").splitlines()
     tarballs = sorted({f for f in staged if f.lower().endswith(".tgz")})
     pins = sorted({f for f in staged if os.path.basename(f) == "package.json"
                    and FILE_TARBALL.search(git(cwd, "show", f":{f}"))})

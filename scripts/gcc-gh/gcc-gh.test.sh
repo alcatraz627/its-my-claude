@@ -301,6 +301,9 @@ printf '{"dependencies": {"@acme/ui": "1.0.0"}}' > "$P/package.json"
 git -C "$P" add package.json
 quiet "a registry pin goes through" "$(rule package-tarball "$P" 'git commit -m "pin"')"
 quiet "and a call that commits nothing is not read" "$(rule package-tarball "$P" 'git status')"
+printf 'kit' > "$P/kit-2.0.0.tgz"
+git -C "$P" add kit-2.0.0.tgz
+held "a commit run with git -C from another folder reads that repo" "$(rule package-tarball "$T/other" "git -C $P commit -m vendor")" "kit-2.0.0.tgz"
 
 said() { if [[ "$2" == *additionalContext* && "$2" != *"exit="* && "$2" == *"$3"* ]]; then ok "$1"; else no "$1" "$2"; fi; }
 said "raw gh pr checks gets a pointer to gcc-gh ci, and is not held" "$(rule reach "$V" 'gh pr checks 7' GCC_GH_STATE="$T/gstate")" "gcc-gh ci <pr>"
