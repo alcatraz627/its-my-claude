@@ -153,6 +153,11 @@ Run it when the owner asks for a non-Claude seat, or a cross-check on a high-sta
    It streams to `<out>.live.md`. Expect a few minutes and a few dollars for a 500K-token pack (Neon lists at $3 in and $15 out per million tokens, from third-party pages, 2026-12-03). The output cap is 65K tokens, so ask for findings, not rewrites.
 3. **Verify every Neon finding** against the cited file:line before presenting it. Present Neon's findings in their own table, marked held, plausible or false. Never merge them into the Claude prosecutor's table.
 
+### 3c. Codex as the prosecutor: astra by default (owner, 2026-12-05)
+
+When Codex prosecutes, it runs the smart tier, Codex astra, not the everyday sol:
+`python3 ~/.claude/scripts/review-lane/review-lane.py review --lane codex --tier smart --repo <dir> --range <base>...HEAD --focus "<the claims ledger, one line each>"`, in the background. Record it as lane `codex-astra`. When the gcc usage gate holds Codex, `review-lane.py pick --tier smart` names the next smart lane (Gemini neon). Verify every finding against its file:line, as for Neon.
+
 ### 4. Present: verbatim, then dispositions
 
 Verify the report file exists (the return abstract is a pointer, not the artifact) and that it ends with the `Coverage:` and `Observations:` lines.

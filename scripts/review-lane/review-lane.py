@@ -4,8 +4,13 @@ sonnet seat, with opus when the work demands it (owner, 2026-10-24). Each outsid
 lane is probed with a one-word call before a seat is spent on it, so a lane that
 is down, capped or refusing its model falls through instead of burning a dispatch.
 
-  review-lane.py pick [--need opus] [--fresh]   print the first usable lane and how to run it
-  review-lane.py probe [--fresh]                probe every lane, print each verdict
+  review-lane.py pick [--tier normal|smart] [--need opus] [--fresh]
+                                                print the first usable lane and how to run it
+  review-lane.py probe [--tier normal|smart] [--fresh]
+                                                probe every lane, print each verdict
+
+Two tiers per outside family: normal (Codex sol, Gemini hydrogen) for everyday reviews, smart (Codex astra,
+Gemini neon) for judgement-heavy and adversarial ones. `review --lane codex --tier smart` runs astra.
   review-lane.py ab                             two lanes to run on the same diff, to compare
   review-lane.py lead [<lane> | --reset]        put one lane first for now; --reset restores the default order
   review-lane.py record --lane L --change REF --found N --confirmed N --false-positive N [--note T]
@@ -43,6 +48,15 @@ RUNS = os.path.join(HOME, ".claude", "review-lane", "runs.jsonl")
 # Every run's full text, so lanes from other model families can be compared later.
 ARCHIVE = os.path.join(HOME, ".claude", "review-lane", "runs")
 GEMINI_MODELS = ("gemini-4-hydrogen", "gemini-4-neon", "gemini-3.8-flash")
+# Two tiers per outside family (owner, 2026-12-05). `normal` is the everyday PR review. `smart` is for the
+# judgement-heavy ones: adversarial reviews, a risky change, a disputed finding. Codex astra is the default
+# whenever Codex prosecutes an adversarial review.
+TIERS = {
+    "normal": {"codex": "gpt-6.2-sol", "gemini": "gemini-4-hydrogen"},
+    "smart": {"codex": "gpt-6.2-astra", "gemini": "gemini-4-neon"},
+}
+# The name a smart Codex run is recorded under, so its precision is counted apart from sol's.
+CODEX_SMART_LANE = "codex-astra"
 REVIEW_ASK = (
     "Review the change {range} in this repository for correctness bugs: wrong results, crashes, data loss, "
     "security holes, broken callers. Read the surrounding code and the callers before you report anything. "
@@ -93,38 +107,45 @@ def codex_gated():
     return line.split("\t", 1)[-1] if line.startswith("GATED") else ""
 
 
-def probe_codex():
+def probe_codex(model):
     gated = codex_gated()
     if gated:
         return {"ok": False, "detail": f"gated by the gcc usage gate: {gated}"}
-    model = codex_model()
-    argv = ["codex", "exec", "--ephemeral", "--skip-git-repo-check", "-s", "read-only", "--color", "never"]
-    if model:
-        argv += ["-m", model]
+    argv = ["codex", "exec", "--ephemeral", "--skip-git-repo-check", "-s", "read-only", "--color", "never",
+            "-m", model]
     rc, out = run(argv + [PROBE], 90)
     ok = rc == 0 and re.search(r"\bOK\b", out) is not None
-    return {"ok": ok, "detail": f"model {model or 'default'}" if ok else why(out)}
+    return {"ok": ok, "detail": f"model {model}" if ok else why(out)}
 
 
-def probe_gemini():
-    rc, out = run(["lm", "gemini", "-m", "gemini-4-neon", PROBE], 90)
+def probe_gemini(model):
+    rc, out = run(["lm", "gemini", "-m", model, PROBE], 90)
     ok = rc == 0 and re.search(r"\bOK\b", out) is not None
-    return {"ok": ok, "detail": "gemini-4-neon" if ok else why(out)}
+    return {"ok": ok, "detail": model if ok else why(out)}
 
 
-LANES = [
-    ("codex", probe_codex,
-     "review-lane.py review --lane codex --repo DIR --range BASE..HEAD, run in the background; "
-     "sample-check every finding"),
-    ("gemini-4-neon", probe_gemini,
-     "review-lane.py review --lane gemini-4-neon --repo DIR --range BASE..HEAD; untrusted output, "
-     "sample-check every finding"),
-    ("sonnet", None, "Claude seat: Agent model sonnet, built with /subagent (shape review)"),
-    ("opus", None, "Claude seat: Agent model opus, effort medium, built with /subagent (shape review)"),
-]
+def lanes(tier="normal"):
+    """The lanes in the order they are tried, for one tier: Codex, then Gemini, then the Claude seats."""
+    codex, gemini = TIERS[tier]["codex"], TIERS[tier]["gemini"]
+    codex_name = "codex" if tier == "normal" else CODEX_SMART_LANE
+    flag = "" if tier == "normal" else " --tier smart"
+    return [
+        (codex_name, lambda: probe_codex(codex),
+         f"review-lane.py review --lane codex{flag} --repo DIR --range BASE..HEAD ({codex}), run in the "
+         "background; sample-check every finding"),
+        (gemini, lambda: probe_gemini(gemini),
+         f"review-lane.py review --lane {gemini} --repo DIR --range BASE..HEAD; untrusted output, "
+         "sample-check every finding"),
+        ("sonnet", None, "Claude seat: Agent model sonnet, built with /subagent (shape review)"),
+        ("opus", None, "Claude seat: Agent model opus, effort medium, built with /subagent (shape review)"),
+    ]
 
 
-def probes(fresh):
+LANES = lanes("normal")
+ALL_LANE_NAMES = sorted({n for t in TIERS for n, _, _ in lanes(t)})
+
+
+def probes(fresh, tier="normal"):
     cache = {}
     if not fresh:
         try:
@@ -133,7 +154,7 @@ def probes(fresh):
             cache = {}
     now = time.time()
     out = {}
-    for name, fn, _ in LANES:
+    for name, fn, _ in lanes(tier):
         if fn is None:
             out[name] = {"ok": True, "detail": "always available", "at": now}
             continue
@@ -145,7 +166,8 @@ def probes(fresh):
         r["at"] = now
         out[name] = r
     try:
-        json.dump(out, open(CACHE, "w"))
+        # Merged, so probing one tier keeps the other tier's answers.
+        json.dump({**cache, **out}, open(CACHE, "w"))
     except OSError:
         pass
     return out
@@ -178,21 +200,22 @@ def cmd_lead(a):
 
 
 def cmd_pick(a):
-    res = probes(a.fresh)
-    order = [n for n, _, _ in LANES if n != "opus"]
+    tiered = lanes(a.tier)
+    res = probes(a.fresh, a.tier)
+    order = [n for n, _, _ in tiered if n != "opus"]
     lead = read_lead()
     if lead and lead in order:
         order = [lead] + [n for n in order if n != lead]
         # The lead is a temporary preference, so say when the default leader is back.
-        default = LANES[0][0]
+        default = tiered[0][0]
         if lead != default and res[default]["ok"]:
             print(f"note: {default} is answering again; `review-lane.py lead --reset` puts it back first")
     if a.need == "opus":
         order = ["opus"]
     for name in order:
         if res[name]["ok"]:
-            how = dict((n, h) for n, _, h in LANES)[name]
-            print(f"lane: {name}\nhow: {how}")
+            how = dict((n, h) for n, _, h in tiered)[name]
+            print(f"lane: {name} ({a.tier} tier)\nhow: {how}")
             skipped = [f"{n} ({res[n]['detail']})" for n in order[:order.index(name)]]
             if skipped:
                 print("skipped: " + "; ".join(skipped))
@@ -202,7 +225,7 @@ def cmd_pick(a):
 
 
 def cmd_probe(a):
-    for name, r in probes(a.fresh).items():
+    for name, r in probes(a.fresh, a.tier).items():
         print(f"{'ok  ' if r['ok'] else 'DOWN'} {name:16} {r['detail']}")
     return 0
 
@@ -230,18 +253,16 @@ def review_codex(a, prompt):
     gated = codex_gated()
     if gated:
         return 3, "", f"gated by the gcc usage gate: {gated}", codex_model() or "default"
+    model = TIERS[a.tier]["codex"]
     argv = ["codex", "exec", "-C", a.repo, "-s", "read-only", "--ephemeral", "--color", "never",
-            "-o", a.out + ".last"]
-    model = codex_model()
-    if model:
-        argv += ["-m", model]
+            "-o", a.out + ".last", "-m", model]
     rc, log = run(argv + [prompt], a.timeout)
     try:
         text = open(a.out + ".last").read().strip()
         os.remove(a.out + ".last")
     except OSError:
         text = ""
-    return rc, text, log, model or "default"
+    return rc, text, log, model
 
 
 def review_gemini(a, prompt):
@@ -268,9 +289,11 @@ def review_gemini(a, prompt):
 def cmd_review(a):
     """Run one reviewer and write what it found, so a quiet lane shows as empty or timed out, never as nothing."""
     a.repo = os.path.abspath(a.repo)
+    # A smart Codex run is counted apart from sol's; a Gemini lane already names its model.
+    label = CODEX_SMART_LANE if a.lane == "codex" and a.tier == "smart" else a.lane
     if not a.out:
         stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
-        a.out = os.path.join("/tmp", f"review-{a.lane}-{stamp}.md")
+        a.out = os.path.join("/tmp", f"review-{label}-{stamp}.md")
     focus = f" Focus: {a.focus}" if a.focus else ""
     if a.paths:
         focus += " Review only the changes to these paths: " + ", ".join(a.paths) + "."
@@ -280,17 +303,17 @@ def cmd_review(a):
     secs = round(time.time() - t0)
     outcome = "timeout" if rc == 124 else "gated" if rc == 3 and a.lane == "codex" else "ok" if text else "empty"
     with open(a.out, "w") as f:
-        f.write(f"<!-- review-lane: {a.lane} ({model}) on {a.range} in {a.repo}, {secs}s, {outcome} -->\n\n")
+        f.write(f"<!-- review-lane: {label} ({model}) on {a.range} in {a.repo}, {secs}s, {outcome} -->\n\n")
         f.write(text + "\n" if text else f"No final message. Exit {rc}. Last output:\n\n{log.strip() if outcome == 'gated' else why(log)}\n")
     os.makedirs(ARCHIVE, exist_ok=True)
-    kept = os.path.join(ARCHIVE, f"{dt.datetime.now():%Y%m%d-%H%M%S}-{a.lane}-{os.path.basename(a.repo)}.md")
+    kept = os.path.join(ARCHIVE, f"{dt.datetime.now():%Y%m%d-%H%M%S}-{label}-{os.path.basename(a.repo)}.md")
     with open(a.out) as src, open(kept, "w") as dst:
         dst.write(src.read())
     with open(RUNS, "a") as f:
-        f.write(json.dumps({"ts": dt.datetime.now().isoformat(timespec="seconds"), "lane": a.lane,
+        f.write(json.dumps({"ts": dt.datetime.now().isoformat(timespec="seconds"), "lane": label,
                             "model": model, "range": a.range, "seconds": secs, "outcome": outcome,
                             "repo": a.repo, "focus": a.focus or "", "paths": a.paths or [], "kept": kept}) + "\n")
-    print(f"{outcome} {a.lane} ({model}) in {secs}s: {a.out}")
+    print(f"{outcome} {label} ({model}) in {secs}s: {a.out}")
     return 0 if outcome == "ok" else 1
 
 
@@ -343,19 +366,24 @@ def cmd_report(a):
 def main(argv):
     p = argparse.ArgumentParser(prog="review-lane", description=__doc__.split("\n\n")[0])
     sub = p.add_subparsers(dest="cmd", required=True)
+    tier_help = "normal: everyday review (sol, hydrogen). smart: judgement-heavy and adversarial (astra, neon)"
     pk = sub.add_parser("pick"); pk.add_argument("--need", choices=["opus"]); pk.add_argument("--fresh", action="store_true")
+    pk.add_argument("--tier", choices=sorted(TIERS), default="normal", help=tier_help)
     pr = sub.add_parser("probe"); pr.add_argument("--fresh", action="store_true")
+    pr.add_argument("--tier", choices=sorted(TIERS), default="normal", help=tier_help)
     sub.add_parser("ab")
     ld = sub.add_parser("lead"); ld.add_argument("lane", nargs="?", choices=[n for n, _, _ in LANES if n != "opus"])
     ld.add_argument("--reset", action="store_true"); ld.add_argument("--note")
     rc = sub.add_parser("record")
-    rc.add_argument("--lane", required=True, choices=sorted({n for n, _, _ in LANES} | set(GEMINI_MODELS))); rc.add_argument("--change", required=True)
+    rc.add_argument("--lane", required=True, choices=sorted(set(ALL_LANE_NAMES) | set(GEMINI_MODELS))); rc.add_argument("--change", required=True)
     for k in ("--found", "--confirmed", "--false-positive"):
         rc.add_argument(k, type=int, required=True)
     rc.add_argument("--note")
     rp = sub.add_parser("report"); rp.add_argument("--days", type=int, default=30)
     rv = sub.add_parser("review")
     rv.add_argument("--lane", required=True, choices=("codex",) + GEMINI_MODELS)
+    rv.add_argument("--tier", choices=sorted(TIERS), default="normal",
+                    help="which Codex model runs: normal is sol, smart is astra (the default for adversarial review)")
     rv.add_argument("--repo", default=".")
     rv.add_argument("--range", required=True, help="git range, e.g. origin/main...HEAD")
     rv.add_argument("--out"); rv.add_argument("--timeout", type=int, default=900); rv.add_argument("--focus")
