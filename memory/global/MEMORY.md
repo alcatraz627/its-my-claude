@@ -52,6 +52,7 @@
 ## Feedback: Git & Session
 - [No commit unless asked](feedback_no_commit_unless_asked.md): Only commit when user says "commit" explicitly; "don't push" means no git ops
 - [Session continuity](feedback_session_continuity.md): Long sessions with frequent compaction; relies on /catchup and /core-dump
+- [Check bfb comments before asking](feedback_check-bfb-comments-before-asking.md): read a doc's bfb threads (`bfb-docs comments list <path>`) before asking the owner to rule on it (owner 2026-12-04)
 - [Merge then release](feedback_merge-then-release.md): after an agent merge, cut the release in the same turn; never hold prod for a go or touch auto-promote unless asked (owner 2026-12-04)
 
 ## Feedback: Guardrails & Model Temperament
