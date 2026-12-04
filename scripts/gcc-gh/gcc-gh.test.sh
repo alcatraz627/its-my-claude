@@ -269,6 +269,7 @@ held "a versable-git PR with no local review on record is flagged" "$(rule local
 jq -cn --arg ts "$(date +%Y-%m-%dT%H:%M:%S)" '{ts:$ts, lane:"codex", change:"demo feature", found:1}' > "$T/reviews.jsonl"
 quiet "with one on record it is not" "$(rule local-review "$V" 'gh pr create --fill')"
 quiet "a PR in another org is not" "$(rule local-review "$T/other" 'gh pr create --fill')"
+held "--head and --repo name the branch and org, whatever is checked out here" "$(rule local-review "$T/other" 'gh pr create --repo versable-git/kit --head topic-x --fill')" "No local review of topic-x"
 
 said() { if [[ "$2" == *additionalContext* && "$2" != *"exit="* && "$2" == *"$3"* ]]; then ok "$1"; else no "$1" "$2"; fi; }
 said "raw gh pr checks gets a pointer to gcc-gh ci, and is not held" "$(rule reach "$V" 'gh pr checks 7' GCC_GH_STATE="$T/gstate")" "gcc-gh ci <pr>"

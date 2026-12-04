@@ -49,7 +49,7 @@ Owner ruling 2026-12-04: one core named gcc-gh, working with `gh` alone, with vg
 - [x] `bash ~/.claude/scripts/hooks/settings-registration.test.sh` passes (18)
 - [x] `gcc-gh status` on real pull requests: winhere-pim#113 CLEAR, #114 PAST_CAP, #112 NOT_OPEN
 - [x] The hook, fed a real bare `gh pr edit 114 --body`, refuses once and lists the attribution and screenshot checks together
-- [ ] UNCONFIRMED: the new registration firing inside a live session. Settings are read at session start, so the first session started after this commit is the proof.
+- [x] The registration fires in a live session: on a real `gh pr create` it added the local-review reminder (and showed that the check read the checked-out branch when `--head` named another, since fixed).
 
 ## Indices updated
 

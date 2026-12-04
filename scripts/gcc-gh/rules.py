@@ -110,10 +110,17 @@ def worktree(cmd, bare, cwd, _inp):
                "(Versable CLAUDE.md, Worktrees and git cleanup). Change the path and run it again.")
 
 
-def local_review(_cmd, bare, cwd, _inp):
-    if not re.search(GH + r"pr\s+create\b", bare) or not in_versable_org(cwd):
+def local_review(cmd, bare, cwd, _inp):
+    named_repo = re.search(r"(?:-R|--repo)[ =](\S+)", cmd)
+    in_org = "versable-git/" in named_repo.group(1).lower() if named_repo else in_versable_org(cwd)
+    if not re.search(GH + r"pr\s+create\b", bare) or not in_org:
         return
-    branch, head = git(cwd, "rev-parse", "--abbrev-ref", "HEAD"), git(cwd, "rev-parse", "--short=7", "HEAD")
+    # `--head` names the branch being opened, which need not be the one checked out here.
+    named = re.search(r"(?:--head|-H)[ =](\S+)", cmd)
+    if named:
+        branch, head = named.group(1).strip("'\"").split(":")[-1], ""
+    else:
+        branch, head = git(cwd, "rev-parse", "--abbrev-ref", "HEAD"), git(cwd, "rev-parse", "--short=7", "HEAD")
     if not branch:
         return
     since = (dt.datetime.now() - dt.timedelta(hours=REVIEW_HOURS)).isoformat(timespec="seconds")
