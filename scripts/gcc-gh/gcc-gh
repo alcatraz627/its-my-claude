@@ -192,7 +192,8 @@ def next_step(ref, word, head=""):
         "NO_REVIEW": f"{NAME} review {k} wait   (or start one: {NAME} review {k} start --go)",
         "STALE_HEAD": f"{NAME} review {k} wait   (or start one: {NAME} review {k} start --go)",
         "NO_VERDICT": f"{NAME} review {k} start --go",
-        "REVIEW_PAUSED": f"{NAME} review {k} start --go   (after the reset, if usage ran out)",
+        "REVIEW_PAUSED": f"{NAME} review {k} start --go",
+        "REVIEW_HELD": f"wait for the reset, then: {NAME} status {k}   (if no review has started by then: {NAME} review {k} start --go)",
         "REVIEW_RUNNING": f"{NAME} review {k} wait   (if that times out the run died: {NAME} review {k} start --go)",
         "FINDINGS_OPEN": f"{NAME} review {k}   (then fix or answer each finding)",
         "PAST_CAP": f"{NAME} review {k}   (then put the open findings to the owner; no more review rounds)",
@@ -209,7 +210,7 @@ def next_step(ref, word, head=""):
 
 
 GOOD = {"CLEAR"}
-WAIT = {"CHECKS_RUNNING", "FINDINGS_ANSWERED", "STALE_HEAD", "NO_REVIEW", "DRAFT", "NOT_OPEN", "BEHIND_BASE", "MERGE_UNKNOWN", "REVIEW_RUNNING", "REVIEW_PAUSED"}
+WAIT = {"CHECKS_RUNNING", "FINDINGS_ANSWERED", "STALE_HEAD", "NO_REVIEW", "DRAFT", "NOT_OPEN", "BEHIND_BASE", "MERGE_UNKNOWN", "REVIEW_RUNNING", "REVIEW_PAUSED", "REVIEW_HELD"}
 
 
 def tone(word):

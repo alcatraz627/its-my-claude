@@ -56,7 +56,8 @@ It prints one word for the PR's current head, the review, checks and merge readi
 | `PAST_CAP` | Findings are open after the review round limit. Put them to the owner, start no new round | 1 |
 | `NO_VERDICT` | A review exists but no model judged this head, or the clean pass is not from a claude model | 1 |
 | `STALE_HEAD` | The review is of an older commit | 1 |
-| `REVIEW_PAUSED` | No review will start by itself for this head: reviews are paused on the PR, or Clanky ran out of usage. Start one | 1 |
+| `REVIEW_PAUSED` | No review will start by itself for this head: reviews are paused on the PR, or its title opts out. Start one | 1 |
+| `REVIEW_HELD` | Clanky ran out of Claude usage. Wait for the reset; start a review then if none has begun | 1 |
 | `REVIEW_RUNNING` | Clanky is writing a review now. Wait for it; starting another only doubles the run | 1 |
 | `MERGE_UNKNOWN` | GitHub has not worked out yet whether it merges, as happens just after a push. Ask again | 1 |
 | `NO_REVIEW` | Nobody has reviewed it | 1 |

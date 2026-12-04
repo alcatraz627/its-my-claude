@@ -11,11 +11,11 @@ import re
 
 # The bot's review comment opens with its marker. A quote-reply (`> <!--`) does not, and neither does
 # another comment of the bot's that only shows the marker further down, such as an answer with an example.
-REVIEW_MARK = re.compile(r"\A\s*<!-- pr-claude:review\b")
+REVIEW_MARK = re.compile(r"\A[\s\ufeff]*<!-- pr-claude:review\b")
 # Seven characters at least: a shorter one would match almost any head by its first letters.
 # The bot writes each marker as a whole line, after its footer. They are read only there, and the last
 # one wins, so an example a review shows in its own text can never stand in for the real one.
-FOOTER_MARK = "<!-- pr-claude:footer -->"
+FOOTER_MARK = re.compile(r"^<!-- pr-claude:footer -->[ \t\r]*$", re.MULTILINE)
 REVIEW_SHA = re.compile(r"^<!--\s*pr-claude:review:sha=([0-9a-f]{7,40})\s*-->[ \t]*$", re.MULTILINE)
 FINDING = re.compile(r"^###\s+\S+\s+(\d+)\.\s+(.+)$", re.MULTILINE)
 MD_LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
@@ -50,7 +50,7 @@ CONCERN_MAX = 140
 
 # The `gh pr view --json` fields a caller asks for, so both tools fetch the same thing.
 FIELDS = "state,isDraft,title,headRefOid,mergeable,comments,mergeStateStatus,reviewDecision,baseRefName,statusCheckRollup"
-FAILED = {"FAILURE", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED", "STARTUP_FAILURE", "ERROR"}
+FAILED = {"FAILURE", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED", "STARTUP_FAILURE", "ERROR", "STALE"}
 # A status that has not reported yet, in the words GitHub uses for the older status API.
 WAITING = {"PENDING", "EXPECTED", "QUEUED"}
 # The account that posts Clanky's reviews. A comment from anyone else is never a review, whatever it contains.
@@ -64,8 +64,12 @@ def last(pattern, text):
 
 
 def trailer(review):
-    """What the bot wrote after its footer mark: its model line and its markers. The whole comment if there is no mark."""
-    return review.rsplit(FOOTER_MARK, 1)[-1]
+    """What the bot wrote after its footer mark: its model line and its markers. The whole comment if there is no mark.
+
+    The mark counts only as a line of its own, so a marker written on the same line never starts a line here.
+    """
+    mark = last(FOOTER_MARK, review)
+    return review[mark.end():] if mark else review
 
 
 def parse_review(review):
@@ -96,7 +100,10 @@ def read_reviews(pr, reviewers=REVIEWERS):
     pr["review_sha"], pr["findings"] = None, []
     pr["outcome"], pr["usage_reset"], pr["stood_down"], pr["auto_paused"] = None, None, [], False
     pr["review_pending"], pr["review_running"], pr["review_unfinished"] = False, None, None
+    pr["review_seen"] = False
     for c in pr.get("comments") or []:
+        if not isinstance(c, dict):
+            continue
         body = c.get("body") or ""
         # A comment whose author cannot be read is not the bot's, so it is never a review.
         if (c.get("author") or {}).get("login") not in reviewers:
@@ -105,6 +112,7 @@ def read_reviews(pr, reviewers=REVIEWERS):
         pr["auto_paused"] = pr["auto_paused"] or bool(AUTO_PAUSED.search(body))
         if REVIEW_MARK.search(body):
             sha, findings = parse_review(body)
+            pr["review_seen"] = True
             pr["review_pending"] = bool(REVIEW_PENDING.search(body))
             rerun, stopped = REVIEW_RUNNING.search(body), REVIEW_UNFINISHED.search(body)
             pr["review_running"] = rerun.group(1) if rerun else None
@@ -143,11 +151,29 @@ def review_word(pr, bot_reviews_repo, answers=None, rounds=0, max_rounds=0):
     number to (disposition, reason, finding text) for the review of this head; a tool with
     no record of answers passes None, and every finding then counts as open.
     """
-    head = (pr.get("headRefOid") or "")[:7]
-    clanky = bool(pr.get("reviews")) or pr.get("outcome") is not None
+    oid = pr.get("headRefOid") or ""
+    head = oid[:7]
+
+    def on_head(sha):
+        return bool(sha) and oid.startswith(sha)
+
+    # A review comment whose markers cannot be read is still Clanky's, so it never falls through as "no review".
+    clanky = bool(pr.get("reviews")) or pr.get("outcome") is not None or bool(pr.get("review_seen"))
     running = "REVIEW_RUNNING", "Clanky is reviewing this PR now"
+    # A run on this head outranks what the comment said before it: an earlier pass, a hold or a stop.
+    if on_head(pr.get("review_running")):
+        return running
+    stopped = on_head(pr.get("review_unfinished"))
+    # The out-of-usage comment names no commit, so a hold is read before anything that needs one. A reply that
+    # the bot stood down on this head counts until a finished review of the same head has replaced it.
+    stood_down = any(on_head(s) for s in pr.get("stood_down") or []) and (stopped or not review_current(pr))
+    if (pr.get("outcome") or "").startswith(OUT_OF_USAGE) or stood_down:
+        when = f"; usage resets {pr['usage_reset']}" if pr.get("usage_reset") else ""
+        return "REVIEW_HELD", f"Clanky ran out of Claude usage before it finished reviewing {head}{when}"
     if not clanky and pr.get("review_pending"):
         return running
+    if not clanky and pr.get("auto_paused") and not NOBOT.search(pr.get("title") or ""):
+        return "REVIEW_PAUSED", "automatic reviews are paused on this PR, and it has no review"
     if not clanky and bot_reviews_repo and not NOBOT.search(pr.get("title") or ""):
         return "NO_REVIEW", "Clanky has not reviewed this PR"
     if not clanky:
@@ -157,23 +183,17 @@ def review_word(pr, bot_reviews_repo, answers=None, rounds=0, max_rounds=0):
         if decision == "REVIEW_REQUIRED":
             return "NO_REVIEW", "a required review has not been given"
         return "CLEAR", "approved" if decision == "APPROVED" else "no review is required here"
-    this_head_running = (pr.get("review_running") or "") and (pr.get("headRefOid") or "").startswith(pr["review_running"])
     if not pr.get("review_sha"):
         # An earlier run was cancelled before it named a commit, and the next one may be reading this head now.
-        if pr.get("review_pending") or this_head_running:
+        if pr.get("review_pending"):
             return running
         return "NO_VERDICT", "Clanky's comment names no reviewed commit"
+    # A re-review of this head that stopped part way leaves the older verdict standing in the comment; it no longer holds.
+    if stopped:
+        return "NO_VERDICT", f"the review of {head} stopped before it finished; start another"
     if not review_current(pr):
-        stopped = pr.get("review_unfinished") or ""
-        if stopped and (pr.get("headRefOid") or "").startswith(stopped):
-            return "NO_VERDICT", f"the review of {head} stopped before it finished; start another"
         # A review running on an older head will not cover this one, so it is not worth waiting for.
-        if this_head_running:
-            return running
         # After these, no review starts by itself for the new head, so "wait" would be wrong advice.
-        if any((pr.get("headRefOid") or "").startswith(s) for s in pr.get("stood_down") or []):
-            when = f"; usage resets {pr['usage_reset']}" if pr.get("usage_reset") else ""
-            return "REVIEW_PAUSED", f"Clanky stood down on {head} because Claude usage ran out{when}"
         if pr.get("auto_paused"):
             return "REVIEW_PAUSED", f"automatic reviews are paused on this PR, and the last review is of {pr['review_sha'][:7]}"
         if NOBOT.search(pr.get("title") or ""):
@@ -182,10 +202,6 @@ def review_word(pr, bot_reviews_repo, answers=None, rounds=0, max_rounds=0):
     nobody = not_reviewed(pr)
     findings = pr.get("findings") or []
     # A lane that cannot clear a PR can still raise real findings; those are shown, not hidden behind "no verdict".
-    if nobody and not findings and (pr.get("outcome") or "").startswith(OUT_OF_USAGE):
-        # Asking again now meets the same wall, so this is a pause with an end, not a review to retry.
-        when = f"; it resets {pr['usage_reset']}" if pr.get("usage_reset") else ""
-        return "REVIEW_PAUSED", f"Clanky ran out of Claude usage before it could review {head}{when}"
     if nobody and not findings:
         return "NO_VERDICT", f"no model judged this head ({nobody})"
     if not findings and (pr.get("outcome") or "").startswith("review.findings"):
@@ -211,7 +227,7 @@ def review_word(pr, bot_reviews_repo, answers=None, rounds=0, max_rounds=0):
 def checks_word(pr):
     # Every row counts. A cancelled run may have been replaced by a later one, but nothing GitHub returns
     # here proves it, and a wrong red is cheaper than a wrong clear. `gh pr checks` shows the latest of each.
-    rollup = pr.get("statusCheckRollup") or []
+    rollup = [c for c in pr.get("statusCheckRollup") or [] if isinstance(c, dict)]
     red = [c.get("name") or c.get("context") or "?" for c in rollup
            if (c.get("conclusion") or c.get("state") or "").upper() in FAILED]
     if red:
@@ -225,6 +241,9 @@ def checks_word(pr):
 
 def merge_word(pr):
     state = pr.get("mergeStateStatus")
+    # A merge is pinned to the head that was judged. With no head to pin, nothing here may read as clear.
+    if not pr.get("headRefOid"):
+        return "MERGE_UNKNOWN", "GitHub gave no head commit for this PR; ask again in a moment"
     if pr.get("mergeable") == "CONFLICTING" or state == "DIRTY":
         return "CONFLICT", f"conflicts with {pr.get('baseRefName') or 'its base'}"
     if state == "BEHIND":
