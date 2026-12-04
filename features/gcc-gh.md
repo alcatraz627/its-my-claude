@@ -40,11 +40,13 @@ When an agent uses raw `gh` for the first three or for deployments, a note names
 ## Ask where a PR stands
 
 ```bash
-gcc-gh status winhere-pim#113          # or owner/repo#N, or a PR URL
-gcc-gh status winhere-pim#113 --json
+gcc-gh status                          # the PR of the branch checked out here
+gcc-gh status 113                      # PR 113 of this folder's repo
+gcc-gh status winhere-pim#113 --json   # or owner/repo#N, or a PR URL
+gcc-gh status 112 113 114              # several at once; the exit code is the worst
 ```
 
-It prints one word for the PR's current head, then the review, checks and merge readings behind it.
+It prints one word for the PR's current head, the review, checks and merge readings behind it, and a `next:` line with the command that moves the PR on. Run that command next; there is nothing to work out. In `--json` the same line is `.next`.
 
 | Word | Meaning | Exit |
 |---|---|---|
@@ -60,7 +62,7 @@ It prints one word for the PR's current head, then the review, checks and merge 
 | `BLOCKED` | A branch rule, an unresolved review thread or commits not yet pushed stop it | 1 |
 | `DRAFT`, `NOT_OPEN` | A draft, or already merged or closed | 1 |
 
-Exit 2 means GitHub could not be read. That is never a word, so a failed read cannot pass as clean.
+Exit 4 means GitHub could not be read. That is never a word, so a failed read cannot pass as clean. Exit 2 means the command was typed wrong, and the message names the usage line.
 
 Say the word as it is printed. "No findings" is true only when the word is `CLEAR`.
 
@@ -69,6 +71,7 @@ Say the word as it is printed. "No findings" is true only when the word is `CLEA
 | Verb | What it tells you | Exit |
 |---|---|---|
 | `gcc-gh ci <pr>` | Which checks failed, with the last lines of each failed job's log, and what is still running. In versable-git it adds the Actions budget left | 0 green, 1 red, 3 running |
+| `gcc-gh ci <pr> --wait` | The same, after waiting up to 8 minutes for running checks. Use it in place of a sleep or a poll loop | as above |
 | `gcc-gh review <pr>` | The review word and each finding with its answer | as `status` |
 | `gcc-gh review <pr> answer "1=fixed:why"` | Records an answer to a finding | 0 |
 | `gcc-gh review <pr> wait` | Waits for the review of the current head | 0 |
@@ -79,6 +82,16 @@ Say the word as it is printed. "No findings" is true only when the word is `CLEA
 `deploy` never says a commit is live unless a deployment carries it. When GitHub lists no deployments it prints `UNKNOWN` and says to ask the running service. For a versable-git repo it adds the environment map from `scripts/versable/envs.py`.
 
 Where a repo has no review bot, `review start` says how to ask a person. The other verbs behave the same with or without Clanky.
+
+## Help, pipes and errors
+
+The command follows `conventions/cli-tui-standard.md`:
+
+- `gcc-gh help` fits a screen. `gcc-gh help <command>` or `gcc-gh <command> -h` gives that command's flags, exit codes and examples. `gcc-gh examples` shows worked commands.
+- `status`, `ci`, `review`, `deploy`, `tidy` and `checks` take `--json` (one object, for `jq`) and `--plain` (the same lines, never coloured). Colour appears only at a terminal.
+- Data goes to stdout and notes go to stderr, so a pipe gets the data alone.
+- An unknown flag stops the command with exit 2. A failure is one sentence that says what failed and what to try, never a traceback. Set `GCC_GH_DEBUG=1` to see the trace of an unexpected one.
+- Every call to GitHub or another program has a deadline.
 
 ## The merge gate
 

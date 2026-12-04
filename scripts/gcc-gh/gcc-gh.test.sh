@@ -109,7 +109,7 @@ out=$(run "$THREADS" status winhere-pim#7); code=$?
 if [[ "$out" == *" BLOCKED"$'\n'* && "$out" == *"Open threads: 2 review threads are unresolved."* && "$out" != *"covered by"* && "$code" -eq 1 ]]; then ok "a blocker only the fuller report sees is BLOCKED, by name"; else no "fuller report blocker" "exit $code: $out"; fi
 
 out=$(env FX_DOWN=1 FX="$CLEAN" PR_REVIEW_GATE_GH="$T/gh" "$BIN" status winhere-pim#7 2>&1); code=$?
-if [ "$code" -eq 2 ]; then ok "an unreadable GitHub exits 2, never a word"; else no "an unreadable GitHub exits 2" "exit $code: $out"; fi
+if [[ "$code" -eq 4 && "$out" == *"gh auth status"* ]]; then ok "an unreadable GitHub exits 4, never a word, and says what to try"; else no "an unreadable GitHub exits 4" "exit $code: $out"; fi
 out=$(run "$CLEAN" status winhere-pim#7 --json)
 if [ "$(printf '%s' "$out" | jq -r '.word + " " + .parts.review.word')" = "CLEAR CLEAR" ]; then ok "--json carries the word and each reading"; else no "--json" "$out"; fi
 
@@ -277,6 +277,61 @@ quiet "once a session for that kind of call" "$(rule reach "$V" 'gh run view 55 
 said "a status read through gh pr view gets the status pointer" "$(rule reach "$V" 'gh pr view 7 --json mergeable,reviewDecision' GCC_GH_STATE="$T/gstate")" "gcc-gh status <pr>"
 quiet "other gh calls get nothing" "$(rule reach "$V" 'gh pr view 7 --json title' GCC_GH_STATE="$T/gstate")"
 quiet "nor a call that already goes through gcc-gh" "$(rule reach "$V" 'gcc-gh ci 7; gh api repos/a/b/deployments' GCC_GH_STATE="$T/gstate")"
+
+# The command line itself: help, flags, pipes and errors, as conventions/cli-tui-standard.md asks.
+VERBS="status ci review deploy tidy checks check allow registry hook"
+h1=$("$BIN" -h); c1=$?; h2=$("$BIN" --help); c2=$?; h3=$("$BIN" help); c3=$?
+if [[ "$c1$c2$c3" == 000 && "$h1" == "$h2" && "$h2" == "$h3" && "$h1" == "gcc-gh: "* && $(printf '%s\n' "$h1" | wc -l) -le 40 ]]; then ok "-h, --help and help print one page: name and purpose first, 40 lines at most"; else no "help" "$c1$c2$c3, $(printf '%s\n' "$h1" | wc -l) lines"; fi
+listed=""; for v in $VERBS examples; do [[ "$h1" == *$'\n'"  $v"* ]] || listed="$listed $v"; done
+quiet "help lists every command" "$listed"
+if [[ "$("$BIN" -V)" =~ ^gcc-gh\ [0-9]+\.[0-9]+\.[0-9]+$ && $(grep -c '^VERSION = ' "$BIN") -eq 1 ]]; then ok "-V prints the name and a version written once"; else no "-V" "$("$BIN" -V)"; fi
+bad=""
+for v in $VERBS; do
+  out=$("$BIN" "$v" -h 2>&1); [[ $? -eq 0 && "$out" == "gcc-gh $v: "* && "$out" == *EXAMPLES* ]] || bad="$bad $v:-h"
+  [ "$("$BIN" help "$v" 2>&1)" = "$out" ] || bad="$bad $v:help"
+  for flag in --nope -x; do
+    out=$("$BIN" "$v" "$flag" 2>&1 </dev/null); [[ $? -eq 2 && "$out" == *"$flag"* && "$out" == *"gcc-gh $v -h"* ]] || bad="$bad $v:$flag"
+  done
+done
+quiet "every command has its own help page, and refuses an unknown flag with exit 2" "$bad"
+out=$("$BIN" --nope status 2>&1); code=$?
+out2=$("$BIN" stauts 2>&1); code2=$?
+if [[ "$code" -eq 2 && "$code2" -eq 2 && "$out2" == *"Commands: status, ci"* ]]; then ok "an unknown flag or command up front exits 2 and names the commands"; else no "unknown up front" "$code $code2: $out2"; fi
+n=$("$BIN" examples | wc -l)
+if [[ "$n" -ge 4 && "$n" -le 50 && "$("$BIN" examples review)" == *"start --go"* ]] && ! "$BIN" examples nope >/dev/null 2>&1; then ok "examples fits a screen, and takes one command's name"; else no "examples" "$n lines"; fi
+
+echo "https://github.com/acme/app/pull/3" > "$CLEAN/url"
+out=$(run "$CLEAN" status); code=$?
+out2=$(run "$CLEAN" status 3)
+if [[ "$code" -eq 0 && "$out" == "acme/app#3 @abc1234 CLEAR"* && "$out2" == "$out" && "$out" == *"next: gh pr merge https://github.com/acme/app/pull/3"* ]]; then ok "with no PR named it is this branch's, a bare number is this repo's, and the next command is given"; else no "status with no PR" "exit $code: $out / $out2"; fi
+if [[ "$(run "$FOUND" status winhere-pim#7)" == *"next: gcc-gh review versable-git/winhere-pim#7"* ]]; then ok "an open finding points at the review command"; else no "next for findings" "$(run "$FOUND" status winhere-pim#7)"; fi
+out=$(run "$CLEAN" status acme/app#3 acme/app#4 --json)
+if [ "$(printf '%s' "$out" | jq -r 'length, .[0].next')" = $'2\ngh pr merge https://github.com/acme/app/pull/3' ]; then ok "several PRs come back as a list, each with its next command"; else no "status of several" "$out"; fi
+out=$(run "$CLEAN" status not-a-pr); code=$?
+if [[ "$code" -eq 2 && "$out" == *"not a pull request"* && "$out" == *"usage: gcc-gh status"* ]]; then ok "something that is not a PR is a usage error that says what a PR looks like"; else no "bad pr" "exit $code: $out"; fi
+
+bad=""
+[ "$(run "$RED" ci acme/app#3 --json | jq -r '.word, .failed[0].name, (.failed[0].log | length > 0), .running[0]')" = $'CHECKS_RED\nUnit tests\ntrue\nDeploy preview' ] || bad="$bad ci"
+[ "$(run "$FOUND" review acme/app#3 --json | jq -r '.word, .findings[0].n, .findings[0].answer')" = $'FINDINGS_OPEN\n1\nnull' ] || bad="$bad review"
+[ "$(run "$CLEAN" deploy acme/app#3 --json | jq -r '.live, .carried_in[0]')" = $'DEPLOYED\nproduction' ] || bad="$bad deploy"
+[ "$(run "$CLEAN" tidy "$HERE" --json | jq -r '.repo | length > 0')" = true ] || bad="$bad tidy"
+[ "$(run "$CLEAN" checks --json | jq -r '.checks | length > 10')" = true ] || bad="$bad checks"
+quiet "every listing has a --json form with the same facts" "$bad"
+plain=$(run "$CLEAN" status acme/app#3 --plain)
+if [[ "$plain" == "$(run "$CLEAN" status acme/app#3)" && "$plain$h1$("$BIN" examples)" != *$'\033'* ]]; then ok "--plain and a pipe carry no colour codes"; else no "--plain" "$plain"; fi
+
+out=$(env FX_DOWN=1 FX="$CLEAN" PR_REVIEW_GATE_GH="$T/gh" "$BIN" status winhere-pim#7 2>/dev/null)
+quiet "an error goes to stderr, and stdout stays empty for the pipe" "$out"
+out=$(run "$RED" ci acme/app#3 --lines many); code=$?
+if [[ "$code" -eq 2 && "$out" == *"whole number"* ]]; then ok "a count that is not a number is a usage error"; else no "--lines" "exit $code: $out"; fi
+out=$(env FX="$RED" PR_REVIEW_GATE_GH="$T/gh" GCC_GH_CI_WAIT_S=1 GCC_GH_CI_POLL_S=0.2 "$BIN" ci acme/app#3 --wait 2>&1 >/dev/null); code=$?
+if [[ "$code" -eq 1 && "$out" == *"waiting up to"* ]]; then ok "ci --wait waits inside the command, says so on stderr, and stops at its limit"; else no "ci --wait" "exit $code: $out"; fi
+echo '{broken' > "$T/broken.json"
+out=$(env GCC_GH_TABLE="$T/broken.json" "$BIN" checks 2>&1); code=$?
+out2=$(env GCC_GH_GATE="$T/absent.py" FX="$CLEAN" "$BIN" status acme/app#3 2>&1); code2=$?
+if [[ "$code" -eq 1 && "$out" == *"$T/broken.json"* && "$code2" -eq 1 && "$out2" == *"$T/absent.py"* && "$out$out2" != *Traceback* ]]; then ok "a corrupt table or a missing helper is named in a sentence, never a traceback"; else no "broken files" "$code: $out / $code2: $out2"; fi
+out=$(run "$FOUND" review acme/app#3 answer "1=nonsense:why"); code=$?
+if [[ "$code" -eq 2 && "$out" == *"fixed|will-fix"* ]]; then ok "an answer with no such disposition is a usage error that lists the real ones"; else no "bad answer" "exit $code: $out"; fi
 
 ln -s "$BIN" "$T/gcc-gh-link"
 if "$T/gcc-gh-link" checks >/dev/null 2>&1; then ok "run through a symlink, it still finds its table"; else no "symlink" "exit $?"; fi

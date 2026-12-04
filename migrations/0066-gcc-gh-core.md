@@ -80,5 +80,7 @@ Consider it if a new session shows a PR check that used to fire and no longer do
 
 ## Notes / followups
 
+- 2026-12-04, later the same day: the command line was brought up to `conventions/cli-tui-standard.md` (version 0.2.0). Help fits a screen, each command has its own page, listings take `--json` and `--plain`, an unknown flag exits 2, and every status carries a `next:` command. A PR can be left out (this branch's) or given as a bare number. An unreadable GitHub now exits 4, not 2, because 2 is kept for a mistyped command; nothing outside the tool read that code. The test file holds 91 checks.
+
 - The review round limit is 6 in `pr-review-gate.py`, 4 in its docstring and 7 in one owner order. It needs one ruling.
 - A self-set answer of "optional" or "not-worth-it" counts as answered. FINDINGS_ANSWERED never passes the merge gate without the owner's recorded words, which closes that hole at merge time.
