@@ -169,6 +169,20 @@ def outbox():
     return rows
 
 
+def refusals():
+    """Seats the SessionStart hook turned away today, oldest first."""
+    root = Path(os.environ.get("CODEX_GCC_ROOT", Path.home() / ".claude/adapters/codex"))
+    f = root / "state" / time.strftime("refused-%Y-%m-%d.jsonl")
+    out = []
+    if f.exists():
+        for line in f.read_text().splitlines():
+            try:
+                out.append(json.loads(line))
+            except ValueError:
+                continue
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--hours", type=float, default=24, help="rollout window (default 24)")
@@ -181,7 +195,7 @@ def main():
     ob = outbox()
 
     if a.json:
-        json.dump({"processes": procs, "rollouts": rolls, "ipc": peers, "outbox": ob}, sys.stdout, indent=2)
+        json.dump({"processes": procs, "rollouts": rolls, "ipc": peers, "outbox": ob, "refused": refusals()}, sys.stdout, indent=2)
         print()
         return
 
@@ -210,6 +224,12 @@ def main():
             print(f"          last said: {r['last_said']}")
     if not rolls:
         print("  (none)")
+
+    refused = refusals()
+    if refused:
+        print(f"\nseats refused today: {len(refused)}")
+        for x in refused[-5:]:
+            print(f"  {x.get('ts', '?')}  {x.get('cwd', '?')}\n          {x.get('reason', '?')}")
 
     strays = [s for s in ob if s not in {r["id"] for r in rolls} and (ob[s].get("pending") or ob[s].get("inflight"))]
     if strays:
