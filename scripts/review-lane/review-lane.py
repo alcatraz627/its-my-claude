@@ -77,7 +77,24 @@ def why(out):
     return (out.strip().splitlines() or ["no output"])[-1][:200]
 
 
+CODEX_GATE = os.path.join(HOME, ".claude", "adapters", "codex", "bin", "codex-gcc")
+
+
+def codex_gated():
+    """Why Codex is refused right now, or "". The gcc's usage gate stops a Codex session at its
+    SessionStart hook once the 5-hour window passes the gate line, and Codex then exits with no
+    final message and no reason, so the gate is asked first."""
+    if not os.path.exists(CODEX_GATE):
+        return ""
+    rc, out = run(["bash", CODEX_GATE, "gate"], 30)
+    line = out.strip().splitlines()[-1] if out.strip() else ""
+    return line.split("\t", 1)[-1] if line.startswith("GATED") else ""
+
+
 def probe_codex():
+    gated = codex_gated()
+    if gated:
+        return {"ok": False, "detail": f"gated by the gcc usage gate: {gated}"}
     model = codex_model()
     argv = ["codex", "exec", "--ephemeral", "--skip-git-repo-check", "-s", "read-only", "--color", "never"]
     if model:
@@ -208,6 +225,9 @@ def cmd_record(a):
 
 
 def review_codex(a, prompt):
+    gated = codex_gated()
+    if gated:
+        return 3, "", f"gated by the gcc usage gate: {gated}", codex_model() or "default"
     argv = ["codex", "exec", "-C", a.repo, "-s", "read-only", "--ephemeral", "--color", "never",
             "-o", a.out + ".last"]
     model = codex_model()
@@ -253,10 +273,10 @@ def cmd_review(a):
     t0 = time.time()
     rc, text, log, model = (review_codex if a.lane == "codex" else review_gemini)(a, prompt)
     secs = round(time.time() - t0)
-    outcome = "timeout" if rc == 124 else "ok" if text else "empty"
+    outcome = "timeout" if rc == 124 else "gated" if rc == 3 and a.lane == "codex" else "ok" if text else "empty"
     with open(a.out, "w") as f:
         f.write(f"<!-- review-lane: {a.lane} ({model}) on {a.range} in {a.repo}, {secs}s, {outcome} -->\n\n")
-        f.write(text + "\n" if text else f"No final message. Exit {rc}. Last output:\n\n{why(log)}\n")
+        f.write(text + "\n" if text else f"No final message. Exit {rc}. Last output:\n\n{log.strip() if outcome == 'gated' else why(log)}\n")
     os.makedirs(os.path.dirname(RUNS), exist_ok=True)
     with open(RUNS, "a") as f:
         f.write(json.dumps({"ts": dt.datetime.now().isoformat(timespec="seconds"), "lane": a.lane,
