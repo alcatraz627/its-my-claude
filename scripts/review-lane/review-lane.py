@@ -245,7 +245,8 @@ def review_codex(a, prompt):
 
 
 def review_gemini(a, prompt):
-    diff = subprocess.run(["git", "-C", a.repo, "diff", a.range], capture_output=True, text=True).stdout
+    diff = subprocess.run(["git", "-C", a.repo, "diff", a.range, "--", *(a.paths or [])],
+                          capture_output=True, text=True).stdout
     if not diff.strip():
         return 2, "", f"git diff {a.range} is empty in {a.repo}", a.lane
     argv = ["lm", "gemini", "-m", a.lane, "--json", "--quiet", "--timeout", str(a.timeout), prompt]
@@ -271,6 +272,8 @@ def cmd_review(a):
         stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
         a.out = os.path.join("/tmp", f"review-{a.lane}-{stamp}.md")
     focus = f" Focus: {a.focus}" if a.focus else ""
+    if a.paths:
+        focus += " Review only the changes to these paths: " + ", ".join(a.paths) + "."
     prompt = REVIEW_ASK.format(range=a.range, focus=focus)
     t0 = time.time()
     rc, text, log, model = (review_codex if a.lane == "codex" else review_gemini)(a, prompt)
@@ -286,7 +289,7 @@ def cmd_review(a):
     with open(RUNS, "a") as f:
         f.write(json.dumps({"ts": dt.datetime.now().isoformat(timespec="seconds"), "lane": a.lane,
                             "model": model, "range": a.range, "seconds": secs, "outcome": outcome,
-                            "repo": a.repo, "focus": a.focus or "", "kept": kept}) + "\n")
+                            "repo": a.repo, "focus": a.focus or "", "paths": a.paths or [], "kept": kept}) + "\n")
     print(f"{outcome} {a.lane} ({model}) in {secs}s: {a.out}")
     return 0 if outcome == "ok" else 1
 
@@ -356,6 +359,7 @@ def main(argv):
     rv.add_argument("--repo", default=".")
     rv.add_argument("--range", required=True, help="git range, e.g. origin/main...HEAD")
     rv.add_argument("--out"); rv.add_argument("--timeout", type=int, default=900); rv.add_argument("--focus")
+    rv.add_argument("--paths", nargs="+", help="limit the diff to these paths (a large diff can exceed a lane's context)")
     a = p.parse_args(argv)
     return {"pick": cmd_pick, "probe": cmd_probe, "ab": cmd_ab, "record": cmd_record, "report": cmd_report,
             "lead": cmd_lead, "review": cmd_review}[a.cmd](a)
