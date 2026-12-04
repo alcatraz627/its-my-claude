@@ -199,13 +199,14 @@ def next_step(ref, word):
         "CONFLICT": "merge the base branch into this one and resolve the conflicts",
         "BEHIND_BASE": f"gh pr update-branch {url}",
         "BLOCKED": f"python3 {READY} {url}",
+        "MERGE_UNKNOWN": f"ask again in a few seconds: {NAME} status {k}",
         "DRAFT": f"gh pr ready {url}",
         "NOT_OPEN": f"{NAME} deploy {k}",
     }.get(word, f"{NAME} help status")
 
 
 GOOD = {"CLEAR"}
-WAIT = {"CHECKS_RUNNING", "FINDINGS_ANSWERED", "STALE_HEAD", "NO_REVIEW", "DRAFT", "NOT_OPEN", "BEHIND_BASE"}
+WAIT = {"CHECKS_RUNNING", "FINDINGS_ANSWERED", "STALE_HEAD", "NO_REVIEW", "DRAFT", "NOT_OPEN", "BEHIND_BASE", "MERGE_UNKNOWN"}
 
 
 def tone(word):
@@ -559,6 +560,8 @@ def cmd_ci(o):
         if r.get("name") in logs:
             tail = logs[r.get("name")]
             print("\n".join("  " + l for l in tail) if tail else "  (no log could be read; open the link)")
+        else:
+            print("  (same run as a check above; its log is there, or open the link)")
     for r in running:
         print(f"running: {r.get('name')}")
     if budget:

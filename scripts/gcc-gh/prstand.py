@@ -11,7 +11,8 @@ import re
 
 # The bot's marker opens a line of its own comment; a quote-reply (`> <!--`) does not count.
 REVIEW_MARK = re.compile(r"^<!-- pr-claude:review", re.MULTILINE)
-REVIEW_SHA = re.compile(r"<!--\s*pr-claude:review:sha=([0-9a-f]+)\s*-->")
+# Seven characters at least: a shorter one would match almost any head by its first letters.
+REVIEW_SHA = re.compile(r"<!--\s*pr-claude:review:sha=([0-9a-f]{7,40})\s*-->")
 FINDING = re.compile(r"^###\s+\S+\s+(\d+)\.\s+(.+)$", re.MULTILINE)
 MD_LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
 NOBOT = re.compile(r"\[no-?bot\]", re.IGNORECASE)
@@ -35,7 +36,11 @@ CONCERN_MAX = 140
 
 # The `gh pr view --json` fields a caller asks for, so both tools fetch the same thing.
 FIELDS = "state,isDraft,title,headRefOid,mergeable,comments,mergeStateStatus,reviewDecision,baseRefName,statusCheckRollup"
-FAILED = {"FAILURE", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED", "STARTUP_FAILURE", "ERROR"}
+FAILED = {"FAILURE", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED", "STARTUP_FAILURE", "ERROR", "STALE"}
+# A status that has not reported yet, in the words GitHub uses for the older status API.
+WAITING = {"PENDING", "EXPECTED", "QUEUED"}
+# The account that posts Clanky's reviews. A comment from anyone else is never a review, whatever it contains.
+REVIEWERS = ("clanky-gh",)
 
 
 def parse_review(review):
@@ -56,16 +61,20 @@ def parse_review(review):
     return (m.group(1) if m else None), findings
 
 
-def read_reviews(pr):
+def read_reviews(pr, reviewers=REVIEWERS):
     """Read Clanky's comments into the PR: its latest review, every earlier one, and what it says of itself.
 
     Takes the PR as `gh pr view --json ...comments` returns it, drops the comments, and returns it.
+    Only a comment posted by one of `reviewers` counts, so nobody can clear a PR by pasting the marker.
     """
     pr["reviews"] = {}
     pr["review_sha"], pr["findings"] = None, []
     pr["outcome"], pr["usage_reset"], pr["stood_down"], pr["auto_paused"] = None, None, [], False
     for c in pr.get("comments") or []:
         body = c.get("body") or ""
+        author = (c.get("author") or {}).get("login")
+        if author is not None and author not in reviewers:
+            continue
         pr["stood_down"] += STOOD_DOWN.findall(body)
         pr["auto_paused"] = pr["auto_paused"] or bool(AUTO_PAUSED.search(body))
         if REVIEW_MARK.search(body):
@@ -145,17 +154,23 @@ def checks_word(pr):
     if red:
         return "CHECKS_RED", "failed: " + ", ".join(sorted(set(red))[:4])
     running = [c for c in rollup
-               if (c.get("status") or "").upper() not in ("", "COMPLETED") or (c.get("state") or "").upper() == "PENDING"]
+               if (c.get("status") or "").upper() not in ("", "COMPLETED") or (c.get("state") or "").upper() in WAITING]
     if running:
         return "CHECKS_RUNNING", f"{len(running)} check(s) still running"
     return "CLEAR", f"{len(rollup)} check(s), none failed" if rollup else "no checks on this PR"
 
 
 def merge_word(pr):
-    if pr.get("mergeable") == "CONFLICTING":
+    state = pr.get("mergeStateStatus")
+    if pr.get("mergeable") == "CONFLICTING" or state == "DIRTY":
         return "CONFLICT", f"conflicts with {pr.get('baseRefName') or 'its base'}"
-    if pr.get("mergeStateStatus") == "BEHIND":
+    if state == "BEHIND":
         return "BEHIND_BASE", f"behind {pr.get('baseRefName') or 'its base'}"
+    # GitHub works mergeability out after a push; until it has, nothing here may read as clear.
+    if pr.get("mergeable") != "MERGEABLE" or state in (None, "", "UNKNOWN"):
+        return "MERGE_UNKNOWN", "GitHub has not worked out yet whether this merges; ask again in a moment"
+    if state == "BLOCKED":
+        return "BLOCKED", "a branch rule, a required check or a required review stops the merge"
     return "CLEAR", "mergeable"
 
 
@@ -165,7 +180,9 @@ def stand(pr, review, rules=None):
     `review` is the (word, why) from `review_word`. `rules` is an optional further (word, why)
     from a tool that reads branch rules; it ranks last.
     """
-    parts = {"review": review, "checks": checks_word(pr), "merge": merge_word(pr)}
+    parts = {"review": review, "checks": checks_word(pr)}
+    if pr.get("state") == "OPEN":
+        parts["merge"] = merge_word(pr)
     if rules:
         parts["rules"] = rules
     if pr.get("state") != "OPEN":
@@ -176,6 +193,9 @@ def stand(pr, review, rules=None):
         parts["state"] = (word, "the PR is a draft")
     else:
         # The first reading that is not clear names the PR; review first, since it is the slow one.
-        order = [parts["review"], parts["merge"], parts["checks"]] + ([rules] if rules else [])
+        # A blocked merge is usually the red check or missing review already named, so it ranks last.
+        blocked = parts["merge"][0] == "BLOCKED"
+        order = [parts["review"]] + ([] if blocked else [parts["merge"]]) + [parts["checks"]] \
+            + ([rules] if rules else []) + ([parts["merge"]] if blocked else [])
         word = next((w for w, _ in order if w != "CLEAR"), "CLEAR")
     return {"word": word, "parts": {k: {"word": w, "why": why} for k, (w, why) in parts.items()}}
