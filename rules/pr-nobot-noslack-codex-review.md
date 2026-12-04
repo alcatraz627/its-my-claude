@@ -37,10 +37,12 @@ review locally for near nothing.
    `[nobot]` goes on when the PR would not gain from a bot review (a mechanical
    change, a docs tidy, a chain of small PRs). A PR that would gain from one
    goes without `[nobot]`. The owner strips or adds tags when they disagree.
-2. **Before opening the PR, run a cheap local review** with a codex seat (the
-   `codex:codex-rescue` agent type, or the local `codex` CLI over the branch
-   diff). The seat reads the full diff against the base and returns findings
-   with file:line.
+2. **Before opening the PR, run a cheap local review** with
+   `review-lane.py review --lane codex --repo <dir> --range origin/<base>...HEAD`,
+   run in the background. It reads the full diff against the base and writes
+   findings with file:line to a file. Not the `codex:codex-rescue` agent type:
+   its one Bash call ends at the 2-minute default while a review takes 3 to 6
+   minutes, so it returns nothing (2026-12-04).
 3. **Act on the findings first**, then open the PR and post the verdict as an
    agent comment (the ci-kit `agent-comment.cjs` shape where the repo has it,
    a plain comment elsewhere), so the review is on the record where the bot's

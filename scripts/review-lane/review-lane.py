@@ -10,9 +10,17 @@ is down, capped or refusing its model falls through instead of burning a dispatc
   review-lane.py lead [<lane> | --reset]        put one lane first for now; --reset restores the default order
   review-lane.py record --lane L --change REF --found N --confirmed N --false-positive N [--note T]
   review-lane.py report [--days N]              findings per lane: found, confirmed, false positives
+  review-lane.py review --lane L --repo DIR --range A..B [--out F] [--timeout S] [--focus T]
+                                                run one outside reviewer on a diff, directly, and
+                                                write its findings to a file (no Claude seat)
 
 Probe results are cached for 30 minutes in /tmp/review-lane-probe.json.
 Telemetry: ~/.claude/review-lane/telemetry.jsonl (gitignored: it names private repos).
+Review runs (lane, seconds, outcome): ~/.claude/review-lane/runs.jsonl, shown by `report`.
+
+Why `review` exists: the codex seat used to be a Sonnet forwarder (codex:codex-rescue)
+whose one Bash call ended at the 2-minute default while a real review takes 3 to 6
+minutes, so it returned nothing. Run `review` from the main session in the background.
 """
 import argparse
 import datetime as dt
@@ -31,6 +39,15 @@ CODEX_CONFIG = os.path.join(HOME, ".codex", "config.toml")
 # A temporary "this lane goes first" preference, kept out of the code so it is
 # one command to set and one to undo.
 LEAD = os.path.join(HOME, ".claude", "review-lane", "lead.json")
+RUNS = os.path.join(HOME, ".claude", "review-lane", "runs.jsonl")
+GEMINI_MODELS = ("gemini-4-hydrogen", "gemini-4-neon", "gemini-3.8-flash")
+REVIEW_ASK = (
+    "Review the change {range} in this repository for correctness bugs: wrong results, crashes, data loss, "
+    "security holes, broken callers. Read the surrounding code and the callers before you report anything. "
+    "Report each finding as: severity (high, medium, low), file:line, the defect in one sentence, and a "
+    "concrete failure scenario (inputs or state, then the wrong outcome). Skip style, naming and "
+    "suggestions. If nothing survives, answer exactly: no findings.{focus}"
+)
 PROBE = "Reply with the single word OK and nothing else."
 
 
@@ -78,9 +95,11 @@ def probe_gemini():
 
 LANES = [
     ("codex", probe_codex,
-     "codex seat: Agent subagent_type codex:codex-rescue, then /codex-handback to review its work"),
+     "review-lane.py review --lane codex --repo DIR --range BASE..HEAD, run in the background; "
+     "sample-check every finding"),
     ("gemini-4-neon", probe_gemini,
-     "lm gemini -m gemini-4-neon with the diff on stdin; untrusted output, sample-check every finding"),
+     "review-lane.py review --lane gemini-4-neon --repo DIR --range BASE..HEAD; untrusted output, "
+     "sample-check every finding"),
     ("sonnet", None, "Claude seat: Agent model sonnet, built with /subagent (shape review)"),
     ("opus", None, "Claude seat: Agent model opus, effort medium, built with /subagent (shape review)"),
 ]
@@ -188,8 +207,88 @@ def cmd_record(a):
     return 0
 
 
+def review_codex(a, prompt):
+    argv = ["codex", "exec", "-C", a.repo, "-s", "read-only", "--ephemeral", "--color", "never",
+            "-o", a.out + ".last"]
+    model = codex_model()
+    if model:
+        argv += ["-m", model]
+    rc, log = run(argv + [prompt], a.timeout)
+    try:
+        text = open(a.out + ".last").read().strip()
+        os.remove(a.out + ".last")
+    except OSError:
+        text = ""
+    return rc, text, log, model or "default"
+
+
+def review_gemini(a, prompt):
+    diff = subprocess.run(["git", "-C", a.repo, "diff", a.range], capture_output=True, text=True).stdout
+    if not diff.strip():
+        return 2, "", f"git diff {a.range} is empty in {a.repo}", a.lane
+    argv = ["lm", "gemini", "-m", a.lane, "--json", "--quiet", "--timeout", str(a.timeout), prompt]
+    try:
+        p = subprocess.run(argv, input=diff, capture_output=True, text=True, timeout=a.timeout * 2 + 60,
+                           cwd=a.repo)
+        rc, out = p.returncode, (p.stdout or "") + (p.stderr or "")
+    except FileNotFoundError:
+        return 127, "", "lm is not installed", a.lane
+    except subprocess.TimeoutExpired:
+        return 124, "", f"no answer in {a.timeout * 2 + 60}s", a.lane
+    try:
+        j = json.loads(p.stdout.strip().splitlines()[-1])
+        return (0 if j.get("ok") else 1), (j.get("text") or "").strip(), out, j.get("model") or a.lane
+    except (ValueError, IndexError):
+        return rc or 1, "", out, a.lane
+
+
+def cmd_review(a):
+    """Run one reviewer and write what it found, so a quiet lane shows as empty or timed out, never as nothing."""
+    a.repo = os.path.abspath(a.repo)
+    if not a.out:
+        stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
+        a.out = os.path.join("/tmp", f"review-{a.lane}-{stamp}.md")
+    focus = f" Focus: {a.focus}" if a.focus else ""
+    prompt = REVIEW_ASK.format(range=a.range, focus=focus)
+    t0 = time.time()
+    rc, text, log, model = (review_codex if a.lane == "codex" else review_gemini)(a, prompt)
+    secs = round(time.time() - t0)
+    outcome = "timeout" if rc == 124 else "ok" if text else "empty"
+    with open(a.out, "w") as f:
+        f.write(f"<!-- review-lane: {a.lane} ({model}) on {a.range} in {a.repo}, {secs}s, {outcome} -->\n\n")
+        f.write(text + "\n" if text else f"No final message. Exit {rc}. Last output:\n\n{why(log)}\n")
+    os.makedirs(os.path.dirname(RUNS), exist_ok=True)
+    with open(RUNS, "a") as f:
+        f.write(json.dumps({"ts": dt.datetime.now().isoformat(timespec="seconds"), "lane": a.lane,
+                            "model": model, "range": a.range, "seconds": secs, "outcome": outcome}) + "\n")
+    print(f"{outcome} {a.lane} ({model}) in {secs}s: {a.out}")
+    return 0 if outcome == "ok" else 1
+
+
+def run_stats(cut):
+    """Per lane: runs, how many ended with no answer, and the median seconds."""
+    stats = {}
+    try:
+        for line in open(RUNS):
+            r = json.loads(line)
+            if r.get("ts", "") >= cut:
+                s = stats.setdefault(r["lane"], {"runs": 0, "failed": 0, "secs": []})
+                s["runs"] += 1
+                s["failed"] += r.get("outcome") != "ok"
+                s["secs"].append(r.get("seconds") or 0)
+    except (OSError, ValueError):
+        pass
+    return stats
+
+
 def cmd_report(a):
     cut = (dt.datetime.now() - dt.timedelta(days=a.days)).isoformat()
+    stats = run_stats(cut)
+    if stats:
+        print(f"{'lane':18} runs  no-answer  median-s")
+        for lane, s in sorted(stats.items()):
+            print(f"{lane:18} {s['runs']:4}  {s['failed']:9}  {sorted(s['secs'])[len(s['secs']) // 2]:8}")
+        print()
     agg = {}
     try:
         for line in open(TELEMETRY):
@@ -226,9 +325,14 @@ def main(argv):
         rc.add_argument(k, type=int, required=True)
     rc.add_argument("--note")
     rp = sub.add_parser("report"); rp.add_argument("--days", type=int, default=30)
+    rv = sub.add_parser("review")
+    rv.add_argument("--lane", required=True, choices=("codex",) + GEMINI_MODELS)
+    rv.add_argument("--repo", default=".")
+    rv.add_argument("--range", required=True, help="git range, e.g. origin/main...HEAD")
+    rv.add_argument("--out"); rv.add_argument("--timeout", type=int, default=900); rv.add_argument("--focus")
     a = p.parse_args(argv)
     return {"pick": cmd_pick, "probe": cmd_probe, "ab": cmd_ab, "record": cmd_record, "report": cmd_report,
-            "lead": cmd_lead}[a.cmd](a)
+            "lead": cmd_lead, "review": cmd_review}[a.cmd](a)
 
 
 if __name__ == "__main__":
