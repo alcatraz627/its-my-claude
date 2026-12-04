@@ -174,6 +174,8 @@ Write a script that speaks as any PreToolUse hook does (exit 2 with words on std
 
 The review half is read by `scripts/hooks/pr-review-gate.py`, which already parses Clanky's comment and keeps the ledger of answers. gcc-gh imports it, so there is one parser and one ledger. That gate still does the waiting and the wake-up after a push.
 
+The word itself is worked out by `scripts/gcc-gh/prstand.py`, which runs no command and reads no file. vg carries the same file as `plugins/_prstand.py` and uses it for `vg pr status`, so a teammate without the gcc gets the same word. Change both copies together. A test compares them.
+
 Branch rules, unresolved review threads and commits not yet pushed are read by `scripts/pr/ready-to-merge.py`. gcc-gh takes its blockers as the `rules` reading. Run that script directly for its full row-by-row report.
 
 ## Tests

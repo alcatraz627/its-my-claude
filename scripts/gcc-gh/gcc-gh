@@ -33,7 +33,6 @@ GATE_FILE = os.environ.get("GCC_GH_GATE", os.path.join(HOME, "scripts", "hooks",
 PRINTER_FILE = os.environ.get("GCC_GH_PRINTER", os.path.join(HOME, "scripts", "tui", "printer.py"))
 GUIDE = "~/.claude/features/gcc-gh.md"
 
-FAILED = {"FAILURE", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED", "STARTUP_FAILURE", "ERROR"}
 EXIT = {"CLEAR": 0, "FINDINGS_ANSWERED": 3}
 # GitHub or another program could not be asked. Not 2, which every tool keeps for a mistyped command.
 UNREADABLE = 4
@@ -127,61 +126,15 @@ def registry_entries():
             for row in table().get("checks", []) if switch_key(row)]
 
 
+sys.path.insert(0, HERE)
+import prstand  # noqa: E402  works out the word; the same file vg carries
+
+
 def review_word(ref, pr):
-    """(word, why) for the review half of a PR's standing."""
-    head = (pr.get("headRefOid") or "")[:7]
-    clanky = bool(pr.get("reviews")) or pr.get("outcome") is not None
-    if not clanky and ref[0] == GATE.ORG and not GATE.NOBOT.search(pr.get("title") or ""):
-        return "NO_REVIEW", "Clanky has not reviewed this PR"
-    if not clanky:
-        decision = pr.get("reviewDecision") or ""
-        if decision == "CHANGES_REQUESTED":
-            return "FINDINGS_OPEN", "a reviewer asked for changes"
-        if decision == "REVIEW_REQUIRED":
-            return "NO_REVIEW", "a required review has not been given"
-        return "CLEAR", "approved" if decision == "APPROVED" else "no review is required here"
-    if not pr.get("review_sha"):
-        return "NO_VERDICT", "Clanky's comment names no reviewed commit"
-    if not GATE.review_current(pr):
-        return "STALE_HEAD", f"the review is of {pr['review_sha'][:7]}, the head is {head}"
-    nobody = GATE.not_reviewed(pr)
-    if nobody:
-        return "NO_VERDICT", f"no model judged this head ({nobody})"
-    findings = pr.get("findings") or []
-    if not findings:
-        model = pr.get("model") or ""
-        if pr.get("outcome") == "review.quiet_pass" and model.startswith("claude-"):
-            return "CLEAR", f"clean pass by {model} on {head}"
-        return "NO_VERDICT", f"no findings, but not a clean pass by a claude model (outcome {pr.get('outcome') or 'missing'}, model {model or 'missing'})"
-    answers = GATE.dispositions(ref, pr["review_sha"])
-    open_ = [n for n, text in findings
-             if n not in answers or answers[n][2] not in (None, text) or answers[n][0] == "will-fix"]
-    if not open_:
-        return "FINDINGS_ANSWERED", f"{len(findings)} finding(s) on {head}, each with a recorded answer"
-    if GATE.review_rounds(ref, pr) > GATE.MAX_ROUNDS:
-        return "PAST_CAP", f"{len(open_)} finding(s) open after {GATE.MAX_ROUNDS} review rounds; put them to the owner"
-    return "FINDINGS_OPEN", f"{len(open_)} of {len(findings)} finding(s) on {head} have no answer"
-
-
-def checks_word(pr):
-    rollup = pr.get("statusCheckRollup") or []
-    red = [c.get("name") or c.get("context") or "?" for c in rollup
-           if (c.get("conclusion") or c.get("state") or "").upper() in FAILED]
-    if red:
-        return "CHECKS_RED", "failed: " + ", ".join(sorted(set(red))[:4])
-    running = [c for c in rollup
-               if (c.get("status") or "").upper() not in ("", "COMPLETED") or (c.get("state") or "").upper() == "PENDING"]
-    if running:
-        return "CHECKS_RUNNING", f"{len(running)} check(s) still running"
-    return "CLEAR", f"{len(rollup)} check(s), none failed" if rollup else "no checks on this PR"
-
-
-def merge_word(pr):
-    if pr.get("mergeable") == "CONFLICTING":
-        return "CONFLICT", f"conflicts with {pr.get('baseRefName') or 'its base'}"
-    if pr.get("mergeStateStatus") == "BEHIND":
-        return "BEHIND_BASE", f"behind {pr.get('baseRefName') or 'its base'}"
-    return "CLEAR", "mergeable"
+    """(word, why) for the review half, with this machine's recorded answers to the findings."""
+    sha = pr.get("review_sha")
+    return prstand.review_word(pr, ref[0] == GATE.ORG, GATE.dispositions(ref, sha) if sha else {},
+                               GATE.review_rounds(ref, pr), GATE.MAX_ROUNDS)
 
 
 READY = os.environ.get("GCC_GH_READY", os.path.join(HOME, "scripts", "pr", "ready-to-merge.py"))
@@ -215,23 +168,10 @@ def status(ref):
     if more is None:
         return None
     pr.update(json.loads(more))
-    parts = {"review": review_word(ref, pr), "checks": checks_word(pr), "merge": merge_word(pr)}
     rules = rules_word(ref) if pr.get("state") == "OPEN" else None
-    if rules:
-        parts["rules"] = rules
-    if pr.get("state") != "OPEN":
-        word = "NOT_OPEN"
-        parts["state"] = (word, f"the PR is {str(pr.get('state')).lower()}")
-    elif pr.get("isDraft"):
-        word = "DRAFT"
-        parts["state"] = (word, "the PR is a draft")
-    else:
-        # The first reading that is not clear names the PR; review first, since it is the slow one.
-        order = [parts["review"], parts["merge"], parts["checks"]] + ([rules] if rules else [])
-        word = next((w for w, _ in order if w != "CLEAR"), "CLEAR")
-    return {"pr": GATE.key(ref), "head": (pr.get("headRefOid") or "")[:7], "word": word,
-            "parts": {k: {"word": w, "why": why} for k, (w, why) in parts.items()},
-            "next": next_step(ref, word)}
+    st = prstand.stand(pr, review_word(ref, pr), rules)
+    return {"pr": GATE.key(ref), "head": (pr.get("headRefOid") or "")[:7], "word": st["word"], "parts": st["parts"],
+            "next": next_step(ref, st["word"])}
 
 
 def may_merge(ref):

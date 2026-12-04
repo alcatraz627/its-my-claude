@@ -1,0 +1,181 @@
+"""Works out where a pull request stands, in one word, from what GitHub returns about it.
+
+It runs no command and reads no file: a caller fetches the pull request with `gh`
+and hands the result in. That keeps one reading of Clanky's review comments and one
+set of words (CLEAR, FINDINGS_OPEN and so on) for every tool that reports on a PR.
+
+This file is kept byte for byte the same in two places, vg (`plugins/_prstand.py`) and
+the gcc (`scripts/gcc-gh/prstand.py`). Change both together; a test compares them.
+"""
+import re
+
+# The bot's marker opens a line of its own comment; a quote-reply (`> <!--`) does not count.
+REVIEW_MARK = re.compile(r"^<!-- pr-claude:review", re.MULTILINE)
+REVIEW_SHA = re.compile(r"<!--\s*pr-claude:review:sha=([0-9a-f]+)\s*-->")
+FINDING = re.compile(r"^###\s+\S+\s+(\d+)\.\s+(.+)$", re.MULTILINE)
+MD_LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
+NOBOT = re.compile(r"\[no-?bot\]", re.IGNORECASE)
+# What Clanky says about itself on the PR. The sticky comment is rewritten when a
+# review dies with nothing to keep; when older findings are kept, only the status
+# reply says so, naming the head it stood down on.
+REVIEW_OUTCOME = re.compile(r"<!--\s*pr-claude:review:outcome=([\w.]+)\s*-->")
+# Outcomes where no model judged the diff: zero findings there means nobody looked, never a clean pass.
+NOT_REVIEWED = {"review.nobody_looked", "review.unfinished", "review.not_run", "review.not_cleared"}
+# Bodies that are no verdict whatever code they carry: Clanky's held-back notice, and the
+# tool-free Gemini lane, which by design may raise findings but can never clear a PR.
+NO_VERDICT_TEXT = {"I could not write a usable review": "held back as malformed",
+                   "this lane cannot clear a pull request": "Gemini lane, cannot clear",
+                   "Gemini wrote this, with no tools": "Gemini lane, cannot clear"}
+# The model named in the review's footer. Only a claude model's clean pass clears a PR.
+REVIEW_MODEL = re.compile(r"Clanky\]\([^)]*\)\s*·\s*`([^`\s]+)`")
+USAGE_RESET = re.compile(r"Claude's usage resets ([^,\n]+),")
+STOOD_DOWN = re.compile(r"Review stood down on `([0-9a-f]{7,40})`: Claude usage exhausted")
+AUTO_PAUSED = re.compile(r"^⏸️?\s*Automatic reviews are paused on this PR", re.MULTILINE)
+CONCERN_MAX = 140
+
+# The `gh pr view --json` fields a caller asks for, so both tools fetch the same thing.
+FIELDS = "state,isDraft,title,headRefOid,mergeable,comments,mergeStateStatus,reviewDecision,baseRefName,statusCheckRollup"
+FAILED = {"FAILURE", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED", "STARTUP_FAILURE", "ERROR"}
+
+
+def parse_review(review):
+    """(reviewed sha, [(n, "file:line · concern")]) from one Clanky review comment."""
+    m = REVIEW_SHA.search(review)
+    findings = []
+    heads = list(FINDING.finditer(review))
+    for i, h in enumerate(heads):
+        # The heading is only file:line · symbol; the concern is the first
+        # paragraph under it, which is what the owner needs to read.
+        end = heads[i + 1].start() if i + 1 < len(heads) else len(review)
+        body = [l.strip() for l in review[h.end():end].splitlines()]
+        concern = next((l for l in body if l and not l.startswith(("#", "<!--", "-", ">"))), "")
+        if len(concern) > CONCERN_MAX:
+            concern = concern[:CONCERN_MAX - 1].rstrip() + "…"
+        where = MD_LINK.sub(r"\1", h.group(2)).strip()
+        findings.append((int(h.group(1)), f"{where} · {concern}" if concern else where))
+    return (m.group(1) if m else None), findings
+
+
+def read_reviews(pr):
+    """Read Clanky's comments into the PR: its latest review, every earlier one, and what it says of itself.
+
+    Takes the PR as `gh pr view --json ...comments` returns it, drops the comments, and returns it.
+    """
+    pr["reviews"] = {}
+    pr["review_sha"], pr["findings"] = None, []
+    pr["outcome"], pr["usage_reset"], pr["stood_down"], pr["auto_paused"] = None, None, [], False
+    for c in pr.get("comments") or []:
+        body = c.get("body") or ""
+        pr["stood_down"] += STOOD_DOWN.findall(body)
+        pr["auto_paused"] = pr["auto_paused"] or bool(AUTO_PAUSED.search(body))
+        if REVIEW_MARK.search(body):
+            sha, findings = parse_review(body)
+            pr["review_sha"], pr["findings"] = sha, findings
+            if sha:
+                pr["reviews"][sha] = findings
+            outcome, reset = REVIEW_OUTCOME.search(body), USAGE_RESET.search(body)
+            pr["outcome"] = outcome.group(1) if outcome else None
+            review_part = body.split("## Clanky's Review", 1)[-1]
+            pr["no_verdict"] = next((why for text, why in NO_VERDICT_TEXT.items() if text in review_part), None)
+            pr["usage_reset"] = reset.group(1).strip() if reset else None
+            model = REVIEW_MODEL.search(body)
+            pr["model"] = model.group(1) if model else None
+    pr.pop("comments", None)
+    return pr
+
+
+def not_reviewed(pr):
+    """Why the latest review is no verdict on the PR, or None when it is a real one."""
+    code = pr.get("outcome") or ""
+    if any(code == c or code.startswith(c + ".") for c in NOT_REVIEWED):
+        return code
+    return pr.get("no_verdict")
+
+
+def review_current(pr):
+    sha = pr.get("review_sha")
+    return bool(sha) and (pr.get("headRefOid") or "").startswith(sha)
+
+
+def review_word(pr, bot_reviews_repo, answers=None, rounds=0, max_rounds=0):
+    """(word, why) for the review half of a PR's standing.
+
+    `bot_reviews_repo` says Clanky is expected on this repo. `answers` maps a finding's
+    number to (disposition, reason, finding text) for the review of this head; a tool with
+    no record of answers passes None, and every finding then counts as open.
+    """
+    head = (pr.get("headRefOid") or "")[:7]
+    clanky = bool(pr.get("reviews")) or pr.get("outcome") is not None
+    if not clanky and bot_reviews_repo and not NOBOT.search(pr.get("title") or ""):
+        return "NO_REVIEW", "Clanky has not reviewed this PR"
+    if not clanky:
+        decision = pr.get("reviewDecision") or ""
+        if decision == "CHANGES_REQUESTED":
+            return "FINDINGS_OPEN", "a reviewer asked for changes"
+        if decision == "REVIEW_REQUIRED":
+            return "NO_REVIEW", "a required review has not been given"
+        return "CLEAR", "approved" if decision == "APPROVED" else "no review is required here"
+    if not pr.get("review_sha"):
+        return "NO_VERDICT", "Clanky's comment names no reviewed commit"
+    if not review_current(pr):
+        return "STALE_HEAD", f"the review is of {pr['review_sha'][:7]}, the head is {head}"
+    nobody = not_reviewed(pr)
+    if nobody:
+        return "NO_VERDICT", f"no model judged this head ({nobody})"
+    findings = pr.get("findings") or []
+    if not findings:
+        model = pr.get("model") or ""
+        if pr.get("outcome") == "review.quiet_pass" and model.startswith("claude-"):
+            return "CLEAR", f"clean pass by {model} on {head}"
+        return "NO_VERDICT", f"no findings, but not a clean pass by a claude model (outcome {pr.get('outcome') or 'missing'}, model {model or 'missing'})"
+    answers = answers or {}
+    open_ = [n for n, text in findings
+             if n not in answers or answers[n][2] not in (None, text) or answers[n][0] == "will-fix"]
+    if not open_:
+        return "FINDINGS_ANSWERED", f"{len(findings)} finding(s) on {head}, each with a recorded answer"
+    if max_rounds and rounds > max_rounds:
+        return "PAST_CAP", f"{len(open_)} finding(s) open after {max_rounds} review rounds; put them to the owner"
+    return "FINDINGS_OPEN", f"{len(open_)} of {len(findings)} finding(s) on {head} have no answer"
+
+
+def checks_word(pr):
+    rollup = pr.get("statusCheckRollup") or []
+    red = [c.get("name") or c.get("context") or "?" for c in rollup
+           if (c.get("conclusion") or c.get("state") or "").upper() in FAILED]
+    if red:
+        return "CHECKS_RED", "failed: " + ", ".join(sorted(set(red))[:4])
+    running = [c for c in rollup
+               if (c.get("status") or "").upper() not in ("", "COMPLETED") or (c.get("state") or "").upper() == "PENDING"]
+    if running:
+        return "CHECKS_RUNNING", f"{len(running)} check(s) still running"
+    return "CLEAR", f"{len(rollup)} check(s), none failed" if rollup else "no checks on this PR"
+
+
+def merge_word(pr):
+    if pr.get("mergeable") == "CONFLICTING":
+        return "CONFLICT", f"conflicts with {pr.get('baseRefName') or 'its base'}"
+    if pr.get("mergeStateStatus") == "BEHIND":
+        return "BEHIND_BASE", f"behind {pr.get('baseRefName') or 'its base'}"
+    return "CLEAR", "mergeable"
+
+
+def stand(pr, review, rules=None):
+    """The PR's one word and the readings behind it: {"word", "parts": {name: {"word", "why"}}}.
+
+    `review` is the (word, why) from `review_word`. `rules` is an optional further (word, why)
+    from a tool that reads branch rules; it ranks last.
+    """
+    parts = {"review": review, "checks": checks_word(pr), "merge": merge_word(pr)}
+    if rules:
+        parts["rules"] = rules
+    if pr.get("state") != "OPEN":
+        word = "NOT_OPEN"
+        parts["state"] = (word, f"the PR is {str(pr.get('state')).lower()}")
+    elif pr.get("isDraft"):
+        word = "DRAFT"
+        parts["state"] = (word, "the PR is a draft")
+    else:
+        # The first reading that is not clear names the PR; review first, since it is the slow one.
+        order = [parts["review"], parts["merge"], parts["checks"]] + ([rules] if rules else [])
+        word = next((w for w, _ in order if w != "CLEAR"), "CLEAR")
+    return {"word": word, "parts": {k: {"word": w, "why": why} for k, (w, why) in parts.items()}}

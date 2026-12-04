@@ -333,6 +333,12 @@ if [[ "$code" -eq 1 && "$out" == *"$T/broken.json"* && "$code2" -eq 1 && "$out2"
 out=$(run "$FOUND" review acme/app#3 answer "1=nonsense:why"); code=$?
 if [[ "$code" -eq 2 && "$out" == *"fixed|will-fix"* ]]; then ok "an answer with no such disposition is a usage error that lists the real ones"; else no "bad answer" "exit $code: $out"; fi
 
+# The file that works out the word is shared with vg, byte for byte. vg's copy is checked when a vg checkout carries one.
+VG_COPY="${GCC_GH_VG_PRSTAND:-$HOME/Code/Versable/vg/plugins/_prstand.py}"
+if [ ! -f "$VG_COPY" ] || cmp -s "$HERE/prstand.py" "$VG_COPY"; then ok "the shared standing file matches vg's copy, where vg has one"; else no "prstand.py differs from vg's copy" "$VG_COPY"; fi
+echo "# drift" | cat "$HERE/prstand.py" - > "$T/drifted.py"
+if cmp -s "$HERE/prstand.py" "$T/drifted.py"; then no "a changed copy is told apart" "cmp saw no difference"; else ok "a copy that drifted is told apart"; fi
+
 ln -s "$BIN" "$T/gcc-gh-link"
 if "$T/gcc-gh-link" checks >/dev/null 2>&1; then ok "run through a symlink, it still finds its table"; else no "symlink" "exit $?"; fi
 

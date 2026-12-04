@@ -54,6 +54,8 @@ import sys
 import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import hookpop  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, "gcc-gh"))
+import prstand  # noqa: E402  the one reading of Clanky's comments, shared with vg
 
 ORG = "versable-git"
 SETTLE_S = 300
@@ -70,7 +72,6 @@ MAX_BLOCKS = 2
 # The owner's cap on fix-and-review rounds per PR (6, owner 2026-12-03; was 4); past it, leftover
 # findings go to the owner.
 MAX_ROUNDS = int(os.environ.get("PR_REVIEW_GATE_MAX_ROUNDS", 6))
-CONCERN_MAX = 140
 GH_TIMEOUT_S = 10
 # stop-arbiter.py gives each gate 55 s; stay well inside it so
 # a slow GitHub never gets the hook killed with every block lost.
@@ -95,39 +96,11 @@ GH_PR = re.compile(CMD_START + r"(?:\S*/)?gh\b(?:\s+(?:-R|--repo)\s+\S+)?\s+pr\s
 QUOTED = re.compile(r"'[^']*'|\"(?:\\.|[^\"\\])*\"")
 MCP_PR_TOOLS = ("mcp__github__create_pull_request", "mcp__github__push_files",
                 "mcp__github__create_or_update_file", "mcp__github__update_pull_request_branch")
-# The bot's marker opens a line of its own comment; a quote-reply (`> <!--`) does not count.
-REVIEW_MARK = re.compile(r"^<!-- pr-claude:review", re.MULTILINE)
-REVIEW_SHA = re.compile(r"<!--\s*pr-claude:review:sha=([0-9a-f]+)\s*-->")
-FINDING = re.compile(r"^###\s+\S+\s+(\d+)\.\s+(.+)$", re.MULTILINE)
-MD_LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
-NOBOT = re.compile(r"\[no-?bot\]", re.IGNORECASE)
-# What Clanky says about itself on the PR. The sticky comment is rewritten when a
-# review dies with nothing to keep; when older findings are kept, only the status
-# reply says so, naming the head it stood down on.
-REVIEW_OUTCOME = re.compile(r"<!--\s*pr-claude:review:outcome=([\w.]+)\s*-->")
-# Outcomes where no model judged the diff: zero findings there means nobody looked, never a clean pass.
-NOT_REVIEWED = {"review.nobody_looked", "review.unfinished", "review.not_run", "review.not_cleared"}
-# Bodies that are no verdict whatever code they carry: Clanky's held-back notice, and the
-# tool-free Gemini lane, which by design may raise findings but can never clear a PR.
-NO_VERDICT_TEXT = {"I could not write a usable review": "held back as malformed",
-                   "this lane cannot clear a pull request": "Gemini lane, cannot clear",
-                   "Gemini wrote this, with no tools": "Gemini lane, cannot clear"}
-
-
-def not_reviewed(pr):
-    """Why the latest review is no verdict on the PR, or None when it is a real one."""
-    code = pr.get("outcome") or ""
-    if any(code == c or code.startswith(c + ".") for c in NOT_REVIEWED):
-        return code
-    return pr.get("no_verdict")
-
-
-# The model named in the review's footer. Only a claude model's clean pass clears a PR.
-REVIEW_MODEL = re.compile(r"Clanky\]\([^)]*\)\s*·\s*`([^`\s]+)`")
+NOBOT = prstand.NOBOT
+not_reviewed = prstand.not_reviewed
+review_current = prstand.review_current
+parse_review = prstand.parse_review
 OUT_OF_USAGE = "review.not_run.out_of_usage"
-USAGE_RESET = re.compile(r"Claude's usage resets ([^,\n]+),")
-STOOD_DOWN = re.compile(r"Review stood down on `([0-9a-f]{7,40})`: Claude usage exhausted")
-AUTO_PAUSED = re.compile(r"^⏸️?\s*Automatic reviews are paused on this PR", re.MULTILINE)
 
 
 def gh(*args, cwd=None):
@@ -181,51 +154,12 @@ def ledger_path():
     return os.path.join(STATE, "ledger.jsonl")
 
 
-def parse_review(review):
-    """(reviewed sha, [(n, "file:line · concern")]) from one Clanky review comment."""
-    m = REVIEW_SHA.search(review)
-    findings = []
-    heads = list(FINDING.finditer(review))
-    for i, h in enumerate(heads):
-        # The heading is only file:line · symbol; the concern is the first
-        # paragraph under it, which is what the owner needs to read.
-        end = heads[i + 1].start() if i + 1 < len(heads) else len(review)
-        body = [l.strip() for l in review[h.end():end].splitlines()]
-        concern = next((l for l in body if l and not l.startswith(("#", "<!--", "-", ">"))), "")
-        if len(concern) > CONCERN_MAX:
-            concern = concern[:CONCERN_MAX - 1].rstrip() + "…"
-        where = MD_LINK.sub(r"\1", h.group(2)).strip()
-        findings.append((int(h.group(1)), f"{where} · {concern}" if concern else where))
-    return (m.group(1) if m else None), findings
-
-
 def fetch(ref):
     """The PR as the gate needs it: state, head, title, Clanky's latest review and every earlier one."""
     out = gh("pr", "view", url(ref), "--json", "state,isDraft,title,headRefOid,mergeable,comments")
     if not out:
         return None
-    pr = json.loads(out)
-    pr["reviews"] = {}
-    pr["review_sha"], pr["findings"] = None, []
-    pr["outcome"], pr["usage_reset"], pr["stood_down"], pr["auto_paused"] = None, None, [], False
-    for c in pr.get("comments") or []:
-        body = c.get("body") or ""
-        pr["stood_down"] += STOOD_DOWN.findall(body)
-        pr["auto_paused"] = pr["auto_paused"] or bool(AUTO_PAUSED.search(body))
-        if REVIEW_MARK.search(body):
-            sha, findings = parse_review(body)
-            pr["review_sha"], pr["findings"] = sha, findings
-            if sha:
-                pr["reviews"][sha] = findings
-            outcome, reset = REVIEW_OUTCOME.search(body), USAGE_RESET.search(body)
-            pr["outcome"] = outcome.group(1) if outcome else None
-            review_part = body.split("## Clanky's Review", 1)[-1]
-            pr["no_verdict"] = next((why for text, why in NO_VERDICT_TEXT.items() if text in review_part), None)
-            pr["usage_reset"] = reset.group(1).strip() if reset else None
-            model = REVIEW_MODEL.search(body)
-            pr["model"] = model.group(1) if model else None
-    pr.pop("comments", None)
-    return pr
+    return prstand.read_reviews(json.loads(out))
 
 
 def out_of_usage(pr):
@@ -258,11 +192,6 @@ def live_wait(ref, head):
     except (OSError, ValueError):
         return None
     return w
-
-
-def review_current(pr):
-    sha = pr.get("review_sha")
-    return bool(sha) and (pr.get("headRefOid") or "").startswith(sha)
 
 
 def auto_wait_path(ref, head, sid):
