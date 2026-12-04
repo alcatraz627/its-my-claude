@@ -40,6 +40,8 @@ CODEX_CONFIG = os.path.join(HOME, ".codex", "config.toml")
 # one command to set and one to undo.
 LEAD = os.path.join(HOME, ".claude", "review-lane", "lead.json")
 RUNS = os.path.join(HOME, ".claude", "review-lane", "runs.jsonl")
+# Every run's full text, so lanes from other model families can be compared later.
+ARCHIVE = os.path.join(HOME, ".claude", "review-lane", "runs")
 GEMINI_MODELS = ("gemini-4-hydrogen", "gemini-4-neon", "gemini-3.8-flash")
 REVIEW_ASK = (
     "Review the change {range} in this repository for correctness bugs: wrong results, crashes, data loss, "
@@ -277,10 +279,14 @@ def cmd_review(a):
     with open(a.out, "w") as f:
         f.write(f"<!-- review-lane: {a.lane} ({model}) on {a.range} in {a.repo}, {secs}s, {outcome} -->\n\n")
         f.write(text + "\n" if text else f"No final message. Exit {rc}. Last output:\n\n{log.strip() if outcome == 'gated' else why(log)}\n")
-    os.makedirs(os.path.dirname(RUNS), exist_ok=True)
+    os.makedirs(ARCHIVE, exist_ok=True)
+    kept = os.path.join(ARCHIVE, f"{dt.datetime.now():%Y%m%d-%H%M%S}-{a.lane}-{os.path.basename(a.repo)}.md")
+    with open(a.out) as src, open(kept, "w") as dst:
+        dst.write(src.read())
     with open(RUNS, "a") as f:
         f.write(json.dumps({"ts": dt.datetime.now().isoformat(timespec="seconds"), "lane": a.lane,
-                            "model": model, "range": a.range, "seconds": secs, "outcome": outcome}) + "\n")
+                            "model": model, "range": a.range, "seconds": secs, "outcome": outcome,
+                            "repo": a.repo, "focus": a.focus or "", "kept": kept}) + "\n")
     print(f"{outcome} {a.lane} ({model}) in {secs}s: {a.out}")
     return 0 if outcome == "ok" else 1
 
