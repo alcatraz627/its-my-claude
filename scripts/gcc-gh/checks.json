@@ -243,6 +243,18 @@
         "env": "production",
         "url": "https://pr-board-cdsd3jb53a-uw.a.run.app/health"
       }
+    ],
+    "versable-git/winhere-pim": [
+      {
+        "env": "production",
+        "url": "https://winhere.versableplatforms.com/api/build-info",
+        "field": "sha"
+      },
+      {
+        "env": "staging",
+        "url": "https://winhere.dev.versable.ai/api/build-info",
+        "field": "sha"
+      }
     ]
   }
 }
