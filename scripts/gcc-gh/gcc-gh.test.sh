@@ -21,6 +21,7 @@ case "$*" in
   *"pr checks"*) cat "$FX/checks.json"; exit 1 ;;
   *"run view"*) cat "$FX/log.txt" ;;
   *mergeCommit*) cat "$FX/merged.json" ;;
+  *compare*) cat "$FX/compare" ;;
   *deployments*) cat "$FX/deploys.json" ;;
   *) exit 1 ;;
 esac
@@ -131,7 +132,20 @@ out=$(run "$CLEAN" deploy acme/app#3)
 if [[ "$out" == *"production: 0000000"* && "$out" == *"UNKNOWN: merge commit feedfac is in no deployment"* ]]; then ok "deploy never calls a merged commit live unless a deployment carries it"; else no "deploy unknown" "$out"; fi
 jq -n '[{environment:"production", sha:"feedfacefeedfacefeedfacefeedfacefeedface", created_at:"2026-12-04T00:00:00Z"}]' > "$CLEAN/deploys.json"
 out=$(run "$CLEAN" deploy acme/app#3)
-if [[ "$out" == *"merge commit feedfac is the latest deployment in: production"* ]]; then ok "and says so when one does"; else no "deploy live" "$out"; fi
+if [[ "$out" == *"merge commit feedfac is DEPLOYED in: production"* ]]; then ok "and says so when one does"; else no "deploy live" "$out"; fi
+
+# What the running service says it serves, from the table's live rows. A file stands in for the service.
+LIVEFX="$T/livefx"; cp -R "$CLEAN" "$LIVEFX"; jq -n '[]' > "$LIVEFX/deploys.json"
+jq --arg u "file://$T/served.json" '.live = {"acme/app": [{env:"production", url:$u}]}' "$HERE/checks.json" > "$T/live.json"
+live() { env FX="$LIVEFX" PR_REVIEW_GATE_GH="$T/gh" GCC_GH_TABLE="$T/live.json" "$BIN" deploy acme/app#3 --json 2>&1 | jq -r '.live + " " + (.served[0].commit // .served[0].error)'; }
+echo '{"commit":"feedfac"}' > "$T/served.json"
+if [ "$(live)" = "DEPLOYED feedfac" ]; then ok "a service serving the merge commit makes it DEPLOYED"; else no "served equals merge" "$(live)"; fi
+echo '{"commit":"1111111"}' > "$T/served.json"; echo ahead > "$LIVEFX/compare"
+if [ "$(live)" = "DEPLOYED 1111111" ]; then ok "so does one serving a later commit that includes it"; else no "served is ahead" "$(live)"; fi
+echo behind > "$LIVEFX/compare"
+if [ "$(live)" = "NOT_YET 1111111" ]; then ok "a service still on an older commit is NOT_YET"; else no "served is behind" "$(live)"; fi
+trash "$T/served.json" >/dev/null 2>&1
+if [[ "$(live)" == "UNKNOWN not reachable"* ]]; then ok "a service that cannot be reached is UNKNOWN, never NOT_YET"; else no "service down" "$(live)"; fi
 
 # The merge gate, alone: a table holding only the rows gcc-gh makes itself.
 jq '.checks |= map(select(.run | not))' "$HERE/checks.json" > "$T/merge.json"

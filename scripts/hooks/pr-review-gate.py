@@ -33,7 +33,7 @@ owner and never acted on: a retrigger needs the owner's approval. Clanky being
 out of usage or paused on the PR is read from the PR's comments and reported
 the same way. Out of usage is only ever a note, once per head, never a block.
 
-Review rounds are capped at four per PR (owner ruling, 2026-11-26): the fifth
+Review rounds are capped at six per PR (owner ruling, 2026-12-03): the seventh
 review's findings are not demanded back. The agent is told once to put the
 remaining findings to the owner and not to start another fix-and-review round.
 A round is one reviewed head, counted from the reviews on the PR and from the

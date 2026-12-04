@@ -653,6 +653,41 @@ def cmd_review(o):
     return EXIT.get(part["word"], 1)
 
 
+LIVE_DEADLINE_S = 10
+
+
+def served(owner, repo):
+    """What each running environment of a repo says it serves: [{environment, url, commit, error}].
+
+    The rows come from the table's `live` key. A repo with no row has no instrument here, and
+    the caller says so; it is never guessed from a branch name.
+    """
+    import urllib.request
+    out = []
+    for row in (table().get("live") or {}).get(f"{owner}/{repo}", []):
+        got = {"environment": row["env"], "url": row["url"], "commit": None, "error": None}
+        try:
+            with urllib.request.urlopen(row["url"], timeout=LIVE_DEADLINE_S) as r:
+                value = json.loads(r.read()).get(row.get("field", "commit"))
+            if isinstance(value, str) and re.fullmatch(r"[0-9a-f]{7,40}", value):
+                got["commit"] = value
+            else:
+                got["error"] = f"no commit in its answer (field {row.get('field', 'commit')})"
+        except (OSError, ValueError) as e:
+            got["error"] = f"not reachable within {LIVE_DEADLINE_S} s ({e.__class__.__name__})"
+        out.append(got)
+    return out
+
+
+def carries(owner, repo, merged, commit):
+    """Whether a served commit includes a merge commit: True, False, or None when GitHub could not say."""
+    if commit.startswith(merged[:len(commit)]) or merged.startswith(commit):
+        return True
+    out = GATE.gh("api", f"repos/{owner}/{repo}/compare/{merged}...{commit}", "--jq", ".status")
+    status = (out or "").strip()
+    return None if not status else status in ("identical", "ahead")
+
+
 def cmd_deploy(o):
     """What is deployed for a repo, and whether a merged PR's commit is among it."""
     target = o.pos[0] if o.pos else None
@@ -675,28 +710,42 @@ def cmd_deploy(o):
     latest = {}
     for d in json.loads(out):
         latest.setdefault(d.get("environment"), d)
+    running = served(owner, repo)
+    for env in running:
+        env["carries_merge"] = carries(owner, repo, merged, env["commit"]) if merged and env["commit"] else None
     carried = [env for env, d in latest.items() if merged and str(d.get("sha")) == merged]
-    live = None if not ref else "NOT_MERGED" if merged is None else "DEPLOYED" if carried else "UNKNOWN"
+    carried += [e["environment"] for e in running if e["carries_merge"] and e["environment"] not in carried]
+    # NOT_YET needs every environment read and none carrying the commit; anything less is UNKNOWN.
+    all_read = bool(running) and all(e["carries_merge"] is False for e in running)
+    live = None if not ref else "NOT_MERGED" if merged is None else "DEPLOYED" if carried else \
+        "NOT_YET" if all_read else "UNKNOWN"
     env_map = None
     if owner == GATE.ORG and os.path.exists(ENVS):
         env_map = (slow([sys.executable, ENVS, repo, "--brief"], 30) or "").strip() or None
     if o.json:
         print(json.dumps({"repo": f"{owner}/{repo}", "pr": GATE.key(ref) if ref else None, "pr_state": state,
-                          "merge_commit": merged, "live": live, "carried_in": carried,
+                          "merge_commit": merged, "live": live, "carried_in": carried, "served": running,
                           "environments": [{"environment": env, "sha": str(d.get("sha")), "at": d.get("created_at")}
                                            for env, d in latest.items()], "environment_map": env_map}))
         return 0
     if ref and merged is None:
         print(f"{GATE.key(ref)} is {state or 'unreadable'}, not merged, so nothing of it is deployed.")
+    for e in running:
+        print(f"{owner}/{repo} {e['environment']}: " + (f"serves {e['commit'][:7]}" if e["commit"] else e["error"])
+              + f"  ({e['url']})")
     for env, d in latest.items():
         print(f"{owner}/{repo} {env}: {str(d.get('sha'))[:7]} deployed {d.get('created_at')}")
-    if not latest:
-        print(f"{owner}/{repo}: GitHub lists no deployments, so it cannot say what is live.")
+    if not latest and not running:
+        print(f"{owner}/{repo}: GitHub lists no deployments and the table has no `live` row for it, "
+              f"so nothing here can say what is live. Add its commit endpoint under \"live\" in {TABLE}")
     if merged and carried:
-        print(f"merge commit {merged[:7]} is the latest deployment in: {', '.join(carried)}")
+        print(f"merge commit {merged[:7]} is {o.ui.style('good', 'DEPLOYED')} in: {', '.join(carried)}")
+    elif merged and live == "NOT_YET":
+        print(f"{o.ui.style('wait', 'NOT_YET')}: merge commit {merged[:7]} is in none of the commits served above.")
     elif merged:
-        print(f"{o.ui.style('wait', 'UNKNOWN')}: merge commit {merged[:7]} is in no deployment GitHub lists. "
-              "Merged is not deployed: ask the running service which commit it serves.")
+        print(f"{o.ui.style('wait', 'UNKNOWN')}: merge commit {merged[:7]} is in no deployment GitHub lists"
+              + (", and not every running environment could be read" if running else "")
+              + ". Merged is not deployed: ask the running service which commit it serves.")
     if env_map:
         print("\n" + env_map)
     return 0
@@ -823,8 +872,9 @@ VERBS = {
     "deploy": {
         "run": cmd_deploy, "args": "[pr | repo]", "listing": True,
         "what": "what is deployed, and whether a merged PR's commit is in it",
-        "more": ["Merged is not deployed: this says UNKNOWN unless a deployment GitHub lists carries the merge commit.",
-                 "--json: .live is DEPLOYED, UNKNOWN or NOT_MERGED."],
+        "more": ["It asks each running environment which commit it serves (the `live` rows of checks.json), and GitHub.",
+                 "Merged is not deployed: DEPLOYED only when a served or deployed commit carries the merge commit.",
+                 "--json: .live is DEPLOYED, NOT_YET, UNKNOWN or NOT_MERGED, and .served has each environment."],
         "examples": [("deploy winhere-pim#113", "is this merged PR's commit in a deployment"),
                      ("deploy speedway", "the latest deployment of each environment of a repo")]},
     "tidy": {

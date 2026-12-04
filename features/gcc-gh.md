@@ -79,7 +79,7 @@ Say the word as it is printed. "No findings" is true only when the word is `CLEA
 | `gcc-gh deploy <repo or pr>` | The latest deployment GitHub lists per environment. For a merged PR, whether its merge commit is one of them | 0 |
 | `gcc-gh tidy [dir]` | Extra worktrees and branches whose remote branch is gone. It only lists them | 0 |
 
-`deploy` never says a commit is live unless a deployment carries it. When GitHub lists no deployments it prints `UNKNOWN` and says to ask the running service. For a versable-git repo it adds the environment map from `scripts/versable/envs.py`.
+`deploy` asks each running environment which commit it serves, then GitHub's deployment list. For a merged PR it prints `DEPLOYED` with the environments that carry the merge commit, `NOT_YET` when every environment was read and none does, and `UNKNOWN` when one could not be read or the repo has no row. The endpoints are the `live` rows of `scripts/gcc-gh/checks.json`, one per environment, and today cover speedway, walmart-mvp and slack-automation. Add a row for a repo once it exposes its commit. For a versable-git repo it adds the environment map from `scripts/versable/envs.py`.
 
 Where a repo has no review bot, `review start` says how to ask a person. The other verbs behave the same with or without Clanky.
 
@@ -190,5 +190,5 @@ GitHub is a stand-in script there, so the tests need no network.
 
 These are planned and do not exist:
 
-- `deploy` asking Cloud Run or Render which commit is live. Today it reads only GitHub's deployments and the environment map.
-- The same checks called from Clanky's CI and from vg.
+- `live` rows for winhere-pim, enhancement-product and data-extraction. Each needs an endpoint that returns its commit.
+- The title and screenshot checks in Clanky's CI. vg has the standing word (`vg pr status`).

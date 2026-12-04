@@ -204,5 +204,33 @@
       "versable-ingest"
     ]
   },
-  "allow_minutes": 30
+  "allow_minutes": 30,
+  "live": {
+    "versable-git/speedway": [
+      {
+        "env": "production",
+        "url": "https://speedway.versable.ai/build-info"
+      },
+      {
+        "env": "dev",
+        "url": "https://speedway.dev.versable.ai/build-info"
+      }
+    ],
+    "versable-git/walmart-mvp": [
+      {
+        "env": "production",
+        "url": "https://walmart.versableplatforms.com/api/build-info"
+      },
+      {
+        "env": "sandbox",
+        "url": "https://walmart-sandbox.versableplatforms.com/api/build-info"
+      }
+    ],
+    "versable-git/slack-automation": [
+      {
+        "env": "production",
+        "url": "https://pr-board-cdsd3jb53a-uw.a.run.app/health"
+      }
+    ]
+  }
 }
