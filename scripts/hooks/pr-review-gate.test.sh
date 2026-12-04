@@ -100,6 +100,11 @@ if extra == "stood-down":
     comments.append({"body": f"\U0001F99E> `/claude-bot review`\n\nReview stood down on `{head[:7]}`: Claude usage exhausted; the next run overwrites this"})
 if extra == "paused":
     comments.append({"body": "\u23f8\ufe0f Automatic reviews are paused on this PR: they failed on 3 different commits."})
+if extra == "gemini-quiet":
+    # The tool-free Gemini lane's quiet body, as posted on jegs-pim#16 (2026-12-03): no findings, stamped findings.
+    comments.append({"body": "<!-- pr-claude:review -->\n## Clanky's Review\n\n> [!WARNING]\n"
+        "> Gemini wrote this, with no tools: it read the diff and could not run the tests.\n"
+        f"<!-- pr-claude:review:outcome=review.findings -->\n<!-- pr-claude:review:sha={head[:7]} -->"})
 if extra == "quoted":
     comments.append({"body": "> <!-- pr-claude:review -->\n> quoting the bot"})
 print(json.dumps({"url": "https://github.com/versable-git/demo/pull/7",
@@ -436,7 +441,7 @@ fixture "t" "d1234567ff" ""
 out=$(HOOK_POPULATION_TEST=1 CLAUDE_CODE_ENTRYPOINT=sdk-cli stop s40)
 check "a headless run is told to wait" "$out" "pr-review-gate.py wait versable-git/demo#7"
 check "by a block" "$out" '"decision": "block"'
-check "and told the wait can take up to 10 minutes" "$out" "polls up to 10 min"
+check "and told the wait can take up to 30 minutes" "$out" "polls up to 30 min"
 same "and no background wait starts for it" "$(waiters s40)" "0"
 age_push s40
 out=$(HOOK_POPULATION_TEST=1 CLAUDE_CODE_ENTRYPOINT=sdk-cli stop s40)
@@ -554,6 +559,13 @@ python3 "$GATE" wait demo#7 1 --wake sess-cap >/dev/null 2>&1
 line=$(rg -- "--to sess-cap " "$IPC_LOG")
 check "a wake past the cap says not to start another round" "$line" "Do not start another round"
 check_not "and does not tell the agent to disposition" "$line" "pr-review-gate.py dispose"
+# A tool-free Gemini review with no findings is no verdict, in wait as in summary.
+fixture "t" "abc1234def" "" gemini-quiet
+out=$(python3 "$GATE" wait demo#7 1 2>&1)
+check "wait on a Gemini quiet body says there is no verdict" "$out" "NO verdict"
+check_not "and never reads it as a clean review" "$out" "with 0 finding(s)"
+track s-nv "git push" "https://github.com/versable-git/demo/pull/7"
+check "Stop blocks on a review that is no verdict" "$(stop s-nv)" "NO verdict"
 
 pkill -f "$T/state" 2>/dev/null
 trash "$T" >/dev/null 2>&1

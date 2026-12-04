@@ -57,9 +57,9 @@ import hookpop  # noqa: E402
 
 ORG = "versable-git"
 SETTLE_S = 300
-# Ten minutes. Of the recorded reviews answered within half an hour of the push, 9 of 10 were
-# answered by 9.6 minutes, and a wait running in the background costs the session nothing.
-WAIT_MAX_S = 600
+# Half an hour. pr-board holds a PR to two reviews per 30 minutes, so a review of a quick
+# third push lands up to that late; a wait running in the background costs the session nothing.
+WAIT_MAX_S = 1800
 POLL_S = float(os.environ.get("PR_REVIEW_GATE_POLL_S", 20))
 AUTO_WAIT_S = int(os.environ.get("PR_REVIEW_GATE_AUTO_WAIT_S", WAIT_MAX_S))
 # A wait that runs this far past its limit is dead, even if its pid now belongs to something else.
@@ -105,6 +105,21 @@ NOBOT = re.compile(r"\[no-?bot\]", re.IGNORECASE)
 # review dies with nothing to keep; when older findings are kept, only the status
 # reply says so, naming the head it stood down on.
 REVIEW_OUTCOME = re.compile(r"<!--\s*pr-claude:review:outcome=([\w.]+)\s*-->")
+# Outcomes where no model judged the diff: zero findings there means nobody looked, never a clean pass.
+NOT_REVIEWED = {"review.nobody_looked", "review.unfinished", "review.not_run", "review.not_cleared"}
+# Bodies that are no verdict whatever code they carry: Clanky's held-back notice, and the
+# tool-free Gemini lane, which by design may raise findings but can never clear a PR.
+NO_VERDICT_TEXT = {"I could not write a usable review": "held back as malformed",
+                   "this lane cannot clear a pull request": "Gemini lane, cannot clear",
+                   "Gemini wrote this, with no tools": "Gemini lane, cannot clear"}
+
+
+def not_reviewed(pr):
+    """Why the latest review is no verdict on the PR, or None when it is a real one."""
+    code = pr.get("outcome") or ""
+    if any(code == c or code.startswith(c + ".") for c in NOT_REVIEWED):
+        return code
+    return pr.get("no_verdict")
 OUT_OF_USAGE = "review.not_run.out_of_usage"
 USAGE_RESET = re.compile(r"Claude's usage resets ([^,\n]+),")
 STOOD_DOWN = re.compile(r"Review stood down on `([0-9a-f]{7,40})`: Claude usage exhausted")
@@ -200,6 +215,8 @@ def fetch(ref):
                 pr["reviews"][sha] = findings
             outcome, reset = REVIEW_OUTCOME.search(body), USAGE_RESET.search(body)
             pr["outcome"] = outcome.group(1) if outcome else None
+            review_part = body.split("## Clanky's Review", 1)[-1]
+            pr["no_verdict"] = next((why for text, why in NO_VERDICT_TEXT.items() if text in review_part), None)
             pr["usage_reset"] = reset.group(1).strip() if reset else None
     pr.pop("comments", None)
     return pr
@@ -453,6 +470,9 @@ def check_pr(k, info, st, sid, headless, notes):
     if review_current(pr):
         done = dispositions(ref, pr["review_sha"])
         missing = [(n, t) for n, t in pr["findings"] if n not in done or done[n][2] not in (None, t)]
+        if not_reviewed(pr) and not pr["findings"]:
+            return (f"{k}: Clanky posted NO verdict on {head7} ({not_reviewed(pr)}). This is not a clean pass; "
+                    f"do not merge on it. Tell the owner, or re-run the review: {LOCAL_TRIGGER} {k} --notify <ipc alias>"), "no-verdict", head7
         if not missing:
             return None, None, None
         lines = "\n".join(f"  {n}. {t}" for n, t in missing)
@@ -538,6 +558,9 @@ def wake_body(ref, pr, code):
         return (f"{k}: no Clanky review for {head} after the background wait. Nothing to disposition yet. "
                 f"Tell the owner; a retrigger needs their approval. No reply needed.")
     n = len(pr["findings"])
+    if not_reviewed(pr) and not n:
+        return (f"{k}: Clanky posted NO verdict on {pr['review_sha'][:7]} ({not_reviewed(pr)}). "
+                f"This is not a clean pass; do not merge on it. Re-run the review first. No reply needed.")
     if not n:
         return f"{k}: Clanky reviewed {pr['review_sha'][:7]} with no findings. Nothing to disposition. No reply needed."
     if review_rounds(ref, pr) > MAX_ROUNDS:
@@ -618,6 +641,10 @@ def poll_for_review(ref, limit, wake_sid=None):
         while True:
             pr = fetch(ref)
             if pr and review_current(pr):
+                if not_reviewed(pr) and not pr["findings"]:
+                    print(f"{key(ref)}: Clanky posted NO verdict on {pr['review_sha']} ({not_reviewed(pr)}), "
+                          "not a clean pass. Do not merge on it.")
+                    return 0, pr
                 print(f"{key(ref)}: Clanky reviewed {pr['review_sha']} with {len(pr['findings'])} finding(s).")
                 for n, t in pr["findings"]:
                     print(f"  {n}. {t}")
@@ -698,7 +725,10 @@ def cmd_summary(args):
     ref = resolve_or_die(args[0])
     pr, sha, findings, _ = pick_review(ref, args[1:])
     done = dispositions(ref, sha)
-    print(f"{key(ref)} · Clanky on {sha} · {len(findings)} finding(s)")
+    if not_reviewed(pr) and not findings:
+        print(f"{key(ref)} · Clanky on {sha} · NOT REVIEWED ({not_reviewed(pr)}), not a clean pass")
+    else:
+        print(f"{key(ref)} · Clanky on {sha} · {len(findings)} finding(s)")
     for n, t in findings:
         d = done.get(n)
         print(f"  {n}. {t} · " + (f"{d[0]}: {d[1]}" if d else "OPEN"))
