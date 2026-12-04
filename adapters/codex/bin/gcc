@@ -112,6 +112,16 @@ else
   err=$(mktemp "${TMPDIR:-/tmp}/gcc.XXXXXX")
   "${cmd[@]}" 2>"$err"; rc=$?
   stderr=$(cat "$err" 2>/dev/null); rm -f "$err"
+  # A seat whose cx- alias was never registered, or was idle-pruned, gets
+  # not_registered on every direct send. Register it and retry once, as the
+  # outbox drainer does for queued sends, so a handback is not lost.
+  if [ "$rc" -ne 0 ] && [ "$verb" = ipc ] && printf '%s' "$stderr" | grep -q not_registered; then
+    if claude-ipc register "$ALIAS" >/dev/null 2>&1; then
+      err=$(mktemp "${TMPDIR:-/tmp}/gcc.XXXXXX")
+      "${cmd[@]}" 2>"$err"; rc=$?
+      stderr=$(cat "$err" 2>/dev/null); rm -f "$err"
+    fi
+  fi
 fi
 if [ "$rc" -eq 0 ]; then
   [ -n "$stderr" ] && printf '%s\n' "$stderr" >&2
@@ -130,6 +140,9 @@ sandboxed=0
 if [ -n "${CODEX_SANDBOX:-}" ] || [ -n "${CODEX_SANDBOX_NETWORK_DISABLED:-}" ]; then
   case "$stderr" in
     *"Operation not permitted"*|*"Permission denied"*|*"Failed to connect"*|*EPERM*|*EACCES*|*"Read-only file system"*|*ECONNREFUSED*|*ENOENT*"sock"*) sandboxed=1 ;;
+    # The sandbox cannot write the alias's token, so the seat stays unregistered and strict mode refuses the
+    # send. Queue it: the drainer runs outside the sandbox, registers the alias and retries.
+    *not_registered*) [ "$verb" = ipc ] && sandboxed=1 ;;
   esac
   # A write that produced no diagnostic at all is the seatbelt's silent refusal.
   [ -z "$stderr" ] && [ "$readonly_call" -eq 0 ] && sandboxed=1
