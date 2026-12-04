@@ -169,6 +169,18 @@
       "timeout": 15
     },
     {
+      "id": "use.gcc_gh",
+      "label": "Pointer to gcc-gh",
+      "moment": "read",
+      "level": "nudge",
+      "what": "When raw gh is used for checks, a PR's standing or deployments, a note names the gcc-gh verb that answers it. gh still runs.",
+      "escape": "none needed; it only notes, once a session for each kind of call",
+      "run": "python3 ~/.claude/scripts/gcc-gh/rules.py reach",
+      "tools": "^Bash$",
+      "when": "\\bgh\\b",
+      "timeout": 10
+    },
+    {
       "id": "merge.verdict",
       "label": "Merge only when clear",
       "moment": "merge",

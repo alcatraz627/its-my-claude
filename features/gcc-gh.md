@@ -23,7 +23,19 @@ stale_after_days: 120
 
 Before gcc-gh, every hook read GitHub its own way, and "the review is clean" could mean a review nobody finished. gcc-gh gives one answer per pull request, and the hooks that guard a merge read that same answer.
 
-The command is `~/.claude/scripts/gcc-gh/gcc-gh`. It needs only `gh`. Where Clanky reviews a repo, it reads Clanky's markers. Elsewhere it reads GitHub's own review decision. The agent calls the same verbs either way.
+The command is `gcc-gh`, on the PATH through a symlink in `~/.local/bin` to `~/.claude/scripts/gcc-gh/gcc-gh`. It needs only `gh`, and `gh` itself is never banned: use it freely for anything gcc-gh does not cover.
+
+Reach for gcc-gh in these cases:
+
+| You are about to | Run instead |
+|---|---|
+| Say whether a PR is clean, reviewed or ready | `gcc-gh status <pr>` and say its word |
+| Run `gh pr checks`, `gh run view` or `gh run list` to see what failed | `gcc-gh ci <pr>` |
+| Read Clanky's comment for findings, or answer one | `gcc-gh review <pr>` |
+| Say something is deployed or live | `gcc-gh deploy <repo or pr>` |
+| Merge | `gh pr merge` as usual; the gate checks it |
+
+When an agent uses raw `gh` for the first three or for deployments, a note names the gcc-gh verb, once a session for each kind of call. The `gh` call still runs. Where Clanky reviews a repo, it reads Clanky's markers. Elsewhere it reads GitHub's own review decision. The agent calls the same verbs either way.
 
 ## Ask where a PR stands
 
@@ -129,6 +141,7 @@ Every git and GitHub check runs this way. The scripts that existed before keep t
 | pr | `pr.local_review`, `pr.title_tags`, `gh.attribution`, `gh.prose`, `pr.screenshots` |
 | merge | `merge.verdict`, `merge.who` |
 | tidy | `tidy.destructive_git`, `tidy.worktree_place` |
+| read | `use.gcc_gh` (the pointer described above) |
 
 Four of these are new and start at `nudge`, so they say their piece and the call runs: `push.actions_budget`, `pr.local_review`, `tidy.destructive_git` and `tidy.worktree_place`. They live in `scripts/gcc-gh/rules.py`. Raise one to `block` in `checks.json` once it has earned it.
 

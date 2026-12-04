@@ -270,6 +270,16 @@ jq -cn --arg ts "$(date +%Y-%m-%dT%H:%M:%S)" '{ts:$ts, lane:"codex", change:"dem
 quiet "with one on record it is not" "$(rule local-review "$V" 'gh pr create --fill')"
 quiet "a PR in another org is not" "$(rule local-review "$T/other" 'gh pr create --fill')"
 
+said() { if [[ "$2" == *additionalContext* && "$2" != *"exit="* && "$2" == *"$3"* ]]; then ok "$1"; else no "$1" "$2"; fi; }
+said "raw gh pr checks gets a pointer to gcc-gh ci, and is not held" "$(rule reach "$V" 'gh pr checks 7' GCC_GH_STATE="$T/gstate")" "gcc-gh ci <pr>"
+quiet "once a session for that kind of call" "$(rule reach "$V" 'gh run view 55 --log-failed' GCC_GH_STATE="$T/gstate")"
+said "a status read through gh pr view gets the status pointer" "$(rule reach "$V" 'gh pr view 7 --json mergeable,reviewDecision' GCC_GH_STATE="$T/gstate")" "gcc-gh status <pr>"
+quiet "other gh calls get nothing" "$(rule reach "$V" 'gh pr view 7 --json title' GCC_GH_STATE="$T/gstate")"
+quiet "nor a call that already goes through gcc-gh" "$(rule reach "$V" 'gcc-gh ci 7; gh api repos/a/b/deployments' GCC_GH_STATE="$T/gstate")"
+
+ln -s "$BIN" "$T/gcc-gh-link"
+if "$T/gcc-gh-link" checks >/dev/null 2>&1; then ok "run through a symlink, it still finds its table"; else no "symlink" "exit $?"; fi
+
 # The real table: every script it names exists, so a renamed hook cannot drop out silently.
 missing=$(jq -r '.checks[] | select(.run) | .run | split(" ") | map(select(startswith("~") or startswith("/"))) | .[0]' "$HERE/checks.json" \
   | while read -r f; do [ -e "${f/#\~/$HOME}" ] || echo "$f"; done)

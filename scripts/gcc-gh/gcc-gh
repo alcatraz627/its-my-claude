@@ -39,7 +39,8 @@ import subprocess
 import sys
 import time
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+# realpath, so the command still finds its table when run through the symlink on the PATH.
+HERE = os.path.dirname(os.path.realpath(__file__))
 HOME = os.path.expanduser("~/.claude")
 STATE = os.environ.get("GCC_GH_STATE", os.path.join(HOME, "state", "gcc-gh"))
 TABLE = os.environ.get("GCC_GH_TABLE", os.path.join(HERE, "checks.json"))
