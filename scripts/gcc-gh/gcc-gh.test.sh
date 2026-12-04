@@ -383,6 +383,19 @@ FLIP=$(fx flip "$(review abc1234 claude-opus-5-5 review.quiet_pass)" '.statusChe
 out=$(env GCC_GH_WATCH_LIMIT_S=8 FX="$FLIP" PR_REVIEW_GATE_GH="$T/gh" PR_REVIEW_GATE_STATE="$T/state" GCC_GH_STATE="$T/gstate" GCC_GH_WATCH_EVERY_S=0.2 "$BIN" watch acme/app#3 --json 2>&1); code=$?
 wait
 if [[ "$code" -eq 0 && "$(jq -r '.word' <<< "$out" | tr '\n' ' ')" == "CHECKS_RUNNING CLEAR " ]]; then ok "watch prints a line when the word changes and exits once the PR settles"; else no "watch change" "exit $code: $out"; fi
+started=$SECONDS
+out=$(env FX="$CLEAN" PR_REVIEW_GATE_GH="$T/gh" PR_REVIEW_GATE_STATE="$T/state" GCC_GH_STATE="$T/gstate" GCC_GH_WATCH_EVERY_S=2.5 GCC_GH_WATCH_LIMIT_S=8 "$BIN" watch acme/app#3 2>&1); code=$?
+if [[ "$code" -eq 0 && $((SECONDS - started)) -ge 2 ]]; then ok "watch calls a PR settled only after its word holds on a second read"; else no "watch second read" "exit $code after $((SECONDS - started))s: $out"; fi
+NVBUSY=$(fx nvbusy "$(review abc1234 claude-opus-5-5 review.nobody_looked)" '.statusCheckRollup += [{name:"Build", status:"IN_PROGRESS", conclusion:null}]')
+out=$(watch "$NVBUSY" acme/app#3); code=$?
+if [[ "$code" -eq 1 && "$out" == *"stopped watching"* ]]; then ok "a check still running keeps the PR moving, whatever its headline word"; else no "watch part running" "exit $code: $out"; fi
+mkdir -p "$T/gstate/started"
+touch "$T/gstate/started/acme_app-3"
+out=$(watch "$NOBODY" acme/app#3); code=$?
+if [[ "$code" -eq 1 && "$out" == *"stopped watching"* ]]; then ok "no verdict right after review start is a review on its way, not a settled PR"; else no "watch start grace" "exit $code: $out"; fi
+trash "$T/gstate/started/acme_app-3"
+out=$(watch "$NOBODY" acme/app#3); code=$?
+if [[ "$code" -eq 1 && "$out" != *"stopped watching"* && "$out" == *NO_VERDICT* ]]; then ok "with no review started, no verdict settles"; else no "watch no start" "exit $code: $out"; fi
 out=$(env FX_DOWN=1 FX="$CLEAN" PR_REVIEW_GATE_GH="$T/gh" "$BIN" watch acme/app#3 2>&1); code=$?
 if [[ "$code" -eq 4 ]]; then ok "watch on a PR that cannot be read fails at once, exit 4"; else no "watch unreadable" "exit $code: $out"; fi
 echo '{broken' > "$T/broken.json"

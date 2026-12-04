@@ -276,6 +276,29 @@ WATCH_EVERY_S = float(os.environ.get("GCC_GH_WATCH_EVERY_S", 60))
 WATCH_LIMIT_S = float(os.environ.get("GCC_GH_WATCH_LIMIT_S", 2700))
 # Words that move on with nobody doing anything: a review or a check is running, or is about to start.
 MOVING = {"REVIEW_RUNNING", "CHECKS_RUNNING", "MERGE_UNKNOWN", "STALE_HEAD", "NO_REVIEW"}
+# A review started with `review start --go` takes a while to post anything; until then the PR reads as if
+# nobody looked. Words that a started review will replace by itself, and how long to give it.
+AWAITED = {"NO_VERDICT", "NO_REVIEW", "STALE_HEAD"}
+START_GRACE_S = float(os.environ.get("GCC_GH_START_GRACE_S", 900))
+
+
+def start_mark(key):
+    """Where `review start --go` notes the time it started a review of this PR."""
+    return os.path.join(STATE, "started", key.replace("/", "_").replace("#", "-"))
+
+
+def review_on_its_way(key):
+    """True while a review this tool started on the PR may still be starting up."""
+    try:
+        return time.time() - os.path.getmtime(start_mark(key)) < START_GRACE_S
+    except OSError:
+        return False
+
+
+def still_moving(st):
+    """A PR is still moving while any part of it runs, not only its headline word, or while a review is due."""
+    return (st["word"] in MOVING or any(p["word"] in MOVING for p in st["parts"].values())
+            or (st["word"] in AWAITED and review_on_its_way(st["pr"])))
 
 
 def cmd_watch(o):
@@ -287,7 +310,7 @@ def cmd_watch(o):
     refs = [pr_ref("watch", a) for a in (o.pos or [None])]
     every = o.number("--every", None) or WATCH_EVERY_S
     limit = (o.number("--limit", None) or 0) * 60 or WATCH_LIMIT_S
-    deadline, seen, stands, misses = time.time() + limit, {}, {}, 0
+    deadline, seen, stands, misses, held = time.time() + limit, {}, {}, 0, {}
     while True:
         for ref in refs:
             # The first read must work, so a wrong PR fails at once. Later, GitHub may miss a beat.
@@ -298,6 +321,9 @@ def cmd_watch(o):
                            "Check gh is signed in: gh auth status", UNREADABLE)
             if not st:
                 continue
+            # Settled means the same word on two reads running: a re-run check drops out of the list for a
+            # moment, and a PR read in that gap looks finished.
+            held[st["pr"]] = st["pr"] in stands and (stands[st["pr"]]["word"], stands[st["pr"]]["head"]) == (st["word"], st["head"])
             stands[st["pr"]] = st
             if seen.get(st["pr"]) != (st["word"], st["head"]):
                 seen[st["pr"]] = (st["word"], st["head"])
@@ -306,7 +332,7 @@ def cmd_watch(o):
                     print(json.dumps({k: st[k] for k in ("pr", "head", "word", "next")} | {"why": why}), flush=True)
                 else:
                     print(f"{time.strftime('%H:%M')} {st['pr']} @{st['head']} {st['word']}: {why}", flush=True)
-        moving = [st["pr"] for st in stands.values() if st["word"] in MOVING]
+        moving = [st["pr"] for st in stands.values() if still_moving(st) or not held.get(st["pr"])]
         if not moving or time.time() >= deadline:
             break
         time.sleep(every)
@@ -693,7 +719,9 @@ def cmd_review(o):
             raise Fail(f"{k}: the review could not be started within 2 min. Check gcloud is signed in: vg auth")
         print(out.strip())
         if go:
-            print(f"next: {NAME} review {k} wait")
+            os.makedirs(os.path.dirname(start_mark(k)), exist_ok=True)
+            open(start_mark(k), "w").close()
+            print(f"next: {NAME} watch {k}   (in the background)")
         else:
             note("That is the command a start would run. Add --go to start it; a review costs model usage.")
         return 0
