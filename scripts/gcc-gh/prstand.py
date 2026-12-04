@@ -167,7 +167,10 @@ def review_word(pr, bot_reviews_repo, answers=None, rounds=0, max_rounds=0):
     # The out-of-usage comment names no commit, so a hold is read before anything that needs one. A reply that
     # the bot stood down on this head counts until a finished review of the same head has replaced it.
     stood_down = any(on_head(s) for s in pr.get("stood_down") or []) and (stopped or not review_current(pr))
-    if (pr.get("outcome") or "").startswith(OUT_OF_USAGE) or stood_down:
+    # A placeholder keeps the outcome of the run before it, so a held review that has started again still
+    # carries the out-of-usage outcome. The placeholder is the newer fact: a run is reading the PR now.
+    held = (pr.get("outcome") or "").startswith(OUT_OF_USAGE) or stood_down
+    if held and not pr.get("review_pending"):
         when = f"; usage resets {pr['usage_reset']}" if pr.get("usage_reset") else ""
         return "REVIEW_HELD", f"Clanky ran out of Claude usage before it finished reviewing {head}{when}"
     if not clanky and pr.get("review_pending"):
