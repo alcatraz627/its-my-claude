@@ -9,8 +9,9 @@ the gcc (`scripts/gcc-gh/prstand.py`). Change both together; a test compares the
 """
 import re
 
-# The bot's marker opens a line of its own comment; a quote-reply (`> <!--`) does not count.
-REVIEW_MARK = re.compile(r"^<!-- pr-claude:review", re.MULTILINE)
+# The bot's review comment opens with its marker. A quote-reply (`> <!--`) does not, and neither does
+# another comment of the bot's that only shows the marker further down, such as an answer with an example.
+REVIEW_MARK = re.compile(r"\A\s*<!-- pr-claude:review\b")
 # Seven characters at least: a shorter one would match almost any head by its first letters.
 # The bot writes each marker as a whole line, after its footer. They are read only there, and the last
 # one wins, so an example a review shows in its own text can never stand in for the real one.
@@ -33,6 +34,7 @@ NO_VERDICT_TEXT = {"I could not write a usable review": "held back as malformed"
                    "Gemini wrote this, with no tools": "Gemini lane, cannot clear"}
 # The model named in the review's footer. Only a claude model's clean pass clears a PR.
 REVIEW_MODEL = re.compile(r"Clanky\]\([^)]*\)\s*·\s*`([^`\s]+)`")
+OUT_OF_USAGE = "review.not_run.out_of_usage"
 USAGE_RESET = re.compile(r"Claude's usage resets ([^,\n]+),")
 STOOD_DOWN = re.compile(r"Review stood down on `([0-9a-f]{7,40})`: Claude usage exhausted")
 AUTO_PAUSED = re.compile(r"^⏸️?\s*Automatic reviews are paused on this PR", re.MULTILINE)
@@ -180,6 +182,10 @@ def review_word(pr, bot_reviews_repo, answers=None, rounds=0, max_rounds=0):
     nobody = not_reviewed(pr)
     findings = pr.get("findings") or []
     # A lane that cannot clear a PR can still raise real findings; those are shown, not hidden behind "no verdict".
+    if nobody and not findings and (pr.get("outcome") or "").startswith(OUT_OF_USAGE):
+        # Asking again now meets the same wall, so this is a pause with an end, not a review to retry.
+        when = f"; it resets {pr['usage_reset']}" if pr.get("usage_reset") else ""
+        return "REVIEW_PAUSED", f"Clanky ran out of Claude usage before it could review {head}{when}"
     if nobody and not findings:
         return "NO_VERDICT", f"no model judged this head ({nobody})"
     if not findings and (pr.get("outcome") or "").startswith("review.findings"):
