@@ -5,15 +5,19 @@
     "run": "The script that makes the check, given the tool call on stdin as any PreToolUse hook is. A row with no run is built into gcc-gh.",
     "tools": "A pattern the tool's name must match for the row to run.",
     "when": "For a Bash call, a pattern the command must contain. It only saves starting the script; the script still decides.",
-    "timeout": "Seconds the script may take."
+    "timeout": "Seconds the script may take.",
+    "level": "The level when the owner has set nothing. Each row has a Switchboard switch named gh.<id with _ for .>, per repo or global, and its value wins. A row with governed_by has no switch of its own: the keys it names decide it.",
+    "label": "The switch's name in Switchboard."
   },
   "checks": [
     {
       "id": "commit.owner_repo",
+      "label": "Owner commits in protected repos",
       "moment": "commit",
       "level": "block",
       "what": "In a protected repo the owner makes the commit; the agent shows the staged files and a message.",
       "escape": "Switchboard git.commit, per repo",
+      "governed_by": "git.commit",
       "run": "~/.claude/scripts/hooks/guard-user-commit.sh",
       "tools": "^Bash$",
       "when": "\\bgit\\b",
@@ -21,6 +25,7 @@
     },
     {
       "id": "commit.no_ai_signature",
+      "label": "No AI signature",
       "moment": "commit",
       "level": "block",
       "what": "No commit, pull request or comment carries an AI signature or a claude.ai link.",
@@ -32,6 +37,7 @@
     },
     {
       "id": "commit.index",
+      "label": "Leave the staged files alone",
       "moment": "commit",
       "level": "block",
       "what": "No command resets or unstages what the owner has staged.",
@@ -43,6 +49,7 @@
     },
     {
       "id": "commit.add_list",
+      "label": "Long git add lists",
       "moment": "commit",
       "level": "block",
       "what": "A git add that lists four or more paths gets a note: a parent folder may cover them.",
@@ -54,10 +61,12 @@
     },
     {
       "id": "push.main",
+      "label": "Push to main approval",
       "moment": "push",
       "level": "block",
       "what": "A push to main, or in a protected repo, needs the owner's fresh approval each time.",
       "escape": "the owner types: approve push <nonce>; Switchboard git.push and git.push_main",
+      "governed_by": "git.push, git.push_main",
       "run": "~/.claude/scripts/hooks/guard-git-push.sh",
       "tools": "^Bash$",
       "when": "\\bgit\\b",
@@ -65,6 +74,7 @@
     },
     {
       "id": "push.actions_budget",
+      "label": "Actions budget",
       "moment": "push",
       "level": "nudge",
       "what": "A call that starts GitHub Actions runs in versable-git is flagged when under 20% of the org's budget is left.",
@@ -76,6 +86,7 @@
     },
     {
       "id": "tidy.destructive_git",
+      "label": "Destructive git commands",
       "moment": "tidy",
       "level": "nudge",
       "what": "A force push, hard reset, git clean, forced branch delete, repo delete, or closing a PR or issue is confirmed by the owner each time.",
@@ -87,6 +98,7 @@
     },
     {
       "id": "tidy.worktree_place",
+      "label": "Worktrees under _wt",
       "moment": "tidy",
       "level": "nudge",
       "what": "A new worktree in the Versable folder goes under _wt/.",
@@ -98,6 +110,7 @@
     },
     {
       "id": "pr.local_review",
+      "label": "Local review before a PR",
       "moment": "pr",
       "level": "nudge",
       "what": "A versable-git pull request is reviewed locally before it opens.",
@@ -109,6 +122,7 @@
     },
     {
       "id": "pr.title_tags",
+      "label": "PR title tags",
       "moment": "pr",
       "level": "block",
       "what": "A pull request's title carries the tags its repo asks for; missing ones are added.",
@@ -120,6 +134,7 @@
     },
     {
       "id": "gh.attribution",
+      "label": "Attribution line",
       "moment": "pr",
       "level": "block",
       "what": "Text posted to GitHub under the owner's account carries the owner's attribution line.",
@@ -131,6 +146,7 @@
     },
     {
       "id": "gh.prose",
+      "label": "Readable GitHub text",
       "moment": "pr",
       "level": "block",
       "what": "Text posted to GitHub is readable: one plain opening sentence, short items, no spliced lines.",
@@ -142,6 +158,7 @@
     },
     {
       "id": "pr.screenshots",
+      "label": "PR screenshots",
       "moment": "pr",
       "level": "block",
       "what": "A pull request that changes UI files shows a screenshot, or says why it has none.",
@@ -153,6 +170,7 @@
     },
     {
       "id": "merge.verdict",
+      "label": "Merge only when clear",
       "moment": "merge",
       "level": "block",
       "what": "A pull request merges only when its status word is CLEAR.",
@@ -160,6 +178,7 @@
     },
     {
       "id": "merge.who",
+      "label": "Who may merge",
       "moment": "merge",
       "level": "block",
       "what": "In an org listed under agent_may_merge, an agent merges only the repos named there. The owner merges the rest.",
@@ -167,7 +186,11 @@
     }
   ],
   "agent_may_merge": {
-    "versable-git": ["slack-automation", "enhancement-product", "versable-ingest"]
+    "versable-git": [
+      "slack-automation",
+      "enhancement-product",
+      "versable-ingest"
+    ]
   },
   "allow_minutes": 30
 }

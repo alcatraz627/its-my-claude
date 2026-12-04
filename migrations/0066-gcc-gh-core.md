@@ -24,7 +24,7 @@ Owner ruling 2026-12-04: one core named gcc-gh, working with `gh` alone, with vg
 | `guard-user-commit.sh`, `guard-commit-signature.sh`, `prevent-unsolicited-index-manipulation.sh`, `warn-git-add-enumeration.sh` and `guard-git-push.sh` each registered | Rows of the same table, run by the same hook | One place for every git check |
 | Rules with no check: destructive git commands, the Actions budget, a local review before a PR, worktree placement | `scripts/gcc-gh/rules.py`, four rows at `nudge` | The rule had no instrument |
 | No command for failed checks, findings, what is deployed, or what could be cleaned up | `gcc-gh ci`, `review`, `deploy`, `tidy` | One interface with or without vg and Clanky |
-| Levels spread over mute files | `level` on each row of `checks.json`: block, nudge, off | One place to tune |
+| Levels spread over mute files | A Switchboard switch per check in the group "Git and PRs" (`gh.<check>`: off, nudge, block, per repo or global), with the row's `level` as the starting value | One place to tune, and only the owner can change it |
 | `pr-review-gate.py` did not read the reviewing model | It records `pr["model"]` from the review footer | Only a claude model's clean pass is CLEAR |
 | `settings-registration.test.sh` required `guard-gh-prose.py` in `settings.json` | It also accepts a gate bound through the gcc-gh table when its row is not off | The gate moved, the guard still holds |
 
@@ -38,7 +38,9 @@ Owner ruling 2026-12-04: one core named gcc-gh, working with `gh` alone, with vg
 
 ## Verification
 
-- [x] `bash ~/.claude/scripts/gcc-gh/gcc-gh.test.sh` passes (63)
+- [x] `bash ~/.claude/scripts/gcc-gh/gcc-gh.test.sh` passes (67)
+- [x] `pol.sh get gh.pr_screenshots` returns `block`, and `gcc-gh checks` lists all 15 rows with their switch
+- [ ] UNCONFIRMED: the "Git and PRs" group as drawn in the Switchboard menu bar panel. The panel renders from the registry, which now holds the 13 entries; nobody has looked at it.
 - [x] `gcc-gh ci`, `review`, `deploy` and `tidy` run against real winhere-pim pull requests and the winhere checkout
 - [x] The hook, fed a real `git push --force` to main, runs the push gate and adds the destructive-git reminder
 - [x] The same tests go red against a copy that never refuses and never says CLEAR (9 failures)
@@ -73,7 +75,8 @@ Consider it if a new session shows a PR check that used to fire and no longer do
 1. **status and the merge gate** ✅
 2. **PR open and edit checks through one hook** ✅
 3. **ci, review, deploy and tidy verbs; commit and push hooks as rows; the rules that had no hook** ✅
-4. **Switchboard group reading the table; vg and Clanky providers; docs in vg and slack-automation** ⏳
+4. **Switchboard switches for every check** ✅
+5. **Docs in vg and slack-automation; the same checks callable from Clanky's CI and from vg; `deploy` asking Cloud Run or Render what is live** ⏳
 
 ## Notes / followups
 

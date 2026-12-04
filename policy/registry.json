@@ -62,5 +62,32 @@
    "help": "Smart resumes a session that hibernated or was cut off mid-work, and leaves alone one that had already stopped. Never leaves every session for you."},
 
   {"key": "gates.prose_smell", "group": "Gates", "label": "Prose smell gate", "type": "enum", "options": ["off", "warn", "enforce"], "default": "enforce", "scopes": ["global"],
-   "help": "The end-of-reply check for AI-sounding prose. Enforce blocks the reply until it is rewritten."}
+   "help": "The end-of-reply check for AI-sounding prose. Enforce blocks the reply until it is rewritten."},
+
+  {"key": "gh.commit_no_ai_signature", "group": "Git and PRs", "label": "No AI signature", "type": "enum", "options": ["off", "nudge", "block"], "default": "block", "scopes": ["global", "project"],
+   "help": "No commit, pull request or comment carries an AI signature or a claude.ai link. Nudge says it and lets the call run; block refuses it."},
+  {"key": "gh.commit_index", "group": "Git and PRs", "label": "Leave the staged files alone", "type": "enum", "options": ["off", "nudge", "block"], "default": "block", "scopes": ["global", "project"],
+   "help": "No command resets or unstages what the owner has staged. Nudge says it and lets the call run; block refuses it."},
+  {"key": "gh.commit_add_list", "group": "Git and PRs", "label": "Long git add lists", "type": "enum", "options": ["off", "nudge", "block"], "default": "block", "scopes": ["global", "project"],
+   "help": "A git add that lists four or more paths gets a note: a parent folder may cover them. Nudge says it and lets the call run; block refuses it."},
+  {"key": "gh.push_actions_budget", "group": "Git and PRs", "label": "Actions budget", "type": "enum", "options": ["off", "nudge", "block"], "default": "nudge", "scopes": ["global", "project"],
+   "help": "A call that starts GitHub Actions runs in versable-git is flagged when under 20% of the org's budget is left. Nudge says it and lets the call run; block refuses it."},
+  {"key": "gh.tidy_destructive_git", "group": "Git and PRs", "label": "Destructive git commands", "type": "enum", "options": ["off", "nudge", "block"], "default": "nudge", "scopes": ["global", "project"],
+   "help": "A force push, hard reset, git clean, forced branch delete, repo delete, or closing a PR or issue is confirmed by the owner each time. Nudge says it and lets the call run; block refuses it."},
+  {"key": "gh.tidy_worktree_place", "group": "Git and PRs", "label": "Worktrees under _wt", "type": "enum", "options": ["off", "nudge", "block"], "default": "nudge", "scopes": ["global", "project"],
+   "help": "A new worktree in the Versable folder goes under _wt/. Nudge says it and lets the call run; block refuses it."},
+  {"key": "gh.pr_local_review", "group": "Git and PRs", "label": "Local review before a PR", "type": "enum", "options": ["off", "nudge", "block"], "default": "nudge", "scopes": ["global", "project"],
+   "help": "A versable-git pull request is reviewed locally before it opens. Nudge says it and lets the call run; block refuses it."},
+  {"key": "gh.pr_title_tags", "group": "Git and PRs", "label": "PR title tags", "type": "enum", "options": ["off", "nudge", "block"], "default": "block", "scopes": ["global", "project"],
+   "help": "A pull request's title carries the tags its repo asks for; missing ones are added. Nudge says it and lets the call run; block refuses it."},
+  {"key": "gh.gh_attribution", "group": "Git and PRs", "label": "Attribution line", "type": "enum", "options": ["off", "nudge", "block"], "default": "block", "scopes": ["global", "project"],
+   "help": "Text posted to GitHub under the owner's account carries the owner's attribution line. Nudge says it and lets the call run; block refuses it."},
+  {"key": "gh.gh_prose", "group": "Git and PRs", "label": "Readable GitHub text", "type": "enum", "options": ["off", "nudge", "block"], "default": "block", "scopes": ["global", "project"],
+   "help": "Text posted to GitHub is readable: one plain opening sentence, short items, no spliced lines. Nudge says it and lets the call run; block refuses it."},
+  {"key": "gh.pr_screenshots", "group": "Git and PRs", "label": "PR screenshots", "type": "enum", "options": ["off", "nudge", "block"], "default": "block", "scopes": ["global", "project"],
+   "help": "A pull request that changes UI files shows a screenshot, or says why it has none. Nudge says it and lets the call run; block refuses it."},
+  {"key": "gh.merge_verdict", "group": "Git and PRs", "label": "Merge only when clear", "type": "enum", "options": ["off", "nudge", "block"], "default": "block", "scopes": ["global", "project"],
+   "help": "A pull request merges only when its status word is CLEAR. Nudge says it and lets the call run; block refuses it."},
+  {"key": "gh.merge_who", "group": "Git and PRs", "label": "Who may merge", "type": "enum", "options": ["off", "nudge", "block"], "default": "block", "scopes": ["global", "project"],
+   "help": "In an org listed under agent_may_merge, an agent merges only the repos named there. The owner merges the rest. Nudge says it and lets the call run; block refuses it."}
 ]

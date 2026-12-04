@@ -120,6 +120,7 @@ distributed notification `dev.switchboard.toggle`.
 | | `ops.usage_gate_pct` | 50 to 100 | 90 | `cron/usage-gate.sh` (an explicit `USAGE_GATE_PCT` still wins) |
 | | `ops.fable_warn_pct`, `ops.fable_strong_pct` | 50 to 100 | 80, 90 | `scripts/policy.sh fable` |
 | Gates | `gates.prose_smell` | off, warn, enforce | enforce | `prose-smell-stop.sh` (replaces `PROSE_SMELL_ENFORCE`; mutes still win) |
+| Git and PRs | `gh.<check>`, one per row of `scripts/gcc-gh/checks.json` (13 today: `gh.pr_screenshots`, `gh.merge_verdict`, `gh.tidy_destructive_git` and so on) | off, nudge, block (per repo) | the row's `level` | `scripts/gcc-gh/gcc-gh hook`; the list and what each holds are in `features/gcc-gh.md` |
 
 Routes each key covers: the CLI (by bare name or any path, `/opt/homebrew/bin/gh`
 included), the service's MCP connector, and a REST call through

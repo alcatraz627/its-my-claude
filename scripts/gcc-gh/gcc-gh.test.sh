@@ -34,6 +34,10 @@ path = os.path.join(os.environ.get("FX", ""), "ready.json")
 print(open(path).read() if os.path.exists(path) else '{"checks": []}')
 EOF
 export GCC_GH_READY="$T/ready.py"
+# The owner's Switchboard values, stood in for: pol.json holds what the owner has set.
+printf '#!/usr/bin/env bash\ncat "%s/pol.json"\n' "$T" > "$T/pol.sh"
+echo '{"policies": []}' > "$T/pol.json"
+export GCC_GH_POL="$T/pol.sh"
 
 # review SHA MODEL OUTCOME [FINDINGS_MD]: a Clanky review comment body
 review() {
@@ -204,6 +208,24 @@ if [[ "$out" == *"saw: gh pr create --fill --tagged"* ]]; then ok "and the next 
 rows 'pr.title deny block \bgh\b'
 quiet "a row's when pattern keeps it off unrelated commands" "$(hook "$CLEAN" 'ls -la' GCC_GH_TABLE="$T/rows.json")"
 held "and on for the ones it names" "$(hook "$CLEAN" 'gh pr create --fill' GCC_GH_TABLE="$T/rows.json")" "gcc-gh [pr.title]: the title has no tag"
+
+# The owner's switch wins over the table's level, in both directions.
+rows 'pr.title deny block'
+echo '{"policies": [{"key": "gh.pr_title", "value": "off"}]}' > "$T/pol.json"
+quiet "a check the owner switched off says nothing" "$(hook "$CLEAN" 'gh pr create --fill' GCC_GH_TABLE="$T/rows.json")"
+rows 'pr.title deny nudge'
+echo '{"policies": [{"key": "gh.pr_title", "value": "block"}]}' > "$T/pol.json"
+held "a reminder the owner raised to block refuses" "$(hook "$CLEAN" 'gh pr create --fill' GCC_GH_TABLE="$T/rows.json")" "the title has no tag"
+echo '{"policies": []}' > "$T/pol.json"
+
+# The switches Switchboard shows come from the table, and writing them is safe to repeat.
+echo '[{"key":"git.commit","group":"Code"},{"key":"gh.stale","group":"Git and PRs"}]' > "$T/registry.json"
+out=$(env GCC_GH_REGISTRY="$T/registry.json" "$BIN" registry --write); out=$(env GCC_GH_REGISTRY="$T/registry.json" "$BIN" registry --write)
+want=$(jq '[.checks[] | select(.governed_by | not)] | length' "$HERE/checks.json")
+got=$(jq '[.[] | select(.group == "Git and PRs")] | length' "$T/registry.json")
+if [[ "$got" -eq "$want" && "$(jq -r '.[0].key' "$T/registry.json")" == "git.commit" && "$(jq '[.[] | select(.key == "gh.stale")] | length' "$T/registry.json")" -eq 0 ]]; then ok "registry --write replaces the group, keeps the rest, and repeats cleanly"; else no "registry write" "$got of $want: $out"; fi
+drift=$(jq -r --slurpfile reg "$HOME/.claude/policy/registry.json" '.checks[] | select(.governed_by | not) | ("gh." + (.id | gsub("\\."; "_"))) as $k | .level as $l | select(([$reg[0][] | select(.key == $k and .default == $l)] | length) == 0) | $k' "$HERE/checks.json")
+quiet "every switchable check has its switch in the real Switchboard registry" "$drift"
 
 # One check, asked for by name, for a script or a CI step that is not a hook.
 rows 'pr.title deny block' 'pr.shots note block'

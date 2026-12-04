@@ -10,7 +10,8 @@ GitHub calls to gcc's checks.
     gcc-gh checks                   the table of checks and their levels
     gcc-gh check <id> -- <command>  run one check on a command, without running the command
     gcc-gh allow merge <pr> --because "<the owner's words>"
-    gcc-gh hook                     PreToolUse entry: reads the tool call on stdin
+    gcc-gh registry [--write]       the Switchboard switches the table calls for
+    gcc-gh hook                    PreToolUse entry: reads the tool call on stdin
 
 <pr> is a URL, owner/repo#N or repo#N (versable-git is assumed for the short form).
 
@@ -66,11 +67,63 @@ def table():
         return json.load(f)
 
 
-def level(check_id):
-    for row in table().get("checks", []):
-        if row.get("id") == check_id:
-            return row.get("level", "off")
-    return "off"
+POL = os.environ.get("GCC_GH_POL", os.path.join(HOME, "scripts", "pol", "pol.sh"))
+REGISTRY = os.environ.get("GCC_GH_REGISTRY", os.path.join(HOME, "policy", "registry.json"))
+GROUP = "Git and PRs"
+LEVELS = ("off", "nudge", "block")
+
+
+def switch_key(row):
+    """The Switchboard key that sets this check's level, or None when other keys already decide it."""
+    return None if row.get("governed_by") else "gh." + row["id"].replace(".", "_")
+
+
+def owner_levels(cwd):
+    """What the owner has set in Switchboard for this directory: {switch key: level}. Empty if unreadable."""
+    try:
+        r = subprocess.run(["bash", POL, "json", "--cwd", cwd or os.getcwd()], capture_output=True, text=True, timeout=6)
+        rows = json.loads(r.stdout).get("policies") or []
+    except (OSError, ValueError, subprocess.TimeoutExpired, AttributeError):
+        return {}
+    return {p["key"]: p.get("value") for p in rows if str(p.get("key", "")).startswith("gh.") and p.get("value") in LEVELS}
+
+
+def effective(rows, cwd):
+    """{check id: level}: the owner's switch where one is set, the table's level otherwise."""
+    set_by_owner = owner_levels(cwd)
+    return {row["id"]: set_by_owner.get(switch_key(row) or "", row.get("level", "off")) for row in rows}
+
+
+def registry_entries():
+    """The Switchboard entries the table calls for, one per check that has its own switch."""
+    return [{"key": switch_key(row), "group": GROUP, "label": row.get("label") or row["id"], "type": "enum",
+             "options": list(LEVELS), "default": row.get("level", "off"), "scopes": ["global", "project"],
+             "help": row["what"] + " Nudge says it and lets the call run; block refuses it."}
+            for row in table().get("checks", []) if switch_key(row)]
+
+
+def cmd_registry(args):
+    """Print the Switchboard entries for the table; with --write, put them in the registry in place of the old ones."""
+    entries = registry_entries()
+    if "--write" not in args:
+        print(json.dumps(entries, indent=2))
+        return 0
+    with open(REGISTRY) as f:
+        reg = json.load(f)
+    kept = [e for e in reg if e.get("group") != GROUP]
+    # The registry is read by people too: one entry over two lines, help last, a gap between groups.
+    out, last = [], None
+    for e in kept + entries:
+        head = json.dumps({k: v for k, v in e.items() if k != "help"}, ensure_ascii=False)[1:-1]
+        body = f"  {{{head},\n   \"help\": {json.dumps(e.get('help', ''), ensure_ascii=False)}}}"
+        out.append(("\n" if last not in (None, e.get("group")) else "") + body)
+        last = e.get("group")
+    tmp = REGISTRY + ".tmp"
+    with open(tmp, "w") as f:
+        f.write("[\n" + ",\n".join(out) + "\n]\n")
+    os.replace(tmp, REGISTRY)
+    print(f"{REGISTRY}: {len(entries)} switches in the '{GROUP}' group, {len(kept)} other entries untouched")
+    return 0
 
 
 def review_word(ref, pr):
@@ -212,10 +265,16 @@ def cmd_status(args):
 
 
 def cmd_checks(_args):
+    """Every check, with the level in force in this directory and where that level comes from."""
     t = table()
-    for row in t.get("checks", []):
-        print(f"{row['id']:<16} {row['moment']:<6} {row['level']:<6} {row['what']}")
-        print(f"{'':<30} escape: {row.get('escape', 'none')}")
+    rows = t.get("checks", [])
+    now = effective(rows, os.getcwd())
+    for row in rows:
+        key = switch_key(row)
+        source = f"decided by {row['governed_by']}" if not key else \
+            f"switch {key}" + (" (owner set)" if now[row["id"]] != row.get("level") else "")
+        print(f"{row['id']:<24} {row['moment']:<7} {now[row['id']]:<6} {row['what']}")
+        print(f"{'':<39} {source}; escape: {row.get('escape', 'none')}")
     for org, repos in (t.get("agent_may_merge") or {}).items():
         print(f"agents may merge in {org}: {', '.join(repos)}")
     return 0
@@ -347,14 +406,24 @@ def cmd_hook(_args):
         rows = table().get("checks", [])
     except (OSError, ValueError):
         return 0
-    levels = {row.get("id"): row.get("level", "off") for row in rows}
+    first_cmd = (inp.get("tool_input") or {}).get("command") or ""
+
+    def fits(row):
+        if not row.get("run"):
+            # The merge rows are built in, and only a gh call can be a merge.
+            return tool == "Bash" and bool(re.search(r"\bgh\b", first_cmd))
+        if not re.search(row.get("tools", "^Bash$"), tool):
+            return False
+        return not (tool == "Bash" and row.get("when") and not re.search(row["when"], first_cmd))
+
+    # Most calls fit no row at all; only then is the owner's policy worth reading.
+    if not any(fits(row) for row in rows):
+        return 0
+    levels = effective(rows, inp.get("cwd"))
     refusals, notes, rewritten = [], [], False
     for row in rows:
-        lvl = row.get("level", "off")
-        if lvl == "off" or not row.get("run") or not re.search(row.get("tools", "^Bash$"), tool):
-            continue
-        cmd = (inp.get("tool_input") or {}).get("command") or ""
-        if tool == "Bash" and row.get("when") and not re.search(row["when"], cmd):
+        lvl = levels.get(row["id"], "off")
+        if lvl == "off" or not row.get("run") or not fits(row):
             continue
         refusal, note, updated = run_row(row, inp)
         if refusal and lvl == "nudge":
@@ -591,7 +660,7 @@ def cmd_check(args):
 
 def main(argv):
     verbs = {"status": cmd_status, "ci": cmd_ci, "review": cmd_review, "deploy": cmd_deploy, "tidy": cmd_tidy,
-             "checks": cmd_checks, "check": cmd_check, "allow": cmd_allow, "hook": cmd_hook}
+             "checks": cmd_checks, "check": cmd_check, "allow": cmd_allow, "hook": cmd_hook, "registry": cmd_registry}
     if not argv or argv[0] in ("-h", "--help", "help") or argv[0] not in verbs:
         print(__doc__.strip())
         return 0 if argv and argv[0] in ("-h", "--help", "help") else 2

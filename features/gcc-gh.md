@@ -91,11 +91,25 @@ That lets the PR's current head through for 30 minutes and puts the owner's word
 |---|---|
 | `id` | The check's name, `moment.what` |
 | `moment` | When it runs: commit, push, pr, merge |
-| `level` | `off`, `nudge` (says it, the call runs) or `block` (the call is refused) |
+| `label` | The switch's name in Switchboard |
+| `level` | The starting level: `off`, `nudge` (says it, the call runs) or `block` (the check's own verdict stands) |
 | `what` | One sentence a person can read |
 | `escape` | How to get past it with a stated reason |
 
-To change how strict a check is, change its `level`. The hook reads the file on every call, so no restart is needed. To silence everything, `touch ~/.claude/.no-gcc-gh`.
+## Changing a level
+
+Each check has a switch in Switchboard, in the group "Git and PRs", with the values off, nudge and block. It can be set for one repo or for everything. The switch is named `gh.` plus the check's id with underscores, so `pr.screenshots` is `gh.pr_screenshots`. Only the owner can change it, from the menu bar or their own terminal:
+
+```bash
+bash ~/.claude/scripts/pol/pol.sh set gh.tidy_destructive_git block
+bash ~/.claude/scripts/pol/pol.sh set gh.pr_local_review off --project ~/Code/Versable/vg
+```
+
+The `level` in `checks.json` is only the starting value, used until the owner sets the switch. `gcc-gh checks` shows the level in force in the current directory and marks the ones the owner set.
+
+Two checks have no switch of their own, because existing Switchboard keys already decide them: `commit.owner_repo` follows `git.commit`, and `push.main` follows `git.push` and `git.push_main`.
+
+After adding or renaming a row, run `gcc-gh registry --write` so Switchboard shows it. The hook reads the table and the policy on every call, so no restart is needed. To silence everything, `touch ~/.claude/.no-gcc-gh`.
 
 ## One hook, one answer
 
@@ -128,7 +142,7 @@ It exits 0 on a pass and 1 on a refusal, and prints the reason.
 
 ## Adding a check
 
-Write a script that speaks as any PreToolUse hook does (exit 2 with words on stderr, or a JSON deny, or `additionalContext`), give it a test, and add a row to `checks.json` with `run`, `tools`, `when` and a `level`. Nothing in `settings.json` changes.
+Write a script that speaks as any PreToolUse hook does (exit 2 with words on stderr, or a JSON deny, or `additionalContext`), give it a test, and add a row to `checks.json` with `label`, `run`, `tools`, `when` and a `level`. Then run `gcc-gh registry --write`. Nothing in `settings.json` changes.
 
 ## What it reuses
 
@@ -148,6 +162,5 @@ GitHub is a stand-in script there, so the tests need no network.
 
 These are planned and do not exist:
 
-- A Switchboard group that shows the table. Until then, edit `checks.json`.
 - `deploy` asking Cloud Run or Render which commit is live. Today it reads only GitHub's deployments and the environment map.
 - The same checks called from Clanky's CI and from vg.
