@@ -33,8 +33,11 @@ USAGE_RESET = re.compile(r"Claude's usage resets ([^,\n]+),")
 STOOD_DOWN = re.compile(r"Review stood down on `([0-9a-f]{7,40})`: Claude usage exhausted")
 AUTO_PAUSED = re.compile(r"^⏸️?\s*Automatic reviews are paused on this PR", re.MULTILINE)
 # Clanky marks its comment while a review is being written, and when a re-review stopped part way.
-REVIEW_PENDING = re.compile(r"<!--\s*pr-claude:review:(?:pending|running)\b")
-REVIEW_UNFINISHED = re.compile(r"<!--\s*pr-claude:review:unfinished=([0-9a-f]{7,40})\s*-->")
+# Both open a line of their own, as the review marker does, so a review that quotes one in prose sets nothing.
+# The placeholder of a first review names no commit. A re-review names the head it is reading.
+REVIEW_PENDING = re.compile(r"^<!--\s*pr-claude:review:pending\s*-->", re.MULTILINE)
+REVIEW_RUNNING = re.compile(r"^<!--\s*pr-claude:review:running=([0-9a-f]{7,40})\s*-->", re.MULTILINE)
+REVIEW_UNFINISHED = re.compile(r"^<!--\s*pr-claude:review:unfinished=([0-9a-f]{7,40})\s*-->", re.MULTILINE)
 CONCERN_MAX = 140
 
 # The `gh pr view --json` fields a caller asks for, so both tools fetch the same thing.
@@ -73,7 +76,7 @@ def read_reviews(pr, reviewers=REVIEWERS):
     pr["reviews"] = {}
     pr["review_sha"], pr["findings"] = None, []
     pr["outcome"], pr["usage_reset"], pr["stood_down"], pr["auto_paused"] = None, None, [], False
-    pr["review_pending"], pr["review_unfinished"] = False, None
+    pr["review_pending"], pr["review_running"], pr["review_unfinished"] = False, None, None
     for c in pr.get("comments") or []:
         body = c.get("body") or ""
         author = (c.get("author") or {}).get("login")
@@ -84,7 +87,8 @@ def read_reviews(pr, reviewers=REVIEWERS):
         if REVIEW_MARK.search(body):
             sha, findings = parse_review(body)
             pr["review_pending"] = bool(REVIEW_PENDING.search(body))
-            stopped = REVIEW_UNFINISHED.search(body)
+            rerun, stopped = REVIEW_RUNNING.search(body), REVIEW_UNFINISHED.search(body)
+            pr["review_running"] = rerun.group(1) if rerun else None
             pr["review_unfinished"] = stopped.group(1) if stopped else None
             pr["review_sha"], pr["findings"] = sha, findings
             if sha:
@@ -140,7 +144,8 @@ def review_word(pr, bot_reviews_repo, answers=None, rounds=0, max_rounds=0):
         stopped = pr.get("review_unfinished") or ""
         if stopped and (pr.get("headRefOid") or "").startswith(stopped):
             return "NO_VERDICT", f"the review of {head} stopped before it finished; start another"
-        if pr.get("review_pending"):
+        # A review running on an older head will not cover this one, so it is not worth waiting for.
+        if (pr.get("review_running") or "") and (pr.get("headRefOid") or "").startswith(pr["review_running"]):
             return running
         return "STALE_HEAD", f"the review is of {pr['review_sha'][:7]}, the head is {head}"
     nobody = not_reviewed(pr)

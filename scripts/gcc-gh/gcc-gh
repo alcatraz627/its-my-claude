@@ -191,7 +191,7 @@ def next_step(ref, word):
         "NO_REVIEW": f"{NAME} review {k} wait   (or start one: {NAME} review {k} start --go)",
         "STALE_HEAD": f"{NAME} review {k} wait   (or start one: {NAME} review {k} start --go)",
         "NO_VERDICT": f"{NAME} review {k} start --go",
-        "REVIEW_RUNNING": f"{NAME} review {k} wait",
+        "REVIEW_RUNNING": f"{NAME} review {k} wait   (if that times out the run died: {NAME} review {k} start --go)",
         "FINDINGS_OPEN": f"{NAME} review {k}   (then fix or answer each finding)",
         "PAST_CAP": f"{NAME} review {k}   (then put the open findings to the owner; no more review rounds)",
         "FINDINGS_ANSWERED": f"the owner decides; with their words: {NAME} allow merge {k} --because \"<the owner's words>\"",
