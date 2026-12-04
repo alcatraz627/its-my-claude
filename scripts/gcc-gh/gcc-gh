@@ -484,7 +484,7 @@ VERSABLE = os.environ.get("GCC_GH_VERSABLE", os.path.expanduser("~/Code/Versable
 BUDGET = os.environ.get("GCC_GH_BUDGET", os.path.join(VERSABLE, "slack-automation", "scripts", "actions-budget.sh"))
 ENVS = os.environ.get("GCC_GH_ENVS", os.path.join(HOME, "scripts", "versable", "envs.py"))
 CLANKY_START = os.environ.get("GCC_GH_CLANKY_START", os.path.join(VERSABLE, "slack-automation", "scripts", "clanky-review.py"))
-RUN_LINK = re.compile(r"/actions/runs/(\d+)")
+RUN_LINK = re.compile(r"/actions/runs/(\d+)(?:/job/(\d+))?")
 
 
 def slow(argv, seconds=40, cwd=None):
@@ -536,19 +536,20 @@ def cmd_ci(o):
     running = [r for r in rows if r.get("bucket") == "pending"]
     passed = [r for r in rows if r.get("bucket") in ("pass", "skipping")]
     word = "CHECKS_RED" if failed else "CHECKS_RUNNING" if running else "CLEAR"
-    # Logs are kept per run, never per check name: two workflows can each have a job called "test".
-    logs = {}
-
-    def run_of(check):
+    # One log per failed job, asked for by the job's own id: a run can fail in two jobs at once, and
+    # two workflows can each have a job called "test". A link with no job id falls back to its run.
+    def log_key(check):
         hit = RUN_LINK.search(check.get("link") or "")
-        return hit.group(1) if hit else None
+        return (hit.group(2) or hit.group(1)) if hit else None
 
+    logs = {}
     for r in failed:
-        run = RUN_LINK.search(r.get("link") or "")
-        if not run or run.group(1) in logs:
+        hit = RUN_LINK.search(r.get("link") or "")
+        if not hit or log_key(r) in logs:
             continue
-        log = slow([GATE.GH, "run", "view", run.group(1), "--repo", f"{ref[0]}/{ref[1]}", "--log-failed"])
-        logs[run.group(1)] = [l[-200:] for l in (log or "").splitlines() if l.strip()][-lines:]
+        which = ["--job", hit.group(2)] if hit.group(2) else [hit.group(1)]
+        log = slow([GATE.GH, "run", "view", *which, "--repo", f"{ref[0]}/{ref[1]}", "--log-failed"])
+        logs[log_key(r)] = [l[-200:] for l in (log or "").splitlines() if l.strip()][-lines:]
     budget = None
     if ref[0] == GATE.ORG and os.path.exists(BUDGET):
         budget = (slow(["bash", BUDGET], 12) or "").strip() or None
@@ -557,7 +558,7 @@ def cmd_ci(o):
         f"{NAME} ci {GATE.key(ref)} --wait" if running else f"{NAME} status {GATE.key(ref)}"
     if o.json:
         print(json.dumps({"pr": GATE.key(ref), "word": word, "passed": len(passed),
-                          "failed": [{"name": r.get("name"), "link": r.get("link") or "", "run": run_of(r), "log": logs.get(run_of(r), [])}
+                          "failed": [{"name": r.get("name"), "link": r.get("link") or "", "log": logs.get(log_key(r), [])}
                                      for r in failed],
                           "running": [r.get("name") for r in running], "actions_budget": budget, "next": after}))
         return code
@@ -566,14 +567,14 @@ def cmd_ci(o):
     shown = set()
     for r in failed:
         print(f"\nfailed: {r.get('name')}  {r.get('link') or ''}")
-        run = run_of(r)
-        if run is None:
+        key = log_key(r)
+        if key is None:
             print("  (not a GitHub Actions job, so there is no log to show; open the link)")
-        elif run in shown:
-            print("  (same run as a check above; its log is there, or open the link)")
+        elif key in shown:
+            print("  (the same job as a check above; its log is there)")
         else:
-            shown.add(run)
-            tail = logs.get(run)
+            shown.add(key)
+            tail = logs.get(key)
             print("\n".join("  " + l for l in tail) if tail else "  (no log could be read; open the link)")
     for r in running:
         print(f"running: {r.get('name')}")
