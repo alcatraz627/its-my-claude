@@ -237,6 +237,11 @@ Sections, kept only when they have content:
 
 - **Lead:** the problem in behavior terms, then what changes. No throat-
   clearing.
+- **Screenshots:** when the diff changes how a screen looks, right after the
+  lead. One image with a caption, or a labelled table for two to six, each
+  cropped to what changed; or the line `Screenshots: none, <reason>`. Check
+  that each image was captured after the last commit that touched its screen.
+  Counts, layout and hosting: `conventions/pr-screenshots.md`.
 - **The design decision:** the tradeoff paragraph a reviewer must ratify,
   with the alternative not taken and what the choice costs.
 - **Before merging, please read:** deploy-visible changes for existing

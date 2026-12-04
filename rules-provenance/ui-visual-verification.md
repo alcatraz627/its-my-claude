@@ -46,8 +46,10 @@ For UI or frontend changes, start the dev server and use the feature in a browse
 - Severity: S3 at 10x; three instances on one board in one evening.
 - The enforcing hooks: `scripts/hooks/ui-states-stop.py` holds once a report that names a
   state with no frame read for it (name the state in the frame's file name or the step
-  before it, or write "not looked at"); `ui-pr-screenshot-nudge.sh` suggests screenshots on
-  a UI pull request.
+  before it, or write "not looked at"); `ui-pr-screenshot-nudge.sh` refuses a UI
+  pull request whose description has no screenshot and no `Screenshots: none, <reason>`
+  line, and reminds on a push that may have made the shown ones stale
+  (`conventions/pr-screenshots.md`; owner, 2026-12-04, replacing the 2026-11-03 suggestion).
 - `lm see` is a cheap second reader of a screenshot.
 - Design mocks: grep for mocks or Figma specs for the surface before implementing.
 
