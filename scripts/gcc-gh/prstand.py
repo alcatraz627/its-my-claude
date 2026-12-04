@@ -38,6 +38,8 @@ AUTO_PAUSED = re.compile(r"^⏸️?\s*Automatic reviews are paused on this PR", 
 REVIEW_PENDING = re.compile(r"^<!--\s*pr-claude:review:pending\s*-->", re.MULTILINE)
 REVIEW_RUNNING = re.compile(r"^<!--\s*pr-claude:review:running=([0-9a-f]{7,40})\s*-->", re.MULTILINE)
 REVIEW_UNFINISHED = re.compile(r"^<!--\s*pr-claude:review:unfinished=([0-9a-f]{7,40})\s*-->", re.MULTILINE)
+# Text a review quotes, in backticks or double quotes, is about something and is not the review speaking.
+QUOTED_TEXT = re.compile(r"`[^`\n]*`|\"[^\"\n]*\"|“[^”\n]*”")
 CONCERN_MAX = 140
 
 # The `gh pr view --json` fields a caller asks for, so both tools fetch the same thing.
@@ -95,7 +97,7 @@ def read_reviews(pr, reviewers=REVIEWERS):
                 pr["reviews"][sha] = findings
             outcome, reset = REVIEW_OUTCOME.search(body), USAGE_RESET.search(body)
             pr["outcome"] = outcome.group(1) if outcome else None
-            review_part = body.split("## Clanky's Review", 1)[-1]
+            review_part = QUOTED_TEXT.sub("", body.split("## Clanky's Review", 1)[-1])
             pr["no_verdict"] = next((why for text, why in NO_VERDICT_TEXT.items() if text in review_part), None)
             pr["usage_reset"] = reset.group(1).strip() if reset else None
             model = REVIEW_MODEL.search(body)
@@ -138,14 +140,18 @@ def review_word(pr, bot_reviews_repo, answers=None, rounds=0, max_rounds=0):
         if decision == "REVIEW_REQUIRED":
             return "NO_REVIEW", "a required review has not been given"
         return "CLEAR", "approved" if decision == "APPROVED" else "no review is required here"
+    this_head_running = (pr.get("review_running") or "") and (pr.get("headRefOid") or "").startswith(pr["review_running"])
     if not pr.get("review_sha"):
+        # An earlier run was cancelled before it named a commit, and the next one may be reading this head now.
+        if pr.get("review_pending") or this_head_running:
+            return running
         return "NO_VERDICT", "Clanky's comment names no reviewed commit"
     if not review_current(pr):
         stopped = pr.get("review_unfinished") or ""
         if stopped and (pr.get("headRefOid") or "").startswith(stopped):
             return "NO_VERDICT", f"the review of {head} stopped before it finished; start another"
         # A review running on an older head will not cover this one, so it is not worth waiting for.
-        if (pr.get("review_running") or "") and (pr.get("headRefOid") or "").startswith(pr["review_running"]):
+        if this_head_running:
             return running
         return "STALE_HEAD", f"the review is of {pr['review_sha'][:7]}, the head is {head}"
     nobody = not_reviewed(pr)
