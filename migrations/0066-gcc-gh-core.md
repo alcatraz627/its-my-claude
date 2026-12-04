@@ -1,0 +1,76 @@
+---
+migration: 0066
+title: gcc-gh, one hook and one table for git and GitHub checks
+session: desig-prs-7c@2026-12-04
+status: in-progress
+date: 2026-12-04
+---
+
+# Migration 0066: gcc-gh core
+
+## Why
+
+Git and GitHub behaviour was held by about sixteen separate hooks. Each parsed `gh pr create` its own way, each had its own mute file, and Switchboard could see five of them. A pull request that failed three checks was refused three times in a row. Nothing held `gh pr merge` at all, and three pull requests merged past the review round limit with findings the owner was meant to see. The review reader could print "0 findings" for a review nobody finished.
+
+Owner ruling 2026-12-04: one core named gcc-gh, working with `gh` alone, with vg and Clanky as providers behind the same verbs, checks that can be promoted into Clanky and vg, and levels that can be changed in one place.
+
+## What changes
+
+| From | To | Why |
+|---|---|---|
+| No single answer to "where does this PR stand" | `scripts/gcc-gh/gcc-gh status <pr>` prints one word (CLEAR, FINDINGS_OPEN, NO_VERDICT and so on) with an exit code | Every surface says the same word |
+| `gh pr merge` ungated | The gcc-gh hook refuses a merge unless the word is CLEAR and the repo is one an agent may merge; `gcc-gh allow merge` records the owner's words for one head | The ungated merge let findings through |
+| `guard-pr-title-tags.sh`, `guard-github-agent-marker.sh`, `guard-gh-prose.py` and `ui-pr-screenshot-nudge.sh` each registered in `settings.json` | One registration, `gcc-gh hook`, on `Bash\|mcp__github__.*`; the four scripts are rows in `scripts/gcc-gh/checks.json` and run as before | One refusal that lists every failed check; one level per check |
+| Levels spread over mute files | `level` on each row of `checks.json`: block, nudge, off | One place to tune |
+| `pr-review-gate.py` did not read the reviewing model | It records `pr["model"]` from the review footer | Only a claude model's clean pass is CLEAR |
+| `settings-registration.test.sh` required `guard-gh-prose.py` in `settings.json` | It also accepts a gate bound through the gcc-gh table when its row is not off | The gate moved, the guard still holds |
+
+## What does NOT change
+
+- The four moved scripts, their own tests, their mute files and their wording.
+- `pr-review-gate.py` still does the tracking, waiting, wake-up and the ledger of answers. gcc-gh imports it.
+- `scripts/pr/ready-to-merge.py` (migration 0063) keeps its full report. gcc-gh reads its blockers for branch rules, review threads and local commits and does not copy them.
+- The commit and push hooks (`guard-user-commit.sh`, `guard-git-push.sh` and the rest) are still registered on their own until a later phase.
+- Switchboard policy keys and `guard-policy.sh`.
+
+## Verification
+
+- [x] `bash ~/.claude/scripts/gcc-gh/gcc-gh.test.sh` passes (44)
+- [x] The same tests go red against a copy that never refuses and never says CLEAR (9 failures)
+- [x] `bash ~/.claude/scripts/hooks/pr-review-gate.test.sh` passes (137)
+- [x] `bash ~/.claude/scripts/hooks/ui-pr-screenshot-nudge.test.sh` passes (56)
+- [x] `bash ~/.claude/scripts/hooks/settings-registration.test.sh` passes (18)
+- [x] `gcc-gh status` on real pull requests: winhere-pim#113 CLEAR, #114 PAST_CAP, #112 NOT_OPEN
+- [x] The hook, fed a real bare `gh pr edit 114 --body`, refuses once and lists the attribution and screenshot checks together
+- [ ] UNCONFIRMED: the new registration firing inside a live session. Settings are read at session start, so the first session started after this commit is the proof.
+
+## Indices updated
+
+- [x] `MIGRATIONS.md` row added
+- [x] `FOLDERS.md`: census regenerated; no new top-level directory
+- [ ] `NAMESPACE.md`: not affected, no part added or retired
+- [x] `LOOKUP.md`: rows for `features/gcc-gh.md` and `conventions/pr-screenshots.md`
+- [ ] `rules/00-index.md` / `skills/00-index.md`: not affected, no rule or skill moved
+
+## Rollback
+
+```bash
+# Put the four registrations back and drop the dispatcher:
+git -C ~/.claude revert <this commit>
+# Or silence the dispatcher only (the four checks stop running too):
+touch ~/.claude/.no-gcc-gh
+```
+
+Consider it if a new session shows a PR check that used to fire and no longer does.
+
+## Phases
+
+1. **status and the merge gate** ✅
+2. **PR open and edit checks through one hook** ✅
+3. **ci, review, deploy and tidy verbs; commit and push hooks as rows; the five rules that have no hook** ⏳
+4. **Switchboard group reading the table; vg and Clanky providers; docs in vg and slack-automation** ⏳
+
+## Notes / followups
+
+- The review round limit is 6 in `pr-review-gate.py`, 4 in its docstring and 7 in one owner order. It needs one ruling.
+- A self-set answer of "optional" or "not-worth-it" counts as answered. FINDINGS_ANSWERED never passes the merge gate without the owner's recorded words, which closes that hole at merge time.

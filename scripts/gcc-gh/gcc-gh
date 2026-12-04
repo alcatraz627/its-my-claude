@@ -1,0 +1,429 @@
+#!/usr/bin/env python3
+"""One place to ask where a pull request stands, and the one hook that holds git and
+GitHub calls to gcc's checks.
+
+    gcc-gh status <pr> [--json]     one word for the PR's head, then why
+    gcc-gh checks                   the table of checks and their levels
+    gcc-gh check <id> -- <command>  run one check on a command, without running the command
+    gcc-gh allow merge <pr> --because "<the owner's words>"
+    gcc-gh hook                     PreToolUse entry: reads the tool call on stdin
+
+<pr> is a URL, owner/repo#N or repo#N (versable-git is assumed for the short form).
+
+Status words, and the exit code of `status`:
+    CLEAR 0              reviewed clean on this head, checks green, mergeable
+    FINDINGS_ANSWERED 3  every finding has a recorded answer; the owner decides
+    anything else 1      FINDINGS_OPEN, PAST_CAP, NO_VERDICT, STALE_HEAD, NO_REVIEW,
+                         CHECKS_RED, CHECKS_RUNNING, CONFLICT, BEHIND_BASE, BLOCKED, DRAFT, NOT_OPEN
+    unreadable 2         GitHub could not be asked
+
+The review half comes from Clanky's markers when the PR has them, read by
+scripts/hooks/pr-review-gate.py, and from GitHub's own review decision otherwise.
+
+The hook runs every row of checks.json that fits the tool call, in order, and answers
+once: every refusal in one message, every note in one note. A row's level decides what a
+refusal becomes (block, nudge, off).
+Guide: ~/.claude/features/gcc-gh.md   Test: bash ~/.claude/scripts/gcc-gh/gcc-gh.test.sh
+"""
+import importlib.util
+import json
+import os
+import re
+import shlex
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+HOME = os.path.expanduser("~/.claude")
+STATE = os.environ.get("GCC_GH_STATE", os.path.join(HOME, "state", "gcc-gh"))
+TABLE = os.environ.get("GCC_GH_TABLE", os.path.join(HERE, "checks.json"))
+MUTE = os.environ.get("GCC_GH_MUTE", os.path.join(HOME, ".no-gcc-gh"))
+GUIDE = "~/.claude/features/gcc-gh.md"
+
+FAILED = {"FAILURE", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED", "STARTUP_FAILURE", "ERROR"}
+EXIT = {"CLEAR": 0, "FINDINGS_ANSWERED": 3}
+
+
+def load_gate():
+    """The review reader, so there is one parser of Clanky's comments and one ledger of answers."""
+    path = os.path.join(HOME, "scripts", "hooks", "pr-review-gate.py")
+    spec = importlib.util.spec_from_file_location("pr_review_gate", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+GATE = load_gate()
+
+
+def table():
+    with open(TABLE) as f:
+        return json.load(f)
+
+
+def level(check_id):
+    for row in table().get("checks", []):
+        if row.get("id") == check_id:
+            return row.get("level", "off")
+    return "off"
+
+
+def review_word(ref, pr):
+    """(word, why) for the review half of a PR's standing."""
+    head = (pr.get("headRefOid") or "")[:7]
+    clanky = bool(pr.get("reviews")) or pr.get("outcome") is not None
+    if not clanky and ref[0] == GATE.ORG and not GATE.NOBOT.search(pr.get("title") or ""):
+        return "NO_REVIEW", "Clanky has not reviewed this PR"
+    if not clanky:
+        decision = pr.get("reviewDecision") or ""
+        if decision == "CHANGES_REQUESTED":
+            return "FINDINGS_OPEN", "a reviewer asked for changes"
+        if decision == "REVIEW_REQUIRED":
+            return "NO_REVIEW", "a required review has not been given"
+        return "CLEAR", "approved" if decision == "APPROVED" else "no review is required here"
+    if not pr.get("review_sha"):
+        return "NO_VERDICT", "Clanky's comment names no reviewed commit"
+    if not GATE.review_current(pr):
+        return "STALE_HEAD", f"the review is of {pr['review_sha'][:7]}, the head is {head}"
+    nobody = GATE.not_reviewed(pr)
+    if nobody:
+        return "NO_VERDICT", f"no model judged this head ({nobody})"
+    findings = pr.get("findings") or []
+    if not findings:
+        model = pr.get("model") or ""
+        if pr.get("outcome") == "review.quiet_pass" and model.startswith("claude-"):
+            return "CLEAR", f"clean pass by {model} on {head}"
+        return "NO_VERDICT", f"no findings, but not a clean pass by a claude model (outcome {pr.get('outcome') or 'missing'}, model {model or 'missing'})"
+    answers = GATE.dispositions(ref, pr["review_sha"])
+    open_ = [n for n, text in findings
+             if n not in answers or answers[n][2] not in (None, text) or answers[n][0] == "will-fix"]
+    if not open_:
+        return "FINDINGS_ANSWERED", f"{len(findings)} finding(s) on {head}, each with a recorded answer"
+    if GATE.review_rounds(ref, pr) > GATE.MAX_ROUNDS:
+        return "PAST_CAP", f"{len(open_)} finding(s) open after {GATE.MAX_ROUNDS} review rounds; put them to the owner"
+    return "FINDINGS_OPEN", f"{len(open_)} of {len(findings)} finding(s) on {head} have no answer"
+
+
+def checks_word(pr):
+    rollup = pr.get("statusCheckRollup") or []
+    red = [c.get("name") or c.get("context") or "?" for c in rollup
+           if (c.get("conclusion") or c.get("state") or "").upper() in FAILED]
+    if red:
+        return "CHECKS_RED", "failed: " + ", ".join(sorted(set(red))[:4])
+    running = [c for c in rollup
+               if (c.get("status") or "").upper() not in ("", "COMPLETED") or (c.get("state") or "").upper() == "PENDING"]
+    if running:
+        return "CHECKS_RUNNING", f"{len(running)} check(s) still running"
+    return "CLEAR", f"{len(rollup)} check(s), none failed" if rollup else "no checks on this PR"
+
+
+def merge_word(pr):
+    if pr.get("mergeable") == "CONFLICTING":
+        return "CONFLICT", f"conflicts with {pr.get('baseRefName') or 'its base'}"
+    if pr.get("mergeStateStatus") == "BEHIND":
+        return "BEHIND_BASE", f"behind {pr.get('baseRefName') or 'its base'}"
+    return "CLEAR", "mergeable"
+
+
+READY = os.environ.get("GCC_GH_READY", os.path.join(HOME, "scripts", "pr", "ready-to-merge.py"))
+# What the three readings above already cover; the fuller report adds the rest.
+COVERED = {"Open", "Draft", "Conflicts", "Checks", "Clanky review"}
+
+
+def rules_word(ref):
+    """What the fuller merge report adds: branch rules, open review threads, commits not pushed.
+
+    scripts/pr/ready-to-merge.py reads those; this takes its blockers and leaves its wording alone.
+    None when the report could not be had, which says nothing either way.
+    """
+    try:
+        r = subprocess.run([sys.executable, READY, GATE.url(ref), "--json"], capture_output=True, text=True, timeout=45)
+        rows = json.loads(r.stdout).get("checks") or []
+    except (OSError, ValueError, subprocess.TimeoutExpired, AttributeError):
+        return None
+    stops = [row for row in rows if row.get("status") == "blocks" and row.get("check") not in COVERED]
+    if stops:
+        return "BLOCKED", "; ".join(f"{row['check']}: {row['text']}" for row in stops[:3])
+    return "CLEAR", "branch rules, review threads and local commits stop nothing"
+
+
+def status(ref):
+    """The PR's standing: one word, and the review, checks and merge readings behind it. None if unreadable."""
+    pr = GATE.fetch(ref)
+    if pr is None:
+        return None
+    more = GATE.gh("pr", "view", GATE.url(ref), "--json", "mergeStateStatus,reviewDecision,baseRefName,statusCheckRollup")
+    if more is None:
+        return None
+    pr.update(json.loads(more))
+    parts = {"review": review_word(ref, pr), "checks": checks_word(pr), "merge": merge_word(pr)}
+    rules = rules_word(ref) if pr.get("state") == "OPEN" else None
+    if rules:
+        parts["rules"] = rules
+    if pr.get("state") != "OPEN":
+        word = "NOT_OPEN"
+        parts["state"] = (word, f"the PR is {str(pr.get('state')).lower()}")
+    elif pr.get("isDraft"):
+        word = "DRAFT"
+        parts["state"] = (word, "the PR is a draft")
+    else:
+        # The first reading that is not clear names the PR; review first, since it is the slow one.
+        order = [parts["review"], parts["merge"], parts["checks"]] + ([rules] if rules else [])
+        word = next((w for w, _ in order if w != "CLEAR"), "CLEAR")
+    return {"pr": GATE.key(ref), "head": (pr.get("headRefOid") or "")[:7], "word": word,
+            "parts": {k: {"word": w, "why": why} for k, (w, why) in parts.items()}}
+
+
+def line(st):
+    bits = [f"{k} {v['word']}: {v['why']}" for k, v in st["parts"].items()]
+    return f"{st['pr']} @{st['head']} {st['word']}\n  " + "\n  ".join(bits)
+
+
+def allow_path(ref, head):
+    return os.path.join(STATE, "allow", f"{ref[0]}-{ref[1]}-{ref[2]}@{head}.json")
+
+
+def allowed(ref, head):
+    """The owner's recorded go-ahead for merging this head, if it is still fresh."""
+    row = GATE.load(allow_path(ref, head), None)
+    if not isinstance(row, dict) or time.time() > row.get("until", 0):
+        return None
+    return row
+
+
+def cmd_status(args):
+    as_json = "--json" in args
+    refs = [a for a in args if not a.startswith("--")]
+    ref = GATE.parse_ref(refs[0]) if refs else None
+    if not ref:
+        print("usage: gcc-gh status <url | owner/repo#N | repo#N> [--json]", file=sys.stderr)
+        return 2
+    st = status(ref)
+    if st is None:
+        print(f"{GATE.key(ref)}: GitHub could not be read (is gh signed in?)", file=sys.stderr)
+        return 2
+    print(json.dumps(st) if as_json else line(st))
+    return EXIT.get(st["word"], 1)
+
+
+def cmd_checks(_args):
+    t = table()
+    for row in t.get("checks", []):
+        print(f"{row['id']:<16} {row['moment']:<6} {row['level']:<6} {row['what']}")
+        print(f"{'':<30} escape: {row.get('escape', 'none')}")
+    for org, repos in (t.get("agent_may_merge") or {}).items():
+        print(f"agents may merge in {org}: {', '.join(repos)}")
+    return 0
+
+
+def cmd_allow(args):
+    if len(args) < 4 or args[0] != "merge" or "--because" not in args:
+        print('usage: gcc-gh allow merge <pr> --because "<the owner\'s words>"', file=sys.stderr)
+        return 2
+    ref = GATE.parse_ref(args[1])
+    why = " ".join(args[args.index("--because") + 1:]).strip()
+    if not ref or len(why) < 8:
+        print("gcc-gh allow: needs a PR and the owner's words after --because", file=sys.stderr)
+        return 2
+    st = status(ref)
+    if st is None:
+        print(f"{GATE.key(ref)}: GitHub could not be read", file=sys.stderr)
+        return 2
+    minutes = int(table().get("allow_minutes", 30))
+    GATE.save(allow_path(ref, st["head"]), {"pr": st["pr"], "head": st["head"], "word": st["word"],
+                                           "because": why, "at": time.time(), "until": time.time() + minutes * 60})
+    print(f"recorded: {st['pr']} @{st['head']} ({st['word']}) may merge for {minutes} minutes, because: {why}")
+    return 0
+
+
+MERGE = re.compile(GATE.CMD_START + r"(?:\S*/)?gh\b((?:\s+(?:-R|--repo)\s+\S+)?)\s+pr\s+merge\b([^;&|\n]*)")
+
+
+def merge_target(cmd, cwd):
+    """The PR a `gh pr merge` in this command names, as (owner, repo, number), or None."""
+    m = MERGE.search(GATE.QUOTED.sub('""', cmd))
+    if not m:
+        return None
+    raw = MERGE.search(cmd)
+    rest = (raw.group(1) + " " + raw.group(2)) if raw else (m.group(1) + " " + m.group(2))
+    by_url = GATE.PR_URL.search(rest)
+    if by_url:
+        return by_url.group(1), by_url.group(2), int(by_url.group(3))
+    repo = re.search(r"(?:-R|--repo)[ =](\S+)", rest)
+    number = re.search(r"(?:^|\s)(\d+)(?:\s|$)", re.sub(r"(?:-R|--repo)[ =]\S+", " ", rest))
+    if repo and number and "/" in repo.group(1):
+        owner, name = repo.group(1).strip("'\"").split("/")[-2:]
+        return owner, name, int(number.group(1))
+    # No number or no repo: ask gh which PR the checkout, or the named one, is.
+    args = ["pr", "view"] + ([number.group(1)] if number else []) + ["--json", "url", "--jq", ".url"]
+    out = GATE.gh(*args, cwd=cwd)
+    return GATE.parse_ref(out.strip()) if out else None
+
+
+def warn_log(action, sid):
+    try:
+        subprocess.run(["bash", os.path.join(HOME, "scripts", "hooks", "warn-log.sh"), "--hook", "gcc-gh",
+                        "--action", action, "--heeded", "unknown"],
+                       env=dict(os.environ, CLAUDE_SESSION_ID=sid or ""), capture_output=True, timeout=5)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+
+
+def merge_gate(inp, levels):
+    """(refusals, notes) for a `gh pr merge`: the PR's standing, and who may merge the repo."""
+    if inp.get("tool_name") != "Bash":
+        return [], []
+    cmd = (inp.get("tool_input") or {}).get("command") or ""
+    cwd = inp.get("cwd") if os.path.isdir(inp.get("cwd") or "") else None
+    ref = merge_target(cmd, cwd)
+    st = status(ref) if ref else None
+    if st is None:
+        return [], []
+    hard, soft = [], []
+
+    def file_under(check_id, text):
+        lvl = levels.get(check_id, "off")
+        (hard if lvl == "block" else soft if lvl == "nudge" else []).append(text)
+
+    may = (table().get("agent_may_merge") or {}).get(ref[0])
+    if may is not None and ref[1] not in may:
+        file_under("merge.who", f"the owner merges {ref[0]}/{ref[1]}; agents merge only {', '.join(may)}")
+    if st["word"] != "CLEAR":
+        file_under("merge.verdict", f"its status is {st['word']}, not CLEAR")
+    if not hard and not soft:
+        return [], []
+    go = allowed(ref, st["head"])
+    if go:
+        soft, hard = hard + soft, []
+    detail = line(st)
+    if hard:
+        return [("merge", f"this merge is held, because {' and '.join(hard)}.\n{detail}\n"
+                          f"If the owner told you to merge it anyway, record their words and run the merge again: "
+                          f"gcc-gh allow merge {st['pr']} --because \"<the owner's words>\".")], []
+    note = f"merging {st['pr']} although {' and '.join(soft)}"
+    note += f", on the owner's recorded words: {go['because']}" if go else "."
+    return [], [("merge", note + "\n" + detail)]
+
+
+def run_row(row, inp):
+    """Run one check's script on the tool call. Returns (refusal, note, updated tool_input); each may be None.
+
+    A script speaks as any PreToolUse hook does: exit 2 with words on stderr refuses, as does a
+    JSON deny; additionalContext is a note; updatedInput rewrites the call. Anything else,
+    a crash included, says nothing, as it would if the script were registered by itself.
+    """
+    argv = [os.path.expanduser(a) for a in shlex.split(row["run"])]
+    try:
+        r = subprocess.run(argv, input=json.dumps(inp), capture_output=True, text=True,
+                           timeout=float(row.get("timeout", 20)))
+    except (OSError, subprocess.TimeoutExpired):
+        return None, None, None
+    if r.returncode == 2:
+        return (r.stderr.strip() or "refused, with no reason given"), None, None
+    try:
+        out = json.loads(r.stdout).get("hookSpecificOutput") or {}
+    except (ValueError, AttributeError):
+        return None, None, None
+    if out.get("permissionDecision") == "deny":
+        return out.get("permissionDecisionReason") or "refused, with no reason given", out.get("additionalContext"), None
+    return None, out.get("additionalContext"), out.get("updatedInput")
+
+
+def cmd_hook(_args):
+    """Run every check that fits this tool call, and answer once."""
+    if os.path.exists(MUTE):
+        return 0
+    try:
+        inp = json.load(sys.stdin)
+    except ValueError:
+        return 0
+    tool = inp.get("tool_name") or ""
+    try:
+        rows = table().get("checks", [])
+    except (OSError, ValueError):
+        return 0
+    levels = {row.get("id"): row.get("level", "off") for row in rows}
+    refusals, notes, rewritten = [], [], False
+    for row in rows:
+        lvl = row.get("level", "off")
+        if lvl == "off" or not row.get("run") or not re.search(row.get("tools", "^Bash$"), tool):
+            continue
+        cmd = (inp.get("tool_input") or {}).get("command") or ""
+        if tool == "Bash" and row.get("when") and not re.search(row["when"], cmd):
+            continue
+        refusal, note, updated = run_row(row, inp)
+        if refusal and lvl == "nudge":
+            note, refusal = f"(not enforced) {refusal}" + (f"\n{note}" if note else ""), None
+        if refusal:
+            refusals.append((row["id"], refusal))
+        if note:
+            notes.append((row["id"], note))
+        if updated:
+            inp = dict(inp, tool_input=updated)
+            rewritten = True
+    hard, soft = merge_gate(inp, levels)
+    refusals += hard
+    notes += soft
+    if not refusals and not notes and not rewritten:
+        return 0
+    sid = inp.get("session_id") or ""
+    said = "\n\n".join(f"[{name}] {text}" for name, text in notes)
+    if refusals:
+        if len(refusals) == 1:
+            text = f"gcc-gh [{refusals[0][0]}]: {refusals[0][1]}"
+        else:
+            text = (f"gcc-gh: {len(refusals)} checks hold this call. Fix all of them, then run it once more.\n\n"
+                    + "\n\n".join(f"{i}. [{name}] {t}" for i, (name, t) in enumerate(refusals, 1)))
+        if said:
+            text += "\n\nAlso noted:\n" + said
+        # Exit 2 is the one refusal that holds in every permission mode.
+        print(text + f"\n\nThe checks and their levels: gcc-gh checks. Guide: {GUIDE}", file=sys.stderr)
+        warn_log("block", sid)
+        return 2
+    out = {"hookEventName": "PreToolUse"}
+    if rewritten:
+        out.update(permissionDecision="allow", permissionDecisionReason="gcc-gh rewrote the call: " + (said or "see the command"),
+                   updatedInput=inp["tool_input"])
+    if said:
+        out["additionalContext"] = "gcc-gh: " + said
+    print(json.dumps({"hookSpecificOutput": out}))
+    warn_log("nudge", sid)
+    return 0
+
+
+def cmd_check(args):
+    """Run one check on a command without running the command, for a script or a CI step."""
+    if len(args) < 3 or "--" not in args:
+        print("usage: gcc-gh check <check id> [--cwd DIR] -- <the command as it would be run>", file=sys.stderr)
+        return 2
+    cut = args.index("--")
+    head, cmd = args[:cut], " ".join(args[cut + 1:])
+    row = next((r for r in table().get("checks", []) if r.get("id") == head[0]), None)
+    if not row or not row.get("run"):
+        print(f"gcc-gh check: no script check named {head[0]}; see gcc-gh checks", file=sys.stderr)
+        return 2
+    cwd = head[head.index("--cwd") + 1] if "--cwd" in head[:-1] else os.getcwd()
+    refusal, note, updated = run_row(row, {"session_id": "gcc-gh-check", "cwd": cwd, "tool_name": "Bash",
+                                          "tool_input": {"command": cmd}})
+    if note:
+        print(f"note: {note}")
+    if updated:
+        print(f"rewritten: {updated.get('command')}")
+    if refusal:
+        print(f"refused [{row['id']}]: {refusal}")
+        return 1
+    print(f"pass [{row['id']}]")
+    return 0
+
+
+def main(argv):
+    verbs = {"status": cmd_status, "checks": cmd_checks, "allow": cmd_allow, "hook": cmd_hook, "check": cmd_check}
+    if not argv or argv[0] in ("-h", "--help", "help") or argv[0] not in verbs:
+        print(__doc__.strip())
+        return 0 if argv and argv[0] in ("-h", "--help", "help") else 2
+    return verbs[argv[0]](argv[1:])
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

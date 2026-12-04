@@ -1,0 +1,200 @@
+#!/usr/bin/env bash
+export HOOK_TEST=1  # keeps hooks fired here out of the live ledger
+# Checks the word gcc-gh gives a pull request, and that a merge is held to it.
+# GitHub is a stand-in script that prints fixture files, so nothing here touches the network.
+# Run: bash ~/.claude/scripts/gcc-gh/gcc-gh.test.sh
+set -uo pipefail
+
+HERE="$(cd "$(dirname "$0")" && pwd)"
+BIN="${GCC_GH_UNDER_TEST:-$HERE/gcc-gh}"
+T=$(mktemp -d)
+pass=0 fail=0
+HEAD=abc1234def5678900000000000000000000000ff
+
+cat > "$T/gh" <<'EOF'
+#!/usr/bin/env bash
+[ -n "${FX_DOWN:-}" ] && exit 1
+case "$*" in
+  *comments*) cat "$FX/pr.json" ;;
+  *statusCheckRollup*) cat "$FX/more.json" ;;
+  *"--jq .url"*) cat "$FX/url" ;;
+  *) exit 1 ;;
+esac
+EOF
+chmod +x "$T/gh"
+
+# The fuller merge report, stood in for: it prints the fixture's ready.json, or no rows.
+cat > "$T/ready.py" <<'EOF'
+import os
+path = os.path.join(os.environ.get("FX", ""), "ready.json")
+print(open(path).read() if os.path.exists(path) else '{"checks": []}')
+EOF
+export GCC_GH_READY="$T/ready.py"
+
+# review SHA MODEL OUTCOME [FINDINGS_MD]: a Clanky review comment body
+review() {
+  printf '<!-- pr-claude:review -->\n## Clanky'"'"'s Review\n%s\n\n> [Clanky](https://x.test) · `%s` took 2m\n<!-- pr-claude:review:outcome=%s -->\n<!-- pr-claude:review:sha=%s -->\n' "${4:-Nothing to flag.}" "$2" "$3" "$1"
+}
+ONE_FINDING=$'### 🔴 1. app/x.ts:3 · save\nThe save drops the edit.'
+# fx NAME COMMENT_BODY [jq edits to more.json]: a fixture folder for one PR
+fx() {
+  local d="$T/$1"; mkdir -p "$d"
+  jq -n --arg h "$HEAD" --arg b "$2" '{state:"OPEN", isDraft:false, title:"Fix the save", headRefOid:$h, mergeable:"MERGEABLE",
+      comments: (if $b == "" then [] else [{body:$b}] end)}' > "$d/pr.json"
+  jq -n '{mergeStateStatus:"CLEAN", reviewDecision:"", baseRefName:"main",
+      statusCheckRollup:[{name:"Unit tests", status:"COMPLETED", conclusion:"SUCCESS"}]}' > "$d/more.json"
+  [ -n "${3:-}" ] && { jq "$3" "$d/more.json" > "$d/more.tmp"; mv "$d/more.tmp" "$d/more.json"; }
+  echo "$d"
+}
+CLEAN=$(fx clean "$(review abc1234 claude-opus-5-5 review.quiet_pass)")
+GEMINI=$(fx gemini "$(review abc1234 gemini-3-pro review.quiet_pass)")
+NOBODY=$(fx nobody "$(review abc1234 claude-opus-5-5 review.nobody_looked)")
+FOUND=$(fx found "$(review abc1234 claude-opus-5-5 review.findings "$ONE_FINDING")")
+STALE=$(fx stale "$(review 9999999 claude-opus-5-5 review.quiet_pass)")
+BARE=$(fx bare "")
+RED=$(fx red "$(review abc1234 claude-opus-5-5 review.quiet_pass)" '.statusCheckRollup += [{name:"Type check", status:"COMPLETED", conclusion:"FAILURE"}]')
+BUSY=$(fx busy "$(review abc1234 claude-opus-5-5 review.quiet_pass)" '.statusCheckRollup += [{name:"Build", status:"IN_PROGRESS", conclusion:null}]')
+
+# run FX ARGS...: gcc-gh against one fixture, with its own state folder
+run() {
+  local d=$1; shift
+  env FX="$d" PR_REVIEW_GATE_GH="$T/gh" PR_REVIEW_GATE_STATE="$T/state" GCC_GH_STATE="$T/gstate" GCC_GH_MUTE="$T/mute" "$BIN" "$@" 2>&1
+}
+ok() { pass=$((pass+1)); echo "ok   $1"; }
+no() { fail=$((fail+1)); echo "FAIL $1: got '$2'"; }
+# word NAME EXPECTED_WORD EXPECTED_EXIT FX REF
+word() {
+  local out code; out=$(run "$4" status "$5"); code=$?
+  if [[ "$out" == *" $2"$'\n'* && "$code" -eq "$3" ]]; then ok "$1"; else no "$1" "exit $code: $out"; fi
+}
+
+word "a clean pass by a claude model on the head is CLEAR" CLEAR 0 "$CLEAN" winhere-pim#7
+word "a clean pass by another model is no verdict" NO_VERDICT 1 "$GEMINI" winhere-pim#7
+word "a review nobody finished is no verdict" NO_VERDICT 1 "$NOBODY" winhere-pim#7
+word "a finding with no answer is open" FINDINGS_OPEN 1 "$FOUND" winhere-pim#7
+word "a review of an older commit is stale" STALE_HEAD 1 "$STALE" winhere-pim#7
+word "a versable PR Clanky never reviewed has no review" NO_REVIEW 1 "$BARE" winhere-pim#7
+word "a failed check outranks a clean review" CHECKS_RED 1 "$RED" winhere-pim#7
+word "a running check is not clear yet" CHECKS_RUNNING 1 "$BUSY" winhere-pim#7
+
+mkdir -p "$T/state"
+jq -cn '{pr:"versable-git/winhere-pim#8", sha:"abc1234", n:1, disposition:"fixed", reason:"fixed in abc"}' > "$T/state/ledger.jsonl"
+word "a finding with a recorded answer is answered, exit 3" FINDINGS_ANSWERED 3 "$FOUND" winhere-pim#8
+jq -cn '{pr:"versable-git/winhere-pim#9", sha:"abc1234", n:1, disposition:"will-fix", reason:"later"}' >> "$T/state/ledger.jsonl"
+word "a promise to fix later leaves it open" FINDINGS_OPEN 1 "$FOUND" winhere-pim#9
+
+# Outside the org Clanky reviews, GitHub's own review decision is the review.
+word "elsewhere, no required review is clear" CLEAR 0 "$BARE" acme/app#3
+APPROVED=$(fx approved "" '.reviewDecision = "APPROVED"')
+word "elsewhere, an approval is clear" CLEAR 0 "$APPROVED" acme/app#3
+ASKED=$(fx asked "" '.reviewDecision = "CHANGES_REQUESTED"')
+word "elsewhere, requested changes are open findings" FINDINGS_OPEN 1 "$ASKED" acme/app#3
+CONFLICT=$(fx conflict "")
+jq '.mergeable = "CONFLICTING"' "$CONFLICT/pr.json" > "$CONFLICT/pr.tmp"; mv "$CONFLICT/pr.tmp" "$CONFLICT/pr.json"
+word "a conflict with the base is named" CONFLICT 1 "$CONFLICT" acme/app#3
+
+THREADS=$(fx threads "$(review abc1234 claude-opus-5-5 review.quiet_pass)")
+jq -n '{checks:[{status:"blocks", check:"Open threads", text:"2 review threads are unresolved."},
+                {status:"blocks", check:"Clanky review", text:"covered by the review reading"},
+                {status:"warns", check:"Target branch", text:"a warning stops nothing"}]}' > "$THREADS/ready.json"
+out=$(run "$THREADS" status winhere-pim#7); code=$?
+if [[ "$out" == *" BLOCKED"$'\n'* && "$out" == *"Open threads: 2 review threads are unresolved."* && "$out" != *"covered by"* && "$code" -eq 1 ]]; then ok "a blocker only the fuller report sees is BLOCKED, by name"; else no "fuller report blocker" "exit $code: $out"; fi
+
+out=$(env FX_DOWN=1 FX="$CLEAN" PR_REVIEW_GATE_GH="$T/gh" "$BIN" status winhere-pim#7 2>&1); code=$?
+if [ "$code" -eq 2 ]; then ok "an unreadable GitHub exits 2, never a word"; else no "an unreadable GitHub exits 2" "exit $code: $out"; fi
+out=$(run "$CLEAN" status winhere-pim#7 --json)
+if [ "$(printf '%s' "$out" | jq -r '.word + " " + .parts.review.word')" = "CLEAR CLEAR" ]; then ok "--json carries the word and each reading"; else no "--json" "$out"; fi
+
+# The merge gate, alone: a table holding only the rows gcc-gh makes itself.
+jq '.checks |= map(select(.run | not))' "$HERE/checks.json" > "$T/merge.json"
+# hook FX COMMAND [ENV...]: what the hook says for a Bash call (both streams), then
+# "exit=2" on a refusal. A refusal is exit 2 with its words on stderr.
+hook() {
+  local d=$1 cmd=$2 out code; shift 2
+  out=$(jq -cn --arg c "$cmd" --arg d "$T" '{session_id:"s1", cwd:$d, tool_name:"Bash", tool_input:{command:$c}}' \
+    | env FX="$d" PR_REVIEW_GATE_GH="$T/gh" PR_REVIEW_GATE_STATE="$T/state" GCC_GH_STATE="$T/gstate" GCC_GH_MUTE="$T/mute" \
+        GCC_GH_TABLE="$T/merge.json" "$@" "$BIN" hook 2>&1); code=$?
+  printf '%s' "$out"
+  [ "$code" -ne 0 ] && printf '\nexit=%s' "$code"
+}
+held() { if [[ "$2" == *"exit=2" && "$2" == *"$3"* ]]; then ok "$1"; else no "$1" "$2"; fi; }
+quiet() { if [ -z "$2" ]; then ok "$1"; else no "$1" "$2"; fi; }
+noted() { if [[ "$2" == *additionalContext* && "$2" != *"exit="* && "$2" == *"$3"* ]]; then ok "$1"; else no "$1" "$2"; fi; }
+
+quiet "a clear PR in a repo agents may merge goes through" "$(hook "$CLEAN" 'gh pr merge 7 -R versable-git/slack-automation --squash')"
+held "a clear PR in a repo the owner merges is held" "$(hook "$CLEAN" 'gh pr merge 7 -R versable-git/winhere-pim --squash')" "the owner merges versable-git/winhere-pim"
+held "a PR that is not clear is held, with its word" "$(hook "$FOUND" 'gh pr merge 7 -R versable-git/slack-automation')" "its status is FINDINGS_OPEN, not CLEAR"
+held "a PR named by URL is found" "$(hook "$FOUND" 'gh pr merge https://github.com/versable-git/slack-automation/pull/7 --squash')" "FINDINGS_OPEN"
+echo "https://github.com/versable-git/slack-automation/pull/7" > "$FOUND/url"
+held "a bare gh pr merge asks GitHub which PR the checkout is" "$(hook "$FOUND" 'gh pr merge --squash')" "FINDINGS_OPEN"
+quiet "a clear PR outside any listed org goes through" "$(hook "$APPROVED" 'gh pr merge 3 -R acme/app')"
+quiet "a command that merges nothing stays quiet" "$(hook "$FOUND" 'gh pr view 7 -R versable-git/slack-automation')"
+quiet "a quoted mention is not a merge" "$(hook "$FOUND" 'git commit -m "then gh pr merge 7 -R versable-git/slack-automation"')"
+quiet "an unreadable GitHub does not hold the merge" "$(hook "$FOUND" 'gh pr merge 7 -R versable-git/slack-automation' FX_DOWN=1)"
+
+# The owner's recorded words let one head through, and the note says so.
+out=$(run "$FOUND" allow merge slack-automation#7 --because "merge it, the finding is a nit")
+if [[ "$out" == recorded:* ]]; then ok "allow records the owner's words"; else no "allow records" "$out"; fi
+noted "a held merge goes through once the owner's words are recorded" "$(hook "$FOUND" 'gh pr merge 7 -R versable-git/slack-automation')" "merge it, the finding is a nit"
+out=$(run "$FOUND" allow merge slack-automation#7 --because "ok"); code=$?
+if [ "$code" -eq 2 ]; then ok "allow refuses a go-ahead with no words in it"; else no "allow refuses" "exit $code: $out"; fi
+
+# Levels come from the table: nudge says it and lets the call run, off says nothing.
+jq '.checks |= map(.level = "nudge")' "$T/merge.json" > "$T/nudge.json"
+noted "at nudge the merge runs with a note" "$(hook "$RED" 'gh pr merge 7 -R versable-git/slack-automation' GCC_GH_TABLE="$T/nudge.json")" "CHECKS_RED"
+jq '.checks |= map(.level = "off")' "$T/merge.json" > "$T/off.json"
+quiet "at off the gate says nothing" "$(hook "$RED" 'gh pr merge 7 -R versable-git/winhere-pim' GCC_GH_TABLE="$T/off.json")"
+
+# Rows that hand the call to a script. Each stand-in speaks one of the ways a hook can.
+stub() { printf '#!/usr/bin/env bash\n%s\n' "$2" > "$T/$1"; chmod +x "$T/$1"; }
+stub deny 'echo "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"the title has no tag\"}}"'
+stub exit2 'echo "the body is a wall of text" >&2; exit 2'
+stub note 'echo "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"additionalContext\":\"seven images is a lot\"}}"'
+stub crash 'exit 1'
+stub rewrite 'jq -c "{hookSpecificOutput:{hookEventName:\"PreToolUse\",permissionDecision:\"allow\",updatedInput:(.tool_input | .command += \" --tagged\"),additionalContext:\"added a tag\"}}"'
+stub saw 'jq -c "{hookSpecificOutput:{hookEventName:\"PreToolUse\",additionalContext:(\"saw: \" + .tool_input.command)}}"'
+# rows 'ID SCRIPT LEVEL [WHEN]' ...: a table of script rows, in order
+rows() {
+  local spec id script lvl when list='[]'
+  for spec in "$@"; do
+    read -r id script lvl when <<<"$spec"
+    list=$(jq -c --arg id "$id" --arg run "$T/$script" --arg lvl "$lvl" --arg when "${when:-}" \
+      '. + [{id:$id, moment:"pr", level:$lvl, what:"x", run:$run, tools:"^Bash$"} + (if $when == "" then {} else {when:$when} end)]' <<<"$list")
+  done
+  jq -n --argjson c "$list" '{checks:$c}' > "$T/rows.json"
+}
+rows 'pr.title deny block' 'gh.prose exit2 block' 'pr.shots note block'
+out=$(hook "$CLEAN" 'gh pr create --fill' GCC_GH_TABLE="$T/rows.json")
+held "two refusals come back as one refusal" "$out" "2 checks hold this call"
+if [[ "$out" == *"1. [pr.title] the title has no tag"* && "$out" == *"2. [gh.prose] the body is a wall of text"* ]]; then ok "naming each check and its reason, a JSON deny and an exit 2 alike"; else no "naming each" "$out"; fi
+if [[ "$out" == *"seven images is a lot"* ]]; then ok "with the notes kept beside them"; else no "notes kept" "$out"; fi
+rows 'pr.title deny nudge' 'pr.shots note block'
+out=$(hook "$CLEAN" 'gh pr create --fill' GCC_GH_TABLE="$T/rows.json")
+noted "a refusal at nudge becomes a note and the call runs" "$out" "(not enforced) the title has no tag"
+rows 'pr.title deny off' 'gh.crash crash block'
+quiet "an off row never runs, and a script that crashes says nothing" "$(hook "$CLEAN" 'gh pr create --fill' GCC_GH_TABLE="$T/rows.json")"
+rows 'pr.title rewrite block' 'pr.saw saw block'
+out=$(hook "$CLEAN" 'gh pr create --fill' GCC_GH_TABLE="$T/rows.json")
+if [[ "$(printf '%s' "$out" | jq -r '.hookSpecificOutput.updatedInput.command')" == "gh pr create --fill --tagged" ]]; then ok "a script's rewrite of the call is passed on"; else no "rewrite passed on" "$out"; fi
+if [[ "$out" == *"saw: gh pr create --fill --tagged"* ]]; then ok "and the next check sees the rewritten call"; else no "next sees rewrite" "$out"; fi
+rows 'pr.title deny block \bgh\b'
+quiet "a row's when pattern keeps it off unrelated commands" "$(hook "$CLEAN" 'ls -la' GCC_GH_TABLE="$T/rows.json")"
+held "and on for the ones it names" "$(hook "$CLEAN" 'gh pr create --fill' GCC_GH_TABLE="$T/rows.json")" "gcc-gh [pr.title]: the title has no tag"
+
+# One check, asked for by name, for a script or a CI step that is not a hook.
+rows 'pr.title deny block' 'pr.shots note block'
+out=$(env GCC_GH_TABLE="$T/rows.json" "$BIN" check pr.title -- gh pr create --fill 2>&1); code=$?
+if [[ "$code" -eq 1 && "$out" == *"refused [pr.title]: the title has no tag"* ]]; then ok "check NAME refuses with the reason, exit 1"; else no "check refuses" "exit $code: $out"; fi
+out=$(env GCC_GH_TABLE="$T/rows.json" "$BIN" check pr.shots -- gh pr create --fill 2>&1); code=$?
+if [[ "$code" -eq 0 && "$out" == *"pass [pr.shots]"* && "$out" == *"seven images is a lot"* ]]; then ok "check NAME passes with its note, exit 0"; else no "check passes" "exit $code: $out"; fi
+
+# The real table: every script it names exists, so a renamed hook cannot drop out silently.
+missing=$(jq -r '.checks[] | select(.run) | .run' "$HERE/checks.json" | while read -r r; do f=${r##* }; f=${f/#\~/$HOME}; [ -e "$f" ] || echo "$r"; done)
+quiet "every script the real table names exists" "$missing"
+
+touch "$T/mute"
+quiet "the mute file silences the gate" "$(hook "$FOUND" 'gh pr merge 7 -R versable-git/slack-automation')"
+
+trash "$T" >/dev/null 2>&1
+echo "pass=$pass fail=$fail"
+[ "$fail" -eq 0 ]

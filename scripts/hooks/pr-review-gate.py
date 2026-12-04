@@ -120,6 +120,10 @@ def not_reviewed(pr):
     if any(code == c or code.startswith(c + ".") for c in NOT_REVIEWED):
         return code
     return pr.get("no_verdict")
+
+
+# The model named in the review's footer. Only a claude model's clean pass clears a PR.
+REVIEW_MODEL = re.compile(r"Clanky\]\([^)]*\)\s*·\s*`([^`\s]+)`")
 OUT_OF_USAGE = "review.not_run.out_of_usage"
 USAGE_RESET = re.compile(r"Claude's usage resets ([^,\n]+),")
 STOOD_DOWN = re.compile(r"Review stood down on `([0-9a-f]{7,40})`: Claude usage exhausted")
@@ -218,6 +222,8 @@ def fetch(ref):
             review_part = body.split("## Clanky's Review", 1)[-1]
             pr["no_verdict"] = next((why for text, why in NO_VERDICT_TEXT.items() if text in review_part), None)
             pr["usage_reset"] = reset.group(1).strip() if reset else None
+            model = REVIEW_MODEL.search(body)
+            pr["model"] = model.group(1) if model else None
     pr.pop("comments", None)
     return pr
 

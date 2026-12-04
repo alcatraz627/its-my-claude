@@ -103,6 +103,7 @@ Zero-padded 4-digit (`0001`, `0002`, `0042`). **Gaps are allowed.** **Never renu
 | 0062 | UI brief delivered by a PreToolUse hook on the first UI edit (`conventions/ui-brief.md`, `ui-brief-nudge.sh`), the internal-tools ruling moved to global memory, kit pages follow the OS theme | ✅ | 2026-11-03 | 2026-11-03 | [0062-ui-brief-delivery.md](0062-ui-brief-delivery.md) |
 | 0063 | Ready-to-merge command and advisory note, UI pull request screenshot nudge, and the kit's favicon, icon sprite, plain buttons, tooltips and one theme switch | ✅ | 2026-11-03 | 2026-11-03 | [0063-merge-check-and-kit-icons.md](0063-merge-check-and-kit-icons.md) |
 | 0064 | Root tidy: per-session state archived at login, one WAL (`wal.jsonl`), loose logs into `logs/` and `state/`, index entries checked at login and reported by the health check | ✅ | 2026-11-30 | 2026-11-30 | [0064-root-tidy-state-archive-one-wal.md](0064-root-tidy-state-archive-one-wal.md) |
+| 0066 | gcc-gh: one word for where a pull request stands, a gate on `gh pr merge`, and one hook that runs the title, attribution, prose and screenshot checks from one table with a level each | ⏳ | 2026-12-04 | | [0066-gcc-gh-core.md](0066-gcc-gh-core.md) |
 
 ---
 

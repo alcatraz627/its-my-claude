@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "about": "Every git and GitHub check gcc-gh holds, one row each, run in this order. level is block (the check's own verdict stands), nudge (a refusal becomes a note and the call runs) or off. The hook reads this file on every call.",
+  "fields": {
+    "run": "The script that makes the check, given the tool call on stdin as any PreToolUse hook is. A row with no run is built into gcc-gh.",
+    "tools": "A pattern the tool's name must match for the row to run.",
+    "when": "For a Bash call, a pattern the command must contain. It only saves starting the script; the script still decides.",
+    "timeout": "Seconds the script may take."
+  },
+  "checks": [
+    {
+      "id": "pr.title_tags",
+      "moment": "pr",
+      "level": "block",
+      "what": "A pull request's title carries the tags its repo asks for; missing ones are added.",
+      "escape": "touch ~/.claude/.no-pr-title-tags-gate",
+      "run": "~/.claude/scripts/hooks/guard-pr-title-tags.sh",
+      "tools": "^Bash$",
+      "when": "\\bgh\\b",
+      "timeout": 300
+    },
+    {
+      "id": "gh.attribution",
+      "moment": "pr",
+      "level": "block",
+      "what": "Text posted to GitHub under the owner's account carries the owner's attribution line.",
+      "escape": "none; add the line",
+      "run": "~/.claude/scripts/hooks/guard-github-agent-marker.sh",
+      "tools": "^(Bash|mcp__github__.*)$",
+      "when": "\\bgh\\b",
+      "timeout": 20
+    },
+    {
+      "id": "gh.prose",
+      "moment": "pr",
+      "level": "block",
+      "what": "Text posted to GitHub is readable: one plain opening sentence, short items, no spliced lines.",
+      "escape": "touch ~/.claude/.no-gh-prose-gate",
+      "run": "python3 ~/.claude/scripts/hooks/guard-gh-prose.py",
+      "tools": "^(Bash|mcp__github__.*)$",
+      "when": "\\bgh\\b",
+      "timeout": 20
+    },
+    {
+      "id": "pr.screenshots",
+      "moment": "pr",
+      "level": "block",
+      "what": "A pull request that changes UI files shows a screenshot, or says why it has none.",
+      "escape": "a body line: Screenshots: none, <reason>",
+      "run": "~/.claude/scripts/hooks/ui-pr-screenshot-nudge.sh",
+      "tools": "^(Bash|mcp__github__create_pull_request|mcp__github__update_pull_request)$",
+      "when": "\\bgh\\b|\\bgit\\b",
+      "timeout": 15
+    },
+    {
+      "id": "merge.verdict",
+      "moment": "merge",
+      "level": "block",
+      "what": "A pull request merges only when its status word is CLEAR.",
+      "escape": "gcc-gh allow merge <pr> --because \"<the owner's words>\""
+    },
+    {
+      "id": "merge.who",
+      "moment": "merge",
+      "level": "block",
+      "what": "In an org listed under agent_may_merge, an agent merges only the repos named there. The owner merges the rest.",
+      "escape": "gcc-gh allow merge <pr> --because \"<the owner's words>\""
+    }
+  ],
+  "agent_may_merge": {
+    "versable-git": ["slack-automation", "enhancement-product", "versable-ingest"]
+  },
+  "allow_minutes": 30
+}

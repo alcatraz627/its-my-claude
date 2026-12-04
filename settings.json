@@ -547,16 +547,6 @@
         ]
       },
       {
-        "matcher": "Bash|mcp__github__create_pull_request|mcp__github__update_pull_request",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "~/.claude/scripts/hooks/ui-pr-screenshot-nudge.sh",
-            "timeout": 12
-          }
-        ]
-      },
-      {
         "matcher": "Bash",
         "hooks": [
           {
@@ -644,20 +634,12 @@
         ]
       },
       {
-        "matcher": "Bash",
+        "matcher": "Bash|mcp__github__.*",
         "hooks": [
           {
             "type": "command",
-            "command": "~/.claude/scripts/hooks/guard-github-agent-marker.sh"
-          },
-          {
-            "type": "command",
-            "command": "python3 ~/.claude/scripts/hooks/guard-gh-prose.py"
-          },
-          {
-            "type": "command",
-            "command": "~/.claude/scripts/hooks/guard-pr-title-tags.sh",
-            "timeout": 300
+            "command": "~/.claude/scripts/gcc-gh/gcc-gh hook",
+            "timeout": 360
           }
         ]
       },
@@ -931,14 +913,6 @@
           {
             "type": "command",
             "command": "~/.claude/scripts/hooks/guard-policy.sh"
-          },
-          {
-            "type": "command",
-            "command": "~/.claude/scripts/hooks/guard-github-agent-marker.sh"
-          },
-          {
-            "type": "command",
-            "command": "python3 ~/.claude/scripts/hooks/guard-gh-prose.py"
           }
         ]
       },

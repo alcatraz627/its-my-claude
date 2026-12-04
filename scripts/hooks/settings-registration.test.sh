@@ -121,6 +121,10 @@ for pair in sys.argv[2:]:
     # A gate the arbiter runs is bound through it, so read its list only when it is registered.
     if any("stop-arbiter.py" in c for c in cmds):
         cmds += open(os.environ.get("STOP_ARBITER_GATES", os.path.expanduser("~/.claude/scripts/hooks/stop-gates.txt"))).read().split("\n")
+    # Likewise a check gcc-gh runs is bound through its table, unless its row is switched off.
+    if any("gcc-gh/gcc-gh hook" in c for c in cmds):
+        table = os.environ.get("GCC_GH_TABLE", os.path.expanduser("~/.claude/scripts/gcc-gh/checks.json"))
+        cmds += [r.get("run", "") for r in json.load(open(table)).get("checks", []) if r.get("level") != "off"]
     if not any(script in c for c in cmds):
         print(f"unbound {pair}")
 PY
