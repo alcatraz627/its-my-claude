@@ -285,6 +285,23 @@ quiet "with one on record it is not" "$(rule local-review "$V" 'gh pr create --f
 quiet "a PR in another org is not" "$(rule local-review "$T/other" 'gh pr create --fill')"
 held "--head and --repo name the branch and org, whatever is checked out here" "$(rule local-review "$T/other" 'gh pr create --repo versable-git/kit --head topic-x --fill')" "No local review of topic-x"
 
+P="$T/pkg"
+mkdir -p "$P"
+git -C "$P" init -q -b main
+printf 'kit' > "$P/kit-1.0.0.tgz"
+git -C "$P" add kit-1.0.0.tgz
+held "a commit that adds a package tarball is refused" "$(rule package-tarball "$P" 'git commit -m "vendor the kit"')" "kit-1.0.0.tgz"
+git -C "$P" -c user.email=t@t -c user.name=t commit -q -m "a tarball from before the rule"
+git -C "$P" rm -q kit-1.0.0.tgz
+quiet "a commit that deletes one goes through" "$(rule package-tarball "$P" 'git commit -m "install the kit from the registry"')"
+printf '{"dependencies": {"@acme/ui": "file:kit-1.0.0.tgz"}}' > "$P/package.json"
+git -C "$P" add package.json
+held "so is a package.json that installs a dependency from a tarball" "$(rule package-tarball "$P" 'git commit -m "pin"')" "file:...tgz dependency"
+printf '{"dependencies": {"@acme/ui": "1.0.0"}}' > "$P/package.json"
+git -C "$P" add package.json
+quiet "a registry pin goes through" "$(rule package-tarball "$P" 'git commit -m "pin"')"
+quiet "and a call that commits nothing is not read" "$(rule package-tarball "$P" 'git status')"
+
 said() { if [[ "$2" == *additionalContext* && "$2" != *"exit="* && "$2" == *"$3"* ]]; then ok "$1"; else no "$1" "$2"; fi; }
 said "raw gh pr checks gets a pointer to gcc-gh ci, and is not held" "$(rule reach "$V" 'gh pr checks 7' GCC_GH_STATE="$T/gstate")" "gcc-gh ci <pr>"
 quiet "once a session for that kind of call" "$(rule reach "$V" 'gh run view 55 --log-failed' GCC_GH_STATE="$T/gstate")"

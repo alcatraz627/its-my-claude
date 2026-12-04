@@ -2,7 +2,7 @@
 migration: 0066
 title: gcc-gh, one hook and one table for git and GitHub checks
 session: desig-prs-7c@2026-12-04
-status: in-progress
+status: complete
 date: 2026-12-04
 ---
 
@@ -76,11 +76,18 @@ Consider it if a new session shows a PR check that used to fire and no longer do
 2. **PR open and edit checks through one hook** ✅
 3. **ci, review, deploy and tidy verbs; commit and push hooks as rows; the rules that had no hook** ✅
 4. **Switchboard switches for every check** ✅
-5. **Docs in vg and slack-automation; the same checks callable from Clanky's CI and from vg; `deploy` asking Cloud Run or Render what is live** ⏳
+5. **Docs in vg and slack-automation; the same checks callable from Clanky's CI and from vg; `deploy` asking Cloud Run or Render what is live** ✅
+
+Phase 5 closed on 2026-12-04:
+
+- vg reads a PR's standing: `vg pr status` and `vg pr ci`, merged in vg#42.
+- Clanky reminds a UI PR that shows no screenshot. That is slack-automation#572, merged and released.
+- `deploy` reads each service's commit endpoint from the `live` rows in `checks.json`. winhere-pim was added the same day.
+- The Clanky title-tag note was dropped (owner, 2026-12-04). Only `pr-claude-testbed` declares required tags. gcc's default `[noslack]` is for PRs an agent opens, and Clanky cannot tell those apart.
 
 ## Notes / followups
 
 - 2026-12-04, later the same day: the command line was brought up to `conventions/cli-tui-standard.md` (version 0.2.0). Help fits a screen, each command has its own page, listings take `--json` and `--plain`, an unknown flag exits 2, and every status carries a `next:` command. A PR can be left out (this branch's) or given as a bare number. An unreadable GitHub now exits 4, not 2, because 2 is kept for a mistyped command; nothing outside the tool read that code. The test file holds 91 checks.
 
-- The review round limit is 6 in `pr-review-gate.py`, 4 in its docstring and 7 in one owner order. It needs one ruling.
+- The review round limit is 6 in `pr-review-gate.py` and in its docstring (owner, 2026-12-03).
 - A self-set answer of "optional" or "not-worth-it" counts as answered. FINDINGS_ANSWERED never passes the merge gate without the owner's recorded words, which closes that hole at merge time.

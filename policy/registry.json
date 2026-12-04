@@ -72,6 +72,8 @@
    "help": "A git add that lists four or more paths gets a note: a parent folder may cover them. Nudge says it and lets the call run; block refuses it."},
   {"key": "gh.push_actions_budget", "group": "Git and PRs", "label": "Actions budget", "type": "enum", "options": ["off", "nudge", "block"], "default": "nudge", "scopes": ["global", "project"],
    "help": "A call that starts GitHub Actions runs in versable-git is flagged when under 20% of the org's budget is left. Nudge says it and lets the call run; block refuses it."},
+  {"key": "gh.commit_package_tarball", "group": "Git and PRs", "label": "No package tarballs in git", "type": "enum", "options": ["off", "nudge", "block"], "default": "block", "scopes": ["global", "project"],
+   "help": "A commit never adds a package tarball (.tgz), nor a package.json that installs a dependency from one. Packages come from a registry. Nudge says it and lets the call run; block refuses it."},
   {"key": "gh.tidy_destructive_git", "group": "Git and PRs", "label": "Destructive git commands", "type": "enum", "options": ["off", "nudge", "block"], "default": "nudge", "scopes": ["global", "project"],
    "help": "A force push, hard reset, git clean, forced branch delete, repo delete, or closing a PR or issue is confirmed by the owner each time. Nudge says it and lets the call run; block refuses it."},
   {"key": "gh.tidy_worktree_place", "group": "Git and PRs", "label": "Worktrees under _wt", "type": "enum", "options": ["off", "nudge", "block"], "default": "nudge", "scopes": ["global", "project"],

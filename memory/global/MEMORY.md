@@ -52,6 +52,7 @@
 ## Feedback: Git & Session
 - [No commit unless asked](feedback_no_commit_unless_asked.md): Only commit when user says "commit" explicitly; "don't push" means no git ops
 - [Session continuity](feedback_session_continuity.md): Long sessions with frequent compaction; relies on /catchup and /core-dump
+- [Merge then release](feedback_merge-then-release.md): after an agent merge, cut the release in the same turn; never hold prod for a go or touch auto-promote unless asked (owner 2026-12-04)
 
 ## Feedback: Guardrails & Model Temperament
 - [Guardrail mute-risk = FP × cost](feedback_guardrail_mute_risk.md): Judge a hook by FP-rate × cost-of-a-false-fire, not raw FP; a muted hook enforces nothing, the mute is the model's escape valve

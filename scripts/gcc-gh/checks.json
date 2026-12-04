@@ -85,6 +85,18 @@
       "timeout": 20
     },
     {
+      "id": "commit.package_tarball",
+      "label": "No package tarballs in git",
+      "moment": "commit",
+      "level": "block",
+      "what": "A commit never adds a package tarball (.tgz), nor a package.json that installs a dependency from one. Packages come from a registry.",
+      "escape": "the owner turns the switch to nudge or off in Switchboard",
+      "run": "python3 ~/.claude/scripts/gcc-gh/rules.py package-tarball",
+      "tools": "^Bash$",
+      "when": "\\bgit\\b.*\\bcommit\\b",
+      "timeout": 10
+    },
+    {
       "id": "tidy.destructive_git",
       "label": "Destructive git commands",
       "moment": "tidy",

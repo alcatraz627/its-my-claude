@@ -8,6 +8,7 @@ checks.json and reads the tool call on stdin, as any PreToolUse hook does.
     rules.py local-review    opening a versable-git pull request with no local review on record
     rules.py reach           raw gh used for something gcc-gh answers in one call (a pointer, never a refusal)
     rules.py wait            a Fable or Opus session holding its turn until a review or the checks finish
+    rules.py package-tarball a commit that adds a package tarball, or points a dependency at one
 
 Every check refuses with a reason and leaves it to its row's level whether that holds the
 call or only says so. Test: bash ~/.claude/scripts/gcc-gh/gcc-gh.test.sh
@@ -214,8 +215,33 @@ def wait(_cmd, bare, _cwd, inp):
                "(~/.claude/rules/contain-subagent-token-sprawl.md).")
 
 
+
+# A dependency installed from a tarball in the repo, instead of from a registry.
+FILE_TARBALL = re.compile(r'"file:[^"]*\.tgz"')
+
+
+def package_tarball(_cmd, bare, cwd, _inp):
+    """A commit never adds a package tarball, nor a package.json that installs one (owner, 2026-12-04).
+
+    Deleting a tarball is allowed: only added or changed files are read."""
+    if not re.search(GIT + r"commit\b", bare):
+        return
+    staged = git(cwd, "diff", "--cached", "--name-only", "--diff-filter=AM").splitlines()
+    if re.search(GIT + r"commit\b[^;&|\n]*\s(?:-a\b|--all\b|-[a-zA-Z]*a[a-zA-Z]*\b)", bare):
+        staged += git(cwd, "diff", "--name-only", "--diff-filter=M").splitlines()
+    tarballs = sorted({f for f in staged if f.lower().endswith(".tgz")})
+    pins = sorted({f for f in staged if os.path.basename(f) == "package.json"
+                   and FILE_TARBALL.search(git(cwd, "show", f":{f}"))})
+    if tarballs or pins:
+        named = ", ".join(tarballs + [f"{p} (a file:...tgz dependency)" for p in pins])
+        refuse(f"This commit adds a package tarball: {named}. Packages come from a registry, never from a tarball "
+               "in the repo (owner, 2026-12-04). Publish the package and pin its version in package.json; for "
+               "@versable-git/ui that is GitHub Packages, mirrored to Artifact Registry. Unstage the tarball "
+               "(git restore --staged <file>) and add *.tgz to .gitignore.")
+
+
 CHECKS = {"destructive": destructive, "budget": budget, "worktree": worktree, "local-review": local_review, "reach": reach,
-          "wait": wait}
+          "wait": wait, "package-tarball": package_tarball}
 
 
 def main(argv):
