@@ -189,17 +189,17 @@ def next_step(ref, word, head=""):
         # Pinned to the head that was judged, so a push that lands in between is not merged unread.
         return f"gh pr merge {url}" + (f" --match-head-commit {head}" if head else "")
     return {
-        "NO_REVIEW": f"{NAME} review {k} wait   (or start one: {NAME} review {k} start --go)",
-        "STALE_HEAD": f"{NAME} review {k} wait   (or start one: {NAME} review {k} start --go)",
+        "NO_REVIEW": f"{NAME} watch {k}   (in the background; or start a review: {NAME} review {k} start --go)",
+        "STALE_HEAD": f"{NAME} watch {k}   (in the background; or start a review: {NAME} review {k} start --go)",
         "NO_VERDICT": f"{NAME} review {k} start --go",
         "REVIEW_PAUSED": f"{NAME} review {k} start --go",
         "REVIEW_HELD": f"wait for the reset, then: {NAME} status {k}   (if no review has started by then: {NAME} review {k} start --go)",
-        "REVIEW_RUNNING": f"{NAME} review {k} wait   (if that times out the run died: {NAME} review {k} start --go)",
+        "REVIEW_RUNNING": f"{NAME} watch {k}   (in the background; if it times out the run died: {NAME} review {k} start --go)",
         "FINDINGS_OPEN": f"{NAME} review {k}   (then fix or answer each finding)",
         "PAST_CAP": f"{NAME} review {k}   (then put the open findings to the owner; no more review rounds)",
         "FINDINGS_ANSWERED": f"the owner decides; with their words: {NAME} allow merge {k} --because \"<the owner's words>\"",
         "CHECKS_RED": f"{NAME} ci {k}",
-        "CHECKS_RUNNING": f"{NAME} ci {k} --wait",
+        "CHECKS_RUNNING": f"{NAME} watch {k}   (in the background; then: {NAME} ci {k})",
         "CONFLICT": "merge the base branch into this one and resolve the conflicts",
         "BEHIND_BASE": f"gh pr update-branch {url}",
         "BLOCKED": f"python3 {READY} {url}",
@@ -269,6 +269,53 @@ def cmd_status(o):
     else:
         print("\n\n".join(line(st, o.ui) for st in stands))
     codes = [EXIT.get(st["word"], 1) for st in stands]
+    return 1 if 1 in codes else max(codes)
+
+
+WATCH_EVERY_S = float(os.environ.get("GCC_GH_WATCH_EVERY_S", 60))
+WATCH_LIMIT_S = float(os.environ.get("GCC_GH_WATCH_LIMIT_S", 2700))
+# Words that move on with nobody doing anything: a review or a check is running, or is about to start.
+MOVING = {"REVIEW_RUNNING", "CHECKS_RUNNING", "MERGE_UNKNOWN", "STALE_HEAD", "NO_REVIEW"}
+
+
+def cmd_watch(o):
+    """Follow PRs without holding a turn: one line each time a word changes, and exit once each needs someone.
+
+    Made to be started in the background or under a monitor. A PR has settled when its word is one that
+    will not change by itself: CLEAR, findings, a red check, a held or paused review, a conflict.
+    """
+    refs = [pr_ref("watch", a) for a in (o.pos or [None])]
+    every = o.number("--every", None) or WATCH_EVERY_S
+    limit = (o.number("--limit", None) or 0) * 60 or WATCH_LIMIT_S
+    deadline, seen, stands, misses = time.time() + limit, {}, {}, 0
+    while True:
+        for ref in refs:
+            # The first read must work, so a wrong PR fails at once. Later, GitHub may miss a beat.
+            st = status(ref) if GATE.key(ref) in stands else read_status(ref)
+            misses = 0 if st else misses + 1
+            if misses >= 3:
+                raise Fail(f"{GATE.key(ref)}: GitHub could not be read three times running; the watch stopped. "
+                           "Check gh is signed in: gh auth status", UNREADABLE)
+            if not st:
+                continue
+            stands[st["pr"]] = st
+            if seen.get(st["pr"]) != (st["word"], st["head"]):
+                seen[st["pr"]] = (st["word"], st["head"])
+                why = next((p["why"] for p in st["parts"].values() if p["word"] == st["word"]), "")
+                if o.json:
+                    print(json.dumps({k: st[k] for k in ("pr", "head", "word", "next")} | {"why": why}), flush=True)
+                else:
+                    print(f"{time.strftime('%H:%M')} {st['pr']} @{st['head']} {st['word']}: {why}", flush=True)
+        moving = [st["pr"] for st in stands.values() if st["word"] in MOVING]
+        if not moving or time.time() >= deadline:
+            break
+        time.sleep(every)
+    if moving:
+        note(f"stopped watching after {int(limit // 60)} min with {', '.join(moving)} still moving; "
+             f"if a review never started: {NAME} review <pr> start --go")
+    if not o.json:
+        print("\n" + "\n\n".join(line(st, o.ui) for st in stands.values()), flush=True)
+    codes = [EXIT.get(st["word"], 1) for st in stands.values()]
     return 1 if 1 in codes else max(codes)
 
 
@@ -532,7 +579,8 @@ def cmd_ci(o):
         deadline, told = time.time() + CI_WAIT_S, False
         while any(r.get("bucket") == "pending" for r in rows) and time.time() < deadline:
             if not told:
-                note(f"waiting up to {CI_WAIT_S // 60} min for {sum(r.get('bucket') == 'pending' for r in rows)} running check(s)")
+                note(f"waiting up to {CI_WAIT_S // 60} min for {sum(r.get('bucket') == 'pending' for r in rows)} running check(s). "
+                     f"This holds the turn; an agent starts `{NAME} watch {GATE.key(ref)}` in the background instead")
                 told = True
             time.sleep(CI_POLL_S)
             rows = read_checks(ref)
@@ -631,6 +679,7 @@ def cmd_review(o):
     if verb == "wait":
         if rest and not rest[0].isdigit():
             raise Usage("review", f"wait takes whole seconds, not {rest[0]!r}")
+        note(f"this holds the turn until the review lands; an agent starts `{NAME} watch {k}` in the background instead")
         code = gate_call("review", GATE.cmd_wait, [k] + rest[:1])
         print(f"next: {NAME} review {k}" if code == 0 else f"next: {NAME} review {k} start --go")
         return code
@@ -877,6 +926,18 @@ VERBS = {
         "examples": [("ci 114", "what failed on PR 114 of this repo, and why"),
                      ("ci 114 --wait", "wait for the checks to finish, then the same"),
                      ("ci speedway#40 -n 60 --json", "more of each log, as JSON")]},
+    "watch": {
+        "run": cmd_watch, "args": "[pr ...]", "listing": True,
+        "values": {"--every": ("SECONDS", "how often to ask GitHub (default 60)"),
+                   "--limit": ("MINUTES", "give up after this long (default 45)")},
+        "what": "follow PRs from the background: a line per change, exit when each needs someone",
+        "more": ["Start it in the background or under a monitor, never in the foreground of a turn.",
+                 "It prints a line when a PR's word or head changes, and ends with each PR's status.",
+                 "It exits when no PR is still moving (a review or check running, or about to start), or at the limit.",
+                 "Exit as status. With --json every change is one JSON line: .pr, .head, .word, .why, .next."],
+        "examples": [("watch 114", "this repo's PR 114, until it is CLEAR or needs a fix"),
+                     ("watch vg#42 slack-automation#572", "two PRs at once"),
+                     ("watch 114 --json --limit 20", "JSON lines for a monitor, twenty minutes at most")]},
     "review": {
         "run": cmd_review, "args": "[pr] [answer \"N=<disposition>:<reason>\"... | wait [seconds] | start]",
         "short": "[pr] [answer | wait | start]", "listing": True,
@@ -888,7 +949,7 @@ VERBS = {
                  "Exit as status: 0 CLEAR, 3 FINDINGS_ANSWERED, 1 otherwise."],
         "examples": [("review 114", "the review word and each finding with its answer"),
                      ("review 114 answer \"1=fixed:guarded it\" \"2=optional:style\"", "answer two findings"),
-                     ("review 114 wait", "block until this head is reviewed"),
+                     ("review 114 wait", "block until this head is reviewed (an agent uses watch)"),
                      ("review 114 start --go", "ask Clanky for a review of this head")]},
     "deploy": {
         "run": cmd_deploy, "args": "[pr | repo]", "listing": True,
@@ -937,7 +998,7 @@ VERBS = {
 }
 TOP_EXAMPLES = [("status", "this branch's PR: one word, why, and the next command"),
                 ("status winhere-pim#114 --json", "a named PR, for jq"),
-                ("ci 114 --wait", "wait for the checks, then what failed and its log"),
+                ("watch 114", "in the background: a line per change, until the PR needs someone"),
                 ("review 114", "each finding and its answer"),
                 ("review 114 answer \"1=fixed:guarded it\"", "record an answer to finding 1"),
                 ("deploy winhere-pim#113", "is the merged commit deployed")]

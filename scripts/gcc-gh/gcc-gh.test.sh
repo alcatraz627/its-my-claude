@@ -340,6 +340,18 @@ out=$(run "$RED" ci acme/app#3 --lines many); code=$?
 if [[ "$code" -eq 2 && "$out" == *"whole number"* ]]; then ok "a count that is not a number is a usage error"; else no "--lines" "exit $code: $out"; fi
 out=$(env FX="$RED" PR_REVIEW_GATE_GH="$T/gh" GCC_GH_CI_WAIT_S=1 GCC_GH_CI_POLL_S=0.2 "$BIN" ci acme/app#3 --wait 2>&1 >/dev/null); code=$?
 if [[ "$code" -eq 1 && "$out" == *"waiting up to"* ]]; then ok "ci --wait waits inside the command, says so on stderr, and stops at its limit"; else no "ci --wait" "exit $code: $out"; fi
+watch() { local d=$1; shift; env FX="$d" PR_REVIEW_GATE_GH="$T/gh" PR_REVIEW_GATE_STATE="$T/state" GCC_GH_STATE="$T/gstate" GCC_GH_WATCH_EVERY_S=0.2 GCC_GH_WATCH_LIMIT_S=1 "$BIN" watch "$@" 2>&1; }
+out=$(watch "$CLEAN" acme/app#3); code=$?
+if [[ "$code" -eq 0 && "$(grep -c '^[0-9][0-9]:[0-9][0-9] acme/app#3 @abc1234 CLEAR: ' <<< "$out")" -eq 1 && "$out" == *"next: gh pr merge"* ]]; then ok "watch on a settled PR says its word once and exits as status"; else no "watch settled" "exit $code: $out"; fi
+out=$(watch "$BUSY" acme/app#3); code=$?
+if [[ "$code" -eq 1 && "$(grep -c '^[0-9][0-9]:[0-9][0-9] ' <<< "$out")" -eq 1 && "$out" == *"stopped watching"* && "$out" == *"CHECKS_RUNNING"* ]]; then ok "watch on a PR that keeps moving repeats nothing and stops at its limit, saying so"; else no "watch limit" "exit $code: $out"; fi
+FLIP=$(fx flip "$(review abc1234 claude-opus-5-5 review.quiet_pass)" '.statusCheckRollup += [{name:"Build", status:"IN_PROGRESS", conclusion:null}]')
+( sleep 0.5; cp "$CLEAN/more.json" "$FLIP/more.tmp"; mv "$FLIP/more.tmp" "$FLIP/more.json" ) &
+out=$(env GCC_GH_WATCH_LIMIT_S=8 FX="$FLIP" PR_REVIEW_GATE_GH="$T/gh" PR_REVIEW_GATE_STATE="$T/state" GCC_GH_STATE="$T/gstate" GCC_GH_WATCH_EVERY_S=0.2 "$BIN" watch acme/app#3 --json 2>&1); code=$?
+wait
+if [[ "$code" -eq 0 && "$(jq -r '.word' <<< "$out" | tr '\n' ' ')" == "CHECKS_RUNNING CLEAR " ]]; then ok "watch prints a line when the word changes and exits once the PR settles"; else no "watch change" "exit $code: $out"; fi
+out=$(env FX_DOWN=1 FX="$CLEAN" PR_REVIEW_GATE_GH="$T/gh" "$BIN" watch acme/app#3 2>&1); code=$?
+if [[ "$code" -eq 4 ]]; then ok "watch on a PR that cannot be read fails at once, exit 4"; else no "watch unreadable" "exit $code: $out"; fi
 echo '{broken' > "$T/broken.json"
 out=$(env GCC_GH_TABLE="$T/broken.json" "$BIN" checks 2>&1); code=$?
 out2=$(env GCC_GH_GATE="$T/absent.py" FX="$CLEAN" "$BIN" status acme/app#3 2>&1); code2=$?

@@ -70,15 +70,27 @@ Exit 4 means GitHub could not be read. That is never a word, so a failed read ca
 
 Say the word as it is printed. "No findings" is true only when the word is `CLEAR`.
 
+## Waiting without holding a turn
+
+A review takes minutes and a main agent that sits in `review wait` pays for every one of them. Start the watch in the background and carry on:
+
+```
+gcc-gh watch vg#42 slack-automation#572        # Bash with run_in_background, or the Monitor tool
+gcc-gh watch 114 --json --limit 20             # one JSON line per change, for a monitor
+```
+
+The harness wakes the session when the watch exits. A Fable or Opus main never waits in the foreground, and hands review rounds that are small fixes to a Sonnet seat (`rules/contain-subagent-token-sprawl.md`).
+
 ## The other verbs
 
 | Verb | What it tells you | Exit |
 |---|---|---|
 | `gcc-gh ci <pr>` | Which checks failed, with the last lines of each failed job's log, and what is still running. In versable-git it adds the Actions budget left | 0 green, 1 red, 3 running |
-| `gcc-gh ci <pr> --wait` | The same, after waiting up to 8 minutes for running checks. Use it in place of a sleep or a poll loop | as above |
+| `gcc-gh watch <pr> ...` | Follows one or more PRs from the background. Prints a line each time a word changes and exits when each PR needs someone, or after 45 minutes. This is how an agent waits | as `status` |
+| `gcc-gh ci <pr> --wait` | The same as `ci`, after waiting up to 8 minutes for running checks. It holds the turn, so it is for a person at a terminal | as above |
 | `gcc-gh review <pr>` | The review word and each finding with its answer | as `status` |
 | `gcc-gh review <pr> answer "1=fixed:why"` | Records an answer to a finding | 0 |
-| `gcc-gh review <pr> wait` | Waits for the review of the current head | 0 |
+| `gcc-gh review <pr> wait` | Waits for the review of the current head. It holds the turn, so it is for a person at a terminal | 0 |
 | `gcc-gh review <pr> start` | Prints the command that would start a review. Add `--go` to start it, since a review costs model usage | 0 |
 | `gcc-gh deploy <repo or pr>` | The latest deployment GitHub lists per environment. For a merged PR, whether its merge commit is one of them | 0 |
 | `gcc-gh tidy [dir]` | Extra worktrees and branches whose remote branch is gone. It only lists them | 0 |

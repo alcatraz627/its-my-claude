@@ -8,7 +8,7 @@ related:
   - rules/README.md
 tier: 0
 category: rules
-updated: 2026-12-03
+updated: 2026-12-04
 stale_after_days: 365
 ---
 
@@ -16,7 +16,7 @@ stale_after_days: 365
 
 65 rules in `rules/`: 36 scoped, 29 always-on.
 DERIVED from each rule's frontmatter; regenerate with `bash ~/.claude/scripts/rules-index.sh`.
-Regenerated 2026-12-03 17:55.
+Regenerated 2026-12-04 19:44.
 
 ## Scoped rules: not in your context
 
