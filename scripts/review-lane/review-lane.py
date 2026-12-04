@@ -320,7 +320,7 @@ def main(argv):
     ld = sub.add_parser("lead"); ld.add_argument("lane", nargs="?", choices=[n for n, _, _ in LANES if n != "opus"])
     ld.add_argument("--reset", action="store_true"); ld.add_argument("--note")
     rc = sub.add_parser("record")
-    rc.add_argument("--lane", required=True, choices=[n for n, _, _ in LANES]); rc.add_argument("--change", required=True)
+    rc.add_argument("--lane", required=True, choices=sorted({n for n, _, _ in LANES} | set(GEMINI_MODELS))); rc.add_argument("--change", required=True)
     for k in ("--found", "--confirmed", "--false-positive"):
         rc.add_argument(k, type=int, required=True)
     rc.add_argument("--note")
