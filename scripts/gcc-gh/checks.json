@@ -181,6 +181,18 @@
       "timeout": 10
     },
     {
+      "id": "wait.foreground",
+      "label": "No foreground wait on a review",
+      "moment": "read",
+      "level": "block",
+      "what": "A Fable or Opus session does not hold its turn waiting on a PR review or its checks. A background call and a sub-agent may.",
+      "escape": "start gcc-gh watch <pr> with run_in_background, or run the same call in the background",
+      "run": "python3 ~/.claude/scripts/gcc-gh/rules.py wait",
+      "tools": "^Bash$",
+      "when": "\\bwait\\b|--wait\\b|--watch\\b|\\bwatch\\b",
+      "timeout": 10
+    },
+    {
       "id": "merge.verdict",
       "label": "Merge only when clear",
       "moment": "merge",

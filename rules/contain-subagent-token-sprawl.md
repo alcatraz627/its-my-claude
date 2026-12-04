@@ -25,7 +25,7 @@ Before a workflow or a sub-agent fleet: does this decompose into N genuinely ind
 - Price it first: before a fleet, eval, judge or unattended run, print calls x model x est. cost. Over $20, ask and offer a cheaper shape; over $50 or overnight, offer to defer. Only this halts (`never-halt-on-authority-you-hold.md`).
 - Prefer read-only investigation plus inline apply to a mutating fleet.
 - Every dispatch prompt carries the scope-close clause (`rules/subagent-dispatch-prompt.md`), and the parent TaskStops a verified agent. An idle one gets commandeered by a board auto-dispatcher.
-- **A Fable or Opus main never waits in the foreground on a PR review or its checks** (owner, 2026-12-04). Start `gcc-gh watch <pr>` in the background and do other work, or end the turn; never `review wait`, `ci --wait` or a sleep loop. Review rounds that are small fixes go to one Sonnet seat with the findings, not the main agent.
+- **A Fable or Opus main never waits in the foreground on a PR review or its checks** (owner, 2026-12-04). Start `gcc-gh watch <pr>` in the background and do other work, or end the turn; never `review wait`, `ci --wait` or a sleep loop. Review rounds that are small fixes go to one Sonnet seat with the findings, not the main agent. Enforced by the gcc-gh check `wait.foreground` (block; a background call and a seat pass).
 - Ultracode raises the ceiling; it does not mandate a workflow for a trivial task.
 
 The inaction this could license: declining in-scope dispatch because dispatch costs tokens. When that is what is happening, the cheaper failure is the dispatch.

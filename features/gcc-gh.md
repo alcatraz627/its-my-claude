@@ -79,7 +79,7 @@ gcc-gh watch vg#42 slack-automation#572        # Bash with run_in_background, or
 gcc-gh watch 114 --json --limit 20             # one JSON line per change, for a monitor
 ```
 
-The harness wakes the session when the watch exits. A Fable or Opus main never waits in the foreground, and hands review rounds that are small fixes to a Sonnet seat (`rules/contain-subagent-token-sprawl.md`).
+The harness wakes the session when the watch exits. A Fable or Opus main never waits in the foreground, and hands review rounds that are small fixes to a Sonnet seat (`rules/contain-subagent-token-sprawl.md`). The check `wait.foreground` refuses a foreground `review wait`, `ci --wait`, `gh pr checks --watch` or `gh run watch` from such a session; the same call with `run_in_background` passes.
 
 ## The other verbs
 

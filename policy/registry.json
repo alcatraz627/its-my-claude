@@ -88,6 +88,8 @@
    "help": "A pull request that changes UI files shows a screenshot, or says why it has none. Nudge says it and lets the call run; block refuses it."},
   {"key": "gh.use_gcc_gh", "group": "Git and PRs", "label": "Pointer to gcc-gh", "type": "enum", "options": ["off", "nudge", "block"], "default": "nudge", "scopes": ["global", "project"],
    "help": "When raw gh is used for checks, a PR's standing or deployments, a note names the gcc-gh verb that answers it. gh still runs. Nudge says it and lets the call run; block refuses it."},
+  {"key": "gh.wait_foreground", "group": "Git and PRs", "label": "No foreground wait on a review", "type": "enum", "options": ["off", "nudge", "block"], "default": "block", "scopes": ["global", "project"],
+   "help": "A Fable or Opus session does not hold its turn waiting on a PR review or its checks. A background call and a sub-agent may. Nudge says it and lets the call run; block refuses it."},
   {"key": "gh.merge_verdict", "group": "Git and PRs", "label": "Merge only when clear", "type": "enum", "options": ["off", "nudge", "block"], "default": "block", "scopes": ["global", "project"],
    "help": "A pull request merges only when its status word is CLEAR. Nudge says it and lets the call run; block refuses it."},
   {"key": "gh.merge_who", "group": "Git and PRs", "label": "Who may merge", "type": "enum", "options": ["off", "nudge", "block"], "default": "block", "scopes": ["global", "project"],

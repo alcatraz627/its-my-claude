@@ -7,6 +7,7 @@ checks.json and reads the tool call on stdin, as any PreToolUse hook does.
     rules.py worktree        a new worktree in the Versable folder outside _wt/
     rules.py local-review    opening a versable-git pull request with no local review on record
     rules.py reach           raw gh used for something gcc-gh answers in one call (a pointer, never a refusal)
+    rules.py wait            a Fable or Opus session holding its turn until a review or the checks finish
 
 Every check refuses with a reason and leaves it to its row's level whether that holds the
 call or only says so. Test: bash ~/.claude/scripts/gcc-gh/gcc-gh.test.sh
@@ -173,7 +174,48 @@ def reach(_cmd, bare, _cwd, inp):
         return
 
 
-CHECKS = {"destructive": destructive, "budget": budget, "worktree": worktree, "local-review": local_review, "reach": reach}
+# Calls that hold the turn until a review or the checks finish.
+WAITS = re.compile(START + r"(?:\S*/)?(?:gcc-gh\s+review\b[^;&|\n]*\swait\b|gcc-gh\s+ci\b[^;&|\n]*\s--wait\b"
+                   r"|gh\s+pr\s+checks\b[^;&|\n]*\s--watch\b|gh\s+run\s+watch\b)|\bpr-review-gate\.py\s+wait\b")
+# Models whose minutes are too dear to spend waiting.
+COSTLY = ("fable", "mythos", "opus")
+
+
+def session_model(inp):
+    """The model of the session making the call, read from the end of its transcript. Empty if it cannot be read."""
+    try:
+        with open(inp.get("transcript_path") or "", "rb") as f:
+            f.seek(0, 2)
+            f.seek(max(0, f.tell() - 400_000))
+            tail = f.read().decode("utf-8", "replace")
+    except OSError:
+        return ""
+    for row in reversed(tail.splitlines()):
+        if '"assistant"' not in row:
+            continue
+        try:
+            model = (json.loads(row).get("message") or {}).get("model") or ""
+        except (ValueError, AttributeError):
+            continue
+        if model and not model.startswith("<"):
+            return model
+    return ""
+
+
+def wait(_cmd, bare, _cwd, inp):
+    """A Fable or Opus session does not hold a turn waiting on a review or checks. A background call and a seat may."""
+    if (inp.get("tool_input") or {}).get("run_in_background") or inp.get("agent_id") or not WAITS.search(bare):
+        return
+    model = session_model(inp)
+    if any(name in model.lower() for name in COSTLY):
+        refuse(f"This call holds the turn until the review or the checks finish, and this session runs on {model}. "
+               "Start `gcc-gh watch <pr>` with run_in_background and carry on with other work, or end the turn; "
+               "the harness wakes the session when it exits. Review rounds of small fixes go to one Sonnet seat "
+               "(~/.claude/rules/contain-subagent-token-sprawl.md).")
+
+
+CHECKS = {"destructive": destructive, "budget": budget, "worktree": worktree, "local-review": local_review, "reach": reach,
+          "wait": wait}
 
 
 def main(argv):

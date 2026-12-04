@@ -289,6 +289,19 @@ said() { if [[ "$2" == *additionalContext* && "$2" != *"exit="* && "$2" == *"$3"
 said "raw gh pr checks gets a pointer to gcc-gh ci, and is not held" "$(rule reach "$V" 'gh pr checks 7' GCC_GH_STATE="$T/gstate")" "gcc-gh ci <pr>"
 quiet "once a session for that kind of call" "$(rule reach "$V" 'gh run view 55 --log-failed' GCC_GH_STATE="$T/gstate")"
 said "a status read through gh pr view gets the status pointer" "$(rule reach "$V" 'gh pr view 7 --json mergeable,reviewDecision' GCC_GH_STATE="$T/gstate")" "gcc-gh status <pr>"
+waits() {
+  local model=$1 cmd=$2 extra=${3:-} out code
+  jq -cn --arg m "$model" '{type:"assistant", message:{model:$m}}' > "$T/transcript.jsonl"
+  out=$(jq -cn --arg c "$cmd" --arg t "$T/transcript.jsonl" "{session_id:\"s1\", cwd:\"$T\", tool_name:\"Bash\", transcript_path:\$t, tool_input:{command:\$c}} $extra" \
+    | python3 "$HERE/rules.py" wait 2>&1); code=$?
+  printf '%s' "$out"; [ "$code" -ne 0 ] && printf '\nexit=%s' "$code"
+}
+held "a Fable session that waits in the foreground on a review is refused, with the background way" "$(waits claude-fable-5-2 'gcc-gh review vg#42 wait')" "gcc-gh watch <pr>"
+held "an Opus session that waits on checks is refused too" "$(waits claude-opus-5-5 'gcc-gh ci 114 --wait')" "run_in_background"
+quiet "the same wait started in the background is let through" "$(waits claude-fable-5-2 'gcc-gh review vg#42 wait' '* {tool_input:{command:"gcc-gh review vg#42 wait", run_in_background:true}}')"
+quiet "a Sonnet session may wait" "$(waits claude-sonnet-5-5 'gcc-gh review vg#42 wait')"
+quiet "a seat may wait, whatever the transcript says" "$(waits claude-fable-5-2 'gcc-gh review vg#42 wait' '* {agent_id:"a1"}')"
+quiet "reading a review is not waiting on one" "$(waits claude-fable-5-2 'gcc-gh review vg#42')"
 quiet "other gh calls get nothing" "$(rule reach "$V" 'gh pr view 7 --json title' GCC_GH_STATE="$T/gstate")"
 quiet "nor a call that already goes through gcc-gh" "$(rule reach "$V" 'gcc-gh ci 7; gh api repos/a/b/deployments' GCC_GH_STATE="$T/gstate")"
 
