@@ -107,6 +107,8 @@ if extra == "gemini-quiet":
         f"<!-- pr-claude:review:outcome=review.findings -->\n<!-- pr-claude:review:sha={head[:7]} -->"})
 if extra == "quoted":
     comments.append({"body": "> <!-- pr-claude:review -->\n> quoting the bot"})
+for c in comments:
+    c.setdefault("author", {"login": "clanky-gh"})
 print(json.dumps({"url": "https://github.com/versable-git/demo/pull/7",
                   "state": "CLOSED" if extra == "closed" else "OPEN",
                   "isDraft": extra == "draft", "title": title, "headRefOid": head, "comments": comments,

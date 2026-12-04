@@ -49,7 +49,7 @@ ONE_FINDING=$'### 🔴 1. app/x.ts:3 · save\nThe save drops the edit.'
 fx() {
   local d="$T/$1"; mkdir -p "$d"
   jq -n --arg h "$HEAD" --arg b "$2" '{state:"OPEN", isDraft:false, title:"Fix the save", headRefOid:$h, mergeable:"MERGEABLE",
-      comments: (if $b == "" then [] else [{body:$b}] end)}' > "$d/pr.json"
+      comments: (if $b == "" then [] else [{body:$b, author:{login:"clanky-gh"}}] end)}' > "$d/pr.json"
   jq -n '{mergeStateStatus:"CLEAN", reviewDecision:"", baseRefName:"main",
       statusCheckRollup:[{name:"Unit tests", status:"COMPLETED", conclusion:"SUCCESS"}]}' > "$d/more.json"
   [ -n "${3:-}" ] && { jq "$3" "$d/more.json" > "$d/more.tmp"; mv "$d/more.tmp" "$d/more.json"; }
@@ -320,7 +320,7 @@ out2=$(run "$CLEAN" status 3)
 if [[ "$code" -eq 0 && "$out" == "acme/app#3 @abc1234 CLEAR"* && "$out2" == "$out" && "$out" == *"next: gh pr merge https://github.com/acme/app/pull/3"* ]]; then ok "with no PR named it is this branch's, a bare number is this repo's, and the next command is given"; else no "status with no PR" "exit $code: $out / $out2"; fi
 if [[ "$(run "$FOUND" status winhere-pim#7)" == *"next: gcc-gh review versable-git/winhere-pim#7"* ]]; then ok "an open finding points at the review command"; else no "next for findings" "$(run "$FOUND" status winhere-pim#7)"; fi
 out=$(run "$CLEAN" status acme/app#3 acme/app#4 --json)
-if [ "$(printf '%s' "$out" | jq -r 'length, .[0].next')" = $'2\ngh pr merge https://github.com/acme/app/pull/3' ]; then ok "several PRs come back as a list, each with its next command"; else no "status of several" "$out"; fi
+if [ "$(printf '%s' "$out" | jq -r 'length, .[0].next')" = $'2\ngh pr merge https://github.com/acme/app/pull/3 --match-head-commit '"$HEAD" ]; then ok "several PRs come back as a list, each with its next command"; else no "status of several" "$out"; fi
 out=$(run "$CLEAN" status not-a-pr); code=$?
 if [[ "$code" -eq 2 && "$out" == *"not a pull request"* && "$out" == *"usage: gcc-gh status"* ]]; then ok "something that is not a PR is a usage error that says what a PR looks like"; else no "bad pr" "exit $code: $out"; fi
 

@@ -12,14 +12,18 @@ import re
 # The bot's marker opens a line of its own comment; a quote-reply (`> <!--`) does not count.
 REVIEW_MARK = re.compile(r"^<!-- pr-claude:review", re.MULTILINE)
 # Seven characters at least: a shorter one would match almost any head by its first letters.
-REVIEW_SHA = re.compile(r"<!--\s*pr-claude:review:sha=([0-9a-f]{7,40})\s*-->")
+# The bot writes each marker as a whole line, after its footer. They are read only there, and the last
+# one wins, so an example a review shows in its own text can never stand in for the real one.
+FOOTER_MARK = "<!-- pr-claude:footer -->"
+REVIEW_SHA = re.compile(r"^<!--\s*pr-claude:review:sha=([0-9a-f]{7,40})\s*-->[ \t]*$", re.MULTILINE)
 FINDING = re.compile(r"^###\s+\S+\s+(\d+)\.\s+(.+)$", re.MULTILINE)
 MD_LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
-NOBOT = re.compile(r"\[no-?bot\]", re.IGNORECASE)
+# Every spelling the review workflow itself reads as the opt-out: [nobot], [no-bot], [no_bot], [no bot].
+NOBOT = re.compile(r"\[\s*no[-_ ]?bot\s*\]", re.IGNORECASE)
 # What Clanky says about itself on the PR. The sticky comment is rewritten when a
 # review dies with nothing to keep; when older findings are kept, only the status
 # reply says so, naming the head it stood down on.
-REVIEW_OUTCOME = re.compile(r"<!--\s*pr-claude:review:outcome=([\w.]+)\s*-->")
+REVIEW_OUTCOME = re.compile(r"^<!--\s*pr-claude:review:outcome=([\w.]+)\s*-->[ \t]*$", re.MULTILINE)
 # Outcomes where no model judged the diff: zero findings there means nobody looked, never a clean pass.
 NOT_REVIEWED = {"review.nobody_looked", "review.unfinished", "review.not_run", "review.not_cleared"}
 # Bodies that are no verdict whatever code they carry: Clanky's held-back notice, and the
@@ -35,25 +39,36 @@ AUTO_PAUSED = re.compile(r"^⏸️?\s*Automatic reviews are paused on this PR", 
 # Clanky marks its comment while a review is being written, and when a re-review stopped part way.
 # Both open a line of their own, as the review marker does, so a review that quotes one in prose sets nothing.
 # The placeholder of a first review names no commit. A re-review names the head it is reading.
-REVIEW_PENDING = re.compile(r"^<!--\s*pr-claude:review:pending\s*-->", re.MULTILINE)
-REVIEW_RUNNING = re.compile(r"^<!--\s*pr-claude:review:running=([0-9a-f]{7,40})\s*-->", re.MULTILINE)
-REVIEW_UNFINISHED = re.compile(r"^<!--\s*pr-claude:review:unfinished=([0-9a-f]{7,40})\s*-->", re.MULTILINE)
+REVIEW_PENDING = re.compile(r"^<!--\s*pr-claude:review:pending\s*-->[ \t]*$", re.MULTILINE)
+REVIEW_RUNNING = re.compile(r"^<!--\s*pr-claude:review:running=([0-9a-f]{7,40})\s*-->[ \t]*$", re.MULTILINE)
+REVIEW_UNFINISHED = re.compile(r"^<!--\s*pr-claude:review:unfinished=([0-9a-f]{7,40})\s*-->[ \t]*$", re.MULTILINE)
 # Text a review quotes, in backticks or double quotes, is about something and is not the review speaking.
 QUOTED_TEXT = re.compile(r"`[^`\n]*`|\"[^\"\n]*\"|“[^”\n]*”")
 CONCERN_MAX = 140
 
 # The `gh pr view --json` fields a caller asks for, so both tools fetch the same thing.
 FIELDS = "state,isDraft,title,headRefOid,mergeable,comments,mergeStateStatus,reviewDecision,baseRefName,statusCheckRollup"
-FAILED = {"FAILURE", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED", "STARTUP_FAILURE", "ERROR", "STALE"}
+FAILED = {"FAILURE", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED", "STARTUP_FAILURE", "ERROR"}
 # A status that has not reported yet, in the words GitHub uses for the older status API.
 WAITING = {"PENDING", "EXPECTED", "QUEUED"}
 # The account that posts Clanky's reviews. A comment from anyone else is never a review, whatever it contains.
 REVIEWERS = ("clanky-gh",)
 
 
+def last(pattern, text):
+    """The last match of a pattern in a text, or None."""
+    hits = list(pattern.finditer(text))
+    return hits[-1] if hits else None
+
+
+def trailer(review):
+    """What the bot wrote after its footer mark: its model line and its markers. The whole comment if there is no mark."""
+    return review.rsplit(FOOTER_MARK, 1)[-1]
+
+
 def parse_review(review):
     """(reviewed sha, [(n, "file:line · concern")]) from one Clanky review comment."""
-    m = REVIEW_SHA.search(review)
+    m = last(REVIEW_SHA, trailer(review))
     findings = []
     heads = list(FINDING.finditer(review))
     for i, h in enumerate(heads):
@@ -81,8 +96,8 @@ def read_reviews(pr, reviewers=REVIEWERS):
     pr["review_pending"], pr["review_running"], pr["review_unfinished"] = False, None, None
     for c in pr.get("comments") or []:
         body = c.get("body") or ""
-        author = (c.get("author") or {}).get("login")
-        if author is not None and author not in reviewers:
+        # A comment whose author cannot be read is not the bot's, so it is never a review.
+        if (c.get("author") or {}).get("login") not in reviewers:
             continue
         pr["stood_down"] += STOOD_DOWN.findall(body)
         pr["auto_paused"] = pr["auto_paused"] or bool(AUTO_PAUSED.search(body))
@@ -95,12 +110,12 @@ def read_reviews(pr, reviewers=REVIEWERS):
             pr["review_sha"], pr["findings"] = sha, findings
             if sha:
                 pr["reviews"][sha] = findings
-            outcome, reset = REVIEW_OUTCOME.search(body), USAGE_RESET.search(body)
+            outcome, reset = last(REVIEW_OUTCOME, trailer(body)), USAGE_RESET.search(body)
             pr["outcome"] = outcome.group(1) if outcome else None
             review_part = QUOTED_TEXT.sub("", body.split("## Clanky's Review", 1)[-1])
             pr["no_verdict"] = next((why for text, why in NO_VERDICT_TEXT.items() if text in review_part), None)
             pr["usage_reset"] = reset.group(1).strip() if reset else None
-            model = REVIEW_MODEL.search(body)
+            model = last(REVIEW_MODEL, trailer(body))
             pr["model"] = model.group(1) if model else None
     pr.pop("comments", None)
     return pr
@@ -153,6 +168,14 @@ def review_word(pr, bot_reviews_repo, answers=None, rounds=0, max_rounds=0):
         # A review running on an older head will not cover this one, so it is not worth waiting for.
         if this_head_running:
             return running
+        # After these, no review starts by itself for the new head, so "wait" would be wrong advice.
+        if any((pr.get("headRefOid") or "").startswith(s) for s in pr.get("stood_down") or []):
+            when = f"; usage resets {pr['usage_reset']}" if pr.get("usage_reset") else ""
+            return "REVIEW_PAUSED", f"Clanky stood down on {head} because Claude usage ran out{when}"
+        if pr.get("auto_paused"):
+            return "REVIEW_PAUSED", f"automatic reviews are paused on this PR, and the last review is of {pr['review_sha'][:7]}"
+        if NOBOT.search(pr.get("title") or ""):
+            return "REVIEW_PAUSED", f"the title opts out of automatic reviews, and the last review is of {pr['review_sha'][:7]}"
         return "STALE_HEAD", f"the review is of {pr['review_sha'][:7]}, the head is {head}"
     nobody = not_reviewed(pr)
     findings = pr.get("findings") or []
@@ -180,6 +203,8 @@ def review_word(pr, bot_reviews_repo, answers=None, rounds=0, max_rounds=0):
 
 
 def checks_word(pr):
+    # Every row counts. A cancelled run may have been replaced by a later one, but nothing GitHub returns
+    # here proves it, and a wrong red is cheaper than a wrong clear. `gh pr checks` shows the latest of each.
     rollup = pr.get("statusCheckRollup") or []
     red = [c.get("name") or c.get("context") or "?" for c in rollup
            if (c.get("conclusion") or c.get("state") or "").upper() in FAILED]
@@ -203,6 +228,10 @@ def merge_word(pr):
         return "MERGE_UNKNOWN", "GitHub has not worked out yet whether this merges; ask again in a moment"
     if state == "BLOCKED":
         return "BLOCKED", "a branch rule, a required check or a required review stops the merge"
+    if state == "UNSTABLE":
+        return "CHECKS_RED", "GitHub reports a check that failed or has not passed"
+    if state not in ("CLEAN", "HAS_HOOKS"):
+        return "MERGE_UNKNOWN", f"GitHub reports a merge state this tool does not know ({state})"
     return "CLEAR", "mergeable"
 
 
@@ -225,8 +254,8 @@ def stand(pr, review, rules=None):
         parts["state"] = (word, "the PR is a draft")
     else:
         # The first reading that is not clear names the PR; review first, since it is the slow one.
-        # A blocked merge is usually the red check or missing review already named, so it ranks last.
-        blocked = parts["merge"][0] == "BLOCKED"
+        # A blocked or unstable merge is usually the red check or missing review already named, so it ranks last.
+        blocked = parts["merge"][0] in ("BLOCKED", "CHECKS_RED")
         order = [parts["review"]] + ([] if blocked else [parts["merge"]]) + [parts["checks"]] \
             + ([rules] if rules else []) + ([parts["merge"]] if blocked else [])
         word = next((w for w, _ in order if w != "CLEAR"), "CLEAR")

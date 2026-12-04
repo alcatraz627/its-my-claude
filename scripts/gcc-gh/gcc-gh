@@ -171,7 +171,7 @@ def status(ref):
     rules = rules_word(ref) if pr.get("state") == "OPEN" else None
     st = prstand.stand(pr, review_word(ref, pr), rules)
     return {"pr": GATE.key(ref), "head": (pr.get("headRefOid") or "")[:7], "word": st["word"], "parts": st["parts"],
-            "next": next_step(ref, st["word"])}
+            "next": next_step(ref, st["word"], pr.get("headRefOid") or "")}
 
 
 def may_merge(ref):
@@ -180,17 +180,19 @@ def may_merge(ref):
     return None if may is None else ref[1] in may
 
 
-def next_step(ref, word):
+def next_step(ref, word, head=""):
     """The one command that moves a PR on from this word, so nobody has to work it out."""
     k, url = GATE.key(ref), GATE.url(ref)
     if word == "CLEAR":
         if may_merge(ref) is False:
             return f"tell the owner it is CLEAR; the owner merges {ref[0]}/{ref[1]}"
-        return f"gh pr merge {url}"
+        # Pinned to the head that was judged, so a push that lands in between is not merged unread.
+        return f"gh pr merge {url}" + (f" --match-head-commit {head}" if head else "")
     return {
         "NO_REVIEW": f"{NAME} review {k} wait   (or start one: {NAME} review {k} start --go)",
         "STALE_HEAD": f"{NAME} review {k} wait   (or start one: {NAME} review {k} start --go)",
         "NO_VERDICT": f"{NAME} review {k} start --go",
+        "REVIEW_PAUSED": f"{NAME} review {k} start --go",
         "REVIEW_RUNNING": f"{NAME} review {k} wait   (if that times out the run died: {NAME} review {k} start --go)",
         "FINDINGS_OPEN": f"{NAME} review {k}   (then fix or answer each finding)",
         "PAST_CAP": f"{NAME} review {k}   (then put the open findings to the owner; no more review rounds)",
@@ -207,7 +209,7 @@ def next_step(ref, word):
 
 
 GOOD = {"CLEAR"}
-WAIT = {"CHECKS_RUNNING", "FINDINGS_ANSWERED", "STALE_HEAD", "NO_REVIEW", "DRAFT", "NOT_OPEN", "BEHIND_BASE", "MERGE_UNKNOWN", "REVIEW_RUNNING"}
+WAIT = {"CHECKS_RUNNING", "FINDINGS_ANSWERED", "STALE_HEAD", "NO_REVIEW", "DRAFT", "NOT_OPEN", "BEHIND_BASE", "MERGE_UNKNOWN", "REVIEW_RUNNING", "REVIEW_PAUSED"}
 
 
 def tone(word):
