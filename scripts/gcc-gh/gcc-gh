@@ -560,8 +560,10 @@ def cmd_ci(o):
         if r.get("name") in logs:
             tail = logs[r.get("name")]
             print("\n".join("  " + l for l in tail) if tail else "  (no log could be read; open the link)")
-        else:
+        elif RUN_LINK.search(r.get("link") or ""):
             print("  (same run as a check above; its log is there, or open the link)")
+        else:
+            print("  (not a GitHub Actions job, so there is no log to show; open the link)")
     for r in running:
         print(f"running: {r.get('name')}")
     if budget:

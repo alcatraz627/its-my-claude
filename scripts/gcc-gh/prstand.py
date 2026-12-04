@@ -129,9 +129,10 @@ def review_word(pr, bot_reviews_repo, answers=None, rounds=0, max_rounds=0):
     if not review_current(pr):
         return "STALE_HEAD", f"the review is of {pr['review_sha'][:7]}, the head is {head}"
     nobody = not_reviewed(pr)
-    if nobody:
-        return "NO_VERDICT", f"no model judged this head ({nobody})"
     findings = pr.get("findings") or []
+    # A lane that cannot clear a PR can still raise real findings; those are shown, not hidden behind "no verdict".
+    if nobody and not findings:
+        return "NO_VERDICT", f"no model judged this head ({nobody})"
     if not findings:
         model = pr.get("model") or ""
         if pr.get("outcome") == "review.quiet_pass" and model.startswith("claude-"):
@@ -140,6 +141,8 @@ def review_word(pr, bot_reviews_repo, answers=None, rounds=0, max_rounds=0):
     answers = answers or {}
     open_ = [n for n, text in findings
              if n not in answers or answers[n][2] not in (None, text) or answers[n][0] == "will-fix"]
+    if not open_ and nobody:
+        return "NO_VERDICT", f"the findings are answered, but the review cannot clear a PR ({nobody})"
     if not open_:
         return "FINDINGS_ANSWERED", f"{len(findings)} finding(s) on {head}, each with a recorded answer"
     if max_rounds and rounds > max_rounds:
