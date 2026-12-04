@@ -18,6 +18,10 @@ case "$*" in
   *comments*) cat "$FX/pr.json" ;;
   *statusCheckRollup*) cat "$FX/more.json" ;;
   *"--jq .url"*) cat "$FX/url" ;;
+  *"pr checks"*) cat "$FX/checks.json"; exit 1 ;;
+  *"run view"*) cat "$FX/log.txt" ;;
+  *mergeCommit*) cat "$FX/merged.json" ;;
+  *deployments*) cat "$FX/deploys.json" ;;
   *) exit 1 ;;
 esac
 EOF
@@ -105,6 +109,26 @@ if [ "$code" -eq 2 ]; then ok "an unreadable GitHub exits 2, never a word"; else
 out=$(run "$CLEAN" status winhere-pim#7 --json)
 if [ "$(printf '%s' "$out" | jq -r '.word + " " + .parts.review.word')" = "CLEAR CLEAR" ]; then ok "--json carries the word and each reading"; else no "--json" "$out"; fi
 
+# The verbs that read more of a PR. Other orgs are used so no Versable tool on this machine is called.
+jq -n '[{name:"Unit tests", bucket:"fail", link:"https://github.com/acme/app/actions/runs/55/job/9"},
+        {name:"Build", bucket:"pass", link:""}, {name:"Deploy preview", bucket:"pending", link:""}]' > "$RED/checks.json"
+printf 'job\tstep\tAssertionError: expected 3 to be 4\njob\tstep\tTest Files  1 failed\n' > "$RED/log.txt"
+out=$(run "$RED" ci acme/app#3); code=$?
+if [[ "$code" -eq 1 && "$out" == *"CHECKS_RED: 1 failed, 1 running, 1 passed"* && "$out" == *"expected 3 to be 4"* ]]; then ok "ci names the failed check and shows the end of its log"; else no "ci" "exit $code: $out"; fi
+
+out=$(run "$FOUND" review acme/app#3); code=$?
+if [[ "$code" -eq 1 && "$out" == *"review FINDINGS_OPEN"* && "$out" == *"The save drops the edit."* ]]; then ok "review gives the word and each finding"; else no "review" "exit $code: $out"; fi
+out=$(run "$FOUND" review acme/app#3 start)
+if [[ "$out" == *"gh pr edit"*"--add-reviewer"* ]]; then ok "review start, with no bot for the org, says how to ask a person"; else no "review start" "$out"; fi
+
+jq -n '{state:"MERGED", mergeCommit:{oid:"feedfacefeedfacefeedfacefeedfacefeedface"}}' > "$CLEAN/merged.json"
+jq -n '[{environment:"production", sha:"0000000aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", created_at:"2026-12-01T00:00:00Z"}]' > "$CLEAN/deploys.json"
+out=$(run "$CLEAN" deploy acme/app#3)
+if [[ "$out" == *"production: 0000000"* && "$out" == *"UNKNOWN: merge commit feedfac is in no deployment"* ]]; then ok "deploy never calls a merged commit live unless a deployment carries it"; else no "deploy unknown" "$out"; fi
+jq -n '[{environment:"production", sha:"feedfacefeedfacefeedfacefeedfacefeedface", created_at:"2026-12-04T00:00:00Z"}]' > "$CLEAN/deploys.json"
+out=$(run "$CLEAN" deploy acme/app#3)
+if [[ "$out" == *"merge commit feedfac is the latest deployment in: production"* ]]; then ok "and says so when one does"; else no "deploy live" "$out"; fi
+
 # The merge gate, alone: a table holding only the rows gcc-gh makes itself.
 jq '.checks |= map(select(.run | not))' "$HERE/checks.json" > "$T/merge.json"
 # hook FX COMMAND [ENV...]: what the hook says for a Bash call (both streams), then
@@ -170,7 +194,7 @@ if [[ "$out" == *"1. [pr.title] the title has no tag"* && "$out" == *"2. [gh.pro
 if [[ "$out" == *"seven images is a lot"* ]]; then ok "with the notes kept beside them"; else no "notes kept" "$out"; fi
 rows 'pr.title deny nudge' 'pr.shots note block'
 out=$(hook "$CLEAN" 'gh pr create --fill' GCC_GH_TABLE="$T/rows.json")
-noted "a refusal at nudge becomes a note and the call runs" "$out" "(not enforced) the title has no tag"
+noted "a refusal at nudge becomes a note and the call runs" "$out" "(a reminder, the call still runs) the title has no tag"
 rows 'pr.title deny off' 'gh.crash crash block'
 quiet "an off row never runs, and a script that crashes says nothing" "$(hook "$CLEAN" 'gh pr create --fill' GCC_GH_TABLE="$T/rows.json")"
 rows 'pr.title rewrite block' 'pr.saw saw block'
@@ -188,8 +212,45 @@ if [[ "$code" -eq 1 && "$out" == *"refused [pr.title]: the title has no tag"* ]]
 out=$(env GCC_GH_TABLE="$T/rows.json" "$BIN" check pr.shots -- gh pr create --fill 2>&1); code=$?
 if [[ "$code" -eq 0 && "$out" == *"pass [pr.shots]"* && "$out" == *"seven images is a lot"* ]]; then ok "check NAME passes with its note, exit 0"; else no "check passes" "exit $code: $out"; fi
 
+# The rules that had no check. rule NAME DIR COMMAND [ENV...]: what the check says, then "exit=2" on a refusal.
+rule() {
+  local name=$1 dir=$2 cmd=$3 out code; shift 3
+  out=$(jq -cn --arg c "$cmd" --arg d "$dir" '{session_id:"s1", cwd:$d, tool_name:"Bash", tool_input:{command:$c}}' \
+    | env GCC_GH_VERSABLE="$T/ver" GCC_GH_BUDGET="$T/budget.sh" GCC_GH_REVIEWS="$T/reviews.jsonl" "$@" python3 "$HERE/rules.py" "$name" 2>&1); code=$?
+  printf '%s' "$out"
+  [ "$code" -ne 0 ] && printf '\nexit=%s' "$code"
+}
+mkdir -p "$T/ver/demo" "$T/ver/_wt" "$T/other"
+git -C "$T/ver/demo" init -q -b feature
+git -C "$T/ver/demo" -c user.email=t@t -c user.name=t commit -q --allow-empty -m base
+git -C "$T/ver/demo" remote add origin https://github.com/versable-git/demo.git
+git -C "$T/other" init -q -b feature
+git -C "$T/other" remote add origin https://github.com/acme/app.git
+V="$T/ver/demo"
+
+held "a force push is flagged by name" "$(rule destructive "$V" 'git push --force origin feature')" "a force push"
+held "so is a hard reset" "$(rule destructive "$V" 'git reset --hard HEAD~1')" "a hard reset"
+held "and closing a pull request" "$(rule destructive "$V" 'gh pr close 3')" "closing a pull request"
+quiet "a plain push is not" "$(rule destructive "$V" 'git push origin feature --follow-tags')"
+quiet "nor a quoted mention" "$(rule destructive "$V" 'git commit -m "never git push --force"')"
+
+printf '#!/usr/bin/env bash\necho "actions-budget: ${LEFT:-10}%% left ($36 of $40, checked 0h ago); testing allowed"\n' > "$T/budget.sh"
+held "a push in versable-git with 10% of the budget left is flagged" "$(rule budget "$V" 'git push origin feature')" "10% left"
+quiet "with 80% left it is not" "$(rule budget "$V" 'git push origin feature' LEFT=80)"
+quiet "a push in another org is not" "$(rule budget "$T/other" 'git push origin feature')"
+
+held "a worktree in the Versable folder outside _wt is flagged" "$(rule worktree "$V" 'git worktree add -b topic ../demo-topic')" "_wt/demo-<topic>"
+quiet "one under _wt is not" "$(rule worktree "$V" 'git worktree add -b topic ../_wt/demo-topic')"
+quiet "one outside the Versable folder is not" "$(rule worktree "$T/other" 'git worktree add ../app-topic')"
+
+held "a versable-git PR with no local review on record is flagged" "$(rule local-review "$V" 'gh pr create --fill')" "No local review of feature"
+jq -cn --arg ts "$(date +%Y-%m-%dT%H:%M:%S)" '{ts:$ts, lane:"codex", change:"demo feature", found:1}' > "$T/reviews.jsonl"
+quiet "with one on record it is not" "$(rule local-review "$V" 'gh pr create --fill')"
+quiet "a PR in another org is not" "$(rule local-review "$T/other" 'gh pr create --fill')"
+
 # The real table: every script it names exists, so a renamed hook cannot drop out silently.
-missing=$(jq -r '.checks[] | select(.run) | .run' "$HERE/checks.json" | while read -r r; do f=${r##* }; f=${f/#\~/$HOME}; [ -e "$f" ] || echo "$r"; done)
+missing=$(jq -r '.checks[] | select(.run) | .run | split(" ") | map(select(startswith("~") or startswith("/"))) | .[0]' "$HERE/checks.json" \
+  | while read -r f; do [ -e "${f/#\~/$HOME}" ] || echo "$f"; done)
 quiet "every script the real table names exists" "$missing"
 
 touch "$T/mute"

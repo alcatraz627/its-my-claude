@@ -21,6 +21,9 @@ Owner ruling 2026-12-04: one core named gcc-gh, working with `gh` alone, with vg
 | No single answer to "where does this PR stand" | `scripts/gcc-gh/gcc-gh status <pr>` prints one word (CLEAR, FINDINGS_OPEN, NO_VERDICT and so on) with an exit code | Every surface says the same word |
 | `gh pr merge` ungated | The gcc-gh hook refuses a merge unless the word is CLEAR and the repo is one an agent may merge; `gcc-gh allow merge` records the owner's words for one head | The ungated merge let findings through |
 | `guard-pr-title-tags.sh`, `guard-github-agent-marker.sh`, `guard-gh-prose.py` and `ui-pr-screenshot-nudge.sh` each registered in `settings.json` | One registration, `gcc-gh hook`, on `Bash\|mcp__github__.*`; the four scripts are rows in `scripts/gcc-gh/checks.json` and run as before | One refusal that lists every failed check; one level per check |
+| `guard-user-commit.sh`, `guard-commit-signature.sh`, `prevent-unsolicited-index-manipulation.sh`, `warn-git-add-enumeration.sh` and `guard-git-push.sh` each registered | Rows of the same table, run by the same hook | One place for every git check |
+| Rules with no check: destructive git commands, the Actions budget, a local review before a PR, worktree placement | `scripts/gcc-gh/rules.py`, four rows at `nudge` | The rule had no instrument |
+| No command for failed checks, findings, what is deployed, or what could be cleaned up | `gcc-gh ci`, `review`, `deploy`, `tidy` | One interface with or without vg and Clanky |
 | Levels spread over mute files | `level` on each row of `checks.json`: block, nudge, off | One place to tune |
 | `pr-review-gate.py` did not read the reviewing model | It records `pr["model"]` from the review footer | Only a claude model's clean pass is CLEAR |
 | `settings-registration.test.sh` required `guard-gh-prose.py` in `settings.json` | It also accepts a gate bound through the gcc-gh table when its row is not off | The gate moved, the guard still holds |
@@ -30,12 +33,14 @@ Owner ruling 2026-12-04: one core named gcc-gh, working with `gh` alone, with vg
 - The four moved scripts, their own tests, their mute files and their wording.
 - `pr-review-gate.py` still does the tracking, waiting, wake-up and the ledger of answers. gcc-gh imports it.
 - `scripts/pr/ready-to-merge.py` (migration 0063) keeps its full report. gcc-gh reads its blockers for branch rules, review threads and local commits and does not copy them.
-- The commit and push hooks (`guard-user-commit.sh`, `guard-git-push.sh` and the rest) are still registered on their own until a later phase.
+- The push approval flow: `guard-git-push.sh` still prints the nonce and `push-approve-ask.sh` and `push-approve-prompt.sh` still accept it.
 - Switchboard policy keys and `guard-policy.sh`.
 
 ## Verification
 
-- [x] `bash ~/.claude/scripts/gcc-gh/gcc-gh.test.sh` passes (44)
+- [x] `bash ~/.claude/scripts/gcc-gh/gcc-gh.test.sh` passes (63)
+- [x] `gcc-gh ci`, `review`, `deploy` and `tidy` run against real winhere-pim pull requests and the winhere checkout
+- [x] The hook, fed a real `git push --force` to main, runs the push gate and adds the destructive-git reminder
 - [x] The same tests go red against a copy that never refuses and never says CLEAR (9 failures)
 - [x] `bash ~/.claude/scripts/hooks/pr-review-gate.test.sh` passes (137)
 - [x] `bash ~/.claude/scripts/hooks/ui-pr-screenshot-nudge.test.sh` passes (56)
@@ -67,7 +72,7 @@ Consider it if a new session shows a PR check that used to fire and no longer do
 
 1. **status and the merge gate** ✅
 2. **PR open and edit checks through one hook** ✅
-3. **ci, review, deploy and tidy verbs; commit and push hooks as rows; the five rules that have no hook** ⏳
+3. **ci, review, deploy and tidy verbs; commit and push hooks as rows; the rules that had no hook** ✅
 4. **Switchboard group reading the table; vg and Clanky providers; docs in vg and slack-automation** ⏳
 
 ## Notes / followups

@@ -52,6 +52,22 @@ Exit 2 means GitHub could not be read. That is never a word, so a failed read ca
 
 Say the word as it is printed. "No findings" is true only when the word is `CLEAR`.
 
+## The other verbs
+
+| Verb | What it tells you | Exit |
+|---|---|---|
+| `gcc-gh ci <pr>` | Which checks failed, with the last lines of each failed job's log, and what is still running. In versable-git it adds the Actions budget left | 0 green, 1 red, 3 running |
+| `gcc-gh review <pr>` | The review word and each finding with its answer | as `status` |
+| `gcc-gh review <pr> answer "1=fixed:why"` | Records an answer to a finding | 0 |
+| `gcc-gh review <pr> wait` | Waits for the review of the current head | 0 |
+| `gcc-gh review <pr> start` | Prints the command that would start a review. Add `--go` to start it, since a review costs model usage | 0 |
+| `gcc-gh deploy <repo or pr>` | The latest deployment GitHub lists per environment. For a merged PR, whether its merge commit is one of them | 0 |
+| `gcc-gh tidy [dir]` | Extra worktrees and branches whose remote branch is gone. It only lists them | 0 |
+
+`deploy` never says a commit is live unless a deployment carries it. When GitHub lists no deployments it prints `UNKNOWN` and says to ask the running service. For a versable-git repo it adds the environment map from `scripts/versable/envs.py`.
+
+Where a repo has no review bot, `review start` says how to ask a person. The other verbs behave the same with or without Clanky.
+
 ## The merge gate
 
 A `gh pr merge` is refused unless both hold:
@@ -90,7 +106,17 @@ To change how strict a check is, change its `level`. The hook reads the file on 
 - A check that rewrites the call (the title tags) hands the rewritten call to the checks after it.
 - A script that crashes says nothing, as it would if it were registered by itself.
 
-The four checks on text bound for GitHub run this way today: `pr.title_tags`, `gh.attribution`, `gh.prose` and `pr.screenshots`. Their scripts, tests and mute files are unchanged.
+Every git and GitHub check runs this way. The scripts that existed before keep their tests, wording and mute files.
+
+| Moment | Checks |
+|---|---|
+| commit | `commit.owner_repo`, `commit.no_ai_signature`, `commit.index`, `commit.add_list` |
+| push | `push.main`, `push.actions_budget` |
+| pr | `pr.local_review`, `pr.title_tags`, `gh.attribution`, `gh.prose`, `pr.screenshots` |
+| merge | `merge.verdict`, `merge.who` |
+| tidy | `tidy.destructive_git`, `tidy.worktree_place` |
+
+Four of these are new and start at `nudge`, so they say their piece and the call runs: `push.actions_budget`, `pr.local_review`, `tidy.destructive_git` and `tidy.worktree_place`. They live in `scripts/gcc-gh/rules.py`. Raise one to `block` in `checks.json` once it has earned it.
 
 To run one check from a script or a CI step, without running the command:
 
@@ -122,8 +148,6 @@ GitHub is a stand-in script there, so the tests need no network.
 
 These are planned and do not exist:
 
-- The verbs `ci`, `review`, `deploy` and `tidy`.
-- The commit and push hooks as rows of the table. They are still registered on their own.
-- Checks for destructive git commands, the Actions budget, a local review before opening a PR, and worktree placement.
 - A Switchboard group that shows the table. Until then, edit `checks.json`.
-- vg and Clanky as providers behind the same verbs.
+- `deploy` asking Cloud Run or Render which commit is live. Today it reads only GitHub's deployments and the environment map.
+- The same checks called from Clanky's CI and from vg.

@@ -9,6 +9,105 @@
   },
   "checks": [
     {
+      "id": "commit.owner_repo",
+      "moment": "commit",
+      "level": "block",
+      "what": "In a protected repo the owner makes the commit; the agent shows the staged files and a message.",
+      "escape": "Switchboard git.commit, per repo",
+      "run": "~/.claude/scripts/hooks/guard-user-commit.sh",
+      "tools": "^Bash$",
+      "when": "\\bgit\\b",
+      "timeout": 20
+    },
+    {
+      "id": "commit.no_ai_signature",
+      "moment": "commit",
+      "level": "block",
+      "what": "No commit, pull request or comment carries an AI signature or a claude.ai link.",
+      "escape": "touch ~/.claude/.no-commit-signature-gate",
+      "run": "~/.claude/scripts/hooks/guard-commit-signature.sh",
+      "tools": "^Bash$",
+      "when": "\\bgit\\b|\\bgh\\b",
+      "timeout": 20
+    },
+    {
+      "id": "commit.index",
+      "moment": "commit",
+      "level": "block",
+      "what": "No command resets or unstages what the owner has staged.",
+      "escape": "none; ask the owner",
+      "run": "~/.claude/scripts/hooks/prevent-unsolicited-index-manipulation.sh",
+      "tools": "^Bash$",
+      "when": "\\bgit\\b",
+      "timeout": 20
+    },
+    {
+      "id": "commit.add_list",
+      "moment": "commit",
+      "level": "block",
+      "what": "A git add that lists four or more paths gets a note: a parent folder may cover them.",
+      "escape": "none needed; it only notes",
+      "run": "~/.claude/scripts/hooks/warn-git-add-enumeration.sh",
+      "tools": "^Bash$",
+      "when": "\\bgit\\b",
+      "timeout": 20
+    },
+    {
+      "id": "push.main",
+      "moment": "push",
+      "level": "block",
+      "what": "A push to main, or in a protected repo, needs the owner's fresh approval each time.",
+      "escape": "the owner types: approve push <nonce>; Switchboard git.push and git.push_main",
+      "run": "~/.claude/scripts/hooks/guard-git-push.sh",
+      "tools": "^Bash$",
+      "when": "\\bgit\\b",
+      "timeout": 30
+    },
+    {
+      "id": "push.actions_budget",
+      "moment": "push",
+      "level": "nudge",
+      "what": "A call that starts GitHub Actions runs in versable-git is flagged when under 20% of the org's budget is left.",
+      "escape": "none needed at nudge",
+      "run": "python3 ~/.claude/scripts/gcc-gh/rules.py budget",
+      "tools": "^Bash$",
+      "when": "\\bgit\\b.*\\bpush\\b|\\bgh\\b",
+      "timeout": 20
+    },
+    {
+      "id": "tidy.destructive_git",
+      "moment": "tidy",
+      "level": "nudge",
+      "what": "A force push, hard reset, git clean, forced branch delete, repo delete, or closing a PR or issue is confirmed by the owner each time.",
+      "escape": "none needed at nudge",
+      "run": "python3 ~/.claude/scripts/gcc-gh/rules.py destructive",
+      "tools": "^Bash$",
+      "when": "\\bgit\\b|\\bgh\\b",
+      "timeout": 10
+    },
+    {
+      "id": "tidy.worktree_place",
+      "moment": "tidy",
+      "level": "nudge",
+      "what": "A new worktree in the Versable folder goes under _wt/.",
+      "escape": "none needed at nudge",
+      "run": "python3 ~/.claude/scripts/gcc-gh/rules.py worktree",
+      "tools": "^Bash$",
+      "when": "\\bworktree\\b",
+      "timeout": 10
+    },
+    {
+      "id": "pr.local_review",
+      "moment": "pr",
+      "level": "nudge",
+      "what": "A versable-git pull request is reviewed locally before it opens.",
+      "escape": "none needed at nudge",
+      "run": "python3 ~/.claude/scripts/gcc-gh/rules.py local-review",
+      "tools": "^Bash$",
+      "when": "\\bgh\\b.*\\bpr\\b",
+      "timeout": 10
+    },
+    {
       "id": "pr.title_tags",
       "moment": "pr",
       "level": "block",

@@ -616,24 +616,6 @@
         ]
       },
       {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "~/.claude/scripts/hooks/guard-user-commit.sh"
-          }
-        ]
-      },
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "~/.claude/scripts/hooks/guard-git-push.sh"
-          }
-        ]
-      },
-      {
         "matcher": "Bash|mcp__github__.*",
         "hooks": [
           {
@@ -823,24 +805,6 @@
         ]
       },
       {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "~/.claude/scripts/hooks/prevent-unsolicited-index-manipulation.sh"
-          }
-        ]
-      },
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "~/.claude/scripts/hooks/warn-git-add-enumeration.sh"
-          }
-        ]
-      },
-      {
         "matcher": "Edit|Write|MultiEdit",
         "hooks": [
           {
@@ -992,15 +956,6 @@
           {
             "type": "command",
             "command": "bash /Users/alcatraz627/.claude/subconscious/hooks/pre-tool-use.sh"
-          }
-        ]
-      },
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "~/.claude/scripts/hooks/guard-commit-signature.sh"
           }
         ]
       },

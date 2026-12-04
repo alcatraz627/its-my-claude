@@ -21,6 +21,7 @@ stale_after_days: 90
 - Before committing code: `/cleanup-comments --changed`; docs: `prose-lint.py`.
 - Review scope is the diff plus direct callers/callees; reports end with a Dispositions table.
 - **Confirm every time, naming the target:** `reset --hard`, `push --force*`, `clean -f*`, `branch -D`, rebase of a pushed branch, `commit --amend` after push, filter-branch, `update-ref -d`, `gh repo delete`, `gh pr/issue close`.
+- Where a PR stands is one word from `~/.claude/scripts/gcc-gh/gcc-gh status <pr>` (CLEAR, FINDINGS_OPEN, NO_VERDICT…); say that word, never a softer one. Merges are held to it. Same command: `ci <pr>` for failed checks, `checks` for every check and its level. Guide: `features/gcc-gh.md`.
 - Committing `~/.claude`: follow `~/.claude/COMMIT.md` (secret-scan before add, fetch and rebase-if-behind).
 
 A halt under this rule needs a genuinely missing thing, information or authority not yet granted; holding both, act (`never-halt-on-authority-you-hold.md`).

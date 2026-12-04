@@ -3,6 +3,10 @@
 GitHub calls to gcc's checks.
 
     gcc-gh status <pr> [--json]     one word for the PR's head, then why
+    gcc-gh ci <pr>                  which checks failed, with the end of each failed job's log
+    gcc-gh review <pr> [...]        the findings; answer one, wait for the review, or start one
+    gcc-gh deploy <repo | pr>       what is deployed, and whether a merged PR's commit is in it
+    gcc-gh tidy [dir]               worktrees and stale branches that could be cleaned up (read only)
     gcc-gh checks                   the table of checks and their levels
     gcc-gh check <id> -- <command>  run one check on a command, without running the command
     gcc-gh allow merge <pr> --because "<the owner's words>"
@@ -354,7 +358,7 @@ def cmd_hook(_args):
             continue
         refusal, note, updated = run_row(row, inp)
         if refusal and lvl == "nudge":
-            note, refusal = f"(not enforced) {refusal}" + (f"\n{note}" if note else ""), None
+            note, refusal = f"(a reminder, the call still runs) {refusal}" + (f"\n{note}" if note else ""), None
         if refusal:
             refusals.append((row["id"], refusal))
         if note:
@@ -392,6 +396,174 @@ def cmd_hook(_args):
     return 0
 
 
+VERSABLE = os.environ.get("GCC_GH_VERSABLE", os.path.expanduser("~/Code/Versable"))
+BUDGET = os.environ.get("GCC_GH_BUDGET", os.path.join(VERSABLE, "slack-automation", "scripts", "actions-budget.sh"))
+ENVS = os.environ.get("GCC_GH_ENVS", os.path.join(HOME, "scripts", "versable", "envs.py"))
+CLANKY_START = os.environ.get("GCC_GH_CLANKY_START", os.path.join(VERSABLE, "slack-automation", "scripts", "clanky-review.py"))
+RUN_LINK = re.compile(r"/actions/runs/(\d+)")
+
+
+def slow(argv, seconds=40, cwd=None):
+    """A command's output, or None if it failed or took too long."""
+    try:
+        r = subprocess.run(argv, capture_output=True, text=True, timeout=seconds, cwd=cwd)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return r.stdout if r.returncode == 0 else None
+
+
+def ref_or_usage(args, usage):
+    refs = [a for a in args if not a.startswith("--")]
+    ref = GATE.parse_ref(refs[0]) if refs else None
+    if not ref:
+        print(f"usage: gcc-gh {usage}", file=sys.stderr)
+    return ref
+
+
+def cmd_ci(args):
+    """Which checks failed on a PR, with the end of each failed job's log. Exit 0 green, 1 red, 3 running."""
+    ref = ref_or_usage(args, "ci <pr> [--lines N]")
+    if not ref:
+        return 2
+    lines = int(args[args.index("--lines") + 1]) if "--lines" in args[:-1] else 25
+    # gh exits non-zero when a check failed or is pending, with the rows still on stdout.
+    try:
+        raw = subprocess.run([GATE.GH, "pr", "checks", GATE.url(ref), "--json", "name,bucket,link,workflow"],
+                             capture_output=True, text=True, timeout=20).stdout
+        rows = json.loads(raw)
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        print(f"{GATE.key(ref)}: the checks could not be read", file=sys.stderr)
+        return 2
+    failed = [r for r in rows if r.get("bucket") in ("fail", "cancel")]
+    running = [r for r in rows if r.get("bucket") == "pending"]
+    passed = [r for r in rows if r.get("bucket") in ("pass", "skipping")]
+    word = "CHECKS_RED" if failed else "CHECKS_RUNNING" if running else "CLEAR"
+    print(f"{GATE.key(ref)} {word}: {len(failed)} failed, {len(running)} running, {len(passed)} passed or skipped")
+    seen = set()
+    for r in failed:
+        print(f"\nfailed: {r.get('name')}  {r.get('link') or ''}")
+        run = RUN_LINK.search(r.get("link") or "")
+        if not run or run.group(1) in seen:
+            continue
+        seen.add(run.group(1))
+        log = slow([GATE.GH, "run", "view", run.group(1), "--repo", f"{ref[0]}/{ref[1]}", "--log-failed"])
+        tail = [l for l in (log or "").splitlines() if l.strip()][-lines:]
+        print("\n".join("  " + l[-200:] for l in tail) if tail else "  (no log could be read; open the link)")
+    for r in running:
+        print(f"running: {r.get('name')}")
+    if ref[0] == GATE.ORG and os.path.exists(BUDGET):
+        left = slow(["bash", BUDGET], 12)
+        if left:
+            print("\n" + left.strip())
+    return 1 if failed else 3 if running else 0
+
+
+def cmd_review(args):
+    """The review of a PR: its findings, an answer to one, a wait for it, or starting one.
+
+    gcc-gh review <pr>                      the word, and each finding with its answer
+    gcc-gh review <pr> answer "1=fixed:why" record an answer (as pr-review-gate.py dispose)
+    gcc-gh review <pr> wait                 wait for the review of the current head
+    gcc-gh review <pr> start [--go]         start one; without --go it only prints the command
+    """
+    ref = ref_or_usage(args, "review <pr> [answer \"N=<disposition>:<reason>\"... | wait | start [--go]]")
+    if not ref:
+        return 2
+    rest = args[1:]
+    verb = rest[0] if rest else "findings"
+    k = GATE.key(ref)
+    if verb == "answer":
+        return GATE.cmd_dispose([k] + rest[1:]) or 0
+    if verb == "wait":
+        return GATE.cmd_wait([k] + rest[1:]) or 0
+    if verb == "start":
+        if ref[0] == GATE.ORG and os.path.exists(CLANKY_START):
+            argv = [sys.executable, CLANKY_START, k] + ([] if "--go" in rest else ["--dry-run"])
+            out = slow(argv, 120)
+            print(out.strip() if out else "the review could not be started (is gcloud signed in? vg auth)")
+            if "--go" not in rest:
+                print("That is the command a start would run. Add --go to start it; a review costs model usage.")
+            return 0 if out else 1
+        print(f"No review bot is set up for {ref[0]}. Ask a person: gh pr edit {GATE.url(ref)} --add-reviewer <login>")
+        return 0
+    st = status(ref)
+    if st is None:
+        print(f"{k}: GitHub could not be read", file=sys.stderr)
+        return 2
+    print(f"{st['pr']} @{st['head']} review {st['parts']['review']['word']}: {st['parts']['review']['why']}")
+    GATE.cmd_summary([k])
+    return EXIT.get(st["parts"]["review"]["word"], 1)
+
+
+def cmd_deploy(args):
+    """What is deployed for a repo, and whether a merged PR's commit is among it.
+
+    gcc-gh deploy <owner/repo | repo | pr>   GitHub's deployments, plus the environment map for versable-git
+    Merged is not deployed: this never says "live" unless a deployment carries the commit.
+    """
+    target = next((a for a in args if not a.startswith("--")), None)
+    if not target:
+        print("usage: gcc-gh deploy <owner/repo | repo | pr>", file=sys.stderr)
+        return 2
+    ref = GATE.parse_ref(target)
+    owner, repo = (ref[0], ref[1]) if ref else (target.split("/") if "/" in target else (GATE.ORG, target))
+    merged = None
+    if ref:
+        out = GATE.gh("pr", "view", GATE.url(ref), "--json", "state,mergeCommit")
+        info = json.loads(out) if out else {}
+        merged = ((info.get("mergeCommit") or {}).get("oid") or "") if info.get("state") == "MERGED" else None
+        if info and merged is None:
+            print(f"{GATE.key(ref)} is {str(info.get('state')).lower()}, not merged, so nothing of it is deployed.")
+    out = GATE.gh("api", f"repos/{owner}/{repo}/deployments?per_page=8")
+    rows = json.loads(out) if out else []
+    latest = {}
+    for d in rows:
+        latest.setdefault(d.get("environment"), d)
+    for env, d in latest.items():
+        print(f"{owner}/{repo} {env}: {str(d.get('sha'))[:7]} deployed {d.get('created_at')}")
+    if not latest:
+        print(f"{owner}/{repo}: GitHub lists no deployments, so it cannot say what is live.")
+    if merged:
+        carried = [env for env, d in latest.items() if str(d.get("sha")) == merged]
+        if carried:
+            print(f"merge commit {merged[:7]} is the latest deployment in: {', '.join(carried)}")
+        else:
+            print(f"UNKNOWN: merge commit {merged[:7]} is in no deployment GitHub lists. Merged is not deployed: "
+                  "ask the running service which commit it serves.")
+    if owner == GATE.ORG and os.path.exists(ENVS):
+        env_map = slow([sys.executable, ENVS, repo, "--brief"], 30)
+        if env_map:
+            print("\n" + env_map.strip())
+    return 0
+
+
+def cmd_tidy(args):
+    """What could be cleaned up in a repo, read only: worktrees and branches whose remote branch is gone."""
+    cwd = next((a for a in args if not a.startswith("--")), os.getcwd())
+    top = slow(["git", "-C", cwd, "rev-parse", "--show-toplevel"], 8)
+    if not top:
+        print(f"{cwd} is not inside a git repo", file=sys.stderr)
+        return 2
+    top = top.strip()
+    lane = os.path.realpath(os.path.join(VERSABLE, "_wt"))
+    home = os.path.realpath(VERSABLE)
+    trees = [l.split(" ", 1)[1] for l in (slow(["git", "-C", top, "worktree", "list", "--porcelain"], 8) or "").splitlines()
+             if l.startswith("worktree ")]
+    stray = [t for t in trees[1:] if os.path.realpath(t).startswith(home + os.sep) and not os.path.realpath(t).startswith(lane + os.sep)]
+    gone = [l.split()[0] for l in (slow(["git", "-C", top, "branch", "-vv", "--format=%(refname:short) %(upstream:track)"], 8) or "").splitlines()
+            if l.strip().endswith("[gone]")]
+    print(f"{top}: {len(trees) - 1} extra worktree(s), {len(gone)} branch(es) whose remote branch is gone")
+    for t in trees[1:]:
+        print(f"  worktree {t}" + ("   (outside _wt/)" if t in stray else ""))
+    for b in gone:
+        print(f"  gone     {b}")
+    if os.path.realpath(top).startswith(home + os.sep):
+        print(f"To remove any of these in the Versable folder, use the tool, not rm: {VERSABLE}/_tools/git-prune/POLICY.md")
+    elif gone or len(trees) > 1:
+        print("Deleting a worktree or a branch is the owner's call: name each one and ask.")
+    return 0
+
+
 def cmd_check(args):
     """Run one check on a command without running the command, for a script or a CI step."""
     if len(args) < 3 or "--" not in args:
@@ -418,7 +590,8 @@ def cmd_check(args):
 
 
 def main(argv):
-    verbs = {"status": cmd_status, "checks": cmd_checks, "allow": cmd_allow, "hook": cmd_hook, "check": cmd_check}
+    verbs = {"status": cmd_status, "ci": cmd_ci, "review": cmd_review, "deploy": cmd_deploy, "tidy": cmd_tidy,
+             "checks": cmd_checks, "check": cmd_check, "allow": cmd_allow, "hook": cmd_hook}
     if not argv or argv[0] in ("-h", "--help", "help") or argv[0] not in verbs:
         print(__doc__.strip())
         return 0 if argv and argv[0] in ("-h", "--help", "help") else 2
