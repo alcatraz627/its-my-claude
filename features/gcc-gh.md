@@ -56,6 +56,8 @@ It prints one word for the PR's current head, the review, checks and merge readi
 | `PAST_CAP` | Findings are open after the review round limit. Put them to the owner, start no new round | 1 |
 | `NO_VERDICT` | A review exists but no model judged this head, or the clean pass is not from a claude model | 1 |
 | `STALE_HEAD` | The review is of an older commit | 1 |
+| `REVIEW_RUNNING` | Clanky is writing a review now. Wait for it; starting another only doubles the run | 1 |
+| `MERGE_UNKNOWN` | GitHub has not worked out yet whether it merges, as happens just after a push. Ask again | 1 |
 | `NO_REVIEW` | Nobody has reviewed it | 1 |
 | `CHECKS_RED`, `CHECKS_RUNNING` | A check failed, or one is still running | 1 |
 | `CONFLICT`, `BEHIND_BASE` | It conflicts with its base, or is behind it | 1 |

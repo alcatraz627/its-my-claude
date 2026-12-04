@@ -191,6 +191,7 @@ def next_step(ref, word):
         "NO_REVIEW": f"{NAME} review {k} wait   (or start one: {NAME} review {k} start --go)",
         "STALE_HEAD": f"{NAME} review {k} wait   (or start one: {NAME} review {k} start --go)",
         "NO_VERDICT": f"{NAME} review {k} start --go",
+        "REVIEW_RUNNING": f"{NAME} review {k} wait",
         "FINDINGS_OPEN": f"{NAME} review {k}   (then fix or answer each finding)",
         "PAST_CAP": f"{NAME} review {k}   (then put the open findings to the owner; no more review rounds)",
         "FINDINGS_ANSWERED": f"the owner decides; with their words: {NAME} allow merge {k} --because \"<the owner's words>\"",
@@ -206,7 +207,7 @@ def next_step(ref, word):
 
 
 GOOD = {"CLEAR"}
-WAIT = {"CHECKS_RUNNING", "FINDINGS_ANSWERED", "STALE_HEAD", "NO_REVIEW", "DRAFT", "NOT_OPEN", "BEHIND_BASE", "MERGE_UNKNOWN"}
+WAIT = {"CHECKS_RUNNING", "FINDINGS_ANSWERED", "STALE_HEAD", "NO_REVIEW", "DRAFT", "NOT_OPEN", "BEHIND_BASE", "MERGE_UNKNOWN", "REVIEW_RUNNING"}
 
 
 def tone(word):

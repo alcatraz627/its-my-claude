@@ -32,6 +32,9 @@ REVIEW_MODEL = re.compile(r"Clanky\]\([^)]*\)\s*·\s*`([^`\s]+)`")
 USAGE_RESET = re.compile(r"Claude's usage resets ([^,\n]+),")
 STOOD_DOWN = re.compile(r"Review stood down on `([0-9a-f]{7,40})`: Claude usage exhausted")
 AUTO_PAUSED = re.compile(r"^⏸️?\s*Automatic reviews are paused on this PR", re.MULTILINE)
+# Clanky marks its comment while a review is being written, and when a re-review stopped part way.
+REVIEW_PENDING = re.compile(r"<!--\s*pr-claude:review:(?:pending|running)\b")
+REVIEW_UNFINISHED = re.compile(r"<!--\s*pr-claude:review:unfinished=([0-9a-f]{7,40})\s*-->")
 CONCERN_MAX = 140
 
 # The `gh pr view --json` fields a caller asks for, so both tools fetch the same thing.
@@ -70,6 +73,7 @@ def read_reviews(pr, reviewers=REVIEWERS):
     pr["reviews"] = {}
     pr["review_sha"], pr["findings"] = None, []
     pr["outcome"], pr["usage_reset"], pr["stood_down"], pr["auto_paused"] = None, None, [], False
+    pr["review_pending"], pr["review_unfinished"] = False, None
     for c in pr.get("comments") or []:
         body = c.get("body") or ""
         author = (c.get("author") or {}).get("login")
@@ -79,6 +83,9 @@ def read_reviews(pr, reviewers=REVIEWERS):
         pr["auto_paused"] = pr["auto_paused"] or bool(AUTO_PAUSED.search(body))
         if REVIEW_MARK.search(body):
             sha, findings = parse_review(body)
+            pr["review_pending"] = bool(REVIEW_PENDING.search(body))
+            stopped = REVIEW_UNFINISHED.search(body)
+            pr["review_unfinished"] = stopped.group(1) if stopped else None
             pr["review_sha"], pr["findings"] = sha, findings
             if sha:
                 pr["reviews"][sha] = findings
@@ -115,6 +122,9 @@ def review_word(pr, bot_reviews_repo, answers=None, rounds=0, max_rounds=0):
     """
     head = (pr.get("headRefOid") or "")[:7]
     clanky = bool(pr.get("reviews")) or pr.get("outcome") is not None
+    running = "REVIEW_RUNNING", "Clanky is reviewing this PR now"
+    if not clanky and pr.get("review_pending"):
+        return running
     if not clanky and bot_reviews_repo and not NOBOT.search(pr.get("title") or ""):
         return "NO_REVIEW", "Clanky has not reviewed this PR"
     if not clanky:
@@ -127,12 +137,20 @@ def review_word(pr, bot_reviews_repo, answers=None, rounds=0, max_rounds=0):
     if not pr.get("review_sha"):
         return "NO_VERDICT", "Clanky's comment names no reviewed commit"
     if not review_current(pr):
+        stopped = pr.get("review_unfinished") or ""
+        if stopped and (pr.get("headRefOid") or "").startswith(stopped):
+            return "NO_VERDICT", f"the review of {head} stopped before it finished; start another"
+        if pr.get("review_pending"):
+            return running
         return "STALE_HEAD", f"the review is of {pr['review_sha'][:7]}, the head is {head}"
     nobody = not_reviewed(pr)
     findings = pr.get("findings") or []
     # A lane that cannot clear a PR can still raise real findings; those are shown, not hidden behind "no verdict".
     if nobody and not findings:
         return "NO_VERDICT", f"no model judged this head ({nobody})"
+    if not findings and (pr.get("outcome") or "").startswith("review.findings"):
+        # Findings written as prose, or under headings with no number, cannot be counted here.
+        return "FINDINGS_OPEN", "the review has findings this tool could not count; read Clanky's comment"
     if not findings:
         model = pr.get("model") or ""
         if pr.get("outcome") == "review.quiet_pass" and model.startswith("claude-"):
