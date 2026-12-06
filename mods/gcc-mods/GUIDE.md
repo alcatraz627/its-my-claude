@@ -86,4 +86,5 @@ While the session is idle, the mod checks once a minute and submits one short pr
 ## If something looks wrong
 
 - The status line shows context as used percent, the same way the statusline does. It says `gcc · nothing waiting` when every count is zero. Counts come from `python3 ~/.claude/scripts/goals/views/path.py --json` in the session's folder.
+- `desk N` on the status line is the number of frontdesk cards in the answered state that you have not closed, read from `GET /api/waiting` on the port in `~/.frontdesk/port` (code in `hooks/desk.ts`). A true zero shows nothing. A problem shows in words: `desk: reading`, `desk: not running (no port file)`, `desk: not answering (timeout)` or `(bad reply)`. The poll runs once a minute and after each turn, never during one, whether or not the mod is on, and leaves one row per change in `~/.claude/logs/mods/gcc-desk-probe.json`. It only reads. The statusline shows the same number as `desk:N`, fed by the stats daemon.
 - After a CLI update: `claude plugin validate`, `tsc`, `claude plugin test` on `~/.claude/mods/gcc-mods` (call the binary by path).

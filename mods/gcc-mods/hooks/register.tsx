@@ -15,6 +15,7 @@ import {
   BAR_COLS, abs, ago, agoPhrase, resumeLines, alignRows, blockBar, clip, contextCategoryRows, topMemoryFiles, costFrom, cut, deliveryStateOf, dur, emptyDecide, emptyIdle, emptyImages, emptyMail, emptyMeter, emptySide, estTokens, firstLine, goalCounts, hookScripts, human, imageNumsOf, initialView, isNewMail, isSideTab, jsonOr, linkFor, mcpFileMap, overviewItems, parseMcpList, plural, pluginCost, pluginRows, serverCost, sharePct, sid8, summarizeFires, switchesOf, taskView, tilde,
 } from './lib'
 import type { El, Switches } from './lib'
+import { deskLine, deskTurnEnded, deskTurnStarted, startDeskPoll } from './desk'
 
 type $T = EngineInterface
 
@@ -545,6 +546,9 @@ async function statusText($: $T): Promise<string> {
   if (c.gates) parts.push(plural(c.gates, 'gate'))
   if (c.ready) parts.push(c.ready + ' ready')
   if (mail) parts.push('✉ ' + mail)
+  // Frontdesk answers waiting on the owner; hooks/desk.ts polls and words each state.
+  const desk = await deskLine($)
+  if (desk) parts.push(desk)
   return parts.join(' · ')
 }
 
@@ -1264,6 +1268,10 @@ export const register: Register = (on, options) => {
       argumentHint: '[on|off|band|side [overview|tasks|decisions|mcp|plugins|injections|context|off]|dismiss [slug]|restore <slug>|preset S1|S2|S3]',
       immediate: true,
     })
+    // The frontdesk poll lives in desk.ts (hooks.json allows one module per plugin).
+    startDeskPoll($, async () => {
+      if (await isOn($)) await refreshStatus($)
+    })
     if (await isOn($)) await startUp($, sw)
 
     // Slow timers: the stores other sessions and the owner write to.
@@ -1484,11 +1492,13 @@ export const register: Register = (on, options) => {
 
   // A typed prompt ends the idle stretch and retires the continue offer.
   on('prompt.submit', async ($, e, next) => {
+    await deskTurnStarted($)
     if (await isOn($)) await update($, idleAtom, i => ({ ...i, since: null, continueOfferedAt: null }))
     return next(e)
   })
 
   on('turn.complete', async ($, e, next) => {
+    if (!e.agentId) await deskTurnEnded($)
     const r = await next(e)
     if (!(await isOn($))) return r
     if (e.agentId) {

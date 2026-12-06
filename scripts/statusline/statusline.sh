@@ -85,6 +85,7 @@ seg_cache_write=auto; seg_out_ratio=auto; seg_runtime_ver=auto; seg_files_touche
 seg_tmux=auto; seg_docker=auto; seg_exit_code=auto; seg_latency=auto
 # Batch 6: decision-wizard: pages handed to the user, awaiting an answer
 seg_decwait=auto
+seg_desk=auto
 
 # Parse config
 if [[ -f "$CONF" ]]; then
@@ -332,7 +333,7 @@ sys_free_mb=0; sys_total_mb=0; disk_free_gb=0; git_stash=0; tok_speed=0
 branch_age_days=0; branch_behind=0; cost_vel_cpm=0; focus_file=""; focus_count=0
 test_status=""; test_total=0; test_failed=0
 net_rx_kbps=0; net_tx_kbps=0
-sudo_active=0; tmux_sessions=0; ipc_unseen=""; dec_count=0; catchup_path=""
+sudo_active=0; tmux_sessions=0; ipc_unseen=""; dec_count=0; desk_count=""; catchup_path=""
 if [[ -f "$STATS_FILE" ]]; then
   # Only accept lines matching a safe key=value pattern (alphanumeric keys, no
   # shell metacharacters in values). Pure bash: no grep or eval fork.
@@ -633,6 +634,12 @@ has_lines=0; [[ -n "${lines_add:-}" && "${lines_add:-}" != "null" && ( "${lines_
 has_decwait=0; decwait_n=0
 [[ "${dec_count:-0}" =~ ^[0-9]+$ ]] && decwait_n=$dec_count
 (( decwait_n > 0 )) && has_decwait=1
+# ── Frontdesk replies waiting on the owner (the daemon polls the desk) ──
+# A number when the desk answered, "unknown" when it has a port file but does not answer,
+# empty when no desk is running. Only an answered count above zero, or "unknown", shows.
+has_desk=0
+[[ "${desk_count:-}" =~ ^[0-9]+$ ]] && (( desk_count > 0 )) && has_desk=1
+[[ "${desk_count:-}" == "unknown" ]] && has_desk=1
 r5=0; has_rate=0; [[ -n "${rate_5h:-}" && "$rate_5h" != "null" ]] && { r5=$(printf "%.0f" "$rate_5h" 2>/dev/null || echo 0); has_rate=1; }
 # Note: (( expr )) returns exit code 1 when false, which kills set -e.
 # Use [[ ]] for all conditions, or guard with || true.
@@ -1324,6 +1331,15 @@ if seg_on decwait "$has_decwait" && (( has_decwait )); then
   _dw="decisions"; (( decwait_n == 1 )) && _dw="decision"
   _link "http://localhost:5106/?view=decisions" "${decwait_n} ${_dw}"
   _chip "${C_INFO}${G_DEC} ${_LNK}"; _add "$_CHIP"
+fi
+
+# Frontdesk replies waiting on the owner, whatever the project: desk:N, and desk:? (dim
+# warning) when the desk has a port file but does not answer.
+if seg_on desk "$has_desk" && (( has_desk )); then
+  if [[ "$desk_count" == "unknown" ]]; then _dk="desk:?"; _dc="$C_WARN"; else _dk="desk:${desk_count}"; _dc="$C_INFO"; fi
+  _dp=""; read -r _dp < "${FRONTDESK_HOME:-$HOME/.frontdesk}/port" 2>/dev/null || true
+  _link "http://127.0.0.1:${_dp}/" "$_dk"
+  _chip "${_dc}${_LNK}"; _add "$_CHIP"
 fi
 
 # The checkpoint the last session here left, until this session's first turn.

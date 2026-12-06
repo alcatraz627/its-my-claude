@@ -102,9 +102,15 @@ export type Images = {
   dismissed: string
 }
 
+// What the frontdesk poll last saw (hooks/desk.ts). `count` is answered cards
+// the owner has not closed; `good` is the last reading that got an answer.
+export type DeskState = 'reading' | 'none' | 'waiting' | 'no-port' | 'timeout' | 'bad-reply'
+export type Desk = { state: DeskState; count: number; at: number; good: { count: number; at: number } | null }
+
 declare module 'claude-code' {
   interface PluginState {
     'gcc-mods': {
+      desk: Desk
       view: View
       goals: GoalsSnap | null
       catchup: Catchup | null

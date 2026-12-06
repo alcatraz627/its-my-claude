@@ -207,6 +207,26 @@ while ps -p "$TARGET_PID" -o command= 2>/dev/null | grep -q claude; do
     dec_val=0; read -r dec_val < "$dec_cache" 2>/dev/null || true
     printf 'dec_count=%s\n' "${dec_val:-0}"
 
+    # ── Frontdesk replies waiting on the owner (every 30 s, one request shared by every session) ──
+    # GET /api/waiting on the port in ~/.frontdesk/port; only cards in state "answered" count.
+    # The value is a number, "unknown" when a port file exists but the desk does not answer,
+    # and empty when there is no port file (no desk running, nothing to show). The desk is one
+    # per machine, so the cache file is shared and N sessions make one request, not N.
+    desk_cache="${CLAUDE_DESK_CACHE:-/tmp/claude-desk-count}"
+    if [[ ! -f "$desk_cache" ]] || (( _NOW - $(_stat_mtime "$desk_cache") > 30 )); then
+      desk_val=""; desk_port=""
+      read -r desk_port < "${FRONTDESK_HOME:-$HOME/.frontdesk}/port" 2>/dev/null || true
+      if [[ "$desk_port" =~ ^[0-9]+$ ]]; then
+        desk_val="unknown"
+        desk_body=$(curl -s --noproxy '*' -m 1.5 "http://127.0.0.1:${desk_port}/api/waiting" 2>/dev/null </dev/null) || desk_body=""
+        desk_n=$(jq -r '[.replies[]? | select(.card.state == "answered")] | length' <<< "$desk_body" 2>/dev/null) || desk_n=""
+        [[ "$desk_n" =~ ^[0-9]+$ ]] && desk_val="$desk_n"
+      fi
+      printf '%s\n' "$desk_val" > "${desk_cache}.$$" && mv "${desk_cache}.$$" "$desk_cache"
+    fi
+    desk_val=""; read -r desk_val < "$desk_cache" 2>/dev/null || true
+    printf 'desk_count=%s\n' "$desk_val"
+
     # ── The checkpoint the last session left, until this one's first turn (every 30 s) ──
     # Looked up only while the turn counter is still zero, so a working session pays nothing.
     cu_cache="/tmp/claude-catchup-${TARGET_PID}"

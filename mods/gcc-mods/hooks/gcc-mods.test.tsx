@@ -5,6 +5,8 @@
 import type { On } from 'claude-code'
 import { describe, expect, mock, test } from 'claude-code/testing'
 
+import { deskWords } from './desk'
+
 const NOW = 1_790_000_000_000
 // The mod starts off by default; most tests drive it on.
 const ON = { options: { startOn: true } }
@@ -62,7 +64,17 @@ type World = {
   usage: unknown
   usageAsks: unknown[]
   focuses: string[]
+  // The frontdesk: what GET /api/waiting answers, how it fails, and what was asked.
+  deskBody: () => string
+  deskFail: string | null
+  deskAsks: { url: string; method?: string; body?: unknown }[]
+  writes: Record<string, string>
 }
+
+const DESK_PORT_FILE = '/Users/alcatraz627/.frontdesk/port'
+const HOME_LOGS = '/Users/alcatraz627/.claude/logs/mods'
+const deskCard = (state: string, ref = 1) => ({ card: { id: 'c' + ref, ref, state }, last: null, thread: [] })
+const deskBody = (...states: string[]) => JSON.stringify({ replies: states.map((s, i) => deskCard(s, i + 1)), asks: [], unsorted: [], gates: [], hints: {} })
 
 function world(on: On) {
   const w: World = {
@@ -73,7 +85,20 @@ function world(on: On) {
     inbox: () => '{"messages":[]}',
     store: {}, storeSets: [], storeDeletes: [], dirs: {}, opens: [], listed: [], closes: [],
     taskStore: null, mcp: '', ledger: '', plugins: {}, hooks: {}, usage: undefined, usageAsks: [], focuses: [],
+    deskBody: () => deskBody(), deskFail: null, deskAsks: [], writes: {},
   }
+  // A desk that is running and has nothing waiting, unless a test says otherwise.
+  w.files[DESK_PORT_FILE] = '5127\n'
+  on('http.fetch', ($, e) => {
+    w.deskAsks.push({ url: e.url, method: e.init?.method, body: e.init?.body })
+    if (w.deskFail) throw new Error(w.deskFail)
+    return { value: { status: 200, ok: true, headers: {}, text: w.deskBody() } }
+  })
+  on('fs.write', ($, e) => {
+    w.writes[String((e as { path?: string }).path ?? '')] = String((e as { text?: string }).text ?? '')
+    return { value: undefined }
+  })
+  on('turn.complete', () => ({ text: '' }))
   const clock = mock.clock(on, { now: NOW })
   on('session.start', ($, e) => ({ cwd: e.cwd }))
   on('command.register', ($, e) => ({ value: { command: (e as { name?: string }).name ?? '' } }))
@@ -717,11 +742,117 @@ describe('status line', () => {
     w.pathPy = () => ok(JSON.stringify({ goals: [] }))
     w.files[DP + '/.pending.txt'] = 'mine\n'
     w.files[DP + '/mine/config.json'] = JSON.stringify({ title: 'A', origin: { project: CWD, session: 'x' }, decisions: [{}] })
+    await $.session.start({ cwd: CWD, surface: 'terminal', isInteractive: true })
     await $.classic.SessionStart({ source: 'startup' })
+    await w.clock.advance(1_500)
     await $.session.measure({ context: { percent: 42 }, rateLimits: [{ kind: 'seven_day', percentUsed: 74 }], cost: {} } as any)
     await $.classic.Stop({ last_assistant_message: 'done' } as any)
     expect(w.statuses.at(-1)).toBeUndefined()
     for (const s of w.statuses.slice(1)) for (const dup of ['ctx', 'wk', 'decision', 'idle', 'seat', 'nothing waiting']) expect(s ?? '').not.toContain(dup)
+  })
+})
+
+describe('desk replies waiting on the owner', () => {
+  const start = async ($: any, w: W) => {
+    await $.session.start({ cwd: CWD, surface: 'terminal', isInteractive: true })
+    await $.classic.SessionStart({ source: 'startup' })
+    await w.clock.advance(1_500)
+  }
+  const probeRows = (w: World) => ((w.store['desk-probe'] as { rows?: { at: number; n: number | null; state: string }[] } | undefined)?.rows ?? [])
+
+  test('it counts only answered cards, asks the desk on the port file, and says the count', ON, async ($, on) => {
+    const w = world(on)
+    w.deskBody = () => deskBody('answered', 'answered', 'closed', 'answered', 'claimed', 'held')
+    await start($, w)
+    expect(w.deskAsks.map(a => a.url)).toEqual(['http://127.0.0.1:5127/api/waiting'])
+    expect(w.statuses.at(-1)).toContain('desk 3')
+  })
+
+  test('desk: none waiting is a true zero, so the status line shows nothing for it', ON, async ($, on) => {
+    const w = world(on)
+    await start($, w)
+    // The poll saw an empty desk (the probe row says so), and that state has its words.
+    expect(probeRows(w).map(r => [r.n, r.state])).toEqual([[0, 'none']])
+    expect(deskWords({ state: 'none', count: 0, at: NOW, good: null }, NOW)).toBe('desk: none waiting')
+    await $.classic.Stop({ last_assistant_message: 'done' } as any)
+    expect(w.statuses.at(-1) ?? '').not.toContain('desk')
+  })
+
+  test('desk: not running (no port file) when the port file is missing or empty', ON, async ($, on) => {
+    const w = world(on)
+    w.files[DESK_PORT_FILE] = ''
+    await start($, w)
+    expect(w.deskAsks).toEqual([])
+    expect(w.statuses.at(-1)).toContain('desk: not running (no port file)')
+  })
+
+  test('desk: not answering (timeout) when the request fails, and it keeps what the last good read said', ON, async ($, on) => {
+    const w = world(on)
+    w.deskBody = () => deskBody('answered', 'answered')
+    await start($, w)
+    expect(w.statuses.at(-1)).toContain('desk 2')
+    w.deskFail = 'timed out'
+    await w.clock.advance(61_000)
+    expect(w.statuses.at(-1)).toContain('desk: not answering (timeout) · last 2, ')
+    await w.clock.advance(61_000)
+    expect(w.statuses.at(-1)).toMatch(/desk: not answering \(timeout\) · last 2, [12]m ago/)
+  })
+
+  test('a reply that is not the waiting list reads as not answering, never as a count', ON, async ($, on) => {
+    const w = world(on)
+    w.deskBody = () => '<html>login</html>'
+    await start($, w)
+    expect(w.statuses.at(-1)).toContain('desk: not answering (bad reply)')
+    expect(w.statuses.at(-1) ?? '').not.toMatch(/desk \d/)
+  })
+
+  test('desk: reading shows until the first answer is in', ON, async ($, on) => {
+    const w = world(on)
+    await $.classic.SessionStart({ source: 'startup' })
+    expect(w.statuses.at(-1)).toContain('desk: reading')
+  })
+
+  test('it only reads: a plain GET, no wake, no prompt text, nothing focused', ON, async ($, on) => {
+    const w = world(on)
+    w.deskBody = () => deskBody('answered')
+    await start($, w)
+    await $.classic.Stop({ last_assistant_message: 'waiting' } as any)
+    await w.clock.advance(61_000)
+    await w.clock.advance(61_000)
+    expect(w.deskAsks.every(a => a.method === undefined && a.body === undefined)).toBe(true)
+    expect(w.submitted).toEqual([])
+    expect(w.fills).toEqual([])
+    expect(w.focuses).toEqual([])
+    expect(w.toasts).toEqual([])
+    expect(w.runs.filter(a => a.join(' ').includes('frontdesk'))).toEqual([])
+  })
+
+  test('the probe keeps one row per change plus one every half hour, with the mod off or on', async ($, on) => {
+    const w = world(on)
+    w.deskBody = () => deskBody('answered', 'answered')
+    await start($, w)
+    for (let i = 0; i < 5; i++) await w.clock.advance(61_000)
+    expect(probeRows(w).map(r => [r.n, r.state])).toEqual([[2, 'waiting']])
+    w.deskBody = () => deskBody('answered')
+    await w.clock.advance(61_000)
+    expect(probeRows(w).map(r => r.n)).toEqual([2, 1])
+    for (let i = 0; i < 32; i++) await w.clock.advance(61_000)
+    expect(probeRows(w).length).toBeGreaterThanOrEqual(3)
+    expect(JSON.parse(w.writes[HOME_LOGS + '/gcc-desk-probe.json']!).rows.length).toBe(probeRows(w).length)
+    // Off by default: the line stays empty while the probe still ran.
+    expect(w.statuses).toEqual([])
+  })
+
+  test('no poll while a turn runs, and one when it completes', ON, async ($, on) => {
+    const w = world(on)
+    await start($, w)
+    const before = w.deskAsks.length
+    await $.prompt.submit({ text: 'go' } as any)
+    await w.clock.advance(61_000)
+    await w.clock.advance(61_000)
+    expect(w.deskAsks.length).toBe(before)
+    await $.turn.complete({ answer: 'done' } as any)
+    expect(w.deskAsks.length).toBe(before + 1)
   })
 })
 
