@@ -357,7 +357,8 @@ and list it in the app's `AGENTS.md` constraints so the next agent keeps it too.
 | Not bland | A sidebar of pages opens with a non-clickable header card: app icon, app name, one-line subtitle (version or state). Every screen gets a blandness pass: a plain list beside a plain box fails | Screenshot; name the one thing that gives it character |
 | Icons on titles | Section and card titles carry an SF Symbol in the section's tint | Screenshot |
 | Times | Times read relative where recency matters ("4m ago", "today 04:30") and absolute in a tooltip, in the user's locale and time zone | Hover a time |
-| Tooltips | Every icon-only control and every abbreviation has a tooltip (`.help`) | Hover each |
+| Tooltips | Every element in §16's list has one, in §16's shape, in the medium that shows on that surface (a footer hint line in a menu bar panel) | Hover each; in a panel, read the hint line |
+| Loading | Every wait follows §16's ladder: nothing under a second, a spinner on the part, a skeleton of the surface on a first load, progress past ten seconds; refreshes keep the rows | Induce each wait and screenshot it (`--snapshot` states) |
 | Appearance | Settings offers appearance (System, Light, Dark), text size, and any other common visual options | Flip each and screenshot |
 | Updates | Settings shows the version, the update channel (stable or beta) and when it last checked, with "Check now". Self-updating apps follow xenon-doctor's `Updater.swift` | Read the row |
 | Keyboard | Every shortcut is listed in Settings, and the ones that are not system standards can be changed | Change one, use it |
@@ -548,6 +549,83 @@ test, a docs table, license.
    need the quarantine cleared once (`xattr -dr com.apple.quarantine <App>.app`)
    or a right-click Open. xenon-doctor's `Updater.swift` shows self-update from
    releases.
+
+## 16. Tooltips and loading states
+
+Reader: an agent adding or reviewing any control, badge or wait in one of these apps.
+Both halves came from a 2026-12-06 audit of five apps (reports in
+`~/Code/Claude/csync/.claude/output/20261206-1640-tooltip-audit/`): most tooltips
+were missing or ran to paragraphs, and every menu bar panel's tooltips never showed.
+
+### Where a tooltip is owed
+
+- Every icon-only control.
+- Every dot, badge or colour that carries a state. The tooltip says the state in words.
+- Every abbreviation, and every number whose unit or meaning is not obvious.
+- Every text that can truncate. The tooltip holds the full text.
+- Every relative time ("4m ago"). The tooltip holds the absolute time.
+- Every disabled control. The tooltip says why it is disabled.
+
+A labelled button whose label already says what it does needs none.
+
+### The shape
+
+One short phrase, about 60 characters at most, in sentence case with no final full
+stop. It says what clicking does ("Open Settings") or what the thing is ("Battery of
+the pad"). A shortcut goes last in brackets: "Settings (Cmd-,)". It never repeats the
+visible label, never starts "Click to", and never holds a second sentence. Detail
+that needs a sentence belongs on the screen or in a help page.
+
+### The medium
+
+| Surface | Medium |
+|---|---|
+| An ordinary window | `.help()` in SwiftUI, `toolTip` in AppKit |
+| A menu bar panel or hover card (`.nonactivatingPanel`) | macOS never shows tooltips here. Put a one-line hint at the foot of the panel that says the phrase for whatever the pointer is over. At rest, the line says something useful ("Checked 2m ago"). A `.help()` here is a bug: it compiles and never appears |
+| The status item | The hover card replaces it. Without a hover card, one line of state |
+
+The hint line in SwiftUI (xenon-doctor `UI/Panel.swift`, `hoverHint`; i-dream `HoverHelp`):
+
+```swift
+@State private var hint = ""
+// on each control:
+.hoverHint("Quit Xenon Doctor (Cmd-Q)", $hint)
+// at the foot of the panel:
+Text(hint.isEmpty ? restingHint : hint).font(.system(size: 11)).lineLimit(1)
+```
+
+A tooltip is not the accessible name. Icon-only controls also get
+`.accessibilityLabel`. A plain-styled SwiftUI button with a custom label can hide that
+name from VoiceOver; add `.accessibilityElement(children: .ignore)` with the label, and
+read the result with System Events before calling it fixed.
+
+### The loading ladder
+
+Measure the wait first (xenon-doctor `--timings` prints each probe, cold and warm).
+Then pick the state by its length, from `conventions/animation-guide.md`:
+
+| Wait | What shows |
+|---|---|
+| Under about a second | Nothing |
+| A few seconds on one part | A small spinner on that part, with a verb ("Working", "Checking") |
+| A whole surface's first load | A skeleton of that surface at real sizes, drawn only over what is unknown. Titles and icons that are known show at once |
+| Over about ten seconds | Progress with an estimate, or the known bound ("can take 40 s") |
+
+Five rules hold at every length:
+
+1. A refresh keeps the rows already shown. Only the place that says when they were read
+   changes, and only if the refresh outlasts half a second.
+2. Parts that arrive at different times fill in as they arrive (xenon-doctor's `Chain.snapshot(onRow:)`).
+3. No summary word ("all fine", "Healthy") shows before every part has answered.
+   A half-read state is "Checking".
+4. Every wait ends in content or in a sentence that says what to do. Nothing spins forever.
+5. No `...` or `…` on screen. A menu item that opens a window ("Settings…") is the one
+   macOS convention that keeps it.
+
+Before calling a wait fixed, ask whether it should exist at all. Xenon Doctor's Status
+tab waited 2.5 s on every read because the pad probe's cold-start wait ran in a warm
+app. Bounding it to the first seconds after launch took a warm read from 2.5 s to
+0.06 s. The skeleton is now for the first read only.
 
 ## The apps built this way
 
