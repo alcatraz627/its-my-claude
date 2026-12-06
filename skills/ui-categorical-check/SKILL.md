@@ -91,6 +91,11 @@ Drive the real app. For each catalog class, run its named check. The reusable on
 - **Overflow and truncation.** For every text cell with a width: `scrollWidth >
   clientWidth` means it silently ellipsizes. Is that intended, or was "it must fit" the
   requirement?
+- **Copy that narrates a state.** Run `python3 ~/.claude/scripts/style/code-copy-lint.py
+  --sweep <src dir>` and fix every hit. Then read each status, empty state, toast and
+  tooltip on screen and ask: is this a word, chip, dot or number, or an agent-voice
+  sentence? Is it hedged, casual, or did a rewrite change what it asserts? The lint
+  cannot see those last three (`conventions/language-quality.md` §UI copy).
 
 Ground every finding in a measurement or a file:line. Screenshot the failures.
 

@@ -13,7 +13,7 @@
 #
 # Contract (unchanged, and itself load-bearing: a WARN hook must never be broken
 # by its own telemetry):
-#   - CLI:        warn-log.sh --hook <id> [--action block|soft|nudge|muted] [--heeded true|false|unknown]
+#   - CLI:        warn-log.sh --hook <id> [--action block|soft|nudge|muted|ask] [--heeded true|false|unknown]
 #                              [--cwd <dir>] [--target <file>] [--detail <short-reason>]
 #   - heed line:  warn-log.sh --hook <id> --heed-of <fire-id-or-key> --heeded true|false [--cwd <dir>]
 #   - never-fail: any internal error is swallowed; it ALWAYS exits 0.
@@ -43,7 +43,7 @@
 #
 # --action names WHAT the fire did: block = denied the tool call/turn (decision:block
 # or exit 2); soft = a systemMessage / step-aside note; nudge = an additionalContext
-# advisory; muted = would have fired but a mute file suppressed it. An absent OR
+# advisory; muted = would have fired but a mute file suppressed it; ask = put a permission prompt in front of the owner. An absent OR
 # unrecognized value omits the field (never rejects, never fails): so old callers,
 # legacy lines, and typos all stay valid. It replaces the old hook_id-suffix
 # convention (declared-ready-block / -soft) so per-hook grouping is native and blocks
@@ -90,7 +90,7 @@ done
 # allow rows logged with no action at all: which is exactly why a push gate that
 # was failing open (2026-07-13, auto-answered GUI dialog) left no legible trace.
 # A gate's allow path must be as visible as its block path.
-case "$action" in block|block-dry|soft|nudge|muted|allow-approved) : ;; *) action="" ;; esac
+case "$action" in block|block-dry|soft|nudge|muted|allow-approved|ask) : ;; *) action="" ;; esac
 
 # Diagnosis context (all OPTIONAL: omitted when absent, so old callers and the
 # ~194 existing lines stay byte-identical). `project` is DERIVED here from --cwd:

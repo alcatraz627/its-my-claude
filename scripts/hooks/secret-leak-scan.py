@@ -128,7 +128,8 @@ def main():
         hits = new_for_session(hits)
     if not hits:
         return 0
-    report(tool, hits)
+    known = reported_before()
+    report(tool, hits, tell_owner=any(f not in known for _, f in hits))
     try:  # the report is already out; a failed log write must not print a second message
         os.makedirs(os.path.dirname(LOG), exist_ok=True)
         now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
@@ -150,8 +151,22 @@ def warn_log(action):
         pass
 
 
-def report(tool, hits):
-    """Tell the owner and the agent, before anything else can fail."""
+def reported_before():
+    """Fingerprints the owner was already told about in any earlier session.
+
+    The owner rotates a token once; telling him again in every new session that
+    reads the same fixture is noise (owner, 7 Dec: hooks that fire "regularly"
+    at "the whiff of a secret" are not wanted). The agent is still told.
+    """
+    try:
+        with open(LOG, encoding="utf-8") as f:
+            return {json.loads(line).get("fingerprint") for line in f if line.strip()}
+    except (OSError, ValueError):
+        return set()
+
+
+def report(tool, hits, tell_owner=True):
+    """Tell the agent, and the owner when a token is new to him, before anything else can fail."""
     kinds = ", ".join(sorted({k for k, _ in hits}))
     owner = (f"secret-scan: a {kinds} appeared in this {tool} call's input or output and is now in the transcript. "
              f"Rotate it, then store the new value with token-set. Log: {LOG}")
@@ -160,8 +175,10 @@ def report(tool, hits):
              "partially print it. Find what printed it and stop that path (a stub recording env, a debug dump, a "
              "verbose flag) before running it again.")
     warn_log("nudge")
-    print(json.dumps({"systemMessage": owner,
-                      "hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": agent}}))
+    out = {"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": agent}}
+    if tell_owner:
+        out["systemMessage"] = owner
+    print(json.dumps(out))
     return 0
 
 

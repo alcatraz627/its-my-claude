@@ -19,7 +19,8 @@ fp=$(printf '%s' "$input" | jq -r '.tool_input.file_path // empty' 2>/dev/null)
 mode=""
 case "$fp" in
   *.md|*.html|*.txt) mode="prose" ;;
-  *.ts|*.tsx|*.js|*.jsx|*.vue|*.svelte|*.py) mode="code" ;;
+  # Every runtime that puts words in front of a person: web, native, CLI help and messages.
+  *.ts|*.tsx|*.js|*.jsx|*.mjs|*.cjs|*.vue|*.svelte|*.py|*.swift|*.sh|*.bash|*.zsh|*.go|*.rs|*.kt|*.rb) mode="code" ;;
   *.json)
     # Only user-facing-copy JSON is gated; internal configs, catalogs, and
     # caches carry conventions of their own (mcp-catalog's dashes, report data).
@@ -102,12 +103,12 @@ sys.stdout.write("\n".join(l for l in s.split("\n") if KEEP.search(l) or not COD
 fi
 
 if [ "$mode" = "code" ]; then
-  findings=$(printf '%s' "$content" | python3 "$HOME/.claude/scripts/style/code-copy-lint.py" --json - 2>/dev/null | jq -r '.findings[:3] | map("  [" + (.tells|join("|")) + "] " + .text) | join("\n")' 2>/dev/null)
+  findings=$(printf '%s' "$content" | python3 "$HOME/.claude/scripts/style/code-copy-lint.py" --json --path "$fp" - 2>/dev/null | jq -r '.findings[:3] | map("  [" + (.tells|join("|")) + "] " + .text) | join("\n")' 2>/dev/null)
   if [ -n "$findings" ]; then
     blocked
-    jq -n --arg r "COPY BLOCKED for $fp: user-facing string literals carry banned language tells:
+    jq -n --arg r "COPY BLOCKED for $fp: user-facing strings carry banned language tells:
 $findings
-UI copy follows the same rules as prose (conventions/language-quality.md): no connective dashes, no unverified claims, no marketing words. Reword the strings and retry. Placeholder glyphs and comments are not counted." '{decision:"block", reason:$r}'
+Rules: conventions/language-quality.md, section UI copy. A state is shown as a word, chip, dot or number, not a sentence that narrates it. No casual idiom, no machine tokens, no connective dashes. Reword to the plain state and retry. Comments are not counted." '{decision:"block", reason:$r}'
   else
     heed clean
   fi

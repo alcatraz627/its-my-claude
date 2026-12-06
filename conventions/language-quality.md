@@ -188,12 +188,32 @@ docs, error messages, runbooks, and hook text only.
 | commit message prose | rules/git.md hygiene bar + prose-lint | rule, advisory |
 | PR bodies (gh pr) | guard-commit-signature | hard block: signature + connective dash (mig 0042) |
 | prose files (.md .html .txt) | guard-prose-quality + prose-lint | hard block: dash, verdict-first, score>8 (mig 0041) |
-| code-file string copy (ts tsx js jsx vue svelte py) | guard-prose-quality + code-copy-lint | hard block: dash, unverified, jargon (mig 0042) |
+| code-file string copy (ts tsx js jsx mjs cjs vue svelte py swift sh go rs kt rb) | guard-prose-quality + code-copy-lint | hard block: dash, unverified, jargon (mig 0042); UI copy shapes below (7 Dec 2026) |
 | code comments | rules/comments.md + style-watch | advisory by choice; dash in comments is an unruled surface |
 | test / fixture / mock files | exempt by design (they quote bad prose deliberately) | none |
 | style-system docs | exempt (mention-vs-use is regex-undecidable) | none |
 | server-side commits and squash-merges | unreachable from machine hooks | ungated; needs CI or branch protection if ever wanted |
 | user-facing-copy JSON (decision-pages, locale/i18n/strings/copy.json) | guard-prose-quality + code-copy-lint | hard block: dash, unverified, jargon (mig 0044, scope narrowed after validation: blanket .json blocked mcp-catalog and report caches). Other .json stays ungated by choice; MultiEdit-shaped writes are unmatched (theoretical on this build, which has no MultiEdit tool) |
+
+## UI copy: show the state, do not narrate it
+
+Owner, 7 Dec 2026, after catching "Sent to whoever is working in csync. Not seen yet." on the frontdesk dashboard: "I am tired of playing whack-a-mole with the ai slop language slipping through everywhere". This covers every string a person reads in a product: labels, chips, toasts, tooltips, subtitles, empty states, dialog titles, CLI help and messages, on any platform.
+
+A status is a word, a chip, a dot or a number. It is never a sentence that narrates the state in an agent's voice. Write "Sent", "Waiting", "3 agents", not "Sent to whoever is working here", "Nobody here now, so it waits" or "1 agent working here".
+
+| Shape | Looks like | Write instead |
+|---|---|---|
+| narrating subject | "whoever is working in", "Nobody yet", "someone else has these" | the name, the count, or the state word |
+| state tail | ", so it waits", ", so it stays" | the state word alone |
+| count sentence | "1 agent working here" | "1 agent" as a chip beside the place |
+| casual idiom | "on its way", "goes nowhere", "ran out of time", "by itself", "Just added" | the plain state: "Sending", "Draft", "Expired", "New" |
+| machine token on a screen | `RESEND_API_KEY`, "migration 026", `undefined` | what the person can do: "Email is not set up" |
+| state as a sentence | `case 'sent': return 'Sent to … Not seen yet.'` beside a word table | reuse the state word; put detail in a tooltip only if it adds a fact |
+| second person | "your", "we" in a product that bans them | per product: a `.ui-copy.json` with `"ban_person_words": true` at the repo root turns it on |
+
+Before writing copy, read the product's own copy rules (its CLAUDE.md, a copy brief) and its existing word tables, and reuse them. After a pass that rewrites copy, read each before and after pair for a change in meaning, since a tone-only pass in winhere-pim PR #124 changed six rules.
+
+Enforcement: `scripts/style/code-copy-lint.py` blocks the precise shapes above on a write (through `guard-prose-quality.sh`) and sweeps a tree with `--sweep <dir>`. It checks only status-sized strings (80 characters or less) for the narrating shapes, so help text and honest error reasons ("so it cannot be read") pass. Hedged voice, meaning drift and over-compression need a reader: `/ui-categorical-check` carries that question. Evidence for every shape: `/Users/alcatraz627/Code/Claude/i-dream/.claude/output/20261207-0330-away-batch/slop-shapes.md`.
 
 ## Provenance and the method note
 

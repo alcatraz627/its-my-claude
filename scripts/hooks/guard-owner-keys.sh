@@ -23,8 +23,12 @@ KEYS="${FRONTDESK_OWNER_KEYS_DIR:-$HOME/.frontdesk/owner-keys}"
 tool=$(printf '%s' "$input" | jq -r '.tool_name // empty' 2>/dev/null)
 cwd=$(printf '%s' "$input" | jq -r '.cwd // empty' 2>/dev/null)
 
+# Every ask is logged with what it asked on, so the owner can review why a prompt
+# appeared: hooks/warn-events.jsonl rows with hook_id guard-owner-keys.
+# ask <message> <what it asked on: the file or the command> <short reason for the log>
 ask() {
-  bash "$HOME/.claude/scripts/hooks/warn-log.sh" --hook guard-owner-keys --action ask --heeded unknown >/dev/null 2>&1 || true
+  bash "$HOME/.claude/scripts/hooks/warn-log.sh" --hook guard-owner-keys --action ask --heeded unknown \
+    --cwd "$cwd" --target "$(printf '%s' "${2:-}" | head -c 400)" --detail "${3:-$1}" >/dev/null 2>&1 || true
   jq -cn --arg r "Owner keys guard: $1 The keys in $KEYS are trusted as you by frontdesk, claude-ipc and the csync agent. Approve only if you asked for this change." \
     '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"ask",permissionDecisionReason:$r}}'
   exit 0
@@ -49,7 +53,7 @@ case "$tool" in
     [ -n "$fp" ] || exit 0
     case "$fp" in /*|~*) ;; *) [ -n "$cwd" ] && fp="$cwd/$fp";; esac
     real=$(resolve "$fp")
-    inside "$real" && ask "$tool on $fp."
+    inside "$real" && ask "$tool on $fp." "$fp" "$tool"
     exit 0
     ;;
   Bash)
@@ -58,10 +62,20 @@ case "$tool" in
     cwd_real=""
     [ -n "$cwd" ] && cwd_real=$(resolve "$cwd")
     names=0
-    case "$cmd" in *owner-keys*) names=1;; esac
+    # The folder's path, not the word: guard-owner-keys.sh and its tests share the word.
+    case "$cmd" in *"$keys_real"*|*"$KEYS"*|*".frontdesk/owner-keys"*) names=1;; esac
     if [ "$names" = 0 ] && ! { [ -n "$cwd_real" ] && inside "$cwd_real"; }; then
       exit 0
     fi
+    # Read the command the way the shell would: a commit message or an ipc
+    # message that names the folder is text, not a write, and passes.
+    reason=$(printf '%s' "$cmd" | python3 "$HOME/.claude/scripts/hooks/owner-keys-bash.py" "$keys_real" "$cwd_real" "$KEYS" 2>/dev/null)
+    rc=$?
+    if [ "$rc" = 0 ]; then
+      [ -n "$reason" ] && ask "this command would change the owner keys folder ($reason)." "$cmd" "$reason"
+      exit 0
+    fi
+    # The parser could not read it: fall back to the strict check below.
     # A plain read passes: a read-only first word, no redirect into a file, no in-place flag.
     first=$(printf '%s' "$cmd" | awk '{print $1}')
     case "$first" in
@@ -70,7 +84,7 @@ case "$tool" in
           exit 0
         fi ;;
     esac
-    ask "this command touches the owner keys folder: $cmd"
+    ask "this command touches the owner keys folder: $cmd" "$cmd" "unparsed command names the folder"
     ;;
   *) exit 0 ;;
 esac
