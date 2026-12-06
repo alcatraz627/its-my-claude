@@ -295,9 +295,9 @@ expect("malformed rows are not a job, and do not raise", K.job_created_since(odd
 
 
 def step(ctx_tokens=300000, pct=10, reset_min=120, gated=False, wakes=0, away=60, cache=45, hour=15, hint=None,
-         chains=1, left=None, dumped=False, declared_done=False, busy=False):
+         chains=1, left=None, dumped=False, declared_done=False, busy=False, finish="finish"):
     return K.next_step(ctx_tokens, pct, reset_min, 98, gated, wakes, away, cache, hour, hint, 1000.0, chains, left, dumped,
-                       declared_done=declared_done, busy=busy)[0]
+                       declared_done=declared_done, busy=busy, finish=finish)[0]
 
 
 # The usage gate: a 5h reading from a window that already reset says nothing, and keep-warm's
@@ -476,13 +476,13 @@ expect("and removes its own job", "CronDelete" in ctx(out))
 expect("a dump wake is only asked, not yet finished", state("a3").get("dump_asked") and not state("a3").get("stopped"))
 
 
-def wake_turn_ends(sid, dumped):
-    """The wake's turn ends, having run /core-dump or having declined to."""
+def wake_turn_ends(sid, dumped, tasks=None):
+    """The wake's turn ends, having run /core-dump or having declined to, with these background jobs."""
     p = os.path.join(T, "%s-wake-%d.jsonl" % (sid, time.time() * 1000))
     block = {"type": "tool_use", "name": "Skill", "input": {"skill": "core-dump"}} if dumped else {"type": "text", "text": "busy"}
     open(p, "w").write(json.dumps({"type": "assistant", "timestamp": dt.datetime.now(dt.timezone.utc).isoformat().replace(
         "+00:00", "Z"), "message": {"content": [block]}}) + "\n")
-    hook("hook-stop", session_id=sid, transcript_path=p)
+    hook("hook-stop", session_id=sid, transcript_path=p, background_tasks=tasks or [])
 
 
 wake_turn_ends("a3", dumped=True)
@@ -505,13 +505,14 @@ limits(10)
 # no dump at all. A declined dump must leave the session live.
 begin("a4d")
 set_state("a4d", wakes=1)
+jobs = [{"status": "running", "command": "make build"}]
 fire("a4d", tokens=900000, away=600)
-wake_turn_ends("a4d", dumped=False)
-expect("a declined dump wake leaves the session live", not state("a4d").get("stopped") and not state("a4d").get("dumped"))
+wake_turn_ends("a4d", dumped=False, tasks=jobs)
+expect("a dump declined while its jobs run leaves the session live", not state("a4d").get("stopped") and not state("a4d").get("dumped"))
 expect("and is logged as declined", any(e["ev"] == "dump-declined" for e in events("a4d")))
 for _ in range(K.MAX_DECLINES - 1):
     fire("a4d", tokens=900000, away=600)
-    wake_turn_ends("a4d", dumped=False)
+    wake_turn_ends("a4d", dumped=False, tasks=jobs)
 expect("after the cap keep-warm stops asking", state("a4d")["stopped"] is True)
 
 # 70a1013f, 2026-12-06: with the skill already loaded, the agent wrote the dump step by step
@@ -651,7 +652,9 @@ begin("c4")
 expect("the mute works", hook("hook-prompt", session_id="c4", prompt="x", transcript_path=cold).get("decision") != "block")
 os.remove(ENV["KEEPWARM_COLD_GATE_MUTE"])
 begin("c5")
-expect("a task notification is not asked", hook("hook-prompt", session_id="c5", prompt="<task-notification> done", transcript_path=cold).get("decision") != "block")
+out = hook("hook-prompt", session_id="c5", prompt="<task-notification> done", transcript_path=cold)
+expect("a task notification to a cold session is held, not asked", "Held for the owner" in out.get("reason", "")
+       and "Cache is cold" not in out.get("reason", ""))
 set_state("c5", last_activity=time.time() - 45 * 60, work_at=time.time() - 45 * 60)
 expect("a keep-warm fire is not asked", "Cache is cold" not in hook("hook-prompt", session_id="c5", prompt="[keepwarm] idle check", transcript_path=cold).get("reason", ""))
 json.dump({"kind": "core-dump", "session_id": "named", "session_uuid": "c6", "checkpoint_path": "/x/_dump.claude.md"}, open(INDEX, "w"))
@@ -823,6 +826,69 @@ chains = subprocess.run([sys.executable, "-c", "import importlib.util as u;s=u.s
                          "m=u.module_from_spec(s);s.loader.exec_module(m);print(m.pending_chains())" % KW],
                         capture_output=True, text=True, env=dict(ENV, KEEPWARM_DIR=kw_env_dir)).stdout.strip()
 expect("only sessions with a warm cache count as live chains", chains == "2")
+
+# The owner's away.finish setting.
+hold3h = {"until": 2000, "kind": "hard"}
+expect("away.finish stop: an /away checkpoints even while work runs", step(hint=hold3h, busy=True, finish="stop") == "dump")
+expect("away.finish finish (default): it waits for that work", step(hint=hold3h, busy=True, cache=10) == "wait")
+expect("away.finish through: a full context is no reason to stop", step(ctx_tokens=near, wakes=1, away=40, finish="through") == "warm"
+       and step(ctx_tokens=near, wakes=1, away=40) == "dump")
+# An /away can checkpoint before the cache is due, so its busy check must run then too.
+begin("q1")
+set_state("q1", hint={"until": time.time() + 3 * 3600, "kind": "hard"}, bg_live=True)
+expect("an /away before the cache is due still waits for a running job", "/core-dump" not in ctx(fire("q1", cache=10, away=10)))
+set_state("q1", stopped=True)
+
+# Step 4: a halted or cold session holds what the owner did not type, and shows it on return.
+NOTE = "<task-notification>\n<task-id>b1</task-id>\n<output-file>/tmp/b1.output</output-file>\n<summary>Background command \"build\" completed (exit code 0)</summary>\n</task-notification>"
+begin("r1")
+set_state("r1", stopped=True, dumped=True)
+out = hook("hook-prompt", session_id="r1", prompt=NOTE, transcript_path=transcript(300000))
+expect("a job report to a halted session is held, with no turn", out.get("decision") == "block" and "Held for the owner" in out.get("reason", ""))
+expect("and saved for the owner", os.path.exists(os.path.join(T, "kw", "r1.held")) and any(e["ev"] == "held" for e in events("r1")))
+hook("hook-prompt", session_id="r1", prompt="Another Claude session sent a message: are you done?", transcript_path=transcript(300000))
+wake_prompt = "<task-notification>\n<summary>Stop hook feedback</summary>\nKeep-warm wake 2"
+expect("keep-warm's own wake is never held", hook("hook-prompt", session_id="r1", prompt=wake_prompt).get("decision") is None)
+held_cli = subprocess.run([sys.executable, KW, "held", "r1"], capture_output=True, text=True, env=ENV).stdout
+expect("the held command lists them for /catchup", "build\" completed" in held_cli and "/tmp/b1.output" in held_cli
+       and "are you done" in held_cli)
+back = ctx(hook("hook-prompt", session_id="r1", prompt="back, anything happen?"))
+expect("the owner's next message carries what was held", "held 2 message(s)" in back and "build\" completed" in back)
+expect("only once", "held" not in ctx(hook("hook-prompt", session_id="r1", prompt="and now?")))
+set_state("r1", stopped=True)
+
+begin("r2")
+expect("a job report to a warm, live session starts its turn as before",
+       hook("hook-prompt", session_id="r2", prompt=NOTE, transcript_path=transcript(300000, age_min=5)).get("decision") is None)
+out = hook("hook-prompt", session_id="r2", prompt=NOTE, transcript_path=transcript(500000, age_min=180))
+expect("one to a cold session is held, cold or halted alike", out.get("decision") == "block" and "cold" in out.get("reason", ""))
+expect("but not when the owner allows wakes", hook("hook-prompt", env=dict(ENV, KEEPWARM_HALT_WAKES="allow"), session_id="r2",
+       prompt=NOTE, transcript_path=transcript(500000, age_min=180)).get("decision") is None)
+set_state("r2", stopped=True)
+
+begin("r3")
+set_state("r3", stopped=True, dumped=True)
+json.dump({"hibernate": {"strategy": "resume", "at": time.time(), "reset_epoch": time.time() + 60}},
+          open(os.path.join(T, "u5", "r3.json"), "w"))
+expect("a hibernation's resume still resumes", hook("hook-prompt", session_id="r3",
+       prompt="[usage-resume] The 5h window has reset.").get("decision") is None)
+os.remove(os.path.join(T, "u5", "r3.json"))
+
+# A decline is asked again only while the session's own work still runs.
+for sid, running in (("r4", False), ("r5", True)):
+    begin(sid)
+    set_state(sid, wakes=1, bg_live=running)
+    fire(sid, tokens=900000, away=600)
+    wake_turn_ends(sid, dumped=False, tasks=[{"status": "running", "command": "make build"}] if running else [])
+expect("declining with nothing running ends the asking", state("r4")["stopped"] is True)
+expect("declining while a job runs keeps the session asked again", not state("r5").get("stopped"))
+set_state("r5", stopped=True)
+
+# The owner's own /core-dump in a turn halts the session too.
+begin("r6")
+hook("hook-prompt", session_id="r6", prompt="finish up, then /core-dump")
+hook("hook-stop", session_id="r6", transcript_path=skill_transcript("r6", "core-dump", age_min=0))
+expect("a dump in the owner's turn halts the session", state("r6")["stopped"] is True and state("r6")["dumped"] is True)
 
 expect("bad hook input never blocks", subprocess.run([sys.executable, KW, "hook-prompt"], input="not json", capture_output=True, text=True, env=ENV).returncode == 0)
 finish()

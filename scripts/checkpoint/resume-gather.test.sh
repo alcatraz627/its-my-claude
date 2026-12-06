@@ -396,6 +396,13 @@ gather --session-id sess-ptr --no-ipc
 expect "pointer resolution names the checkpoint" "checkpoint: $CK"
 expect "pointer entry name is used" "name ptr"
 
+echo "== messages keep-warm held for a halted session =="
+mkdir -p "$T/kw" "$T/.claude/checkpoints"
+printf '{"kind":"core-dump","session_uuid":"held-1111","checkpoint_path":"%s"}\n' "$CK" >> "$T/.claude/checkpoints/index.jsonl"
+printf '{"ts":"2026-12-06T13:00:00","why":"halted","text":"<task-notification><summary>Background command \\"nightly sync\\" completed</summary></task-notification>"}\n' > "$T/kw/held-1111.held"
+OUT=$(KEEPWARM_DIR="$T/kw" RG_KEEPWARM="$RG_DIR/../keepwarm/keepwarm.py" bash "$RG" "$CK" --no-ipc 2>&1)
+expect "a held job report is listed for the resume" "nightly sync"
+
 echo "---- $pass/$total passed"
 trash "$T" 2>/dev/null || true
 [ "$fail" -eq 0 ]

@@ -45,6 +45,7 @@ DUMPED = (False, True)
 DECLARED_DONE = (False, True)
 BUSY = (False, True)
 DUE = (52, 40)                                     # waiter, cron fallback
+FINISH = ("finish", "through", "stop")             # the owner's away.finish setting
 NOW = 1_800_000_000.0
 
 WHY_AWAY = "the owner said they are away and the session's own work is done"
@@ -87,13 +88,16 @@ def hint_of(kind):
 
 
 def grid():
-    for cell in itertools.product(CTX, WINDOW, GATED, WAKES, AWAY, CACHE, HINT, DUMPED, DECLARED_DONE, BUSY, DUE):
+    for cell in itertools.product(CTX, WINDOW, GATED, WAKES, AWAY, CACHE, HINT, DUMPED, DECLARED_DONE, BUSY, DUE, FINISH):
         # The cache clock restarts on every turn, the away clock only on the owner's, so the
         # cache can never be older than the absence. Such a state cannot happen.
         if cell[5] > cell[4]:
             continue
+        # The setting only changes a busy /away or a full context; elsewhere the default stands for it.
+        if cell[11] != "finish" and not ((cell[6] and cell[9]) or cell[0] == CTX[-1]):
+            continue
         yield dict(zip(("ctx", "window", "gated", "wakes", "away", "cache", "hint", "dumped", "declared_done",
-                        "busy", "due"), cell))
+                        "busy", "due", "finish"), cell))
 
 
 def decide(mod, c):
@@ -101,7 +105,7 @@ def decide(mod, c):
     return mod.next_step(c["ctx"], pct=pct, reset_min=reset, spent_pct=98, gated=c["gated"], wakes=c["wakes"],
                          away_min=c["away"], cache_age_min=c["cache"], hour=15.0, hint=hint_of(c["hint"]),
                          now=NOW, chains=1, tasks_left=None, dumped=c["dumped"], due_min=c["due"],
-                         declared_done=c["declared_done"], busy=c["busy"])
+                         declared_done=c["declared_done"], busy=c["busy"], finish=c["finish"])
 
 
 def violations(mod, c, action, why):
@@ -118,7 +122,11 @@ def violations(mod, c, action, why):
         bad.append("nothing warms or waits after a checkpoint: the session halts")
     if c["hint"] and not c["busy"] and not c["dumped"] and c["cache"] < mod.COLD_CACHE_MIN and action == "warm":
         bad.append("a session the owner said they left, with no work running, is never just kept warm")
-    if c["busy"] and not c["dumped"] and action == "dump" and fam in CHOSEN:
+    if c["finish"] == "through" and fam == "the context is near its auto-compact point":
+        bad.append("with away.finish through, a full context never ends the work")
+    if c["finish"] == "stop" and c["hint"] and c["busy"] and fam in ("its own background job or ipc ask is still open", "not due"):
+        bad.append("with away.finish stop, an /away never waits for running work")
+    if c["busy"] and not c["dumped"] and action == "dump" and fam in CHOSEN and not (c["finish"] == "stop" and fam == WHY_AWAY):
         bad.append("a busy session never gets a chosen dump")
     if c["wakes"] == 0 and action in ("dump", "mini") and fam not in FIRST_WAKE_DUMPS:
         bad.append("the first wake dumps only for an allowed reason")

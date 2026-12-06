@@ -287,9 +287,11 @@ A dump wake records `dump_asked`. `hook-stop` marks the session dumped and finis
 that turn really wrote one.
 
 - The proof is this session's row in the checkpoint index, or a call to the core-dump skill.
-- A declined dump is logged `dump-declined`, and the session stays live, so keep-warm asks
-  again at the next due fire.
-- After 3 declines (`MAX_DECLINES`) in one absence, it stops asking.
+- A declined dump is logged `dump-declined`. It is asked again at the next due fire only
+  while the session's own work still runs (a background job or an open ipc ask), because
+  that is the one reason a later dump can succeed.
+- A decline with nothing running ends the asking for this absence, and so do 3 declines
+  (`MAX_DECLINES`).
 
 ### A compaction is not a return
 
@@ -316,6 +318,18 @@ checkpoint turn refreshed it.
 - While the session's own work still runs (a background job or an open ipc ask), the
   checkpoint waits for it.
 
+The owner's `away.finish` setting (Switchboard, global or per project) changes step 1:
+
+| Value | What the agent's own work does once the owner leaves |
+|-------|------------------------------------------------------|
+| `finish` (default) | it finishes; a context near the auto-compact line ends it with a checkpoint |
+| `through` | it finishes, driving through compaction; a full context is no reason to stop |
+| `stop` | it stops; an `/away` checkpoints even while a job runs |
+
+The checkpoint wake also tells the agent to delete the jobs it made to wake itself
+(self-wakes, `/loop`), keeping any the owner asked for. If a `/goal` is armed and not met,
+the agent names each unmet clause and the step only the owner can take.
+
 `away` never resumes work by itself. Waiting for the 5h reset and then carrying on is a
 hibernation, which usage5h runs (`features/usage-speedbumps.md`). So `away` hands a hold to
 usage5h when the hold is really that wait:
@@ -328,6 +342,32 @@ usage5h when the hold is really that wait:
 It then prints usage5h's steps (the wake to arm, the pings), and keep-warm stands aside while
 the hibernation runs. When the session comes back, the waiter starts by itself at the turn's
 end. Only the cron fallback needs its job re-armed.
+
+## Halted and cold sessions
+
+A session is halted once its checkpoint is written, by a keep-warm wake or by a `/core-dump`
+in any turn. It starts no new work until the owner types. A session is cold when its last
+answer is 60+ minutes old and its context is 100k+, so any turn would rebuild the whole
+context.
+
+What happens to a prompt the owner did not type, in either kind of session:
+
+1. It is blocked before any API call, so it costs nothing. Claude Code prints the block and
+   the prompt on screen.
+2. Its text is saved to `keepwarm/<session>.held`.
+3. The owner's next message there carries one line per held item: a job report's summary
+   and output file, or the start of a peer's message. The file is then marked delivered.
+4. `/catchup` lists undelivered items for the checkpoint's session, so a fresh session sees
+   them too. `keepwarm.py held <session id>` prints the same list.
+
+Three kinds of prompt always pass: keep-warm's own wakes, a hibernation's resume while
+hibernating, and anything with keep-warm switched off. The owner's `away.halt_wakes`
+setting (Switchboard) set to `allow` turns the hold off for a project.
+
+Claude Code does not deliver a blocked job report again later (probe, 6 December). Without
+the replay, the agent would never learn the job finished.
+
+What the halt does not do yet: it does not tell a peer session that its message was held.
 
 ## The cold-session gate
 
@@ -452,6 +492,7 @@ Why each guard exists, newest first.
 
 | Date | What happened | What changed |
 |------|---------------|--------------|
+| 6 Dec | job reports and peer messages woke halted and cold sessions, paying to rebuild them | non-owner prompts to those sessions are held and shown on return |
 | 6 Dec | agents promised to keep sessions warm until the owner's stated time, and a hard `/away` hold kept warming after the checkpoint | `/away` records the plan (finish, checkpoint, halt); nothing warms after a checkpoint |
 | 6 Dec | agents with the core-dump skill already loaded wrote the dump step by step, and were logged as declining and asked twice more | the checkpoint index row counts as proof |
 | 6 Dec | 14 sessions dead since early November still counted in the window sum | only a warm cache counts as a live session |

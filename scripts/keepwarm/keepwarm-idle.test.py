@@ -222,7 +222,7 @@ state("t1", last_activity=ago(53), work_at=ago(53), had_tasks=True, declared=don
 r = idle("t1")
 expect("the agent declaring nothing is left makes it the dump", r.returncode == 2 and "core-dump" in r.stderr)
 expect("and the dump text tells the agent to finish or park unblocked work, not to start nothing",
-       "finish it or park it" in r.stderr and "Start nothing else" not in r.stderr)
+       "finish or park unblocked work" in r.stderr and "Start nothing else" not in r.stderr)
 state("t2", last_activity=ago(53), work_at=ago(53), had_tasks=True,
       declared={"kind": "hold", "text": "hold, your pick", "at": time.time()})
 r = idle("t2")

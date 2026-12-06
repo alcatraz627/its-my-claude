@@ -37,6 +37,8 @@ IPC = os.environ.get("RG_IPC", "claude-ipc")
 GH = os.environ.get("RG_GH", "gh")
 LEFT = os.environ.get("RG_LEFT", os.path.join(HERE, "..", "goals", "views", "left.py"))
 SHELL_MEM = os.environ.get("RG_SHELL_MEM", os.path.join(HOME, ".claude", "scripts", "shell-mem.sh"))
+KEEPWARM = os.environ.get("RG_KEEPWARM", os.path.join(HOME, ".claude", "scripts", "keepwarm", "keepwarm.py"))
+CK_INDEX = os.environ.get("RG_CK_INDEX", os.path.join(HOME, ".claude", "checkpoints", "index.jsonl"))
 CHECK_TIMEOUT = 10
 ABS_PATH = re.compile(r"(?<![\w/.])(/[A-Za-z0-9_.+~@-]+(?:/[A-Za-z0-9_.+~@-]+)+)")
 STOPWORDS = set("the a an and or of to in on for with this that is are be it its their from by at as not no do does".split())
@@ -499,6 +501,31 @@ def sec_ipc(ctx):
     if ctx["project_root"]:
         j, why = jrun([IPC, "inbox", "--project", ctx["project_root"]])
         out.append(f"project mailbox: {len(j.get('messages', []))} message(s)" if isinstance(j, dict) else "project mailbox: " + unk(why))
+    out.extend(held_lines(ctx["ck"].path))
+    return out
+
+
+def held_lines(ck_path):
+    """Messages keep-warm held while the dumped session was halted or cold, never shown to anyone."""
+    sids = set()
+    try:
+        with open(CK_INDEX) as f:
+            for line in f.readlines()[-2000:]:
+                try:
+                    o = json.loads(line)
+                except ValueError:
+                    continue
+                if o.get("checkpoint_path") == ck_path and o.get("session_uuid"):
+                    sids.add(o["session_uuid"])
+    except OSError:
+        return []
+    out = []
+    for sid in sorted(sids):
+        rc, o, _e = run([sys.executable, KEEPWARM, "held", sid], timeout=5)
+        rows = [r for r in o.splitlines() if r.strip()] if rc == 0 else []
+        if rows:
+            out.append(f"held while halted or cold ({len(rows)}), never seen by the agent:")
+            out.extend("  " + r for r in rows[-10:])
     return out
 
 
