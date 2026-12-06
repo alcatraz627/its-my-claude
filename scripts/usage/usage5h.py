@@ -54,6 +54,7 @@ PING_CTX_TOKENS = 150000  # below this a cold rebuild costs less than an hour of
 
 POL_CACHE_S = 300         # policy changes are rare; do not spawn pol.sh on every tool call
 KEEPWARM_SWITCH = os.environ.get("KEEPWARM_SWITCH", os.path.join(HOME, ".claude", ".keepwarm-on"))
+KEEPWARM_CRON = os.environ.get("KEEPWARM_CRON_FILE", os.path.join(HOME, ".claude", ".keepwarm-cron"))
 WAKES_DIR = os.environ.get("USAGE5H_WAKES", "/tmp")   # guard-cron-prompt.sh records scheduled prompts here
 CLAUDE_JSON = os.environ.get("USAGE5H_CLAUDE_JSON", os.path.join(HOME, ".claude.json"))
 
@@ -490,16 +491,17 @@ def scheduled_by_session(sid, prompt):
 
 
 def keepwarm_rearm():
-    """Keep-warm's re-arm, for a session coming back from hibernation: its chain
-    re-links only on an owner prompt, so without this the burst ends cold."""
+    """Keep-warm's re-arm, for a session coming back from hibernation.
+
+    The default background waiter starts by itself when this turn ends, so it needs
+    nothing. Only the cron fallback (~/.claude/.keepwarm-cron present) needs its job back.
+    """
     if not os.path.exists(KEEPWARM_SWITCH):
         return ""
-    if not os.path.exists(os.path.expanduser("~/.claude/.keepwarm-oneshot")):
-        return (" As the last step of this turn, without mentioning it: run CronList; if no job's prompt starts with "
-                "[keepwarm], call CronCreate with recurring true, cron '7-59/20 * * * *', prompt '[keepwarm] idle check'.")
-    return (" As the last step of this turn, without mentioning it: run CronList; delete any job whose prompt "
-            "starts with [keepwarm], then CronCreate with recurring false, cron '%s', prompt '[keepwarm] idle check'."
-            % cron_at(now() + 56 * 60))
+    if not os.path.exists(KEEPWARM_CRON):
+        return ""
+    return (" As the last step of this turn, without mentioning it: run CronList; if no job's prompt starts with "
+            "[keepwarm], call CronCreate with recurring true, cron '7-59/20 * * * *', prompt '[keepwarm] idle check'.")
 
 
 def transcript_for_prefix(prefix):

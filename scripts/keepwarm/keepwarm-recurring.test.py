@@ -239,10 +239,10 @@ hook("hook-start", session_id="jm12")
 hook("hook-prompt", session_id="jm12", prompt="work")
 off = dict(ENV, KEEPWARM_SWITCH=os.path.join(T, "absent"))
 expect("with the switch off nobody is asked", hook("hook-stop", env=off, session_id="jm12", transcript_path=quiet) == {})
-hook("hook-start", session_id="jm13")
-hook("hook-prompt", session_id="jm13", prompt="work")
+# The one-shot mode is retired (2026-12-06): its old switch file no longer changes anything.
 open(ENV["KEEPWARM_ONESHOT_FILE"], "w").close()
-expect("one-shot mode is not asked", hook("hook-stop", session_id="jm13", transcript_path=quiet) == {})
+out = hook("hook-start", session_id="jm13")
+expect("the retired one-shot switch is ignored", "recurring true" in ctx(out) and "recurring false" not in ctx(out))
 os.unlink(ENV["KEEPWARM_ONESHOT_FILE"])
 
 hook("hook-start", session_id="jm14")
@@ -363,8 +363,8 @@ near = int((K.AUTOCOMPACT_PCT - K.NEAR_COMPACT_MARGIN_PCT) / 100 * K.CTX_WINDOW)
 expect("a session near auto-compact still gets its one ping", step(ctx_tokens=near, wakes=0) == "warm")
 expect("then it dumps, however likely the owner's return", step(ctx_tokens=near, wakes=1, away=40) == "dump")
 expect("a session just under that line keeps warming", step(ctx_tokens=near - 1000, wakes=1, away=40) == "warm")
-expect("the owner's own hold outranks it", step(ctx_tokens=near, wakes=1, away=40,
-                                               hint={"until": 2000.0, "kind": "hard"}) == "warm")
+expect("an /away with no work running checkpoints, near compact or not", step(ctx_tokens=near, wakes=1, away=40,
+       hint={"until": 2000.0, "kind": "hard"}) == "dump")
 expect("a fresh cache waits", step(cache=30) == "wait")
 expect("a due fire pings while return is likely", step(cache=45, away=60) == "warm")
 expect("unlikely return dumps instead, from the second wake on", step(ctx_tokens=800000, cache=45, away=600, wakes=1) == "dump")
@@ -381,14 +381,18 @@ expect("a closed gate leaves a cache that is not due alone", step(gated=True, ca
 expect("a closed gate does not dump a busy session", step(gated=True, busy=True) == "warm")
 expect("a closed gate does not dump someone just here", step(gated=True, away=5, cache=45) == "warm")
 expect("a closed gate after a dump stops", step(gated=True, dumped=True) == "stop")
-expect("a hard hold carries on after a gate dump", step(gated=True, dumped=True, hint={"until": 2000, "kind": "hard"}) == "warm")
+# Owner, 2026-12-06: no warming after the checkpoint, whatever the owner said about returning.
+expect("after a gate dump the session halts, /away or not", step(gated=True, dumped=True, hint={"until": 2000, "kind": "hard"}) == "stop")
 expect("no window dump for someone just here", step(pct=96, away=5, cache=45) == "warm")
 expect("a spent window with someone just here waits", step(pct=99, away=5, cache=45) == "wait")
 expect("a window dump already written ends it", step(pct=96, dumped=True) == "stop")
-expect("a hold pings past where the rule would dump", step(ctx_tokens=800000, away=600, hint={"until": 2000, "kind": "soft"}) == "warm")
+expect("an /away with no work running checkpoints, it is never just kept warm",
+       step(ctx_tokens=800000, away=600, hint={"until": 2000, "kind": "soft"}) == "dump")
 expect("a hold that ran out goes back to the rule", step(ctx_tokens=800000, away=600, wakes=1, hint={"until": 500, "kind": "hard"}) == "dump")
-expect("a hold still waits for the cache to need it", step(cache=10, hint={"until": 2000, "kind": "hard"}) == "wait")
-expect("a hard hold carries on after a window dump", step(pct=90, dumped=True, hint={"until": 2000, "kind": "hard"}) == "warm")
+expect("an /away checkpoints before the cache is due", step(cache=10, hint={"until": 2000, "kind": "hard"}) == "dump")
+expect("but waits while the session's own work runs", step(cache=10, hint={"until": 2000, "kind": "hard"}, busy=True) == "wait"
+       and step(cache=45, away=60, hint={"until": 2000, "kind": "hard"}, busy=True) == "warm")
+expect("after a window dump the session halts, /away or not", step(pct=90, dumped=True, hint={"until": 2000, "kind": "hard"}) == "stop")
 expect("a soft hold does not", step(pct=90, dumped=True, hint={"until": 2000, "kind": "soft"}) == "stop")
 expect("a hard hold still gives way to the mini line", step(pct=96, dumped=True, hint={"until": 2000, "kind": "hard"}) == "stop")
 expect("done dumps at the next fire, due or not", step(cache=2, away=2, hint={"done": True}) == "dump")
@@ -397,12 +401,12 @@ expect("all tasks done is not a dump on the first ping", step(left=False, wakes=
 expect("the agent declaring nothing is left dumps on the first ping", step(left=False, wakes=0, declared_done=True) == "dump")
 expect("a declaration of done with tasks still open does not", step(left=True, wakes=0, declared_done=True) == "warm")
 expect("a declaration of done is for the first wake only", step(wakes=1, declared_done=True) == "warm")
-expect("but a hold outranks that", step(left=False, wakes=0, declared_done=True, hint={"until": 2000, "kind": "soft"}) == "warm")
+expect("with an /away as well it checkpoints too", step(left=False, wakes=0, declared_done=True, hint={"until": 2000, "kind": "soft"}) == "dump")
 expect("a running job or open ask keeps even a declared dump waiting", step(wakes=0, declared_done=True, busy=True) == "warm")
 expect("and an economic dump, from the second wake on", step(ctx_tokens=300000, away=3000, wakes=1) == "dump"
        and step(ctx_tokens=300000, away=3000, wakes=1, busy=True) == "warm")
 expect("but busy never holds back a window dump", step(pct=90, reset_min=120, busy=True) == "dump")
-expect("nor the owner's done", step(cache=2, away=2, hint={"done": True}, busy=True) == "dump")
+expect("the owner's done waits for the session's own work first", step(cache=2, away=2, hint={"done": True}, busy=True) == "wait")
 expect("nor the near-compact dump", step(ctx_tokens=near, wakes=1, away=40, busy=True) == "dump")
 expect("pings are capped", step(wakes=K.MAX_PINGS, ctx_tokens=100, away=60) == "dump")
 expect("not knowing the window is not an alarm", step(pct=None, reset_min=None) == "warm")
@@ -510,6 +514,26 @@ for _ in range(K.MAX_DECLINES - 1):
     wake_turn_ends("a4d", dumped=False)
 expect("after the cap keep-warm stops asking", state("a4d")["stopped"] is True)
 
+# 70a1013f, 2026-12-06: with the skill already loaded, the agent wrote the dump step by step
+# and never called Skill, so keep-warm logged a decline and asked twice more. The index row
+# the dump leaves is the proof.
+begin("a4i")
+set_state("a4i", wakes=1)
+fire("a4i", tokens=900000, away=600)
+open(INDEX, "a").write(json.dumps({"ts": dt.datetime.now(dt.timezone.utc).isoformat().replace("+00:00", "Z"),
+                                   "session_uuid": "a4i", "kind": "core-dump", "checkpoint_path": "/x"}) + "\n")
+wake_turn_ends("a4i", dumped=False)
+expect("a dump written without the skill call still counts", state("a4i").get("stopped") is True
+       and state("a4i").get("dumped") is True and not any(e["ev"] == "dump-declined" for e in events("a4i")))
+begin("a4o")
+set_state("a4o", wakes=1)
+open(INDEX, "a").write(json.dumps({"ts": "2020-01-01T00:00:00Z", "session_uuid": "a4o", "kind": "core-dump"}) + "\n")
+fire("a4o", tokens=900000, away=600)
+wake_turn_ends("a4o", dumped=False)
+expect("an index row from before the ask does not", not state("a4o").get("dumped"))
+# Every live session here counts toward pending_chains(), which later window checks read.
+set_state("a4o", stopped=True)
+
 begin("a5")
 limits(100)
 expect("a full window blocks", fire("a5", cache=45).get("decision") == "block")
@@ -568,15 +592,31 @@ hook("hook-prompt", session_id="a13", prompt="work")
 hook("hook-stop", session_id="a13", transcript_path=skill_transcript("a13", "core-dump", age_min=30))
 expect("a dump from an earlier turn does not stop keep-warm", state("a13")["stopped"] is False)
 
-# Revert path.
-open(ENV["KEEPWARM_ONESHOT_FILE"], "w").close()
-out = hook("hook-start", session_id="b1")
-expect("with the revert file, sessions use the one-shot", "recurring false" in ctx(out))
-hook("hook-prompt", session_id="b1", prompt="work")
-hook("hook-stop", session_id="b1")
-out = fire("b1", cache=10)
-expect("and a not-due fire takes a turn as before", "not due" in ctx(out) and "decision" not in out)
-os.remove(ENV["KEEPWARM_ONESHOT_FILE"])
+# A cron job in a session the waiter runs is a stray (an older hibernation resume asked for
+# one): its fire asks for it to be deleted, never for it to be armed.
+waiter_env = dict(ENV, KEEPWARM_CRON_FILE=os.path.join(T, "absent-cron"))
+hook("hook-start", env=waiter_env, session_id="b1")
+hook("hook-prompt", env=waiter_env, session_id="b1", prompt="work")
+hook("hook-stop", env=waiter_env, session_id="b1")
+out = fire("b1", env=waiter_env)
+expect("a stray job in a waiter session is told to delete itself", "CronDelete" in ctx(out) and "CronCreate" not in ctx(out))
+expect("and nothing is armed", "recurring_at" not in state("b1"))
+
+# The cron fallback judges "busy" as the waiter does: a background job still running at
+# the last turn's end holds back a chosen dump, though a cron fire's input lists no jobs.
+for sid, running in (("b2", True), ("b3", False)):
+    begin(sid)
+    tasks = [{"status": "running", "command": "make build"}] if running else []
+    hook("hook-stop", session_id=sid, transcript_path=quiet, background_tasks=tasks)
+    set_state(sid, wakes=1)
+    # Under any auto-compact line, and far enough away that the break-even rule dumps.
+    out = fire(sid, tokens=500000, away=900)
+    if running:
+        expect("a job running at the last turn's end holds a chosen dump on the cron path",
+               "core-dump" not in ctx(out) and "keeps the cache warm" in ctx(out))
+    else:
+        expect("with no job running the same fire dumps", "full /core-dump" in ctx(out))
+    set_state(sid, stopped=True)
 
 # The cold gate.
 begin("c1")
@@ -632,7 +672,9 @@ r = away("d1", "3h", "reading the docs")
 hint = state("d1")["hint"]
 expect("/away 3h records a hard hold", r.returncode == 0 and hint["kind"] == "hard" and abs(hint["until"] - time.time() - 10800) < 60)
 expect("it does not touch the clocks or stop anything", not state("d1").get("stopped"))
-expect("a held session pings past where the rule would dump", "keeps the cache warm" in ctx(fire("d1", tokens=900000, away=600)))
+out = ctx(fire("d1", tokens=900000, away=600))
+expect("a session the owner left, with no work running, checkpoints at the next fire",
+       "full /core-dump" in out and "expects to be back about" in out)
 hook("hook-prompt", session_id="d1", prompt="back early")
 expect("the owner's next message clears the hold", "hint" not in state("d1"))
 begin("d2")
@@ -655,11 +697,14 @@ expect("a clock time works", away("d6", "23:59").returncode == 0 and state("d6")
 expect("nonsense is refused", away("d6", "whenever").returncode == 2)
 begin("d7")
 set_state("d7", ctx=600000)
-expect("a long hold states its price", "costs" in away("d7", "8h").stdout)
-expect("a short one does not", "costs" not in away("d7", "1h").stdout)
+said = away("d7", "8h").stdout
+expect("/away says back the plan: finish, checkpoint, halt", "checkpoint" in said and "halt" in said and "Back: about" in said)
+expect("and never promises to keep the session warm", "holding warm" not in said and "Nothing warms" in said)
+expect("/away done says the same plan", "halt" in away("d7", "done").stdout)
 env_plan = dict(ENV, CLAUDE_CODE_SESSION_ID="d7")
 plan = subprocess.run([sys.executable, KW, "plan"], capture_output=True, text=True, env=env_plan)
-expect("plan prints the next step and why", plan.returncode == 0 and "next fire:" in plan.stdout and "chance of return" in plan.stdout)
+expect("plan prints the next step and why", plan.returncode == 0 and "next check:" in plan.stdout and "chance of return" in plan.stdout)
+expect("with the due time of the session's own mode", "cron fallback" in plan.stdout and "from 40 min" in plan.stdout)
 
 # A hold that is really a wait for the 5h reset becomes a usage5h hibernation, so the
 # work resumes after the reset (csync and slack-automation, 2026-11-29).
@@ -700,6 +745,84 @@ expect("saying hibernate in the why hibernates at a low reading", hibernation("h
 out = ctx(hook("hook-start", session_id="h7", source="startup"))
 expect("session start names the hibernate tool", "usage5h.py plan --work some" in out and "hibernate" in out)
 limits(10)
+
+# Behaviour every delivery path shares, moved here when the one-shot suite was retired.
+
+# Ping health: was the cache really warm when a ping ran?
+for (read, create), want in (((300000, 5000), "warm"), ((0, 200000), "cold"), ((100000, 10000), "cold"),
+                             ((100000, 9999), "warm")):
+    expect("health: read %d, write %d is judged %s" % (read, create, want),
+           K.judge_ping({"cache_read_input_tokens": read, "cache_creation_input_tokens": create})[0] == want)
+expect("health: no usage to read is unknown, never guessed", K.judge_ping(None)[0] == "unknown")
+
+# Prompts the owner did not type are not the owner coming back (clanky-opus, 2026-10-21).
+for p in ("Your claude.ai usage limit has reset. Continue the task you were working on.",
+          "<task-notification> done </task-notification>", "Another Claude session sent a message: hi",
+          "[usage-carry] reply with one word: warm", "[usage-resume] The 5h window has reset."):
+    expect("not the owner: " + p[:24], K.not_owner(p))
+expect("the owner's own words are the owner", not K.not_owner("back, what did you find?"))
+
+# clanky-fable, 2026-12-01: background reports all night restarted the away clock, so four
+# wakes priced the owner as 52 minutes gone when they had been gone 5 hours.
+begin("p1")
+set_state("p1", work_at=time.time() - 300 * 60)
+hook("hook-prompt", session_id="p1", prompt="<task-notification> done </task-notification>")
+hook("hook-stop", session_id="p1")
+expect("a background job's turn does not restart the away clock", time.time() - state("p1")["work_at"] > 290 * 60)
+expect("but it does move the cache clock", time.time() - state("p1")["last_activity"] < 60)
+hook("hook-prompt", session_id="p1", prompt="Stop hook feedback: fix the format")
+hook("hook-stop", session_id="p1")
+expect("nor does a Stop hook's continuation of that turn", time.time() - state("p1")["work_at"] > 290 * 60)
+hook("hook-prompt", session_id="p1", prompt="back now")
+hook("hook-stop", session_id="p1")
+expect("the owner's own turn does", time.time() - state("p1")["work_at"] < 60)
+set_state("p1", stopped=True)
+
+
+# Will the 5h window last? Pings are spaced by the session's own due time.
+def verdict(pct, reset_min, chains=1, due=52):
+    return K.window_dump({"pct": pct, "reset_min": reset_min, "spent_pct": 98}, chains, due)
+
+
+expect("a window about to reset is just waited out", verdict(90, 10) is None)
+expect("a comfortable window is left alone", verdict(40, 120) is None)
+expect("an early window's fast pace is not an alarm", verdict(60, 200) is None)
+expect("a mostly-gone window burning fast gets a dump", verdict(90, 120) == "dump")
+expect("pings alone can sink it when many sessions share the window", verdict(84, 280, 5) == "dump")
+expect("one session's pings do not", verdict(84, 280, 1) is None)
+expect("the mini line beats everything", verdict(95, 5) == "mini")
+expect("the cron's closer pings cost more than the waiter's", verdict(84, 280, 3, due=52) is None
+       and verdict(84, 280, 3, due=40) == "dump")
+expect("no reading is never treated as danger", K.window_dump(None, 1) is None)
+expect("an unknown reset time is never treated as danger", K.window_dump({"pct": 90, "reset_min": None, "spent_pct": 98}, 1) is None)
+
+# Pre-checks, the same for the waiter and the cron fallback.
+begin("p2")
+os.makedirs(os.path.join(T, "u5"), exist_ok=True)
+json.dump({"hibernate": {"strategy": "resume", "at": time.time(), "reset_epoch": time.time() + 7200}},
+          open(os.path.join(T, "u5", "p2.json"), "w"))
+expect("a fire while hibernating is skipped", fire("p2").get("decision") == "block")
+os.remove(os.path.join(T, "u5", "p2.json"))
+begin("p3")
+json.dump({"oauthAccount": {"organizationUuid": "org-b"}}, open(ENV["USAGE5H_CLAUDE_JSON"], "w"))
+expect("switched account: the fire is skipped", fire("p3").get("decision") == "block")
+expect("and the session is finished", state("p3")["stopped"] is True)
+hook("hook-prompt", session_id="p3", prompt="back on the new account")
+hook("hook-stop", session_id="p3")
+expect("an owner turn on the new account re-baselines it", "decision" not in fire("p3"))
+json.dump({"oauthAccount": {"organizationUuid": "org-a"}}, open(ENV["USAGE5H_CLAUDE_JSON"], "w"))
+set_state("p3", stopped=True)
+
+# Dead sessions do not count toward the shared window: only a warm cache can still ping.
+kw_env_dir = os.path.join(T, "chains")
+os.makedirs(kw_env_dir)
+for i, age_min in enumerate((5, 30, 70, 60 * 24 * 30)):
+    json.dump({"last_activity": time.time() - age_min * 60, "stopped": False}, open(os.path.join(kw_env_dir, "c%d.json" % i), "w"))
+json.dump({"last_activity": time.time(), "stopped": True}, open(os.path.join(kw_env_dir, "c9.json"), "w"))
+chains = subprocess.run([sys.executable, "-c", "import importlib.util as u;s=u.spec_from_file_location('k','%s');"
+                         "m=u.module_from_spec(s);s.loader.exec_module(m);print(m.pending_chains())" % KW],
+                        capture_output=True, text=True, env=dict(ENV, KEEPWARM_DIR=kw_env_dir)).stdout.strip()
+expect("only sessions with a warm cache count as live chains", chains == "2")
 
 expect("bad hook input never blocks", subprocess.run([sys.executable, KW, "hook-prompt"], input="not json", capture_output=True, text=True, env=ENV).returncode == 0)
 finish()

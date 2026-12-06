@@ -28,6 +28,7 @@ class Env:
         self.projects = os.path.join(self.root, "projects")
         self.wakes = os.path.join(self.root, "wakes")
         self.kw_switch = os.path.join(self.root, "kw-on")
+        self.kw_cron = os.path.join(self.root, "kw-cron")
         self.claude_json = os.path.join(self.root, "claude.json")
         self.kw_dir = os.path.join(self.root, "keepwarm")
         os.makedirs(self.kw_dir)
@@ -81,7 +82,8 @@ class Env:
     def run(self, args, stdin=None):
         env = dict(os.environ, USAGE5H_LIMITS=self.limits, USAGE5H_TURN_STATE=self.turn,
                    USAGE5H_DIR=self.dir, USAGE5H_PROJECTS=self.projects, USAGE5H_WAKES=self.wakes,
-                   KEEPWARM_SWITCH=self.kw_switch, USAGE5H_CLAUDE_JSON=self.claude_json, KEEPWARM_DIR=self.kw_dir)
+                   KEEPWARM_SWITCH=self.kw_switch, USAGE5H_CLAUDE_JSON=self.claude_json, KEEPWARM_DIR=self.kw_dir,
+                   KEEPWARM_CRON_FILE=self.kw_cron)
         r = subprocess.run([sys.executable, SCRIPT] + args, input=json.dumps(stdin) if stdin is not None else None,
                            capture_output=True, text=True, env=env, timeout=30)
         return r.stdout.strip()
@@ -246,14 +248,22 @@ for grace in ("[Usage limit reached; a short grace allowance remains", "[Earlier
     check("harness text does not cancel: " + grace[:22], "hibernating" in ctx(e.prompt(L, grace)))
 check("the hibernation survived them", "Carry on" in ctx(e.prompt(L, RESUME)))
 
-# Coming back from hibernation re-links keep-warm when it is on.
+# Coming back from hibernation: keep-warm's background waiter starts by itself when the
+# turn ends, so the resume asks for no job. Only the cron fallback needs its job back.
 open(e.kw_switch, "w").close()
 M = "mmmm0000-0000-0000-000000000000"
 e.transcript(M, 1, 230000)
 e.set(92, reset_in_min=150)
 e.run(["record", "--strategy", "resume", "--sid", "mmmm0000"])
 c = ctx(e.prompt(M, RESUME))
-check("a resume re-arms keep-warm", "[keepwarm] idle check" in c, c)
+check("a resume asks for no keep-warm job while the waiter runs", "[keepwarm]" not in c, c)
+open(e.kw_cron, "w").close()
+N = "nnnn0000-0000-0000-000000000000"
+e.transcript(N, 1, 230000)
+e.run(["record", "--strategy", "resume", "--sid", "nnnn0000"])
+c = ctx(e.prompt(N, RESUME))
+check("with the cron fallback on, a resume re-arms its job", "[keepwarm] idle check" in c and "recurring true" in c, c)
+os.remove(e.kw_cron)
 os.remove(e.kw_switch)
 
 # Subagents count toward the share.

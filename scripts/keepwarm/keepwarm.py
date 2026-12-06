@@ -7,8 +7,9 @@ plain numbers. It wakes the model only when a ping or a dump is really due, so a
 idle session prints nothing in between. How it behaves and why:
 ~/.claude/features/keepwarm.md
 
-Go back to the recurring job, which prints a line per idle fire: touch ~/.claude/.keepwarm-cron
-Go back to the older chain of one-shot jobs: touch ~/.claude/.keepwarm-oneshot
+Fallback if the silent waiter ever breaks: touch ~/.claude/.keepwarm-cron. New sessions then
+get a recurring job instead. It only delivers wakes; it decides exactly as the waiter does,
+and it prints a line per idle fire.
 
 Usage (hooks pass their JSON on stdin):
   keepwarm.py hook-start | hook-prompt | hook-stop | hook-idle
@@ -35,13 +36,8 @@ HOME = os.path.expanduser("~")
 DIR = os.environ.get("KEEPWARM_DIR", os.path.join(HOME, ".claude", "keepwarm"))
 SWITCH = os.environ.get("KEEPWARM_SWITCH", os.path.join(HOME, ".claude", ".keepwarm-on"))
 EVENTS = os.path.join(DIR, "events.jsonl")
-# The prompt cache lives one hour; wake just before it lapses.
-DUE_MIN = float(os.environ.get("KEEPWARM_DUE_MIN", "55"))
 PREFIX = "[keepwarm]"
 WAKE_PROMPT = "[keepwarm] idle check"
-# A one-shot cron is pinned to a minute; firing a little late is harmless, a
-# little early would find the session not yet due, so pad by one minute.
-ARM_PAD_S = 60
 USAGE_GATE = os.path.join(HOME, ".claude", "scripts", "cron", "usage-gate.sh")
 POL_SH = os.environ.get("POL_SH") or os.path.join(HOME, ".claude", "scripts", "pol", "pol.sh")
 # Tests set these to on/off instead of reading the owner's Switchboard switches.
@@ -56,33 +52,21 @@ NOT_OWNER = ("<task-notification>", "Another Claude session sent", "Stop hook fe
              "[usage-resume]", "[fleet-watch]")
 LIMIT_RESET = re.compile(r"usage limit has reset", re.I)
 
-# The upkeep for wake 1, 2, ..., by context USED; the last wake writes a full
-# core-dump and keep-warm stops. With wakes 55 min apart a small session stays
-# warm about 3.5 hours, a large one about 2.75; either way the owner can return
-# inside 2.5 hours for free, and later finds a dump instead of a cold cache.
-LARGE_PCT = 50
 # The sessions here run with the 1M-token window; only the fallback reading uses this.
 CTX_WINDOW = float(os.environ.get("KEEPWARM_CTX_WINDOW", "1000000"))
-PLAN = {
-    "small": ["warm", "warm", "dump"],
-    "large": ["warm", "dump"],
-}
 # Above this share of the 5h window a full dump might not finish, so write a short
 # one that says how to build the full one later.
 MINI_PCT = 95
 # The window is gone at this point: Claude Code refuses the turn outright.
 REFUSED_PCT = 100
-# A wake while the window is this full comes sooner, so a sudden jump in usage from
-# other sessions cannot carry it straight past the point where a dump still fits.
+# Below this fresh 5h reading, a gate closed on the 5h window alone is not believed.
 TIGHT_PCT = 85
-TIGHT_REARM_MIN = 25
 # A cached warm-up costs about 0.75 of a point of the window (measured 2026-10-22).
 PING_COST_PCT = 0.75
 WINDOW_MIN = 300
 PACE_CHECK_PCT = 85
 # Do not checkpoint a session out from under someone who was just typing in it.
 OWNER_NEARBY_MIN = 15
-ONESHOT = os.environ.get("KEEPWARM_ONESHOT_FILE", os.path.join(HOME, ".claude", ".keepwarm-oneshot"))
 CADENCE_MIN = int(os.environ.get("KEEPWARM_CADENCE_MIN", "20"))
 # A fire at this cache age or older pings, so with fires 20 minutes apart a ping
 # always lands before the 1 hour cache lapses.
@@ -142,10 +126,6 @@ UPKEEP = {
              "\"dump again\" to get the full /core-dump, or run /retro-dump on <session id> if it was closed. "
              "Close with its dump box in a code fence and nothing else. Start nothing else. Keep-warm stops here "
              "until the owner returns."),
-    "dump-hold": ("Keep-warm wake {n}: the owner said they will be back later, but the usage window may not last until "
-                  "then. Run the full /core-dump now (not mini) so a record exists. Close with its Phase 4 dump box in "
-                  "a code fence and nothing else. If you have unblocked work of your own, finish it or park it "
-                  "in the dump first; start nothing new. Keep-warm carries on if the window allows."),
 }
 DELETE_JOB = (" Before the dump, without mentioning it: run CronList and CronDelete any job whose prompt starts "
               "with [keepwarm].")
@@ -162,6 +142,11 @@ DECLARE_BRIEF = (" When a turn ends with a question to the owner, or with you wa
                  "line say what you will do if no reply comes: \"If no reply: <action>\", or \"If no reply: hold, "
                  "<what only the owner can give>\". The next wake follows that line. If nothing waits on the owner, "
                  "do the work instead of declaring it.")
+# How an agent handles the owner stepping away: record it, and say back the plan the tool
+# prints. Agents used to promise to keep the session warm until the owner's time.
+AWAY_BRIEF = (" When the owner says they are stepping away, run python3 ~/.claude/scripts/keepwarm/keepwarm.py "
+              "away <3h|21:30|done> \"why\" and tell them the plan line it prints. Never promise to keep the "
+              "session warm: once your own work is done it checkpoints and halts.")
 # "away" only says when the owner is back and never resumes work, so the tool for
 # waiting out the 5h reset is named beside it.
 HIBERNATE_BRIEF = (" To wait for the 5h usage reset and then carry on with the work (the owner calls this "
@@ -298,11 +283,8 @@ def context_used_pct(transcript):
     return 30.0   # unknown: treat as a worked session
 
 
-def klass(pct):
-    return "large" if pct >= LARGE_PCT else "small"
-
-
 GATE_WHY = "the usage gate is closed, so no more warm pings"
+AWAY_WHY = "the owner said they are away and the session's own work is done"
 # What the last closed gate read, so a dump wake can name the window that closed it.
 LAST_GATE = {"detail": ""}
 GATE_DETAIL = re.compile(r"5h=(\d+|\?)%\s+wk=(\d+|\?)%.*threshold (\d+)%")
@@ -379,8 +361,13 @@ def window_reading():
 
 
 def pending_chains():
-    """How many sessions have a keep-warm wake still to come. Each one spends from
-    the same window, so they decide together whether any of them gets across."""
+    """How many sessions could still send a keep-warm ping. Each one spends from the
+    same window, so they decide together whether any of them gets across.
+
+    Only a session whose cache is still warm can ping, so one idle past the cache's
+    life does not count. Before 2026-12-06 a state file only had to say "not stopped",
+    and 14 dead sessions from early November were counted as live.
+    """
     n = 0
     for p in glob.glob(os.path.join(DIR, "*.json")):
         try:
@@ -388,7 +375,7 @@ def pending_chains():
                 st = json.load(f)
         except (OSError, ValueError):
             continue
-        if not st.get("stopped") and (st.get("recurring_at") or (st.get("armed_at") or 0) > now_s() - 10 * 60):
+        if not st.get("stopped") and now_s() - (st.get("last_activity") or 0) < COLD_CACHE_MIN * 60:
             n += 1
     return n
 
@@ -409,45 +396,38 @@ def next_step(ctx_tokens, pct, reset_min, spent_pct, gated, wakes, away_min, cac
               chains, tasks_left, dumped, due_min=WARM_DUE_MIN, declared_done=False, busy=False):
     """What a keep-warm fire should do, given plain numbers. Returns (action, why).
 
-    Actions: warm (a one-word turn), dump, mini, wait (blocked, no turn, the job fires
-    again), stop (blocked, and finished until the owner returns). Same numbers, same
-    answer; nothing here reads a file except the return model. The first wake is a warm
-    tick unless the usage window forces a dump, the owner said done, or the agent declared
-    nothing is left (declared_done); busy means the session has its own work still open.
+    Actions: warm, dump, mini, wait (no turn, look again later), stop (finished until the
+    owner returns). An absence runs: finish own work, one checkpoint, halt; nothing warms
+    after the checkpoint (owner, 2026-12-06). The rules: ~/.claude/features/keepwarm.md
     """
-    holding = bool(hint and (hint.get("until") or 0) > now)
-    hard = holding and hint.get("kind") == "hard"
+    away_said = bool(hint and (hint.get("done") or (hint.get("until") or 0) > now))
     finish = lambda why: ("stop", why) if dumped else ("dump", why)
     if cache_age_min >= COLD_CACHE_MIN:
         return "stop", "the cache has already gone cold"
+    if dumped:
+        return "stop", "a checkpoint exists, so the session halts"
     if away_min >= OWNER_NEARBY_MIN:
         reading = {"pct": pct, "reset_min": reset_min, "spent_pct": spent_pct} if pct is not None else None
-        forced = window_dump(reading, chains)
+        forced = window_dump(reading, chains, due_min)
         if forced:
-            if not dumped:
-                return forced, "the 5h window will not last until its reset"
-            if not (hard and forced == "dump"):
-                return "stop", "the 5h window will not last and a dump exists"
-    if hint and hint.get("done"):
-        return finish("the owner said they are done")
+            return forced, "the 5h window will not last until its reset"
+    # The owner said they are leaving (/away with a time, or done): once the session's own
+    # work is finished, checkpoint at once and halt. While its work still runs, the normal
+    # rules below wait for it.
     if pct is not None and pct >= spent_pct:
         return "wait", "the window is spent"
+    if away_said and not busy:
+        return "dump", AWAY_WHY
     if cache_age_min < due_min:
         return "wait", "not due"
     # A dump that is only a choice, never a need, waits while the session still has a
     # background job running or an ipc ask unanswered: it is not idle, so not done.
-    choose = lambda why: ("warm", "its own background job or ipc ask is still open") if busy and not dumped else finish(why)
+    choose = lambda why: ("warm", "its own background job or ipc ask is still open") if busy else finish(why)
     # A closed usage gate (usually the weekly window past ops.usage_gate_pct) means no
     # more warm pings are worth paying for. It is not an emergency: the cache is left
     # alone until it is due, and a busy session is not dumped out from under its work.
-    # It comes before a hold so a held session still gets its record; a hard hold then
-    # carries on warming (see begin_wake).
     if gated and away_min >= OWNER_NEARBY_MIN:
-        if dumped:
-            return ("warm", "holding until the owner's time") if hard else ("stop", "the usage gate is closed and a dump exists")
         return choose(GATE_WHY)
-    if holding:
-        return "warm", "holding until the owner's time"
     # An empty task list only says the agent's checklist is empty, and the owner may be
     # mid-conversation. Only the agent saying "If no reply: nothing" makes the first wake a dump.
     if wakes == 0 and declared_done and tasks_left is not True:
@@ -473,14 +453,17 @@ def local_hour():
     return t.hour + t.minute / 60.0
 
 
-def oneshot_mode():
-    return os.path.exists(ONESHOT)
-
-
 def idle_mode(st):
     """True when the background waiter runs this session. A session that already holds
     a recurring job keeps it until it ends, or two things would ping the same cache."""
-    return not oneshot_mode() and not os.path.exists(CRON_FILE) and not st.get("recurring_at")
+    return not os.path.exists(CRON_FILE) and not st.get("recurring_at")
+
+
+def due_after(st):
+    """Minutes of cache age at which this session's next check pings. The waiter can run
+    close to the hour the cache lasts; the cron fallback fires on a 20 minute grid, so it
+    must ping earlier to land before the cache lapses."""
+    return IDLE_DUE_MIN if idle_mode(st) else WARM_DUE_MIN
 
 
 def cron_spec(sid):
@@ -492,9 +475,7 @@ def cron_spec(sid):
 
 
 def arm_text(sid, st):
-    """What the model must do to start the session's job. In one-shot mode, the old re-arm."""
-    if oneshot_mode():
-        return rearm_text(now_s(), st)
+    """What the model must do to start the session's job, for the cron fallback."""
     st["recurring_at"] = now_s()
     st["armed_at"] = now_s() + WARM_DUE_MIN * 60
     st.pop("job_seen", None)
@@ -623,15 +604,10 @@ def background_live(inp):
         sys.path.pop(0)
 
 
-def session_busy(sid, inp):
-    """Does the session still have work of its own open: a running background job or an unanswered ask?"""
-    return background_live(inp) or ipc_owed(sid)
-
-
-def window_dump(reading, chains):
+def window_dump(reading, chains, due_min=None):
     """Should this wake checkpoint now because the usage window will not last?
 
-    Returns "mini", "dump" or None. Holding a session warm costs a ping every 55
+    Returns "mini", "dump" or None. Holding a session warm costs a ping every due_min
     minutes until the window resets; if those pings would run the window out, the
     session cannot get across and the dump has to happen while a turn still works.
     Not knowing the reading or the reset time is never treated as danger.
@@ -643,7 +619,7 @@ def window_dump(reading, chains):
     reset_min = reading.get("reset_min")
     if not reset_min:
         return None
-    pings = int(reset_min // DUE_MIN) + 1
+    pings = int(reset_min // (due_min or IDLE_DUE_MIN)) + 1
     if reading["pct"] + pings * PING_COST_PCT * max(1, chains) >= reading["spent_pct"]:
         return "dump"
     # Other sessions usually spend far more than the pings do. This early in a window
@@ -707,48 +683,16 @@ def not_owner(prompt):
     return prompt.startswith(NOT_OWNER) or LIMIT_RESET.search(prompt[:200]) is not None
 
 
-def note_path(cwd, sid):
-    base = cwd or HOME
-    if base.rstrip("/").endswith("/.claude"):
-        return os.path.join(base, "session-notes", "%s.md" % sid)
-    return os.path.join(base, ".claude", "session-notes", "%s.md" % sid)
-
-
 def emit(obj):
     print(json.dumps(obj))
     return 0
 
 
-def next_cron(at_s):
-    """The 5-field cron line for one firing at the given moment, local time."""
-    t = dt.datetime.fromtimestamp(at_s)
-    return "%d %d %d %d *" % (t.minute, t.hour, t.day, t.month)
-
-
-def rearm_text(last_activity, st=None):
-    """What the model must do so the next wake lands when the session is due.
-    Records the armed time in the state, so an owner prompt can tell when the
-    one-shot chain has broken (a wake that never fired, or a finished cycle)."""
-    at = max(now_s() + ARM_PAD_S, last_activity + DUE_MIN * 60 + ARM_PAD_S)
-    reading = window_reading()
-    if reading and reading["pct"] >= TIGHT_PCT:
-        at = min(at, now_s() + TIGHT_REARM_MIN * 60)
-    if st is not None:
-        st["armed_at"] = at
-    return ("Re-arm keep-warm: run CronList; delete any job whose prompt starts with "
-            "[keepwarm], then call CronCreate with recurring false, cron '%s', prompt '%s'."
-            % (next_cron(at), WAKE_PROMPT))
-
-
 def chain_broken(st):
-    """True when no keep-warm wake is pending. A recurring job: never armed, or about
-    to expire. A one-shot: never armed, or the armed time has passed, with a few
-    minutes' grace for a late fire."""
-    if not oneshot_mode():
-        at = st.get("recurring_at")
-        return at is None or now_s() > at + JOB_LIFE_S
-    at = st.get("armed_at")
-    return at is None or now_s() > at + 10 * 60
+    """For the cron fallback: True when no job will fire, because it was never armed or
+    is about to reach its 7-day expiry."""
+    at = st.get("recurring_at")
+    return at is None or now_s() > at + JOB_LIFE_S
 
 
 def wake_marker(sid, on):
@@ -823,7 +767,7 @@ def hook_prompt(inp):
         text = None
         if dumping:
             log(sid, "stop", why="owner-dump")
-            if st.pop("recurring_at", None) and not oneshot_mode():
+            if st.pop("recurring_at", None):
                 text = "Keep-warm:" + DELETE_JOB
         if relink:
             log(sid, "relink")
@@ -837,115 +781,11 @@ def hook_prompt(inp):
     # A wake arriving proves the job exists, whatever the transcript search would say.
     st["job_seen"] = True
     save(sid, st)
-    if not os.path.exists(SWITCH):
-        return skip_wake("keep-warm is off")
-    if st.get("stopped"):
-        return skip_wake("keep-warm finished for this absence")
-    # A session where no owner turn ever finished (opened and left, or
-    # interrupted before an answer) holds nothing worth a paid wake or a dump.
-    # A state file from before this field existed counts as answered.
-    if not st.get("answered", True):
-        st["stopped"] = True
-        save(sid, st)
-        log(sid, "stop", why="nothing-answered")
-        return skip_wake("keep-warm skipped: no owner turn has finished in this session")
     reading = window_reading()
-    if reading and reading["pct"] >= REFUSED_PCT:
-        # Claude Code refuses the turn anyway; skipping it keeps the refusal off
-        # the owner's screen. The cache cannot be carried through a spent window.
-        log(sid, "skip", why="window-spent")
-        return skip_wake("keep-warm skipped: the 5h window is spent")
-    if hibernating(sid):
-        # The hibernation's own pings already keep this cache warm; a second
-        # chain would pay twice. Its wake brings the session back.
-        log(sid, "skip", why="hibernating")
-        return skip_wake("keep-warm skipped: the session is hibernating for the 5h window")
-    cur = account()
-    if st.get("account") and cur and cur != st["account"]:
-        # The owner switched accounts, so the cache this chain kept is gone and
-        # a wake would pay the new account to rebuild it for nobody.
-        st["stopped"] = True
-        save(sid, st)
-        log(sid, "stop", why="account-switch")
-        return skip_wake("keep-warm stopped: the signed-in account changed")
-    if not oneshot_mode():
-        return recurring_wake(sid, st, inp, reading)
-    last = st.get("last_activity", now_s())
-    idle_min = (now_s() - last) / 60.0
-    # The wake's own turn must not count as the owner's activity, or every
-    # cycle lands a minute short of due and fires twice.
-    st["in_wake"] = True
-    wake_marker(sid, True)
-    save(sid, st)
-    if idle_min >= OWNER_NEARBY_MIN:
-        forced = window_dump(reading, pending_chains())
-        # A closed usage gate (a window past its limit that the owner still watches) means
-        # no more warm-ups are worth paying for, so leave a dump. It is not an emergency:
-        # it waits for the due fire, and a session with its own work open is not dumped.
-        busy = False
-        if not forced and idle_min >= DUE_MIN and usage_gated(sid, reading):
-            busy = ipc_owed(sid)
-            if not busy:
-                forced = "dump"
-        if forced and st.get("dumped"):
-            st["stopped"] = True
-            st.pop("in_wake", None)
-            save(sid, st)
-            log(sid, "stop", why="usage-window-dump-exists")
-            return skip_wake("keep-warm finished: the usage window is closed and a dump exists")
-        if forced:
-            n = st.get("wakes", 0) + 1
-            pct = reading["pct"] if reading else "?"
-            # Asked, not done: hook-stop marks the session stopped only once the wake turn
-            # really ran /core-dump, and a declined dump keeps the chain going, so the
-            # re-arm goes in too.
-            st.update(wakes=n, last_activity=now_s(), dump_asked={"at": now_s(), "carry_on": False})
-            text = UPKEEP[forced].format(n=n, pct=pct) + " " + rearm_text(now_s(), st)
-            save(sid, st)
-            log(sid, "wake", n=n, action=forced, why="usage-window", pct=pct, idle_min=round(idle_min))
-            return emit({"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": text}})
-        if busy:
-            log(sid, "gate-busy", idle_min=round(idle_min))
-    if reading and reading["pct"] >= reading["spent_pct"]:
-        # Close enough to the limit that only a dump is worth a turn, and the owner
-        # was here too recently for one.
-        st.pop("in_wake", None)
-        save(sid, st)
-        log(sid, "skip", why="window-spent")
-        return skip_wake("keep-warm skipped: the 5h window is spent")
-    if idle_min < DUE_MIN:
-        # The owner worked after this wake was armed. Nothing to do but move
-        # the next wake to where it belongs; a block here would print in the
-        # terminal, which is the noise this branch exists to avoid.
-        log(sid, "rearm", idle_min=round(idle_min))
-        text = ("Keep-warm: not due, the owner was active %.0f min ago. %s Then reply with exactly "
-                "one word: warm. Start nothing else." % (idle_min, rearm_text(last, st)))
-        save(sid, st)
-        return emit({"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": text}})
-    n = st.get("wakes", 0) + 1
-    pct = context_used_pct(inp.get("transcript_path") or "")
-    k = klass(pct)
-    plan = PLAN[k]
-    action = plan[min(n, len(plan)) - 1]
-    st["stopped"] = n >= len(plan)
-    left = work_left(sid)
-    if left is None and st.get("had_tasks"):
-        left = False   # Claude Code clears a list once every task is done, so empty means finished
-    if n == 1 and left is not True and (st.get("declared") or {}).get("done"):
-        # The agent itself said nothing is left: checkpoint while warm and stop, rather
-        # than pay for warm-only wakes that end in the same dump anyway.
-        action, st["stopped"] = "dump", True
-    st.update(wakes=n, last_activity=now_s())
-    if action == "warm":
-        text = warm_text(n, st)
-    else:
-        text = UPKEEP[action].format(n=n, note=note_path(inp.get("cwd"), sid),
-                                     now=dt.datetime.now().strftime("%H:%M"))
-    if not st["stopped"]:
-        text += " " + rearm_text(now_s(), st)
-    save(sid, st)
-    log(sid, "wake", n=n, action=action, klass=k, ctx_pct=round(pct, 1), idle_min=round(idle_min))
-    return emit({"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": text}})
+    pre = precheck(sid, st, reading)
+    if pre:
+        return skip_wake(apply_precheck(sid, st, pre))
+    return recurring_wake(sid, st, inp, reading)
 
 
 def session_numbers(st, inp, reading):
@@ -967,27 +807,101 @@ def session_numbers(st, inp, reading):
     }
 
 
-def recurring_wake(sid, st, inp, reading):
-    """Decide one fire of the recurring job."""
+# What each pre-check outcome tells the owner when a cron fire is skipped.
+PRECHECK_TEXT = {
+    "off": "keep-warm is off",
+    "finished": "keep-warm finished for this absence",
+    "nothing-answered": "keep-warm skipped: no owner turn has finished in this session",
+    "window-spent": "keep-warm skipped: the 5h window is spent",
+    "hibernating": "keep-warm skipped: the session is hibernating for the 5h window",
+    "account-switch": "keep-warm stopped: the signed-in account changed",
+}
+
+
+def precheck(sid, st, reading):
+    """The reasons a check ends before any decision is weighed, the same for every way a
+    wake is delivered. Returns (kind, why) or None.
+
+    kind is "exit" (nothing to do: switched off, or already finished), "stop" (finish for
+    this absence) or "wait" (no ping now, look again later).
+    """
+    if not os.path.exists(SWITCH):
+        return "exit", "off"
+    if st.get("stopped"):
+        return "exit", "finished"
+    # A session where no owner turn ever finished (opened and left, or interrupted before
+    # an answer) holds nothing worth a paid wake or a dump. A state file from before this
+    # field existed counts as answered.
+    if not st.get("answered", True):
+        return "stop", "nothing-answered"
+    # Claude Code refuses a turn in a spent window anyway; skipping it keeps the refusal
+    # off the owner's screen.
+    if reading and reading["pct"] >= REFUSED_PCT:
+        return "wait", "window-spent"
+    # The hibernation's own pings already keep this cache warm; a second chain would pay twice.
+    if hibernating(sid):
+        return "wait", "hibernating"
+    # After an account switch the cache this session kept is gone, and a wake would pay
+    # the new account to rebuild it for nobody.
+    cur = account()
+    if st.get("account") and cur and cur != st["account"]:
+        return "stop", "account-switch"
+    return None
+
+
+def apply_precheck(sid, st, pre):
+    """Record a pre-check outcome and return its words for the owner's screen."""
+    kind, why = pre
+    if kind == "stop":
+        st["stopped"] = True
+        save(sid, st)
+        log(sid, "stop", why=why)
+    elif kind == "wait":
+        log(sid, "skip", why=why)
+    return PRECHECK_TEXT[why]
+
+
+def decide(sid, st, inp, reading, due_min):
+    """Weigh one check of a session: (action, why, nums, ctx_tokens).
+
+    Both delivery paths call this, the background waiter and the cron fallback, so the
+    same session state gets the same answer whichever delivers the wake. Only due_min
+    differs, because the cron fires on a 20 minute grid.
+    """
+    nums = session_numbers(st, inp, reading)
     transcript = inp.get("transcript_path") or ""
+    ctx_tokens = context_used_pct(transcript) * CTX_WINDOW / 100.0 if transcript else float(st.get("ctx") or 0)
+    due = nums["cache_age_min"] >= due_min
+    # The slow lookups only matter once a ping is due: the task list, the usage gate
+    # (two subprocesses) and whether the session still has work of its own running.
+    left = work_left(sid) if nums["wakes"] == 0 and due else None
+    if left is None and st.get("had_tasks"):
+        left = False   # Claude Code clears a list once every task is done, so empty means finished
+    gated = usage_gated(sid, reading) if due and nums["away_min"] >= OWNER_NEARBY_MIN else False
+    busy = due and (bool(st.get("bg_live")) or background_live(inp) or ipc_owed(sid))
+    action, why = next_step(ctx_tokens, gated=gated, chains=pending_chains(), tasks_left=left,
+                            due_min=due_min, busy=busy, **nums)
+    return action, why, nums, ctx_tokens
+
+
+def recurring_wake(sid, st, inp, reading):
+    """Deliver one fire of the cron fallback's job; the decision is the waiter's own."""
     if not st.get("recurring_at"):
-        # A session still on the old one-shot chain moves over at its next fire. That
-        # takes one turn, and the job then has no chain to break.
         st["in_wake"] = True
         wake_marker(sid, True)
-        text = ("Keep-warm: %s Then reply with exactly one word: warm. Start nothing else." % arm_text(sid, st))
+        if os.path.exists(CRON_FILE):
+            # The fallback was switched on after this session started: arm its job.
+            text = ("Keep-warm: %s Then reply with exactly one word: warm. Start nothing else." % arm_text(sid, st))
+            log(sid, "migrate")
+        else:
+            # A stray job in a session the waiter runs, such as one an older hibernation
+            # resume asked for. Two things must not ping one cache, so it goes.
+            text = ("Keep-warm: this session is kept warm without a job. Run CronList and CronDelete any job "
+                    "whose prompt starts with [keepwarm]. Then reply with exactly one word: warm. Start nothing else.")
+            log(sid, "stray-job")
         save(sid, st)
-        log(sid, "migrate")
         return emit({"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": text}})
-    nums = session_numbers(st, inp, reading)
-    ctx_tokens = context_used_pct(transcript) * CTX_WINDOW / 100.0
-    # Only worth the slow task-list lookup when a wake is really due.
-    left = work_left(sid) if nums["wakes"] == 0 and nums["cache_age_min"] >= WARM_DUE_MIN else None
-    if left is None and st.get("had_tasks"):
-        left = False
-    gated = usage_gated(sid, reading) if nums["away_min"] >= OWNER_NEARBY_MIN else False
-    action, why = next_step(ctx_tokens, gated=gated, chains=pending_chains(), tasks_left=left,
-                            busy=nums["cache_age_min"] >= WARM_DUE_MIN and ipc_owed(sid), **nums)
+    action, why, nums, ctx_tokens = decide(sid, st, inp, reading, WARM_DUE_MIN)
     if action == "wait":
         log(sid, "wait", why=why, away_min=round(nums["away_min"]), cache_age_min=round(nums["cache_age_min"]))
         return skip_wake("keep-warm: %s" % why)
@@ -1011,15 +925,16 @@ def begin_wake(sid, st, nums, action, why, ctx_tokens, due_min, closing):
         text = warm_text(n, st)
     else:
         hint = st.get("hint") or {}
-        carry_on = (action == "dump" and hint.get("kind") == "hard" and (hint.get("until") or 0) > now_s()
-                    and (why.startswith("the 5h window") or why == GATE_WHY))
         # Asked, not done: hook-stop marks the session dumped only once the wake turn
-        # really ran /core-dump. An agent that declines keeps its session live.
-        st["dump_asked"] = {"at": now_s(), "carry_on": carry_on}
+        # really wrote one. An agent that declines keeps its session live.
+        st["dump_asked"] = {"at": now_s()}
         reason = why + (" (%s)" % LAST_GATE["detail"] if why == GATE_WHY and LAST_GATE["detail"] else "")
-        text = (UPKEEP["dump-hold"].format(n=n) if carry_on else UPKEEP[action].format(n=n, pct=pct) + closing)
+        text = UPKEEP[action].format(n=n, pct=pct) + closing
         text += (" Why now: %s. If your own work is still running and a dump now would cut it off, say so in one "
                  "line and carry on instead; keep-warm asks again later." % reason)
+        if why == AWAY_WHY and hint.get("until"):
+            text += (" The owner expects to be back about %s; put that in the dump's Current Expectation."
+                     % dt.datetime.fromtimestamp(hint["until"]).strftime("%H:%M"))
     save(sid, st)
     log(sid, "wake", n=n, action=action, why=why, chance=round(chance, 3), ctx_k=round(ctx_tokens / 1000),
         pct=pct, hour=round(nums["hour"], 1), away_min=round(nums["away_min"]))
@@ -1067,28 +982,18 @@ def hook_idle(inp):
         if not idle_token_is(sid, token) or os.getppid() == 1:
             return 0
         st = load(sid)
-        if not idle_mode(st) or st.get("stopped") or not st.get("answered", True) or not os.path.exists(SWITCH):
-            return 0
-        cur = account()
-        if st.get("account") and cur and cur != st["account"]:
-            st["stopped"] = True
-            save(sid, st)
-            log(sid, "stop", why="account-switch")
+        if not idle_mode(st):
             return 0
         reading = window_reading()
-        nums = session_numbers(st, inp, reading)
-        action = "wait"
-        spent = reading and reading["pct"] >= REFUSED_PCT
-        if not spent and not hibernating(sid):
-            transcript = inp.get("transcript_path") or ""
-            ctx_tokens = context_used_pct(transcript) * CTX_WINDOW / 100.0
-            left = work_left(sid) if nums["wakes"] == 0 and nums["cache_age_min"] >= IDLE_DUE_MIN else None
-            if left is None and st.get("had_tasks"):
-                left = False
-            gated = usage_gated(sid, reading) if nums["away_min"] >= OWNER_NEARBY_MIN else False
-            busy = nums["cache_age_min"] >= IDLE_DUE_MIN and session_busy(sid, inp)
-            action, why = next_step(ctx_tokens, gated=gated, chains=pending_chains(), tasks_left=left,
-                                    due_min=IDLE_DUE_MIN, busy=busy, **nums)
+        pre = precheck(sid, st, reading)
+        if pre and pre[0] != "wait":
+            if pre[0] == "stop":
+                apply_precheck(sid, st, pre)
+            return 0
+        if pre:
+            time.sleep(IDLE_TICK_S)
+            continue
+        action, why, nums, ctx_tokens = decide(sid, st, inp, reading, IDLE_DUE_MIN)
         if action == "stop":
             st["stopped"] = True
             save(sid, st)
@@ -1153,6 +1058,12 @@ def hibernate(sid, why):
     return r.stdout.strip() if r.returncode == 0 else None
 
 
+# What /away resolves to, said back to the owner as it is. It is never a promise to keep
+# the session warm (owner, 2026-12-06: finish, checkpoint, halt).
+AWAY_PLAN = ("plan: finish this session's own work, then write one checkpoint, then halt. Nothing warms "
+             "after the checkpoint. Back: %s.")
+
+
 def cmd_away(args):
     """Record when the owner expects to be back. It never stops work: a hold only
     takes effect once the session goes idle. A hold that is really a wait for the
@@ -1174,7 +1085,7 @@ def cmd_away(args):
         msg = "no hold: the default rule applies"
     elif spec == "done":
         st["hint"] = {"done": True, "kind": "soft" if soft else "hard", "why": why}
-        msg = "once the work here is finished, this session dumps and stops"
+        msg = AWAY_PLAN % "the owner's next message"
     else:
         reading = window_reading()
         if spec == "hibernate":
@@ -1198,13 +1109,7 @@ def cmd_away(args):
             print("this hold runs to the 5h reset, so it is a hibernation: usage5h wakes this session after the "
                   "reset and the work resumes. Do its steps now:\n" + steps)
             return 0
-        hours = (until - now_s()) / 3600
-        msg = "holding warm until about %s" % dt.datetime.fromtimestamp(until).strftime("%H:%M")
-        ctx = st.get("ctx") or 0
-        pings = int(hours * 60 // 50) + 1
-        if ctx and pings * ctx > CATCHUP_COST:
-            msg += "; about %d pings on %dk costs %.1fM, one /catchup about %.1fM" % (
-                pings, ctx / 1000, pings * ctx / 1e6, CATCHUP_COST / 1e6)
+        msg = AWAY_PLAN % ("about %s, noted in the checkpoint" % dt.datetime.fromtimestamp(until).strftime("%H:%M"))
     save(sid, st)
     log(sid, "away", spec=spec, soft=soft, why=why)
     print(msg)
@@ -1218,9 +1123,15 @@ def cmd_plan():
         return 2
     st = load(sid)
     reading = window_reading()
-    nums = session_numbers(st, {}, reading)
-    action, why = next_step(st.get("ctx") or 0, gated=usage_gated(sid, reading), chains=pending_chains(), tasks_left=None, **nums)
-    print("next fire: %s (%s)" % (action, why))
+    pre = precheck(sid, st, reading)
+    if pre:
+        print("next check: %s (%s)" % (pre[0], PRECHECK_TEXT[pre[1]]))
+        return 0
+    # The same decision the session's own waiter or cron fire makes, with its own due time.
+    due_min = due_after(st)
+    action, why, nums, _ = decide(sid, st, {}, reading, due_min)
+    print("next check: %s (%s); mode %s, pings from %d min of cache age" % (
+        action, why, "waiter" if idle_mode(st) else "cron fallback", due_min))
     print("away %d min, cache age %d min, %d pings so far, context %dk, chance of return in the next hour %.0f%%" % (
         nums["away_min"], nums["cache_age_min"], nums["wakes"], (st.get("ctx") or 0) / 1000,
         100 * return_chance(nums["away_min"], nums["hour"])))
@@ -1284,14 +1195,41 @@ def job_created_since(transcript, since_s):
     return False
 
 
-def dump_ran_since(transcript, since_s):
+def dump_indexed_since(sid, since_s):
+    """Has a /core-dump for this session been recorded in the checkpoint index since then?
+
+    The index row is what the dump itself leaves behind (finalize.sh writes it), so it
+    proves the checkpoint exists however the agent got there.
+    """
+    try:
+        with open(CHECKPOINT_INDEX) as f:
+            lines = f.readlines()[-400:]
+    except OSError:
+        return False
+    for line in reversed(lines):
+        try:
+            o = json.loads(line)
+            when = dt.datetime.fromisoformat(o["ts"].replace("Z", "+00:00")).timestamp()
+        except (ValueError, KeyError, TypeError, AttributeError):
+            continue
+        if o.get("kind") == "core-dump" and sid in (o.get("session_uuid"), o.get("session_id")) and when >= since_s:
+            return True
+    return False
+
+
+def dump_ran_since(transcript, since_s, sid=None):
     """Did this turn really run /core-dump, whatever the owner's message looked like?
 
     The owner often asks for one at the end of a longer message ("Finally, /core-dump"),
-    which the prompt check cannot tell apart from a message that merely mentions it. The
-    skill call is the proof. An unreadable transcript counts as no dump, so keep-warm
-    carries on rather than going quiet with nothing saved.
+    which the prompt check cannot tell apart from a message that merely mentions it. Two
+    things count as proof: the checkpoint index row the dump leaves, or the skill call. The
+    index row matters because an agent that already has the skill loaded often writes the
+    dump step by step without calling the skill again (70a1013f and 638e8049, Dec 2026, were
+    both logged as declining a dump they had written). An unreadable transcript with no
+    index row counts as no dump, so keep-warm carries on rather than going quiet.
     """
+    if sid and dump_indexed_since(sid, since_s):
+        return True
     try:
         size = os.path.getsize(transcript)
         with open(transcript, "rb") as f:
@@ -1324,7 +1262,7 @@ def hook_stop(inp):
     if st.pop("resumed_turn", False):
         save(sid, st)
         if (os.path.exists(SWITCH) and os.environ.get("CLAUDE_CODE_ENTRYPOINT") == "cli" and not st.get("stopped")
-                and not idle_mode(st) and (oneshot_mode() or chain_broken(st)) and not inp.get("stop_hook_active")
+                and not idle_mode(st) and chain_broken(st) and not inp.get("stop_hook_active")
                 and not rearmed_in_turn(inp.get("transcript_path") or "")):
             text = arm_text(sid, st)
             save(sid, st)
@@ -1332,6 +1270,9 @@ def hook_stop(inp):
             return emit({"decision": "block", "reason": "Keep-warm has no wake pending. %s Then end the turn, "
                          "starting nothing else and without mentioning it." % text})
     declared = declared_default(inp.get("last_assistant_message") or "")
+    # Whether a background job of this session is still running, kept so a cron fire,
+    # whose own input carries no job list, judges "busy" the same way the waiter does.
+    st["bg_live"] = background_live(inp)
     if st.pop("in_wake", False):
         # A wake turn that wrote a new closing line replaces the old one; a one-word
         # "warm" leaves the earlier declaration (and whether it was handed over) alone.
@@ -1339,11 +1280,10 @@ def hook_stop(inp):
             st["declared"] = declared
         asked = st.pop("dump_asked", None)
         if asked:
-            if dump_ran_since(inp.get("transcript_path") or "", asked.get("at", 0) - 5):
+            if dump_ran_since(inp.get("transcript_path") or "", asked.get("at", 0) - 5, sid):
                 st["dumped"] = True
-                if not asked.get("carry_on"):
-                    st["stopped"] = True
-                    st.pop("recurring_at", None)
+                st["stopped"] = True
+                st.pop("recurring_at", None)
                 log(sid, "stop" if st.get("stopped") else "dumped", why="dump-wake")
             else:
                 # The agent judged its own work too live to dump. The wake still warmed the
@@ -1360,7 +1300,7 @@ def hook_stop(inp):
         return 0
     # A dump means the owner is about to leave and /clear, so a later ping only pays for
     # a cache nobody returns to. Their next prompt starts keep-warm again.
-    if not st.get("stopped") and dump_ran_since(inp.get("transcript_path") or "", st.get("work_at", now_s())):
+    if not st.get("stopped") and dump_ran_since(inp.get("transcript_path") or "", st.get("work_at", now_s()), sid):
         st["stopped"] = True
         log(sid, "stop", why="dump-in-turn")
     if st.get("bg_turn"):
@@ -1384,7 +1324,7 @@ def hook_stop(inp):
             held = any(isinstance(c, dict) and str(c.get("prompt", "")).startswith(PREFIX) for c in crons)
         else:
             held = st.get("job_seen") or job_created_since(inp.get("transcript_path") or "", st["recurring_at"])
-        if oneshot_mode() or held:
+        if held:
             st["job_seen"] = True
             st.pop("arm_asks", None)
             st["armed_at"] = now_s() + WARM_DUE_MIN * 60   # the statusline shows this as the next ping
@@ -1454,23 +1394,19 @@ def hook_start(inp):
     st.pop("arm_asks", None)
     # The job of the process that held this state died with it, so a resumed session
     # moves to the waiter too. /clear returned above, because its process lives on.
-    if not oneshot_mode() and not os.path.exists(CRON_FILE):
+    if not os.path.exists(CRON_FILE):
         st.pop("recurring_at", None)
     if idle_mode(st):
         save(sid, st)
         return emit({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": (
-            "Keep-warm is on. A message starting \"Keep-warm wake\" is a keep-warm wake: do only what it says. When a "
-            "turn ends waiting on the owner for something that will take a while, such as reading documents, you may "
-            "say so with: python3 ~/.claude/scripts/keepwarm/keepwarm.py away 2h --soft \"why\"." + HIBERNATE_BRIEF
-            + DECLARE_BRIEF)}})
+            "Keep-warm is on. A message starting \"Keep-warm wake\" is a keep-warm wake: do only what it says."
+            + AWAY_BRIEF + HIBERNATE_BRIEF + DECLARE_BRIEF)}})
     # The re-arm goes after the answer: done first, it delayed the owner's
     # reply long enough that they interrupted it (session 90d2e6ca).
     text = ("Keep-warm is on. Answer the owner's next message first; then, as the last step of "
             "that reply and without mentioning it: "
             "%s Prompts starting with [keepwarm] "
-            "are keep-warm wakes: do only what they say. When a turn ends waiting on the owner for something that "
-            "will take a while, such as reading documents, you may say so with: python3 "
-            "~/.claude/scripts/keepwarm/keepwarm.py away 2h --soft \"why\"." % arm_text(sid, st)) + HIBERNATE_BRIEF \
+            "are keep-warm wakes: do only what they say." % arm_text(sid, st)) + AWAY_BRIEF + HIBERNATE_BRIEF \
         + DECLARE_BRIEF
     save(sid, st)
     return emit({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": text}})

@@ -23,7 +23,7 @@ json.dump({"coef": [0, -1, 0, 0, 0, 0]}, open(MODEL, "w"))
 ENV = dict(os.environ, KEEPWARM_DIR=os.path.join(T, "kw"), KEEPWARM_SWITCH=SWITCH, CLAUDE_CODE_ENTRYPOINT="cli",
            KEEPWARM_NO_STATUSLINE="1", USAGE5H_LIMITS=os.path.join(T, "limits.json"), USAGE5H_DIR=os.path.join(T, "u5"),
            USAGE5H_CLAUDE_JSON=os.path.join(T, "claude.json"), KEEPWARM_TASK_STORE=os.path.join(T, "tasks"),
-           KEEPWARM_ONESHOT_FILE=os.path.join(T, "oneshot"), KEEPWARM_CRON_FILE=os.path.join(T, "cron"),
+           KEEPWARM_CRON_FILE=os.path.join(T, "cron"),
            KEEPWARM_MODEL=MODEL, KEEPWARM_HOUR="15", KEEPWARM_COLD_GATE_MUTE=os.path.join(T, "mute"),
            KEEPWARM_CHECKPOINTS=os.path.join(T, "index.jsonl"), USAGE_GATE_FILE=os.path.join(T, "gate.json"),
            USAGE_GATE_PCT="90", KEEPWARM_IDLE_SETTLE_S="0", KEEPWARM_IDLE_TICK_S="0.2",
