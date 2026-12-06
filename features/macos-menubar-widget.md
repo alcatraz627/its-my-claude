@@ -317,6 +317,13 @@ to standard. Each row is checkable. The audit that produced this list, with a
 file:line for every verdict, is in
 `~/.claude/assets/reports/20261203-mac-app-audit/audit.md`
 
+**This list is a floor, not a ceiling** (owner, 2026-12-06: "WE DON'T WANNA MAKE
+APPS BORING, we're just limiting the floor not the ceiling"). Meet every row, then
+keep what gives the app its character: Xenon Doctor's 3D controller in the button
+tester and its breathing "enjoy the game" row, i-dream's flow chart. Bringing an app
+up to standard never removes or flattens a surface like these. Rebuild around it,
+and list it in the app's `AGENTS.md` constraints so the next agent keeps it too.
+
 ### The checklist
 
 | Area | The app must | Check it with | Best example |
@@ -344,7 +351,7 @@ file:line for every verdict, is in
 
 | Area | The app must | Check it with |
 |---|---|---|
-| Title bar icon | Every main window shows the app icon beside its title: `DockPresence.decorate(window)` | Screenshot the window |
+| Title bar icon | Every main window shows the app icon beside its title: `DockPresence.decorate(window)`. A SwiftUI `NavigationSplitView` or `.navigationTitle` moves the title into a toolbar and the icon disappears; build the sidebar as an `HStack` instead (sys-monitor, xenon-doctor `SettingsWindow.swift`) | Screenshot the window |
 | Switcher setting | Settings has "Show in Dock and app switcher while a window is open". macOS ties the Dock icon and Cmd-Tab together (`.regular` gives both), so there is no switcher-only mode; the Dock is decided per app and is usually off | Toggle it, open the window, `lsappinfo info -only applicationtype <App>` |
 | Search | A window with more than a handful of pages or entries gets search on Cmd-F. It searches everything: pages, page sections, each setting, created entries. It shows what matched and where, keeps the last query until cleared, and steps through matches with Return and Shift-Return (or the arrow buttons). Not needed for small windows (audio-doctor, xenon-doctor); required for sys-monitor Settings and the i-dream dashboard | Cmd-F, type a setting's name, see it highlighted; close and reopen, the query is still there |
 | Not bland | A sidebar of pages opens with a non-clickable header card: app icon, app name, one-line subtitle (version or state). Every screen gets a blandness pass: a plain list beside a plain box fails | Screenshot; name the one thing that gives it character |
