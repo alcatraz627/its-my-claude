@@ -1,0 +1,436 @@
+{
+  "about": "The checkable rows behind conventions/project-standards.md. Each layer names how to detect a repo of its kind, the doc that explains it, and its rows. A row's check is one of: exists (any of these paths), grep (a regex in files matching a glob; 'absent': true inverts it), cmd (a command run in the repo, pass on exit 0), manual (a person or agent checks it and writes the evidence). Read by scripts/standards/standards.py.",
+  "layers": {
+    "base": {
+      "title": "Every repo",
+      "doc": "conventions/project-standards.md",
+      "detect": {
+        "always": true
+      },
+      "rows": [
+        {
+          "id": "base.readme",
+          "says": "A README.md",
+          "check": {
+            "exists": [
+              "README.md"
+            ]
+          }
+        },
+        {
+          "id": "base.banner",
+          "says": "The README opens with a banner or cover image",
+          "check": {
+            "grep": "(<img|<picture|!\\[[^]]*\\]\\([^)]*\\.(png|svg|gif|webp)|[█╔╗═░▓])",
+            "in": "README.md",
+            "first_lines": 25
+          }
+        },
+        {
+          "id": "base.readme-shape",
+          "says": "The README follows conventions/readme-template.md: what it is, quick start, docs table",
+          "check": {
+            "grep": "(?i)^#+ .*(quick ?start|install|getting started)",
+            "in": "README.md"
+          }
+        },
+        {
+          "id": "base.agents",
+          "says": "An AGENTS.md (or CLAUDE.md) with layout, build and test, before-done, release and constraints",
+          "check": {
+            "exists": [
+              "AGENTS.md",
+              "CLAUDE.md"
+            ]
+          }
+        },
+        {
+          "id": "base.changelog",
+          "says": "A CHANGELOG.md, newest first, in plain sentences",
+          "check": {
+            "exists": [
+              "CHANGELOG.md"
+            ]
+          }
+        },
+        {
+          "id": "base.license",
+          "says": "A LICENSE",
+          "check": {
+            "exists": [
+              "LICENSE",
+              "LICENSE.md",
+              "LICENSE.txt"
+            ]
+          }
+        },
+        {
+          "id": "base.version",
+          "says": "The version is written in one place",
+          "check": {
+            "exists": [
+              "VERSION",
+              "package.json",
+              "pyproject.toml",
+              "Cargo.toml",
+              "go.mod",
+              "build.gradle",
+              "build.gradle.kts",
+              "app/build.gradle.kts"
+            ]
+          }
+        },
+        {
+          "id": "base.docs",
+          "says": "A docs/ folder for anything longer than the README",
+          "check": {
+            "exists": [
+              "docs"
+            ]
+          }
+        },
+        {
+          "id": "base.tests",
+          "says": "Tests that run with one command and fail when the thing they guard breaks",
+          "check": {
+            "exists": [
+              "tests",
+              "Tests",
+              "test",
+              "__tests__",
+              "spec",
+              "app/src/test"
+            ]
+          }
+        },
+        {
+          "id": "base.gitignore",
+          "says": "A .gitignore that keeps build output and secrets out",
+          "check": {
+            "exists": [
+              ".gitignore"
+            ]
+          }
+        },
+        {
+          "id": "base.no-ellipsis",
+          "says": "No \"...\" or \"…\" after words in on-screen text (a lone truncation mark is fine), except a menu item that opens a window",
+          "check": {
+            "grep": "\"[^\"\\n]*[A-Za-z][^\"\\n]*(…|\\.\\.\\.)\"",
+            "in": "**/*.{swift,kt,tsx,jsx,vue,svelte}",
+            "absent": true,
+            "except": "(Settings…|Preferences…|About …|Open…|Save As…|Export…)",
+            "skip_files": "(Test|Tests|Probe|Spec|Fixture)"
+          }
+        },
+        {
+          "id": "base.floor",
+          "says": "The standard is a floor, not a ceiling: the app's own character (art, animation, playful surfaces) is kept and named in AGENTS.md constraints",
+          "check": {
+            "manual": "Name the surfaces that give it character and confirm none was flattened"
+          }
+        }
+      ]
+    },
+    "mac-menubar": {
+      "title": "Mac menu bar app",
+      "doc": "features/macos-menubar-widget.md (sections 14 to 16)",
+      "detect": {
+        "grep": "(NSStatusBar|MenuBarExtra|NSStatusItem)",
+        "in": "**/*.swift"
+      },
+      "rows": [
+        {
+          "id": "mac.icon",
+          "says": "Ships an .icns named in CFBundleIconFile",
+          "check": {
+            "grep": "CFBundleIconFile",
+            "in": "**/{Info.plist,build.sh,*.sh}"
+          }
+        },
+        {
+          "id": "mac.appmenu",
+          "says": "Installs AppMenu at launch: Cmd-Q, Cmd-W, Cmd-H, Cmd-M and the Edit keys",
+          "check": {
+            "grep": "AppMenu\\.install",
+            "in": "**/*.swift"
+          }
+        },
+        {
+          "id": "mac.dock",
+          "says": "Joins the Dock and app switchers while a window is open (DockPresence)",
+          "check": {
+            "grep": "DockPresence\\.(windowOpened|apply)",
+            "in": "**/*.swift"
+          }
+        },
+        {
+          "id": "mac.switcher-setting",
+          "says": "Settings has 'Show in Dock and app switcher'",
+          "check": {
+            "grep": "Show in Dock and app switcher",
+            "in": "**/*.swift"
+          }
+        },
+        {
+          "id": "mac.title-icon",
+          "says": "Every main window shows the app icon beside its title",
+          "check": {
+            "grep": "DockPresence\\.decorate|documentIconButton",
+            "in": "**/*.swift"
+          }
+        },
+        {
+          "id": "mac.one-copy",
+          "says": "A second launch hands over to the first",
+          "check": {
+            "grep": "(flock\\(|SingleInstance|takeSingleInstanceLock|runningApplications\\(withBundleIdentifier)",
+            "in": "**/*.swift"
+          }
+        },
+        {
+          "id": "mac.panel",
+          "says": "The click surface hangs flush under the icon (AnchoredPanel), not a menu or an arrowed popover",
+          "check": {
+            "grep": "AnchoredPanel|nonactivatingPanel",
+            "in": "**/*.swift"
+          }
+        },
+        {
+          "id": "mac.translucency",
+          "says": "Layered translucency with state .active (section 14)",
+          "check": {
+            "grep": "NSVisualEffectView|VisualEffect\\(",
+            "in": "**/*.swift"
+          }
+        },
+        {
+          "id": "mac.hint-line",
+          "says": "A menu bar panel says what the pointer is over in a footer line; .help() never shows there (section 16)",
+          "check": {
+            "grep": "(hoverHint|HoverHelp|hintLine|onHover)",
+            "in": "**/*.swift"
+          }
+        },
+        {
+          "id": "mac.settings",
+          "says": "A Settings window in the System Settings layout: sidebar pages with a header card",
+          "check": {
+            "grep": "(Settings|Preferences)(Window|View)",
+            "in": "**/*.swift"
+          }
+        },
+        {
+          "id": "mac.appearance",
+          "says": "Settings offers appearance (System, Light, Dark) and text size",
+          "check": {
+            "grep": "(darkAqua|\\.dark\\b|colorScheme)",
+            "in": "**/*.swift"
+          }
+        },
+        {
+          "id": "mac.headless",
+          "says": "Headless flags: a text dump, a snapshot of each view, a self-test",
+          "check": {
+            "grep": "\"--(self-test|snapshot|capture|probe|dump)\"",
+            "in": "**/*.swift"
+          }
+        },
+        {
+          "id": "mac.loading",
+          "says": "Each wait follows the loading ladder (section 16): measured, skeleton on a first load, rows kept on refresh",
+          "check": {
+            "manual": "Induce each wait and read a frame of it"
+          }
+        },
+        {
+          "id": "mac.tooltips",
+          "says": "Tooltips per section 16: where owed, one short phrase, in the medium that shows",
+          "check": {
+            "manual": "Hover each control in the window; read the hint line in the panel"
+          }
+        },
+        {
+          "id": "mac.idle",
+          "says": "Near 0% CPU with every surface closed",
+          "check": {
+            "manual": "top -l 6 -s 10 -pid <pid> with nothing open"
+          }
+        },
+        {
+          "id": "mac.live",
+          "says": "The main surface was opened on the real screen and read with live data",
+          "check": {
+            "manual": "A screenshot of the panel with real rows"
+          }
+        }
+      ]
+    },
+    "cli-tui": {
+      "title": "Command-line or terminal-UI tool",
+      "doc": "conventions/cli-tui-standard.md (the 74-row checklist), conventions/cli-help-design.md, conventions/tui-handbook.md",
+      "detect": {
+        "any": [
+          {
+            "path_contains": "/shell/zcmd/tools/"
+          },
+          {
+            "grep": "(argparse\\.ArgumentParser|clap::|cobra\\.Command|\\[project\\.scripts\\]|\"bin\":)",
+            "in": "**/{*.py,*.rs,*.go,pyproject.toml,package.json}"
+          }
+        ]
+      },
+      "rows": [
+        {
+          "id": "cli.help",
+          "says": "-h, --help and help print the same text and exit 0 (rows 1 to 3)",
+          "check": {
+            "manual": "Run all three and diff them"
+          }
+        },
+        {
+          "id": "cli.version",
+          "says": "-V prints 'name X.Y.Z' from one written version (row 6)",
+          "check": {
+            "manual": "Run -V"
+          }
+        },
+        {
+          "id": "cli.examples",
+          "says": "An examples verb, 4 to 50 lines (row 5)",
+          "check": {
+            "manual": "Run TOOL examples"
+          }
+        },
+        {
+          "id": "cli.tui-lib",
+          "says": "A TUI is built on ~/.claude/scripts/tui (colors, tty, pick), not hand-rolled",
+          "check": {
+            "manual": "Grep for tui_pick_one, tui_have_tty"
+          }
+        },
+        {
+          "id": "cli.smoke",
+          "says": "smoke.sh passes for each screen (CLAUDE.md, the TUI rule)",
+          "check": {
+            "manual": "bash ~/.claude/scripts/tui/smoke.sh -- TOOL"
+          }
+        },
+        {
+          "id": "cli.checklist",
+          "says": "The rest of the 74-row checklist in conventions/cli-tui-standard.md",
+          "check": {
+            "manual": "Run the checklist's copied commands"
+          }
+        }
+      ]
+    },
+    "android": {
+      "title": "Android app",
+      "doc": "conventions/mobile-ux-pattern-palette.md, the app repo's docs/android-ui-system.md where it has one",
+      "detect": {
+        "exists": [
+          "app/src/main/AndroidManifest.xml",
+          "src/main/AndroidManifest.xml"
+        ]
+      },
+      "rows": [
+        {
+          "id": "android.release-build",
+          "says": "The installed build is the signed release build (assembleRelease), not debug",
+          "check": {
+            "manual": "Name the build installed on the phone"
+          }
+        },
+        {
+          "id": "android.on-device",
+          "says": "Changed UI is checked on the phone, not only built",
+          "check": {
+            "manual": "A phone screenshot per changed screen"
+          }
+        },
+        {
+          "id": "android.loading",
+          "says": "Each wait follows the loading ladder in features/macos-menubar-widget.md section 16 (it is not Mac-specific)",
+          "check": {
+            "manual": "Induce each wait and read a frame"
+          }
+        }
+      ]
+    },
+    "web": {
+      "title": "Web app or page",
+      "doc": "conventions/ui-brief.md, conventions/pages.md, conventions/visual-design.md",
+      "detect": {
+        "grep": "\"(next|vite|react|vue|svelte|astro)\"",
+        "in": "package.json"
+      },
+      "rows": [
+        {
+          "id": "web.brief",
+          "says": "Built from conventions/ui-brief.md: icons with tooltips, no word footers, one design",
+          "check": {
+            "manual": "Walk the ui-brief table"
+          }
+        },
+        {
+          "id": "web.themes",
+          "says": "Dark and light both read on screen",
+          "check": {
+            "manual": "A frame of each theme"
+          }
+        },
+        {
+          "id": "web.loading",
+          "says": "Each route renders its own skeleton at real sizes; no global fade",
+          "check": {
+            "manual": "Throttle the network and read a frame"
+          }
+        }
+      ]
+    },
+    "service": {
+      "title": "Long-running service",
+      "doc": "features/dev-servers.md (ports), rules/git.md (releases)",
+      "detect": {
+        "any": [
+          {
+            "exists": [
+              "Dockerfile",
+              "render.yaml",
+              "Procfile"
+            ]
+          },
+          {
+            "grep": "(http\\.ListenAndServe|uvicorn\\.run|app\\.listen\\()",
+            "in": "**/*.{go,py,ts,js}"
+          }
+        ]
+      },
+      "rows": [
+        {
+          "id": "svc.port",
+          "says": "Its port is registered in the port policy",
+          "check": {
+            "manual": "Name the port and the ledger entry"
+          }
+        },
+        {
+          "id": "svc.health",
+          "says": "A health endpoint that says what is wrong in words",
+          "check": {
+            "grep": "(/health|/whoami|/status)",
+            "in": "**/*.{go,py,ts,js,swift}"
+          }
+        },
+        {
+          "id": "svc.live",
+          "says": "Compared against the live endpoint before saying a deploy is current",
+          "check": {
+            "manual": "Curl the live endpoint"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -59,6 +59,8 @@ INJECTORS=(
   "$HOME/.claude/scripts/session-mgmt/muted-gates.sh"
   "$HOME/.claude/scripts/validate-settings-hooks.sh"
   "$HOME/.claude/scripts/hooks/backlog-surface.sh"
+  # Names the standards layers that apply to the repo this session starts in (2026-12-06).
+  "$HOME/.claude/scripts/standards/standards-inject.sh"
   # What the owner's policy allows and blocks, and that allowed means no approval ask.
   "$HOME/.claude/scripts/pol/policy-inject.sh"
   # Inside a versable-git clone only: its staging and release branches and GCP project.
