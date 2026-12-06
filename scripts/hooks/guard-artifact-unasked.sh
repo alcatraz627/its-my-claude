@@ -87,5 +87,7 @@ fi
 
 reason="artifact-unasked: publishing sends this content to claude.ai, off this machine, and nothing in the owner's recent turns asked for a hosted or shareable surface. Atone published-to-external-host-unasked is S3 x3, one of them shipping named customers to a host. Do this instead: write the file into the project, hand over its absolute path, and offer the page in one sentence. If they did ask and this missed it, say so and retry. Mute: touch ~/.claude/.no-artifact-gate"
 
+# Counted so the owner-rules mod, which rewrites the publish advice at its source, can be judged against it.
+bash "$HOME/.claude/scripts/hooks/warn-log.sh" --hook artifact-unasked --action block --heeded unknown >/dev/null 2>&1 || true
 jq -cn --arg r "$reason" '{decision:"block", reason:$r}' 2>/dev/null || true
 exit 0

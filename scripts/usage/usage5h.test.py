@@ -132,7 +132,10 @@ e.set(85)
 hook = {"session_id": "aaaa1111-0000-0000-0000-000000000000"}
 check("amber fires on entry", "amber" in e.run(["hook-post"], hook))
 check("amber does not repeat", e.run(["hook-post"], hook) == "")
-e.set(92)
+e.set(92, reset_in_min=200)
+out = e.run(["hook-post"], {"session_id": "aaaa9999-0000-0000-0000-000000000000"})
+check("red with a reset hours off asks for no early wake", "plan --work" in out and "[usage-resume]" not in out, out)
+e.set(92, reset_in_min=90)
 out = e.run(["hook-post"], hook)
 check("red fires on entry with the plan and the wake to arm", "plan --work" in out and "[usage-resume]" in out, out)
 e.run(["hook-post"], dict(hook, tool_name="CronCreate", tool_input={"prompt": RESUME}))
@@ -152,11 +155,22 @@ e.set(85)
 check("amber never bounces a dispatch", e.run(["hook-pre-agent"], {"session_id": "bbbb"}) == "")
 
 # plan and record
-e.set(91, reset_in_min=150)
+e.set(91, reset_in_min=100)
 e.transcript("cccc2222-0000-0000-0000-000000000000", 1, 230000)
 out = e.run(["plan", "--work", "some", "--sid", "cccc2222"])
-check("work left plans an in-place resume with a wake and pings", "strategy: resume" in out
-      and "[usage-resume]" in out and "[usage-carry]" in out, out)
+check("work left with the reset one ping away plans an in-place resume with a wake and a ping",
+      "strategy: resume" in out and "[usage-resume]" in out and "[usage-carry]" in out, out)
+e.set(91, reset_in_min=150)
+out = e.run(["plan", "--work", "some", "--sid", "cccc2222"])
+check("a reset hours off plans a checkpoint and a stop instead", "strategy: checkpoint" in out
+      and "/core-dump" in out and "record --strategy checkpoint" in out and "/catchup" in out
+      and "CronDelete" in out and "[usage-carry]" not in out.split("CronDelete")[0], out)
+e.set(96, reset_in_min=150)
+check("a nearly spent window asks for the mini dump", "/core-dump mini" in e.run(["plan", "--work", "some", "--sid", "cccc2222"]))
+e.set(91, reset_in_min=150)
+out = e.run(["plan", "--work", "hibernate", "--sid", "cccc2222"])
+check("the owner asking to hibernate still hibernates with pings", "strategy: resume" in out and "[usage-carry]" in out, out)
+e.set(91, reset_in_min=150)
 e.set(91, reset_in_min=40)
 out = e.run(["plan", "--work", "some", "--sid", "cccc2222"])
 check("a reset within the hour needs no pings", "[usage-resume]" in out and "[usage-carry]" not in out, out)
@@ -228,6 +242,12 @@ check("and so is its own wake", blocked(e.prompt(K, RESUME, t)))
 e.run(["record", "--strategy", "finish", "--sid", "dddd3333"])
 check("a finished session's native resume is skipped",
       blocked(e.prompt("dddd3333-0000-0000-0000-000000000000", NATIVE)))
+CP = "cpcp1111-0000-0000-0000-000000000000"
+t = e.transcript(CP, 200, 430000, cut_off=True)
+e.run(["record", "--strategy", "checkpoint", "--sid", "cpcp1111"])
+check("a checkpointed session's early wake is skipped: it restarts from the checkpoint",
+      blocked(e.prompt(CP, RESUME, t)))
+check("and so is the native resume, even though it was cut off", blocked(e.prompt(CP, NATIVE, t)))
 check("an owner prompt in a quiet session is untouched", e.prompt("iiii", "hello") == "")
 check("a ping with nothing hibernating is skipped", blocked(e.prompt("jjjj", PING)))
 
@@ -318,7 +338,7 @@ check("the native resume is not widened by a hold", blocked(e.prompt(P4, NATIVE,
 
 # The owner's word "hibernate" names the tool.
 c = ctx(e.prompt("rrrr1111-0000-0000-0000-000000000000", "hibernate till the reset, then finish fix 3"))
-check("an owner 'hibernate' routes to usage5h plan", "plan --work some" in c and "keepwarm.py away is not" in c, c)
+check("an owner 'hibernate' routes to usage5h plan", "plan --work hibernate" in c and "keepwarm.py away is not" in c, c)
 check("a notification mentioning it is not routed",
       ctx(e.prompt("rrrr2222-0000-0000-0000-000000000000", "<task-notification> hibernating </task-notification>")) == "")
 R2 = "rrrr3333-0000-0000-0000-000000000000"
@@ -327,7 +347,7 @@ e.set(92, reset_in_min=150)
 e.run(["record", "--strategy", "resume", "--sid", "rrrr3333"])
 c = ctx(e.prompt(R2, "ok hibernate again, I'm off"))
 check("while hibernating, the owner's 'hibernate' cancels and routes to re-record", "cancelled" in c
-      and "plan --work some" in c, c)
+      and "plan --work hibernate" in c, c)
 
 # The real incident: clanky-opus, cut at the reset prompt, must not be resumed.
 REAL = os.path.expanduser("~/.claude/projects/-Users-alcatraz627-Code-Versable-slack-automation/"

@@ -1,0 +1,5 @@
+{
+  "name": "owner-rules",
+  "version": "0.1.0",
+  "description": "Rewrites Claude Code text that tells agents the opposite of a rule the owner wrote, at the source, and counts each rewrite so the matching guard can be judged."
+}

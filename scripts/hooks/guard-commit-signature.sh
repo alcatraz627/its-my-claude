@@ -35,6 +35,8 @@ printf '%s' "$cmd" | rg -q -e 'gh[^|;&]*\b(pr|issue)\b[^|;&]*\b(create|edit|comm
 [ "$is_commit" = "1" ] || [ "$is_gh" = "1" ] || [ "$is_push" = "1" ] || exit 0
 
 block() {
+  # Counted so the no-attribution mod can be judged against it, week by week.
+  bash "$HOME/.claude/scripts/hooks/warn-log.sh" --hook commit-signature --action block --heeded unknown >/dev/null 2>&1 || true
   jq -n --arg r "$1" '{decision: "block", reason: $r}'
   exit 0
 }

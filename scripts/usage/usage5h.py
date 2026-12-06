@@ -4,16 +4,18 @@
 As the window fills, each agent hears about it on its own tool calls, sized to
 how many agents are live, so the fleet slows down together instead of one of
 them being cut off mid-turn at 100%. Near the top an agent closes its current
-unit of work and hibernates: it stops, keeps its cache warm with cheap pings,
-and wakes itself just after the reset to carry on. Nothing is a hard wall.
+unit of work. When the reset is close it hibernates: it stops, keeps its cache
+warm with at most a ping or two, and wakes itself just after the reset to carry
+on. When the reset is hours away it writes a checkpoint and stops, and the work
+restarts fresh from that checkpoint (owner, 2026-12-06). Nothing is a hard wall.
 
 Usage (hooks pass their JSON on stdin):
   usage5h.py status | pressure [--json]
   usage5h.py hook-post             PostToolUse: the speed-bump nudge
   usage5h.py hook-pre-agent        PreToolUse on Agent: one-time dispatch bump
   usage5h.py hook-prompt           UserPromptSubmit: wakes, pings, reset resume
-  usage5h.py plan --work none|some [--sid SID]
-  usage5h.py record --strategy resume|finish [--note TEXT] [--sid SID]
+  usage5h.py plan --work none|some|hibernate [--sid SID]
+  usage5h.py record --strategy resume|finish|checkpoint [--note TEXT] [--sid SID]
 
 Guide: ~/.claude/features/usage-speedbumps.md
 Mute everything: touch ~/.claude/.no-usage5h
@@ -51,6 +53,11 @@ WAKE_PAD_S = 180          # wake a little after the reset, never before it
 DUP_RESUME_S = 1800       # a second resume this soon after the first is a duplicate
 DUMP_CTX_TOKENS = 120000  # a finished session this big is worth a core-dump
 PING_CTX_TOKENS = 150000  # below this a cold rebuild costs less than an hour of pings
+# A reset further off than this is more than one ping away, so a large session writes a
+# checkpoint and stops instead of paying pings to hold its cache (owner, 2026-12-06:
+# "around 2 hours"). A heuristic on the clock alone, never on how many sessions run.
+HALT_RESET_MIN = 120
+MINI_PCT = 95             # past this a full /core-dump may not fit in the window; keepwarm.py uses the same line
 
 POL_CACHE_S = 300         # policy changes are rare; do not spawn pol.sh on every tool call
 KEEPWARM_SWITCH = os.environ.get("KEEPWARM_SWITCH", os.path.join(HOME, ".claude", ".keepwarm-on"))
@@ -75,7 +82,7 @@ HOLD_GRACE_S = 3600
 # The owner's word for "park until the 5h reset, then carry on".
 HIBERNATE_WORD = re.compile(r"\bhibernat", re.I)
 HIBERNATE_HINT = ("The owner said hibernate: park this session until the 5h usage window resets, then carry on "
-                  "with the work. Close the unit of work you are in, then run `python3 %s plan --work some` and "
+                  "with the work. Close the unit of work you are in, then run `python3 %s plan --work hibernate` and "
                   "follow it; it records the hibernation and gives the wake to arm. keepwarm.py away is not this: "
                   "it only says when the owner is back and never resumes work." % SELF)
 
@@ -142,6 +149,24 @@ def reading():
         return None
     reset_min = (reset - now()) / 60.0 if reset else None
     return {"pct": pct, "reset_epoch": reset or None, "reset_min": reset_min}
+
+
+def has_window():
+    """Does this subscription have a 5h window at all? The statusline leaves the 5h
+    block out of the limits file on a plan without one, so the 5h advice stays quiet
+    there (owner, 2026-12-06). Unreadable counts as no."""
+    try:
+        with open(LIMITS) as f:
+            return isinstance(json.load(f).get("5h"), dict)
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
+def halts(reset_min, ctx):
+    """Should a session with work left checkpoint and stop rather than hibernate?
+    Yes when the reset is more than one ping away and the context is too big to
+    rebuild cheaply. An unknown context counts as big; an unknown reset never halts."""
+    return bool(reset_min and reset_min >= HALT_RESET_MIN and (ctx is None or ctx >= PING_CTX_TOKENS))
 
 
 def live_agents():
@@ -324,7 +349,8 @@ def nudge_text(p, sid, subagent, armed):
                 "calls, write its output, and return. Start no new fan-out." % (p["zone"], head))
     plan = "python3 %s plan --work none|some --sid %s" % (SELF, sid[:8])
     arm = ""
-    if not armed and p.get("reset_epoch"):
+    # A reset hours away ends in a checkpoint, not a wake, so the early arm waits until it is near.
+    if not armed and p.get("reset_epoch") and (p.get("reset_min") or 0) < HALT_RESET_MIN:
         arm = (" First, once and without mentioning it, arm your wake for after the reset: %s. It only goes "
                "through if this session parks or gets cut off, so arming it early is safe." % wake_line(p["reset_epoch"]))
     if p["zone"] == "red":
@@ -562,6 +588,23 @@ def cmd_plan(args):
             "; run the full /core-dump first, since this context is large (owner grant 2026-10-21)" if dump else ""))
         print("  python3 %s record --strategy finish --sid %s" % (SELF, (sid or "SID")[:8]))
         return 0
+    # "hibernate" is the owner asking for it by name, which always parks in place.
+    if work != "hibernate" and halts(p.get("reset_min"), ctx):
+        mini = (p.get("pct") or 0) >= MINI_PCT
+        print("strategy: checkpoint (the reset is %s away, more than one ping; holding this cache that long costs "
+              "more than a fresh start from a checkpoint)" % fmt_min(p.get("reset_min")))
+        print("do:")
+        print("  1. Let subagents you launched finish; start no new ones.")
+        print("  2. Run CronList and CronDelete any job whose prompt starts with %s or %s, and any self-wake or "
+              "/loop this session made for itself; keep jobs the owner asked for." % (RESUME_PROMPT, CARRY_PROMPT))
+        print("  3. Run %s. Its next action is the work that resumes after the reset, including deferred "
+              "subagent work." % ("/core-dump mini (the window is nearly gone)" if mini else "the full /core-dump"))
+        print("  4. python3 %s record --strategy checkpoint --sid %s --note '<what resumes>'"
+              % (SELF, (sid or "SID")[:8]))
+        print("  5. End the turn with one line for the owner: stopped for the 5h window; after %s, /clear and "
+              "/catchup the checkpoint to carry on." % clock((p.get("reset_epoch") or 0) + WAKE_PAD_S
+                                                             if p.get("reset_epoch") else None))
+        return 0
     print("strategy: resume (hibernate now, wake after the reset and carry on in this session)")
     print("do:")
     print("  1. Let subagents you launched finish; start no new ones.")
@@ -576,8 +619,8 @@ def cmd_plan(args):
 def cmd_record(args):
     sid = resolve_sid(args.get("--sid"))
     strat = args.get("--strategy")
-    if strat not in ("resume", "finish") or not sid:
-        print("usage: record --strategy resume|finish [--sid SID] [--note TEXT]", file=sys.stderr)
+    if strat not in ("resume", "finish", "checkpoint") or not sid:
+        print("usage: record --strategy resume|finish|checkpoint [--sid SID] [--note TEXT]", file=sys.stderr)
         return 2
     p = reading() or {}
     with locked(sid):
@@ -643,7 +686,7 @@ def _hook_prompt(inp, prompt, sid):
             verdict = "skip-duplicate"
         elif h or mode == "always":
             verdict = "resume"
-        elif strat in ("finish", "cancelled", "account-switch"):
+        elif strat in ("finish", "checkpoint", "cancelled", "account-switch"):
             verdict = "skip-" + strat
         elif own_wake and keepwarm_hold(sid):
             verdict = "resume"           # parked for the reset with keepwarm away, and armed its own wake

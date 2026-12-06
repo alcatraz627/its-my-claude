@@ -3,7 +3,9 @@
 Run: python3 ~/.claude/scripts/keepwarm/keepwarm-recurring.test.py
 """
 import datetime as dt
+import hashlib
 import importlib.util
+import inspect
 import json
 import os
 import subprocess
@@ -30,7 +32,8 @@ ENV = dict(os.environ, KEEPWARM_DIR=os.path.join(T, "kw"), KEEPWARM_SWITCH=SWITC
            KEEPWARM_ONESHOT_FILE=os.path.join(T, "oneshot"), KEEPWARM_MODEL=MODEL, KEEPWARM_HOUR="15",
            KEEPWARM_COLD_GATE_MUTE=os.path.join(T, "mute"), KEEPWARM_CHECKPOINTS=INDEX,
            USAGE_GATE_FILE=os.path.join(T, "gate.json"), USAGE_GATE_PCT="90",
-           KEEPWARM_CRON_FILE=os.path.join(T, "cron"), KEEPWARM_WATCH_5H="on", KEEPWARM_WATCH_7D="on")
+           KEEPWARM_CRON_FILE=os.path.join(T, "cron"), KEEPWARM_WATCH_5H="on", KEEPWARM_WATCH_7D="on",
+           KEEPWARM_WAKE_DIR=os.path.join(T, "wake"))
 open(ENV["KEEPWARM_CRON_FILE"], "w").close()
 os.makedirs(ENV["KEEPWARM_TASK_STORE"])
 json.dump({"oauthAccount": {"organizationUuid": "org-a"}}, open(ENV["USAGE5H_CLAUDE_JSON"], "w"))
@@ -295,8 +298,8 @@ expect("malformed rows are not a job, and do not raise", K.job_created_since(odd
 
 
 def step(ctx_tokens=300000, pct=10, reset_min=120, gated=False, wakes=0, away=60, cache=45, hour=15, hint=None,
-         chains=1, left=None, dumped=False, declared_done=False, busy=False, finish="finish"):
-    return K.next_step(ctx_tokens, pct, reset_min, 98, gated, wakes, away, cache, hour, hint, 1000.0, chains, left, dumped,
+         left=None, dumped=False, declared_done=False, busy=False, finish="finish"):
+    return K.next_step(ctx_tokens, pct, reset_min, 98, gated, wakes, away, cache, hour, hint, 1000.0, left, dumped,
                        declared_done=declared_done, busy=busy, finish=finish)[0]
 
 
@@ -718,18 +721,23 @@ def hibernation(sid):
     return (json.load(open(p)).get("hibernate") or {}) if os.path.exists(p) else {}
 
 
-limits(81, reset_s=4 * 3600 - 300)
+limits(81, reset_s=90 * 60)
 begin("h1")
-r = away("h1", "4h", "resume the kit build after the reset")
-expect("a hold past the reset at 81% hibernates", hibernation("h1").get("strategy") == "resume"
+r = away("h1", "2h", "resume the kit build after the reset")
+expect("a hold past a near reset at 81% hibernates", hibernation("h1").get("strategy") == "resume"
        and "hibernation" in r.stdout and "[usage-resume]" in r.stdout)
 expect("with the agent's why as the resume note", hibernation("h1").get("note") == "resume the kit build after the reset")
 expect("and keep-warm stands aside for it", "hibernating" in hook("hook-prompt", session_id="h1",
        prompt="[keepwarm] idle check", transcript_path=transcript(500000)).get("reason", ""))
-limits(92, reset_s=3 * 3600 + 25 * 60)
+limits(92, reset_s=110 * 60)
 begin("h2")
-away("h2", "3h", "resume at reset")
+away("h2", "90m", "resume at reset")
 expect("a clock time a few minutes short of the reset still counts", hibernation("h2").get("strategy") == "resume")
+limits(81, reset_s=4 * 3600 - 300)
+begin("h1b")
+r = away("h1b", "4h", "resume the kit build after the reset")
+expect("a hold past a reset hours off is the absence plan, not a hibernation", hibernation("h1b") == {}
+       and "then halt" in r.stdout)
 limits(81, reset_s=4 * 3600)
 begin("h3")
 away("h3", "1h", "reading the docs")
@@ -746,7 +754,7 @@ begin("h6")
 away("h6", "3h", "hibernate until the window resets")
 expect("saying hibernate in the why hibernates at a low reading", hibernation("h6").get("strategy") == "resume")
 out = ctx(hook("hook-start", session_id="h7", source="startup"))
-expect("session start names the hibernate tool", "usage5h.py plan --work some" in out and "hibernate" in out)
+expect("session start names the hibernate tool", "usage5h.py plan --work hibernate" in out)
 limits(10)
 
 # Behaviour every delivery path shares, moved here when the one-shot suite was retired.
@@ -783,21 +791,21 @@ set_state("p1", stopped=True)
 
 
 # Will the 5h window last? Pings are spaced by the session's own due time.
-def verdict(pct, reset_min, chains=1, due=52):
-    return K.window_dump({"pct": pct, "reset_min": reset_min, "spent_pct": 98}, chains, due)
+def verdict(pct, reset_min, due=52):
+    return K.window_dump({"pct": pct, "reset_min": reset_min, "spent_pct": 98}, due)
 
 
 expect("a window about to reset is just waited out", verdict(90, 10) is None)
 expect("a comfortable window is left alone", verdict(40, 120) is None)
 expect("an early window's fast pace is not an alarm", verdict(60, 200) is None)
 expect("a mostly-gone window burning fast gets a dump", verdict(90, 120) == "dump")
-expect("pings alone can sink it when many sessions share the window", verdict(84, 280, 5) == "dump")
-expect("one session's pings do not", verdict(84, 280, 1) is None)
+expect("pings alone can sink a window, with the fixed margin for other sessions", verdict(84, 280, due=40) == "dump")
+expect("the waiter's sparser pings leave the same window alone", verdict(84, 280, due=52) is None)
 expect("the mini line beats everything", verdict(95, 5) == "mini")
-expect("the cron's closer pings cost more than the waiter's", verdict(84, 280, 3, due=52) is None
-       and verdict(84, 280, 3, due=40) == "dump")
-expect("no reading is never treated as danger", K.window_dump(None, 1) is None)
-expect("an unknown reset time is never treated as danger", K.window_dump({"pct": 90, "reset_min": None, "spent_pct": 98}, 1) is None)
+expect("no reading is never treated as danger", K.window_dump(None) is None)
+expect("an unknown reset time is never treated as danger", K.window_dump({"pct": 90, "reset_min": None, "spent_pct": 98}) is None)
+expect("the window check never counts sessions", "chains" not in inspect.signature(K.window_dump).parameters
+       and not hasattr(K, "pending_chains"))
 
 # Pre-checks, the same for the waiter and the cron fallback.
 begin("p2")
@@ -815,17 +823,6 @@ hook("hook-stop", session_id="p3")
 expect("an owner turn on the new account re-baselines it", "decision" not in fire("p3"))
 json.dump({"oauthAccount": {"organizationUuid": "org-a"}}, open(ENV["USAGE5H_CLAUDE_JSON"], "w"))
 set_state("p3", stopped=True)
-
-# Dead sessions do not count toward the shared window: only a warm cache can still ping.
-kw_env_dir = os.path.join(T, "chains")
-os.makedirs(kw_env_dir)
-for i, age_min in enumerate((5, 30, 70, 60 * 24 * 30)):
-    json.dump({"last_activity": time.time() - age_min * 60, "stopped": False}, open(os.path.join(kw_env_dir, "c%d.json" % i), "w"))
-json.dump({"last_activity": time.time(), "stopped": True}, open(os.path.join(kw_env_dir, "c9.json"), "w"))
-chains = subprocess.run([sys.executable, "-c", "import importlib.util as u;s=u.spec_from_file_location('k','%s');"
-                         "m=u.module_from_spec(s);s.loader.exec_module(m);print(m.pending_chains())" % KW],
-                        capture_output=True, text=True, env=dict(ENV, KEEPWARM_DIR=kw_env_dir)).stdout.strip()
-expect("only sessions with a warm cache count as live chains", chains == "2")
 
 # The owner's away.finish setting.
 hold3h = {"until": 2000, "kind": "hard"}
@@ -883,6 +880,45 @@ for sid, running in (("r4", False), ("r5", True)):
 expect("declining with nothing running ends the asking", state("r4")["stopped"] is True)
 expect("declining while a job runs keeps the session asked again", not state("r5").get("stopped"))
 set_state("r5", stopped=True)
+
+# A prompt the session scheduled for itself is not the owner: it neither undoes a halt
+# nor restarts the away clock, and a halted session holds it.
+LOOP = "check the CI run and report"
+os.makedirs(os.path.join(T, "wake", "claude-wakes-s1"), exist_ok=True)
+with open(os.path.join(T, "wake", "claude-wakes-s1", "crons"), "w") as f:
+    f.write(hashlib.sha1(LOOP.encode()).hexdigest()[:16] + "\n")
+begin("s1")
+set_state("s1", stopped=True, dumped=True, work_at=1000.0)
+out = hook("hook-prompt", session_id="s1", prompt=LOOP, transcript_path=transcript(300000, age_min=5))
+expect("its own loop's prompt to a halted session is held", out.get("decision") == "block"
+       and "Held for the owner" in out.get("reason", ""))
+expect("and the halt and the away clock stand", state("s1")["dumped"] is True and state("s1")["work_at"] == 1000.0)
+set_state("s1", stopped=False, dumped=False)
+hook("hook-prompt", session_id="s1", prompt=LOOP, transcript_path=transcript(300000, age_min=5))
+expect("in a live session it runs as a background turn", state("s1")["bg_turn"] is True and state("s1")["work_at"] == 1000.0)
+hook("hook-prompt", session_id="s1", prompt="the owner typing")
+expect("the owner's own prompt still counts as the owner", state("s1")["bg_turn"] is False and state("s1")["work_at"] > 1000.0)
+set_state("s1", stopped=True)
+
+# The hibernation line appears only on a plan with a 5h window.
+start = ctx(hook("hook-start", session_id="s2"))
+expect("a plan with a 5h window hears about hibernating", "hibernate" in start)
+json.dump({"week": {"pct": 10}}, open(LIMITS, "w"))
+start = ctx(hook("hook-start", session_id="s3"))
+expect("a plan without one does not", "Keep-warm is on" in start and "hibernate" not in start)
+limits(10)
+set_state("s2", stopped=True)
+set_state("s3", stopped=True)
+
+
+def due(pct, reset_min, why=""):
+    return K.hibernation_due(time.time() + reset_min * 60 + 60, why,
+                             {"pct": pct, "reset_epoch": time.time() + reset_min * 60, "reset_min": reset_min})
+
+
+expect("an /away to a near reset in a full window hibernates", due(90, 90))
+expect("one to a reset hours off checkpoints and halts instead", not due(90, 180))
+expect("saying hibernate still hibernates", due(50, 180, "hibernate until the reset"))
 
 # The owner's own /core-dump in a turn halts the session too.
 begin("r6")

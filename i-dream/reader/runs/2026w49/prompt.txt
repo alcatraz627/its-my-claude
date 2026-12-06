@@ -1,0 +1,212 @@
+Week 2026w49. `kind` is one of repeat, structural-need, drift or noise; a cluster's 'found by' label says how the join found it and is not its kind. The clusters:
+
+## c-e2cc6f94 (found by session cluster, score 30.8)
+Session 0e9347fe in slack-automation: the owner corrected the agent, a mistake was recorded, the core-dump left items pending (Fable docs diagnosis pointed at a checkout 140 commits behind main)
+- checkpoints:ckpt-aaf867652b3984e6 | checkpoints | human | 2026-12-02 | slack-automation | pending: - goal 29e555c4cf16: 14 open rows; run `/tasks left 29e555`. Each row's closing condition is in its latest note. - winhere#95: 3 findings undisposed on 8d9abcb; recommend fix 1 (stale-commit …
+- checkpoints:ckpt-4a22af0085946a02 | checkpoints | human | 2026-12-02 | slack-automation | pending: - goal 29e555c4cf16: 14 open rows; run `/tasks left 29e555`. Each row's closing condition is in its latest note. - winhere#95: 3 findings undisposed on 8d9abcb; recommend fix 1 (stale-commit …
+- atone:mist-20261201-161232-59 | atone | human | 2026-12-01 | slack-automation | Ran the slow suite to find pinned strings instead of grep, fix all, run once: After a wording change across three generators, ran exercise_app in the foreground to discover which tests pinned the old …
+- atone:mist-20261201-161212-a5 | atone | human | 2026-12-01 | slack-automation | Agent runs table cells were sentences after the terse-slot ruling: Clanky's GitHub Agent runs table showed '⏸️ held at the usage limit, resumes in 16m (21:40 IST, 16:10 UTC)' on every row of vg#39, wi…
+- atone:mist-20261201-160140-a1 | atone | human | 2026-12-01 | slack-automation | Claude session link in vg#39 PR body despite the no-signature ban: Opened versable-git/vg#39 with a body ending in a claude.ai/code session link, against rules/git.md 'No Claude signatures in any comm…
+- proposals:prop-20261201-092011-cb | proposals | agent | 2026-12-01 | - | Check gcloud commands statically before handing them to the owner
+- signals:0e9347fe-9422-4e26-a9c6-7fc4eab3f86a-1796116305 | signals | human | 2026-12-01 | - | the owner corrected the agent
+- checkpoints:ckpt-94da461f556815ec | checkpoints | human | 2026-11-30 | slack-automation | pending: - Update 2026-12-01, latest (live is 4314ca63; worktree /Users/alcatraz627/Code/Versable/_wt/slack-automation-run-supersede, branch ci/run-supersede pushed as main; this session cut releases …
+- (+2 more)
+
+## c-1ea28c2f (found by session cluster, score 23.5)
+Session 28a61230 in versable: the owner corrected the agent, a mistake was recorded, the core-dump left items pending (Opened ep#428 with a hand title; skipped pr-title.py and the local codex pre-review)
+- checkpoints:ckpt-a6a45b0b6c45b284 | checkpoints | human | 2026-12-01 | versable | pending: - Agent: watch #430 CI and clanky-fable's runner reply; report when green. - Agent: post per-day export counts on doc thread t-5b24b313 when the export finishes, naming notify-job-cron, logge…
+- proposals:prop-20261201-120632-65 | proposals | agent | 2026-12-01 | - | Block Claude session links in PR bodies, PR comments and issues
+- atone:mist-20261201-120601-75 | atone | human | 2026-12-01 | versable | PR guidance missed again in-session: title script run, banned body line kept: After an atone today for #428, PRs #429 and #430 used pr-title.py titles and a codex pre-review but ended their bodies wit…
+- atone:mist-20261201-120523-0b | atone | human | 2026-12-01 | versable | Claude Code session link in PR bodies #428, #429, #430 despite the owner's ban: enhancement-product PRs #428, #429 and #430 each ended with the Claude Code session link. rules/git.md bans Claude signa…
+- signals:28a61230-2ed2-43f6-a8a7-733eadebef5b-1796125856 | signals | human | 2026-12-01 | - | the owner corrected the agent
+- atone:mist-20261201-110943-71 | atone | human | 2026-12-01 | versable | gcloud api-keys delete printed two dead key strings; second after a flag I had not checked: Deleting the old Vertex key (26448db5) and API key 2 (1a0ea2db) in versable-runner with gcloud services api-…
+- atone:mist-20261201-083042-38 | atone | human | 2026-12-01 | versable | Opened ep#428 with a hand title; skipped pr-title.py and the local codex pre-review: enhancement-product#428 was opened with a hand-written title. The scoped rule rules/pr-nobot-noslack-codex-review.m…
+
+## c-5b729bc4 (found by session cluster, score 14.9)
+Session 33a529ec in winhere-pim: the owner corrected the agent, the core-dump left items pending
+- checkpoints:ckpt-cf1c5ba4821a262f | checkpoints | human | 2026-12-03 | winhere-pim | pending: - Owner: review/merge winhere-pim #112, #113, then #114 (retarget #114 to main after #113 merges). - Owner: say "fix them" or decline #114 held fixes 1 (forgot invalid-email note not clearing…
+- proposals:prop-20261203-210723-89 | proposals | agent | 2026-12-03 | - | Let keep-warm wakes run the session's own If-no-reply action
+- signals:33a529ec-c6e4-42ce-9f73-e4b6dd4053ba-1796301900 | signals | human | 2026-12-03 | - | the owner corrected the agent
+
+## c-ba95884e (found by repeat, score 12.8)
+'keepwarm-dump-obeyed-while-mid-work' came up 3 times from 2 independent source(s) across atone, proposals
+- atone:mist-20261202-115007-9f | atone | human | 2026-12-02 | csync | Ran a full core-dump on a keep-warm wake with a test seat still running: A keep-warm Stop hook asked for a full /core-dump. The agent ran it (gather, CronList, checkpoint Write, finalize, box) at 57% …
+- proposals:prop-20261202-114823-48 | proposals | agent | 2026-12-02 | - | Keep-warm: never force a dump while the agent is mid-work or the owner spoke within the hour
+- atone:mist-20261202-114801-d7 | atone | human | 2026-12-02 | slack-automation | Obeyed a keep-warm dump order mid-work, 18 min after the owner's last message: A keep-warm Stop-hook wake said the owner was away and ordered a full /core-dump. I parked the release of 7d89587f (waiti…
+
+## c-3da4ab31 (found by repeat, score 11.9)
+'claude-trailer-on-commit-despite-ban' came up 3 times from 2 independent source(s) across atone, proposals
+- atone:mist-20261201-160140-a1 | atone | human | 2026-12-01 | slack-automation | Claude session link in vg#39 PR body despite the no-signature ban: Opened versable-git/vg#39 with a body ending in a claude.ai/code session link, against rules/git.md 'No Claude signatures in any comm…
+- proposals:prop-20261201-120632-65 | proposals | agent | 2026-12-01 | - | Block Claude session links in PR bodies, PR comments and issues
+- atone:mist-20261201-120523-0b | atone | human | 2026-12-01 | versable | Claude Code session link in PR bodies #428, #429, #430 despite the owner's ban: enhancement-product PRs #428, #429 and #430 each ended with the Claude Code session link. rules/git.md bans Claude signa…
+
+## c-26da8f6a (found by session cluster, score 9.5)
+Session 4f16b8de in slack-automation: the owner corrected the agent, a mistake was recorded, the core-dump left items pending (Merged and reported PRs clean on Clanky reviews no model wrote (neon timeouts))
+- checkpoints:ckpt-f2f27e7ef3b38265 | checkpoints | human | 2026-12-04 | slack-automation | pending: - goal 29e555c4cf16: open rows include #60 (speedway emulator flake), #13, #17, #19-#21, #25-#35, #39-#56 (run `python3 ~/.claude/scripts/goals/gs show 29e555c4cf16`). - speedway #132: owner …
+- checkpoints:ckpt-06e80097df3401cf | checkpoints | human | 2026-12-04 | slack-automation | pending: - goal 29e555c4cf16: open rows include #60 (speedway emulator flake), #13, #17, #19-#21, #25-#35, #39-#56 (run `python3 ~/.claude/scripts/goals/gs show 29e555c4cf16`). - speedway #132: owner …
+- atone:mist-20261203-224653-c4 | atone | human | 2026-12-03 | slack-automation | Merged jegs-pim#16 on a tool-free Gemini review the gate's wait read as 0 findings: Merged versable-git/jegs-pim#16 at 22:43Z on pr-review-gate.py wait's '0 finding(s)' line. The review was the tool-f…
+- atone:mist-20261203-173517-b9 | atone | human | 2026-12-03 | slack-automation | Merged and reported PRs clean on Clanky reviews no model wrote (neon timeouts): Switched Clanky's Gemini default to neon (b95f5d09) with no live call. From 16:40Z every Gemini call timed out or 503'd,…
+- signals:4f16b8de-716e-4cc0-b3fe-b9d538931f0e-1796310188 | signals | human | 2026-12-03 | - | the owner corrected the agent
+
+## c-47899604 (found by session cluster, score 9.0)
+Session d6f46d73 in winhere-pim: the owner corrected the agent, a mistake was recorded, the core-dump left items pending (Called load sheets release ready with the setup screen's usability callout unaddressed)
+- checkpoints:ckpt-9f8bb25727823e60 | checkpoints | human | 2026-12-04 | winhere-pim | pending: - Owner: answer the five round 3 questions, or confirm the recommended options. If confirmed, the agent builds D1 changes from the note, D3a (dark edge and disabled Save on the shared dialog,…
+- checkpoints:ckpt-77ceb503e9a9ac26 | checkpoints | human | 2026-12-04 | winhere-pim | pending: - Owner: answer the five round 3 questions, or confirm the recommended options. If confirmed, the agent builds D1 changes from the note, D3a (dark edge and disabled Save on the shared dialog,…
+- atone:mist-20261204-110612-e7 | atone | human | 2026-12-04 | winhere-pim | Called load sheets release ready with the setup screen's usability callout unaddressed: The owner said the load sheet setup UI needed improvement. I closed four named conformance items (header, width,…
+- signals:d6f46d73-b5a7-437e-9d38-57cb7da54694-1796381004 | signals | human | 2026-12-04 | - | the owner corrected the agent
+
+## c-d683767a (found by session cluster, score 4.6)
+Session 70b21f97 in slack-automation: the owner corrected the agent, the core-dump left items pending
+- checkpoints:ckpt-86873e7e4de7aa28 | checkpoints | human | 2026-12-03 | slack-automation | pending: - goal 29e555c4cf16: 17 open rows; run `/tasks left 29e555`. Row #9 re-run on 12-04: opus_trial.py, judged.py, concessions.py in .claude/output/20261203-opus-trial/, then post the final compa…
+- checkpoints:ckpt-fcd586c6dd9608c2 | checkpoints | human | 2026-12-03 | slack-automation | pending: - goal 29e555c4cf16: 17 open rows; run `/tasks left 29e555`. Row #9 re-run on 12-04: opus_trial.py, judged.py, concessions.py in .claude/output/20261203-opus-trial/, then post the final compa…
+- signals:70b21f97-dc14-4657-bdbf-5dee334654b9-1796247869 | signals | human | 2026-12-02 | - | the owner corrected the agent
+
+## c-72f6b097 (found by repeat, score 4.2)
+'printed-secret-values-into-transcript' came up 3 times from 1 independent source(s) across atone
+- atone:mist-20261204-202722-c0 | atone | human | 2026-12-04 | slack-automation | git credential probe printed the owner's GitHub OAuth token: A local probe of the new run box credential helper piped a github.com request into git credential fill without isolating global git config;…
+- atone:mist-20261202-110531-13 | atone | human | 2026-12-02 | versable | gcloud api-keys delete printed the deleted Harness key string: Deleting Harness key bd150ec0 with gcloud services api-keys delete --format=none printed the operation result, including keyString, into …
+- atone:mist-20261201-110943-71 | atone | human | 2026-12-01 | versable | gcloud api-keys delete printed two dead key strings; second after a flag I had not checked: Deleting the old Vertex key (26448db5) and API key 2 (1a0ea2db) in versable-runner with gcloud services api-…
+
+## c-da57c87f (found by session cluster, score 4.1)
+Session 21e54084 in winhere-pim: the owner corrected the agent, the core-dump left items pending
+- checkpoints:ckpt-976cd551f6d74e2e | checkpoints | human | 2026-12-02 | winhere-pim | pending: - USER: merge winhere-pim #99, enhancement-product #434, walmart-mvp #136, speedway #157, versable-foundry #28, versable-forge-v6 #23. - AGENT, after each merge: run `retire-mechanical-commen…
+- signals:21e54084-985b-4c47-b84f-29de332779ae-1796159479 | signals | human | 2026-12-01 | - | the owner corrected the agent
+- checkpoints:ckpt-1640773d316f17ca | checkpoints | human | 2026-12-01 | winhere-pim | pending: - USER: merge winhere-pim #99, enhancement-product #434, walmart-mvp #136, speedway #157, versable-foundry #28, versable-forge-v6 #23. - AGENT, after each merge: run `retire-mechanical-commen…
+
+## c-4436affa (found by session cluster, score 4.1)
+Session a89032cd in winhere-pim: the owner corrected the agent, the core-dump left items pending
+- checkpoints:ckpt-44a2a86b6fa23432 | checkpoints | human | 2026-12-01 | winhere-pim | pending: - PR #95: act on the owner's ruling (recommended: fix finding 4 with the empty-branch refusal, then merge; findings 2 and 3 belong in pr-board before PREVIEW_GCB is turned on; finding 1 no ch…
+- signals:a89032cd-3430-4d63-b2d1-ec72e41d55bd-1796125783 | signals | human | 2026-12-01 | - | the owner corrected the agent
+- checkpoints:ckpt-d01269b167b66570 | checkpoints | human | 2026-12-01 | winhere-pim | pending: - DONE 2026-12-01 on the owner's "Fix all": Clanky #91 findings 1-4 fixed in 3621fd6 (integration 608003f, #89 back-port of 1 as 743223a), dispositions posted on #91. Earlier text: Clanky on …
+
+## c-d72aa2b9 (found by repeat, score 4.0)
+'shipping-surface-without-utility-check' came up 3 times from 1 independent source(s) across atone
+- atone:mist-20261204-110612-e7 | atone | human | 2026-12-04 | winhere-pim | Called load sheets release ready with the setup screen's usability callout unaddressed: The owner said the load sheet setup UI needed improvement. I closed four named conformance items (header, width,…
+- atone:mist-20261202-201626-67 | atone | human | 2026-12-02 | frontdesk | Shipped a bare reading-list dashboard to a power user; no views, keys, drafts or place identity: The first Frontdesk dashboard (web/app.js, web/app.css) was one list and a text box. The owner called i…
+- atone:mist-20261123-072816-2a | atone | human | 2026-11-23 | i-dream | Planned i-dream fixes part by part and never asked whether each part changes behaviour: Asked to define correct behaviour for i-dream and plan 13 health findings against it, I wrote seven upkeep state…
+
+## c-9c4752dc (found by session cluster, score 3.5)
+Session 330a5262 in winhere-pim: the owner corrected the agent, the core-dump left items pending
+- checkpoints:ckpt-fbf981fb29036b4b | checkpoints | human | 2026-12-01 | winhere-pim | pending: - AGENT: Phase C, build-order steps 5 and 6 (upload, proposals, L4/L6, setup screen), then its adversarial review. - AGENT: Phase D (Load sheets page, download dialog, Export picker, sidebar …
+- signals:330a5262-30a2-4a07-9562-82c4eeaef2c5-1796146055 | signals | human | 2026-12-01 | - | the owner corrected the agent
+
+## c-23ccc44b (found by drift, score 3.5)
+Mistake 'printed-secret-values-into-transcript' was recorded 0, 0, 0, 3 times a week over four weeks, rising
+- atone:mist-20261204-202722-c0 | atone | human | 2026-12-04 | slack-automation | git credential probe printed the owner's GitHub OAuth token: A local probe of the new run box credential helper piped a github.com request into git credential fill without isolating global git config;…
+- atone:mist-20261202-110531-13 | atone | human | 2026-12-02 | versable | gcloud api-keys delete printed the deleted Harness key string: Deleting Harness key bd150ec0 with gcloud services api-keys delete --format=none printed the operation result, including keyString, into …
+- atone:mist-20261201-110943-71 | atone | human | 2026-12-01 | versable | gcloud api-keys delete printed two dead key strings; second after a flag I had not checked: Deleting the old Vertex key (26448db5) and API key 2 (1a0ea2db) in versable-runner with gcloud services api-…
+
+## c-571f2b21 (found by session cluster, score 3.4)
+Session 267f52f7 in .claude: the owner corrected the agent, the core-dump left items pending
+- checkpoints:ckpt-a38311ea6743a342 | checkpoints | human | 2026-12-01 | .claude | pending: - After 2026-12-29: `prop-20261201-094153-62` (should MAX_PINGS drop from 6 to 4; confirm the away-clock and compaction fixes in telemetry). - Owner-side, from the goal list and not from this…
+- signals:267f52f7-458e-4226-b496-058bd8078221-1796116081 | signals | human | 2026-12-01 | - | the owner corrected the agent
+
+## c-d845c315 (found by session cluster, score 3.1)
+Session 4d246769 in .claude: the owner corrected the agent, the core-dump left items pending
+- checkpoints:ckpt-4e55e812557421ca | checkpoints | human | 2026-11-30 | .claude | pending: - Owner ruling on Stop-gate tunings (report ## Recommendations): terse-reply TERSE_WARN 1500 to 2600, prose-smell bold threshold, doc-voice decline matching plus outcome logging, task-list dr…
+- signals:4d246769-a636-4723-90d4-0aafe7fabade-1796016045 | signals | human | 2026-11-30 | - | the owner corrected the agent
+
+## c-07654a39 (found by session cluster, score 3.1)
+Session 95b95ae4 in local-models: the owner corrected the agent, the core-dump left items pending
+- checkpoints:ckpt-62c0afa27a5b0932 | checkpoints | human | 2026-11-30 | local-models | pending: - #19 Next session first: /adversarial-review (Opus) of the vision plan. - #24 Review and update the entire eval suite. - #16-#18 Vision plan D2-D9 (style case, labelled photo-like tier, mode…
+- signals:95b95ae4-3a71-46ab-a2ee-c528f7965530-1796020906 | signals | human | 2026-11-30 | - | the owner corrected the agent
+
+## c-132aa0df (found by drift, score 2.4)
+Hook 'relpath' fired 27, 11, 44, 66 times a week over four weeks, rising
+- claude-audit:pulse-relpath-2026-W49 | claude-audit | telemetry | 2026-11-30 | - | auto-pulse 2026-W49: 66 fires, heed UNMEASURED (no heed rows; missing instrumentation, not evidence of no effect)
+- claude-audit:pulse-relpath-2026-W48 | claude-audit | telemetry | 2026-11-23 | - | auto-pulse 2026-W48: 44 fires, heed UNMEASURED (no heed rows; missing instrumentation, not evidence of no effect)
+- claude-audit:pulse-relpath-2026-W47 | claude-audit | telemetry | 2026-11-16 | - | auto-pulse 2026-W47: 11 fires, heed UNMEASURED (no heed rows; missing instrumentation, not evidence of no effect)
+- claude-audit:pulse-relpath-2026-W46 | claude-audit | telemetry | 2026-11-09 | - | auto-pulse 2026-W46: 27 fires, heed UNMEASURED (no heed rows; missing instrumentation, not evidence of no effect)
+
+## c-15ddf627 (found by drift, score 2.4)
+Hook 'guard-prose-quality' fired 16, 6, 18, 65 times a week over four weeks, rising
+- claude-audit:pulse-guard-prose-quality-2026-W49 | claude-audit | telemetry | 2026-11-30 | - | auto-pulse 2026-W49: 65 fires, heeded 31/31 of tracked
+- claude-audit:pulse-guard-prose-quality-2026-W48 | claude-audit | telemetry | 2026-11-23 | - | auto-pulse 2026-W48: 18 fires, heeded 9/9 of tracked
+- claude-audit:pulse-guard-prose-quality-2026-W47 | claude-audit | telemetry | 2026-11-16 | - | auto-pulse 2026-W47: 6 fires, heeded 3/3 of tracked
+- claude-audit:pulse-guard-prose-quality-2026-W46 | claude-audit | telemetry | 2026-11-09 | - | auto-pulse 2026-W46: 16 fires, heeded 7/8 of tracked
+
+## c-1ed1bb89 (found by drift, score 2.4)
+Hook 'prose-smell' fired 230, 110, 484, 742 times a week over four weeks, rising
+- claude-audit:pulse-prose-smell-2026-W49 | claude-audit | telemetry | 2026-11-30 | - | auto-pulse 2026-W49: 742 fires, heeded 236/363 of tracked
+- claude-audit:pulse-prose-smell-2026-W48 | claude-audit | telemetry | 2026-11-23 | - | auto-pulse 2026-W48: 484 fires, heeded 142/239 of tracked
+- claude-audit:pulse-prose-smell-2026-W47 | claude-audit | telemetry | 2026-11-16 | - | auto-pulse 2026-W47: 110 fires, heeded 32/53 of tracked
+- claude-audit:pulse-prose-smell-2026-W46 | claude-audit | telemetry | 2026-11-09 | - | auto-pulse 2026-W46: 230 fires, heeded 60/112 of tracked
+
+
+
+## Hook scripts already registered in settings.json
+allow-claude-ipc.py, api-recovery-nudge.sh, authority-claim-note.sh, auto-base.sh, auto-continue-stop.sh, auto-format.sh, bash-wal.sh, block-curl-post-auth.sh, block-nested-claude.sh, browser-ttl-nudge.sh, browser-use-touch.sh, check-human-comments.sh, cleanup-comments-nudge.sh, compact-gate.sh, counter-gate-stop.sh, ctx-claim-stop.sh, ctx-pressure-nudge.sh, ctx-signal-nudge.sh, decision-surface-nudge.sh, diff-preview.sh, directions.py, doc-voice-gate.py, dream-insights-prompt.sh, edit-tracker.sh, emit-event.sh, enqueue-auto-coredump.sh, exit-code-hook.sh, file-changed.sh, format-reminder-ups.sh, gate-cli-actions.sh, gcloud-auth-hook.py, gemini-mode-inject.sh, goal-gate-note-stop.sh, guard-ai-signature.sh, guard-anthropic-credentials.sh, guard-artifact-unasked.sh, guard-banned-vocab.sh, guard-cd-relative-path.sh, guard-cluster-e-smells.sh, guard-command-chaining.sh, guard-comment-hygiene.sh, guard-comment-verbosity.sh, guard-cron-prompt.sh, guard-db-target.py, guard-dev-server-port.sh, guard-env-access.sh, guard-env-capture-test.sh, guard-env-dump.sh, guard-extension-root.sh, guard-ghostty.sh, guard-lazy-question.sh, guard-model-tier.sh, guard-near-dup-env-var.sh, guard-policy-store.sh, guard-policy.sh, guard-prose-quality.sh, guard-repo-visibility.sh, guard-rg-replace-bundle.sh, guard-secret-file-read.sh, guard-settings-write.py, guard-subagent-output.sh, guard-system-dir-writes.sh, guard-zsh-path-var.sh, hand-rendered-tasks-stop.sh, heartbeat.sh, heed-writeback.sh, hhmm-drift-post.py, hint-injector.sh, keepwarm.py, log-image-reads.sh, memory-reach.py, migrate-hint.sh, notification-context.sh, parked-skills-nudge.sh, permission-ask.py, permission-notify.sh, persona-log-nudge.sh, persona-suggest.sh, plan-gate-pre.sh, plan-gate-ups.sh, policy-approve-ask.sh, policy-ask-prompt.sh, post-compact-recovery.sh, post-tool-use.sh, post-tool.sh, pr-review-gate.py, pre-compact-checkpoint.sh, pre-tool-use.sh, pre-tool.sh, prefer-ripgrep.sh, prefer-tmp-py-over-inline.sh, protect-atone-raw.sh, push-approve-ask.sh, push-approve-prompt.sh, quoted-text-is-not-a-command.py, raw-guard.sh, render-mcp-gate.py, review-nudge-stop.sh, run.sh, safe-delete.sh, seat-hook.py, secret-leak-scan.py, session-end-checkpoint.sh, session-end.sh, session-start.sh, sessionstart-inject.sh, shell-mem.sh, skill-invocation-log.sh, snapshot-pre-edit.sh, speculative-atone-hint.sh, stop-arbiter.py, stop-sync.sh, stop.sh, style-watch-stop.sh, subagent-box.sh, subagent-tracker.sh, task-table-inject.sh, test-status-hook.sh, tmp-jail-cleanup.sh, tmp-jail-guard.sh, tool-counter.sh, track-edits-session.sh, turn-counter.sh, turn-start.sh, ui-brief-nudge.sh, ui-verified-hint.sh, ups.sh, usage5h.py, user-prompt-hint.sh, user-prompt-submit.sh, wake-breaker.sh
+
+Never propose registering one of these. If one exists and its mistake still repeats, name what it fails to catch, or that it only warns instead of blocking.
+
+## What each hook did in the last 14 days
+block = stopped the turn or tool call; block-dry = would have blocked but runs in dry-run; soft and nudge = advisory only; muted = suppressed by a mute file. Base any claim about whether a hook blocks on these counts, not on its name.
+- subagent-box: 789 soft
+- prose-smell: 10 block, 614 nudge
+- push-gate: 547 unlabelled
+- doc-voice-gate: 58 block, 373 nudge, 16 soft, 67 unlabelled
+- prefer-tmp-py-over-inline: 401 nudge
+- terse-reply: 28 block, 323 soft
+- memory-reach: 270 nudge
+- filename-dot: 233 soft
+- guard-cluster-e-smells: 2 block, 168 nudge
+- review-nudge: 152 nudge
+- named-next-work: 143 block
+- pr-review: 122 block
+- guard-pr-title-tags: 32 block, 89 nudge
+- guard-gh-prose: 119 block
+- declared-ready: 7 block, 103 soft
+- relpath: 110 soft
+- guard-command-chaining: 101 block
+- goal: 90 nudge
+- guard-env-access: 90 nudge
+- guard-comment-verbosity: 84 nudge
+- style-watch: 80 nudge
+- weekly-usage: 71 nudge
+- guidance: 69 nudge
+- gcc-gh: 24 block, 38 nudge
+- secret-scan: 46 nudge
+- bare-id-cluster: 43 block
+- guard-prose-quality: 43 block
+- format-gate: 36 block
+- prefer-ripgrep: 34 nudge
+- ui-pr-screenshot-nudge: 11 block, 22 nudge
+- ui-verified: 23 block, 7 nudge
+- glossary: 25 nudge
+- creation-box: 23 block
+- todo-heartbeat: 23 nudge
+- guard-rg-replace-bundle: 21 block
+- ready-claim: 19 nudge
+- owner-ask: 18 block
+- guard-ai-signature: 16 block
+- repeated-ask: 15 nudge
+- guard-env-dump: 13 block
+
+
+## Who reads this
+The owner reads this page as the person Claude worked for, not as an engineer of the
+gcc. Write every owner-facing field (title, happened[].what, why_repeats, fix,
+guard.plain, guard.gap, summary) as plain sentences about what Claude did to them.
+Never put an evidence id, cluster id, hook id, script or file name, slug, or the
+words "gcc", "backlog", "atone", "gate" or "cluster" in those fields. Counts are added
+by the page; do not write numbers in guard.gap.
+
+`happened` lists the times it happened, one per cited evidence row, each a sentence
+about what Claude did. The page adds the date and project from the evidence row.
+`guard.hook_id` is a hook id from the 14-day list above, or null when nothing tries
+to stop it; `guard.verdict` is yes, partly or no.
+
+## Merge
+If two clusters are the same problem seen two ways, name it once and list the other
+cluster ids in "merged". A cluster is named or merged, never both.
+
+## Answer with JSON only
+{"summary": "…",
+ "items": [{"cluster": "c-…", "merged": ["c-…"], "kind": "repeat",
+   "title": "Said it works without checking where you would see it",
+   "happened": [{"evidence_id": "atone:…", "what": "told you the deploy script was simplest and certain; it had never been run, and it failed when you ran it."}],
+   "why_repeats": "…", "fix": "…",
+   "guard": {"hook_id": "declared-ready", "plain": "A check on \"done\" and \"works\" claims", "verdict": "partly", "gap": "\"proven on the Pi\" and \"green on the laptop\" get through"},
+   "why": "…", "evidence_ids": ["atone:…"],
+   "proposal": {"target": "…", "change": "…"}}],
+ "process_note": null}

@@ -9,7 +9,7 @@
     "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1",
     "CLAUDE_CODE_MAX_WEB_SEARCHES_PER_SESSION": "5000",
     "CLAUDE_CODE_STOP_HOOK_BLOCK_CAP": "2",
-    "CLAUDE_CODE_PLUGIN_DIRS": "/Users/alcatraz627/.claude/mods/gcc-mods",
+    "CLAUDE_CODE_PLUGIN_DIRS": "/Users/alcatraz627/.claude/mods/gcc-mods:/Users/alcatraz627/.claude/mods/no-attribution:/Users/alcatraz627/.claude/mods/mod-probe:/Users/alcatraz627/.claude/mods/owner-rules",
     "PATH": "/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:/Users/alcatraz627/.cargo/bin:/Users/alcatraz627/.pyenv/shims:/Users/alcatraz627/.pyenv/bin:/Users/alcatraz627/.bun/bin:/Users/alcatraz627/.codeium/windsurf/bin:/Users/alcatraz627/Code/my-gcp-tools:/Users/alcatraz627/.local/bin",
     "PROSE_SMELL_ENFORCE": "1",
     "STATUSLINE_PROFILE": "custom",
@@ -103,7 +103,7 @@
     ],
     "defaultMode": "bypassPermissions"
   },
-  "model": "fable",
+  "model": "opus[1m]",
   "enableAllProjectMcpServers": false,
   "disableClaudeAiConnectors": true,
   "hooks": {
@@ -674,6 +674,15 @@
           {
             "type": "command",
             "command": "~/.claude/scripts/hooks/guard-anthropic-credentials.sh"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|Edit|Write|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/scripts/hooks/guard-owner-keys.sh"
           }
         ]
       },

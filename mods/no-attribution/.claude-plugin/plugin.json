@@ -1,0 +1,5 @@
+{
+  "name": "no-attribution",
+  "version": "0.1.0",
+  "description": "Stops Claude Code asking agents to sign commits and PRs or link the session, and counts each time it does, so the signature guard can be judged later."
+}

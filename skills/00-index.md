@@ -10,7 +10,7 @@ related:
   - rules/00-index.md
 tier: 2
 category: skills
-updated: 2026-11-26
+updated: 2026-12-06
 stale_after_days: 365
 ---
 
@@ -25,7 +25,7 @@ The **Invoke** column: `yes` = user `/name` and model auto-invoke both allowed �
 `user-only` = `disable-model-invocation: true`, the user must type it ·
 `bg` = `user-invocable: false`, background knowledge, not in the `/` menu.
 
-Regenerated 2026-11-26 22:42.
+Regenerated 2026-12-06 23:11.
 
 | Skill | Invoke | Gist |
 |-------|--------|------|
@@ -33,7 +33,7 @@ Regenerated 2026-11-26 22:42.
 | `affirm` | yes | Records an affirmed-good behavior, non-obvious approach the user explicitly approved. Sibling of /atone. Higher write bar than atone (only fires for genuinely … |
 | `arch-qa` | yes | A question about how a feature, data flow or auth path works in a codebase. Traces the code and returns a structured analysis. Not for making changes. |
 | `atone` | yes | Records a mistake, gathers context, classifies severity (S1/S2/S3), and writes a structured entry to ~/.claude/atone/events.jsonl. For S3 events, also drafts an RCA file … |
-| `away` | yes | The owner says when they expect to be back, roughly or exactly, so keep-warm holds this session for about that long or dumps it. Never stops work in progress. Use for … |
+| `away` | yes | The owner says they are stepping away, roughly or exactly ("back in 2h", "done for today", "back after dinner, maybe"). Records it so the session finishes its own work, … |
 | `backlog-triage` | yes | Review the triaged gcc improvement backlog (PROMOTE, WATCH, DROP-REVIEW from backlog-consolidate.py) and decide it on one decision page, then apply the promote and … |
 | `banner` | yes | A custom terminal banner is wanted. Prompts for title, sections and theme and renders aligned output. Not for the daily banner (use banner-fun). |
 | `banner-fun` | yes | Render a daily fun terminal banner with weather, quote, moon phase, and code riddle. Use for the daily fun banner, not dev metrics, which live in the statusline. |
@@ -113,7 +113,7 @@ Regenerated 2026-11-26 22:42.
 | `workspace` | yes | Need a per-session notes file (todos, decisions, doc links) that survives /clear. Creates, opens or lists workspaces. Not for checkpoints (use core-dump). |
 | `write-docs` | yes | Technical docs wanted for a codebase (API reference, guide, ADR, changelog, onboarding). Scans the code and writes them in plain voice. Not for PR text or READMEs. |
 
-## Parked (32, not loaded)
+## Parked (31, not loaded)
 
 Kept out of the roster so they cost no listing budget; each has a tldr, tags and an activation line in `skills-parked/INDEX.md` (regenerate: `bash ~/.claude/scripts/parked/parked.sh index`). Search both files before saying a skill does not exist. Copy one in with `parked.sh copy <name>`; un-park by moving it back here and re-running this script.
 
@@ -134,7 +134,6 @@ Kept out of the roster so they cost no listing budget; each has a tldr, tags and
 - `gotchas-update`
 - `improve-config`
 - `invalidate-audit`
-- `mini`
 - `new-migration`
 - `past-sessions`
 - `project-index`

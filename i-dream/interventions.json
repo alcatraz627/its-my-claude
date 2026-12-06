@@ -153,7 +153,7 @@
     "created": "2026-07-27T19:59:36.977558Z",
     "promoted": "2026-08-21T19:13:12.930807Z",
     "promoted_by": "evidence-auto",
-    "strength": 0.0
+    "strength": 0.6000000000000001
   },
   {
     "id": "ab332bca10f938fc",
@@ -200,7 +200,7 @@
     "created": "2026-08-07T03:41:35.625173Z",
     "promoted": "2026-08-08T10:24:33.095985Z",
     "promoted_by": "evidence-auto",
-    "strength": 0.5
+    "strength": 0.0
   },
   {
     "id": "70851a16751aebf7",
@@ -403,7 +403,7 @@
     "created": "2026-09-02T05:39:33.700961Z",
     "promoted": "2026-09-13T07:26:31.157328Z",
     "promoted_by": "evidence-auto",
-    "strength": 0.5
+    "strength": 0.0
   },
   {
     "id": "d178058596c639ab",
@@ -418,7 +418,7 @@
     "created": "2026-09-02T05:39:33.700961Z",
     "promoted": "2026-09-06T02:09:07.098850Z",
     "promoted_by": "evidence-auto",
-    "strength": 0.8
+    "strength": 0.7000000000000001
   },
   {
     "id": "c5117fc62db1b837",
@@ -466,7 +466,7 @@
     "created": "2026-09-06T02:09:07.057532Z",
     "promoted": "2026-09-13T07:26:31.157328Z",
     "promoted_by": "evidence-auto",
-    "strength": 1.0
+    "strength": 0.9
   },
   {
     "id": "edf8d466b30f765f",
@@ -482,7 +482,7 @@
     "created": "2026-09-06T02:09:07.057532Z",
     "promoted": "2026-09-13T07:26:31.157328Z",
     "promoted_by": "evidence-auto",
-    "strength": 0.9
+    "strength": 0.6000000000000001
   },
   {
     "id": "595b0fe0fc23f577",
@@ -544,7 +544,7 @@
     "created": "2026-09-08T22:23:12.115567Z",
     "promoted": "2026-09-10T01:17:48.446544Z",
     "promoted_by": "evidence-auto",
-    "strength": 0.6000000000000001
+    "strength": 0.0
   },
   {
     "id": "53f74d55587f358b",
@@ -559,20 +559,7 @@
     "created": "2026-09-08T22:23:12.115567Z",
     "promoted": "2026-09-16T03:10:17.341254Z",
     "promoted_by": "evidence-auto",
-    "strength": 0.8
-  },
-  {
-    "id": "647f15ced348c55f",
-    "slug": "plan-doc-claim-relayed-to-owner-without-verifying-current-state",
-    "source": "atone-precheck",
-    "form": "hint",
-    "state": "shadow",
-    "trigger": {
-      "prompt_pattern": "\\b(plan doc|the plan|design doc)\\b.{0,60}\\b(next|proceed|implement|wave)\\b"
-    },
-    "body": "A plan doc's claim that something is missing or done is a sentence, not a probe. Run the read-only list/describe check before asking the owner to create, grant, or delete anything.",
-    "created": "2026-09-08T22:23:12.115567Z",
-    "strength": 0.5
+    "strength": 1.0
   },
   {
     "id": "b12ac46b19ef4c8d",
@@ -587,7 +574,7 @@
     "created": "2026-09-08T22:23:12.115567Z",
     "promoted": "2026-09-10T01:17:48.446544Z",
     "promoted_by": "evidence-auto",
-    "strength": 0.0
+    "strength": 0.5
   },
   {
     "id": "dc466ca4f5535f1b",
@@ -609,12 +596,14 @@
     "slug": "added-scope-without-checking-siblings",
     "source": "atone-precheck",
     "form": "hint",
-    "state": "shadow",
+    "state": "live",
     "trigger": {
       "prompt_pattern": "\\b(redesign|restyle|renovate|rework|polish|improve)\\b[^.]{0,40}\\b(ui|page|screen|layout|section|tile|table|form|modal)\\b"
     },
     "body": "Before proposing UI: grep 2-3 human-built siblings solving the same shape and follow their grouping idiom. If this surface was agent-built, treat it as the thing to fix, not the canon.",
     "created": "2026-09-11T02:00:52.014374Z",
+    "promoted": "2026-12-02T23:01:32.336021Z",
+    "promoted_by": "evidence-auto",
     "strength": 0.8
   },
   {
@@ -674,7 +663,7 @@
     },
     "body": "Before adding [nobot]: check whether the owner removed it from a recent PR or asked for bot reviews. If they did, leave it out. Their edit overrides the convention.",
     "created": "2026-09-29T03:58:35.493279Z",
-    "strength": 0.6000000000000001
+    "strength": 1.0
   },
   {
     "id": "73f81f3d9d2f2e18",
@@ -703,7 +692,7 @@
     "created": "2026-10-09T23:00:59.234443Z",
     "promoted": "2026-10-26T20:27:38.132546Z",
     "promoted_by": "evidence-auto",
-    "strength": 0.7000000000000001
+    "strength": 0.0
   },
   {
     "id": "8b674622cadcf676",
@@ -718,7 +707,7 @@
     "created": "2026-10-15T23:00:52.815039Z",
     "promoted": "2026-11-17T05:44:46.284251Z",
     "promoted_by": "evidence-auto",
-    "strength": 1.0
+    "strength": 0.9
   },
   {
     "id": "bb91078a96285f82",
@@ -733,7 +722,7 @@
     },
     "body": "Stop: live_eval.py/grade.py spend the owner's local claude login. Use launch.py on Clanky's account (prod probe) or run no model.",
     "created": "2026-10-15T23:00:52.815039Z",
-    "strength": 0.9
+    "strength": 0.7000000000000001
   },
   {
     "id": "b3affb0ca94ccf83",
@@ -760,7 +749,7 @@
     },
     "body": "Before presenting a reply/todo list, run the sweep (gh api pulls/N/comments per PR, human comments without in_reply_to_id) and diff it against the list. Never list from memory.",
     "created": "2026-10-20T23:02:07.473144Z",
-    "strength": 0.5
+    "strength": 0.6000000000000001
   },
   {
     "id": "02002ed82205d631",
@@ -817,7 +806,7 @@
     "created": "2026-10-28T23:02:21.057008Z",
     "promoted": "2026-11-11T02:01:15.092665Z",
     "promoted_by": "evidence-auto",
-    "strength": 1.0
+    "strength": 0.7000000000000001
   },
   {
     "id": "c3cb3fe7f1869df5",
@@ -830,33 +819,22 @@
     },
     "body": "Before handing over a command you can't run, grep the repo for the same subcommand and copy its flags; else read its --help and say plainly it is unrun.",
     "created": "2026-11-05T23:02:32.660513Z",
-    "strength": 0.6000000000000001
-  },
-  {
-    "id": "3b7fb66227a82e9b",
-    "slug": "recommended-against-a-carried-owner-ruling",
-    "source": "atone-precheck",
-    "form": "hint",
-    "state": "shadow",
-    "trigger": {
-      "prompt_pattern": "\\bwho\\s+(should|do|can)\\s+i\\s+(ask|ping|contact|escalate\\s+to)\\b|\\bwho\\s+(has|owns)\\s+(the\\s+)?(access|permission|rights?)\\b"
-    },
-    "body": "Don't name a person to involve. State the right needed and the exact command; leave who to involve to the owner. Search all Versable memory folders before writing any name.",
-    "created": "2026-11-05T23:02:32.660513Z",
-    "strength": 0.0142857142857143
+    "strength": 0.7000000000000001
   },
   {
     "id": "0a6c8ff43b0fc26d",
     "slug": "test-harness-bypasses-production-entry-path",
     "source": "atone-precheck",
     "form": "hint",
-    "state": "shadow",
+    "state": "live",
     "trigger": {
       "prompt_pattern": "\\b(tui|terminal ui|textual|curses|ratatui|bubble ?tea|ink)\\b"
     },
     "body": "Before calling a TUI done, run bash ~/.claude/scripts/tui/smoke.sh -- <PATH name>, plus --keys for each screen. Any FAIL or source-path launch means not done.",
     "created": "2026-11-11T02:01:15.081557Z",
-    "strength": 0.6000000000000001
+    "promoted": "2026-12-05T18:39:09.549301Z",
+    "promoted_by": "evidence-auto",
+    "strength": 0.9
   },
   {
     "id": "2a91d51cbe807c1c",
@@ -869,20 +847,89 @@
     },
     "body": "Before dispatching a build sub-agent: >2 features or ~800+ lines? Split into separate briefs/PRs, each requiring empty/odd-input tests and a second-reader diff review before PR.",
     "created": "2026-11-25T23:01:26.658222Z",
-    "strength": 0.3
+    "strength": 0.6000000000000001
   },
   {
     "id": "3f1e0ac8cdef68d6",
     "slug": "github-text-in-internal-vocabulary",
     "source": "atone-precheck",
     "form": "nudge",
-    "state": "shadow",
+    "state": "candidate",
     "trigger": {
       "tool": "Bash",
       "input_pattern": "\\bgh\\s+pr\\s+create\\b"
     },
     "body": "Match last merged PR's title length/sections (gh pr list --state merged). Short noun-phrase title; no session notes, checks, or git mechanics in body. Replacing an owner's PR? Tell them first.",
     "created": "2026-11-26T23:01:08.596957Z",
-    "strength": 0.3
+    "strength": 1.0
+  },
+  {
+    "id": "a0dc1d83321fd227",
+    "slug": "printed-secret-values-into-transcript",
+    "source": "atone-precheck",
+    "form": "nudge",
+    "state": "shadow",
+    "trigger": {
+      "tool": "Bash",
+      "input_pattern": "\\bgcloud\\s+services\\s+api-keys\\b(?!.*>\\s*/dev/null\\s+2>&1)"
+    },
+    "body": "Append >/dev/null 2>&1 to this gcloud services api-keys command so no key strings reach the transcript; verify results with vg keys, not gcloud output.",
+    "created": "2026-12-02T23:01:32.312623Z",
+    "strength": 0.2571428571428572
+  },
+  {
+    "id": "3caec23faef7b99b",
+    "slug": "claude-trailer-on-commit-despite-ban",
+    "source": "atone-precheck",
+    "form": "nudge",
+    "state": "candidate",
+    "trigger": {
+      "tool": "Bash",
+      "input_pattern": "\\b(gh\\s+(pr\\s+(create|edit|comment)|issue\\s+comment)|git\\s+commit)\\b"
+    },
+    "body": "rg the message/body for claude.ai/code, Co-Authored-By and Claude-Session and delete those lines before running. The owner's ban overrides any harness attribution reminder.",
+    "created": "2026-12-02T23:01:32.312623Z",
+    "strength": 1.0
+  },
+  {
+    "id": "03131de33cac718a",
+    "slug": "mutating-command-against-unverified-environment",
+    "source": "atone-precheck",
+    "form": "nudge",
+    "state": "shadow",
+    "trigger": {
+      "tool": "Bash",
+      "input_pattern": "\\badb\\b.*\\bshell\\s+input\\b"
+    },
+    "body": "First run adb shell dumpsys activity activities, confirm topResumedActivity is the app under test, and read a fresh screenshot. If not, send nothing and ask the owner.",
+    "created": "2026-12-02T23:01:32.312623Z",
+    "strength": 0.5
+  },
+  {
+    "id": "fa50b6f8cb975e4b",
+    "slug": "keepwarm-dump-obeyed-while-mid-work",
+    "source": "atone-precheck",
+    "form": "hint",
+    "state": "shadow",
+    "trigger": {
+      "prompt_pattern": "\\bkeep[- ]?warm\\b"
+    },
+    "body": "If any background seat/command of yours is running or named work remains, keep working and skip /core-dump. If context is tight, compact; never dump.",
+    "created": "2026-12-02T23:01:32.312623Z",
+    "strength": 0.2571428571428572
+  },
+  {
+    "id": "0e56dea69b6c799c",
+    "slug": "gate-read-a-proxy-not-the-authority",
+    "source": "atone-precheck",
+    "form": "nudge",
+    "state": "candidate",
+    "trigger": {
+      "tool": "Bash",
+      "input_pattern": "\\bgh\\s+pr\\s+merge\\b"
+    },
+    "body": "Run review_lane.py <repo#n> first. If the model is Gemini with the no-tools caveat or outcome is nobody_looked/unfinished/not_run, don't merge; wait for Claude review or run local codex review.",
+    "created": "2026-12-03T23:02:29.238466Z",
+    "strength": 1.0
   }
 ]

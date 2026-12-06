@@ -16,6 +16,49 @@
 
 ---
 
+## session: gcc-gh ports, review clearing and the watch verb [desig-prs-7c]: 2026-12-04
+
+**Purpose:** take the gcc-gh PR reader to vg and Clanky, clear the reviews, and stop main agents waiting on reviews.
+
+- A heuristic that reads free text (the screenshot note's picture test) drew eight review rounds of regex edge cases. Each was real and small. That work belongs to one Sonnet seat with the findings, not a Fable main waiting in the foreground.
+- `gcc-gh watch <pr>` is the way an agent waits: background, a line per change, exit when the PR needs someone. `review wait` and `ci --wait` hold the turn and now say so.
+- A status reader of a bot's comment has to rank facts by how new they are: a run on this head, then a hold, then a stop, then the older verdict in the same comment. Most late findings on vg#42 were orderings of those four.
+- A Codex SessionStart hook stopped `codex exec` twice with no message. Cause not diagnosed; check it before relying on a Sol pass.
+- Every row of `statusCheckRollup` counts, so a cancelled run of a check keeps a PR red after a later green one. Re-run the cancelled check rather than reading it as a failure.
+
+---
+
+---
+
+## session: winhere PRs with screenshots, gcc-gh core built [desig-prs-7c]: 2026-12-04
+
+**Purpose:** Get winhere #112 to #114 merge-ready with screenshots, then build gcc-gh: one status word per PR, a merge gate, and one hook and table for every git and GitHub check.
+
+**Insights:**
+- A signed-out winhere page needs `NODE_ENV=production` on the local built server; the dev identity is on in every other mode, so `/login` redirects to the dashboard. The forgot page also answers "not configured" before "invalid email" unless `RESEND_API_KEY` is set.
+- The Edit tool's formatter reflows whole winhere files (prettier). For a one-line change in a large file, apply it with a small python swap script and check `git diff --stat` before committing.
+- Before building a gcc capability, grep `migrations/` as well as `scripts/hooks/`: `scripts/pr/ready-to-merge.py` (migration 0063) already read branch rules and review threads, and the first inventory missed it because it is not a hook.
+- Moving a hook out of `settings.json` trips `settings-registration.test.sh`, which pins prose gates to their event. It now accepts a gate bound through `scripts/gcc-gh/checks.json`.
+- `registry.json` under `~/.claude/policy` is hand-formatted, two lines per entry. Writing it with `json.dump` collapses it to one line; `gcc-gh registry --write` keeps the layout.
+- gcc-gh is private to `~/.claude`, so docs in team repos (vg, slack-automation) cannot point at it. Promotion there means porting a check, not linking to it.
+
+---
+
+---
+
+## session: vg grants and gcloud agent hook (vg#40, vg#41) [vg]: 2026-12-03
+
+Purpose: build vg grant / vg can and the gcloud hook's key, lint and permission checks, and drive both PRs to merge.
+
+- A static scan of shell text never reaches zero review findings. Each fix trades one obscure bypass for one false refusal, and Clanky flags both. Set the stop rule at the start: fix every key leak, and stop once a round has only false refusals.
+- Read only what a running command really executes: quoted command lines of non-text programs, a substitution that eval runs, text piped into a shell or xargs. Line-wide flags ("xargs somewhere", "eval somewhere") turned commit-message heredocs into false refusals twice.
+- The test suite outgrew the hook's 120 s login cache, so later cases quietly ran with no login and passed on the login refusal. A test that fakes a cached state must refresh it per case.
+- Merged as vg#40 b141466 and vg#41 e9f9cbd. The live hook was checked through its real entry point against versable-harness-26.
+
+---
+
+---
+
 ## session: keep-warm fix, zterminal inbox, CLI/TUI standard, zshowcase [keepw-c4]: 2026-12-03
 Purpose: fix keep-warm's premature dumps, build the zterminal inbox and usage toggles, write and twice-review the CLI/TUI standard, build zshowcase.
 - Two prosecutors from different model families earn their cost: Codex gpt-6.2-sol found 6 real defects (valid-JSON damaged records, `done ID -x`) after the Claude opus pass had been "fixed".

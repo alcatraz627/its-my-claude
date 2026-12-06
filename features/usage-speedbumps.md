@@ -1,5 +1,5 @@
 ---
-brief: Every agent and subagent slows down together as the 5-hour usage window fills; near the top each main agent closes its current unit of work and hibernates in place, keeping its cache warm with cheap pings and waking itself just after the reset to carry on.
+brief: Agents slow down together as the 5-hour window fills. Near the top each one closes its work. A reset under two hours off means hibernate in place. A later reset means write a checkpoint and stop.
 triggers:
   - tool:usage5h.py
   - topic:usage-window
@@ -12,7 +12,7 @@ related:
   - scripts/keepwarm/keepwarm.py
 tier: 2
 category: features
-updated: 2026-10-22
+updated: 2026-12-06
 stale_after_days: 120
 ---
 
@@ -32,7 +32,7 @@ session that is hibernating.
 | Zone | From | What each agent hears (PostToolUse) |
 |---|---|---|
 | amber | 80% | once: its rough share (what is left below 97, split across live agents); finish in-flight work, hold new fan-out |
-| red | 90% | on entry, then every 15 tool calls: arm a wake for after the reset, close the current unit of work, run `usage5h.py plan`, defer subagent-heavy work |
+| red | 90% | on entry, then every 15 tool calls: close the current unit of work, run `usage5h.py plan`, defer subagent-heavy work; with the reset under two hours off, also arm a wake for after it |
 | brake | 96% | every 5 tool calls: stop at the next safe point |
 
 Subagents get their own counter and a scoped line: finish the deliverable and
@@ -40,16 +40,27 @@ return. In red, an agent's first new `Agent` dispatch is bounced once with the
 reason; re-issuing it goes through. Thresholds: policy keys
 `ops.usage5h_amber_pct`, `ops.usage5h_red_pct`, `ops.usage5h_brake_pct`.
 
-## Hibernating
+## Hibernating or checkpointing
 
-`usage5h.py plan --work none|some` gives the steps.
+`usage5h.py plan --work none|some|hibernate` gives the steps. Which one it picks
+depends on the clock and the context size alone, never on how many sessions are
+running (owner, 2026-12-06).
 
-- **resume** (work is left): record a note of what resumes, including deferred
-  subagent work; arm the wake (`[usage-resume]`, a one-shot cron 3 minutes after
-  the reset); arm a `[usage-carry]` ping every 54 minutes until the reset is
-  within the hour; end the turn with one line. A context under 150k tokens gets
-  the wake but no pings, since rebuilding it cold costs less than an hour of
-  pings (about 0.75 of a point each, measured 2026-10-22).
+- **checkpoint** (work is left, the reset is two hours or more away, and the
+  context is 150k tokens or more): delete any `[usage-resume]` or `[usage-carry]`
+  job and the session's own self-wakes, write the full `/core-dump` (`mini` at
+  95% and up), record `--strategy checkpoint`, and end the turn with one line
+  telling the owner to `/clear` and `/catchup` after the reset. Holding a cache
+  that long costs more than a fresh start, and peers at 90% once pinged for three
+  hours. Keep-warm sees the dump and halts the session.
+- **resume** (work is left, and the reset is under two hours off or the context
+  is small): record a note of what resumes, including deferred subagent work; arm
+  the wake (`[usage-resume]`, a one-shot cron 3 minutes after the reset); arm a
+  `[usage-carry]` ping every 54 minutes until the reset is within the hour; end
+  the turn with one line. A context under 150k tokens gets the wake but no pings,
+  since rebuilding it cold costs less than an hour of pings (about 0.75 of a
+  point each, measured 2026-10-22).
+- **hibernate** is resume on the owner's word, whatever the clock says.
 - **finish** (nothing is left): close out. A large context gets a full
   `/core-dump` first (owner grant 2026-10-21).
 
@@ -62,14 +73,17 @@ reading 300k to 800k tokens often moved the 5h percentage by 0 even with other
 agents working, so one ping costs under 1 point. Pings stop when the window
 passes 98%, because Claude Code would refuse them.
 
-The wake is asked for on entering red, before the agent stops, so a session
-that gets cut off without hibernating still comes back.
+The wake is asked for on entering red with the reset under two hours off, before
+the agent stops, so a session that gets cut off without hibernating still comes
+back.
 
 The owner calls this "hibernate". An owner prompt with that word gets one line
-naming `plan --work some` as the tool. Every session's start text names it next to
-`keepwarm.py away`, which only says when the owner is back. An agent that reaches
-for `away` anyway is caught twice. `away` itself records the hibernation when the
-hold runs to the reset with the window 80% used or more (`features/keepwarm.md`).
+naming `plan --work hibernate` as the tool. On a plan with a 5h window, every
+session's start text names it next to `keepwarm.py away`, which only says when the
+owner is back; on a plan without one it stays quiet. An agent that reaches for
+`away` anyway is caught twice. `away` itself records the hibernation when the
+hold runs to a reset under two hours off with the window 80% used or more
+(`features/keepwarm.md`).
 And an own wake from a session parked through `away` still resumes it. On
 2026-11-29 two sessions parked with `away`: keep-warm dumped and stopped them, and
 one's hand-made wake was skipped as not parked.
@@ -79,7 +93,7 @@ one's hand-made wake was skipped as not parked.
 | Prompt | Goes through when |
 |---|---|
 | `[usage-resume]` (own wake) | the session is hibernating, it holds through a keep-warm `away` that is still running or ended within the hour, or it was cut off at the limit with no record |
-| Claude Code's "usage limit has reset" | the session hibernated, or was cut off mid-turn (its last answer stopped on a tool call). Not when it had closed out on its own (its last answer ended the turn, as clanky-opus did on 2026-10-21), finished, was cancelled by the owner, or a wake already ran in the last 30 minutes |
+| Claude Code's "usage limit has reset" | the session hibernated, or was cut off mid-turn (its last answer stopped on a tool call). Not when it had closed out on its own (its last answer ended the turn, as clanky-opus did on 2026-10-21), finished, checkpointed, was cancelled by the owner, or a wake already ran in the last 30 minutes. With keep-warm on, a session cut off more than an hour before the reset is cold by then, and keep-warm holds the prompt for the owner instead |
 | `[usage-carry]` ping | the session is hibernating, the window is not spent, and the signed-in organization is the one it hibernated under |
 
 Whichever resume arrives first runs; the other is skipped. A resume also re-arms
@@ -132,7 +146,8 @@ automatically; it is for the owner to choose.
   whichever session rendered last. (2026-12-03: after the weekly counter restarted,
   five frozen sessions held the file at 98% while live ones read 20%.)
 - Live agents are sessions with a tool call in the last 10 minutes, plus their
-  subagents seen in that time.
+  subagents seen in that time. The count only sizes the "share" line in a nudge;
+  no decision reads it.
 - PostToolUse `additionalContext` does reach the subagent that made the call:
   real subagent transcripts carry it as a `hook_additional_context` attachment
   just before their next request.

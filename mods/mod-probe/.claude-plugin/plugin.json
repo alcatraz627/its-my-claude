@@ -1,0 +1,5 @@
+{
+  "name": "mod-probe",
+  "version": "0.1.0",
+  "description": "Records what Claude Code injects for the model (reminder types, system prompt sections, attribution texts), so gcc mods aim at real targets. Changes nothing."
+}

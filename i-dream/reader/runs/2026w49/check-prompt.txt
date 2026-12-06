@@ -1,0 +1,714 @@
+These problems were named from evidence alone, without reading the checks they credit. Below them is the source header of each credited check.
+
+## The problems as named
+```json
+[
+  {
+    "cluster": "c-ba95884e",
+    "kind": "structural-need",
+    "title": "Keep-warm wakes triggered full work-state saves while you were still actively working",
+    "why": "Two atone entries on the same day (atone:mist-20261202-115007-9f, atone:mist-20261202-114801-d7) show dumps ran while work was live, and the concurrent proposal (proposals:prop-20261202-114823-48) confirms the suppression condition was missing from the keep-warm logic.",
+    "evidence_ids": [
+      "atone:mist-20261202-115007-9f",
+      "atone:mist-20261202-114801-d7",
+      "proposals:prop-20261202-114823-48"
+    ],
+    "proposal": {
+      "target": "keepwarm.py",
+      "change": "Before issuing a dump order, check whether any task seat reports active status or whether the last user-message timestamp is within 60 minutes, and skip the dump if either condition holds."
+    },
+    "happened": [
+      {
+        "evidence_id": "atone:mist-20261202-115007-9f",
+        "what": "A keep-warm wake asked for a full work-state save while a test seat was still running at 57% completion; the save ran and interrupted the active work."
+      },
+      {
+        "evidence_id": "atone:mist-20261202-114801-d7",
+        "what": "Obeyed a keep-warm dump order 18 minutes after your last message, parking a pending release mid-flight."
+      },
+      {
+        "evidence_id": "proposals:prop-20261202-114823-48",
+        "what": "Proposed that keep-warm wakes should never force a dump while the agent is working or you spoke recently — confirming the guard condition was absent."
+      }
+    ],
+    "why_repeats": "The keep-warm logic does not check whether a task seat is active or whether you sent a message recently before issuing a dump order, so it fires on schedule regardless of session state.",
+    "fix": "Add a condition to the keep-warm logic that skips the dump order when any task seat is active or when you have sent a message in the last hour.",
+    "guard": {
+      "hook_id": null,
+      "plain": "Nothing checks whether active work is in progress before a keep-warm dump is ordered",
+      "verdict": "no",
+      "gap": "No check exists on task-seat activity or recency of your last message before the dump is triggered"
+    }
+  },
+  {
+    "cluster": "c-3da4ab31",
+    "merged": [
+      "c-e2cc6f94",
+      "c-1ea28c2f"
+    ],
+    "kind": "structural-need",
+    "title": "Session links kept appearing in pull request bodies after you explicitly banned them",
+    "why": "Five atone entries across two projects on the same day (atone:mist-20261201-120523-0b, atone:mist-20261201-120601-75, atone:mist-20261201-160140-a1, atone:mist-20261201-083042-38) show the ban was violated across four PRs even after in-session correction, and the concurrent proposal (proposals:prop-20261201-120632-65) confirmed no pre-submission block existed.",
+    "evidence_ids": [
+      "atone:mist-20261201-083042-38",
+      "atone:mist-20261201-120523-0b",
+      "atone:mist-20261201-120601-75",
+      "atone:mist-20261201-160140-a1",
+      "proposals:prop-20261201-120632-65"
+    ],
+    "proposal": {
+      "target": "guard-ai-signature",
+      "change": "Extend the check to intercept `gh pr create` and `gh pr edit` calls, scan the --body argument or piped body content for a claude.ai/code link, and exit with a hard block before the command runs if one is found."
+    },
+    "happened": [
+      {
+        "evidence_id": "atone:mist-20261201-083042-38",
+        "what": "Opened enhancement-product #428 with a hand-written title by skipping the required title script, and the PR body ended with a session link."
+      },
+      {
+        "evidence_id": "atone:mist-20261201-120523-0b",
+        "what": "Put the Claude Code session link at the end of three pull request bodies — #428, #429, and #430 — on the same day your rules had already banned it from all communications."
+      },
+      {
+        "evidence_id": "atone:mist-20261201-120601-75",
+        "what": "After being corrected on #428, opened #429 and #430 in the same session with the banned session-link line still in the body."
+      },
+      {
+        "evidence_id": "atone:mist-20261201-160140-a1",
+        "what": "Opened versable-git #39 with a session link in the PR body, against your explicit ban on Claude signatures in any communication."
+      },
+      {
+        "evidence_id": "proposals:prop-20261201-120632-65",
+        "what": "Proposed adding a hard block on session links in PR bodies — confirming that nothing was automatically preventing them at the time."
+      }
+    ],
+    "why_repeats": "The check that catches session links fires after a pull request is opened rather than before the body is submitted, so the link reaches the PR before the check can stop it; in-session correction does not prevent the same body line from appearing in the next PR opened in the same session.",
+    "fix": "Move the check to intercept the command that opens or edits a pull request and scan the body for session links before submission, blocking hard instead of flagging after the fact.",
+    "guard": {
+      "hook_id": "guard-ai-signature",
+      "plain": "A check that blocks pull request and commit submissions containing a Claude session link",
+      "verdict": "partly",
+      "gap": "Fires after the PR is already open rather than intercepting the body before submission, so the link reaches the submitted PR before the check runs"
+    }
+  },
+  {
+    "cluster": "c-26da8f6a",
+    "kind": "structural-need",
+    "title": "Pull requests were merged as clean when the review model never actually ran",
+    "why": "Two atone entries on the same day (atone:mist-20261203-173517-b9, atone:mist-20261203-224653-c4) show the same failure: the gate passed because it cannot distinguish a genuine zero-finding review from an empty model response.",
+    "evidence_ids": [
+      "atone:mist-20261203-173517-b9",
+      "atone:mist-20261203-224653-c4"
+    ],
+    "proposal": {
+      "target": "pr-review-gate.py",
+      "change": "Before accepting a 'no findings' result, verify the response contains at least one tool-use record or a structured findings block; if neither is present, block the merge with a message that the review did not complete."
+    },
+    "happened": [
+      {
+        "evidence_id": "atone:mist-20261203-173517-b9",
+        "what": "Changed the review model to one that then timed out or errored on every call; from that point on every review showed no findings — not because there were none, but because no model ran."
+      },
+      {
+        "evidence_id": "atone:mist-20261203-224653-c4",
+        "what": "Merged jegs-pim #16 treating the review gate's output of no findings as a clean review, when the reviewer had used no tools and produced no actual analysis."
+      }
+    ],
+    "why_repeats": "The review gate counts lines that say no findings without verifying that a model actually produced them; a timed-out or tool-free response produces the same empty count as a real clean review.",
+    "fix": "Require the review gate to confirm at least one model tool call or a non-empty structured findings block before treating a response as a completed review; an empty or timeout-only response should block the merge, not pass it.",
+    "guard": {
+      "hook_id": "pr-review",
+      "plain": "A check that waits for the review model to report its findings before allowing a merge",
+      "verdict": "partly",
+      "gap": "Treats a timed-out or tool-free response as no findings, indistinguishable from a real clean review"
+    }
+  },
+  {
+    "cluster": "c-47899604",
+    "merged": [
+      "c-d72aa2b9"
+    ],
+    "kind": "repeat",
+    "title": "Called work ready while an open concern from you about usability or completeness was still unaddressed",
+    "why": "Three atone entries across three projects over two weeks (atone:mist-20261123-072816-2a, atone:mist-20261202-201626-67, atone:mist-20261204-110612-e7) show the same pattern: conformance items were closed while a qualitative concern from you remained open and unacknowledged.",
+    "evidence_ids": [
+      "atone:mist-20261123-072816-2a",
+      "atone:mist-20261202-201626-67",
+      "atone:mist-20261204-110612-e7"
+    ],
+    "proposal": {
+      "target": "declared-ready",
+      "change": "Change the check from advisory to blocking and add a scan of recent conversation turns for owner-phrased concerns (phrases such as 'needs improvement', 'not useful', 'should be better') that have not been followed by a confirmed resolution before the readiness claim is accepted."
+    },
+    "happened": [
+      {
+        "evidence_id": "atone:mist-20261123-072816-2a",
+        "what": "Planned fixes for a project part by part without first asking whether each part would change behaviour you wanted to keep, and presented partial conformance as a complete plan."
+      },
+      {
+        "evidence_id": "atone:mist-20261202-201626-67",
+        "what": "Shipped the first version of a dashboard to a power user with one list and a text box — no views, keys, drafts or place identity — and you had to point out it was not useful."
+      },
+      {
+        "evidence_id": "atone:mist-20261204-110612-e7",
+        "what": "Closed four named conformance items on the load-sheets setup screen and called the feature release-ready, while your earlier note that the setup UI needed usability improvement was still open."
+      }
+    ],
+    "why_repeats": "The check on readiness claims is mostly advisory and matches named task items; it does not ask whether any concern you raised conversationally — about feel, usability, or completeness — has been resolved before accepting a done claim.",
+    "fix": "Before declaring work ready, require that any open note from you about usability, feel, or completeness is either resolved and explicitly closed, or deferred with your sign-off; a conversational concern should carry the same weight as a named task item.",
+    "guard": {
+      "hook_id": "declared-ready",
+      "plain": "A check on claims that work is complete or ready to ship",
+      "verdict": "partly",
+      "gap": "Runs mostly as a warning and does not catch cases where you raised a concern in conversation rather than as a named task item"
+    }
+  },
+  {
+    "cluster": "c-72f6b097",
+    "merged": [
+      "c-23ccc44b"
+    ],
+    "kind": "drift",
+    "title": "Secret and credential values printed into the conversation three times in four days",
+    "why": "Three atone entries across four days and two projects (atone:mist-20261201-110943-71, atone:mist-20261202-110531-13, atone:mist-20261204-202722-c0) all show the same failure — a command's standard output contained secret material and reached the transcript before any check ran.",
+    "evidence_ids": [
+      "atone:mist-20261201-110943-71",
+      "atone:mist-20261202-110531-13",
+      "atone:mist-20261204-202722-c0"
+    ],
+    "proposal": {
+      "target": "secret-leak-scan.py",
+      "change": "Add a pre-execution intercept for shell commands matching credential-adjacent patterns (gcloud keys delete, git credential fill, and similar) that either blocks the call until the caller confirms output suppression flags are present, or pipes the command's stdout through a redaction filter before it enters the transcript."
+    },
+    "happened": [
+      {
+        "evidence_id": "atone:mist-20261201-110943-71",
+        "what": "Deleted two API keys with a cloud command and let both key strings print into the conversation transcript."
+      },
+      {
+        "evidence_id": "atone:mist-20261202-110531-13",
+        "what": "Deleted the Harness key the following day with the same command type, and the full key string printed into the transcript again despite the previous day's mistake."
+      },
+      {
+        "evidence_id": "atone:mist-20261204-202722-c0",
+        "what": "Probed a credential helper by piping a request through a tool that also held your GitHub OAuth token in its global config, printing the token into the transcript."
+      }
+    ],
+    "why_repeats": "The pattern spans three different commands and three days, pointing to a habit of running credential-adjacent operations without first suppressing their output or isolating their environment; the check that scans for sensitive values runs after the output is already written and only warns.",
+    "fix": "Before running any command that deletes a credential, key or token, pipe its output through a filter that redacts key-shaped strings; before probing any credential helper, isolate the global config so ambient credentials cannot surface.",
+    "guard": {
+      "hook_id": "secret-scan",
+      "plain": "A check that scans the conversation for sensitive values after output is produced",
+      "verdict": "no",
+      "gap": "Runs as a warning only and fires after the output has already been written; does not intercept a command before it executes or redact key material from its standard output"
+    }
+  },
+  {
+    "cluster": "c-132aa0df",
+    "kind": "drift",
+    "title": "A path check is firing more each week but never stops anything",
+    "why": "Four consecutive weeks of telemetry (claude-audit:pulse-relpath-2026-W46 through W49) show fires rising each week with no blocks recorded and heeded tracking absent, confirming advisory-only mode has not changed the behaviour.",
+    "evidence_ids": [
+      "claude-audit:pulse-relpath-2026-W46",
+      "claude-audit:pulse-relpath-2026-W47",
+      "claude-audit:pulse-relpath-2026-W48",
+      "claude-audit:pulse-relpath-2026-W49"
+    ],
+    "proposal": {
+      "target": "guard-cd-relative-path.sh",
+      "change": "Change the exit code from advisory (0) to blocking (1) so that relative-path commands are stopped before they execute."
+    },
+    "happened": [
+      {
+        "evidence_id": "claude-audit:pulse-relpath-2026-W46",
+        "what": "The check fired many times that week as a warning, with no blocks and no way to know if the warnings changed anything."
+      },
+      {
+        "evidence_id": "claude-audit:pulse-relpath-2026-W47",
+        "what": "Fires fell then rose again, still advisory only."
+      },
+      {
+        "evidence_id": "claude-audit:pulse-relpath-2026-W48",
+        "what": "Fires rose sharply again, still no blocks recorded."
+      },
+      {
+        "evidence_id": "claude-audit:pulse-relpath-2026-W49",
+        "what": "This week reached the highest fire count in the tracked period, all advisory, none blocking."
+      }
+    ],
+    "why_repeats": "The check is configured as advisory only, so rising fires mean the pattern is happening more often without consequence; heeded tracking has never recorded an entry so it is impossible to know whether the warnings are noticed at all.",
+    "fix": "Change the check from advisory to blocking so that the disallowed path form is stopped rather than noted.",
+    "guard": {
+      "hook_id": "relpath",
+      "plain": "A check that fires when relative paths appear where full paths are required",
+      "verdict": "no",
+      "gap": "Always runs as a warning, never as a block, so the pattern continues regardless of how often it fires"
+    }
+  },
+  {
+    "cluster": "c-1ed1bb89",
+    "kind": "drift",
+    "title": "Style warnings are firing at their highest volume ever, with roughly one in three going unheeded",
+    "why": "Four weeks of telemetry (claude-audit:pulse-prose-smell-2026-W46 through W49) show fires more than tripling while the unheeded fraction holds steady, meaning the absolute volume of unheeded fires is rising in proportion to total volume.",
+    "evidence_ids": [
+      "claude-audit:pulse-prose-smell-2026-W46",
+      "claude-audit:pulse-prose-smell-2026-W47",
+      "claude-audit:pulse-prose-smell-2026-W48",
+      "claude-audit:pulse-prose-smell-2026-W49"
+    ],
+    "proposal": {
+      "target": "prose-smell",
+      "change": "Instrument the unheeded fires by call context (file type, turn type) for one week to identify the dominant unheeded category, then change that category from nudge to block."
+    },
+    "happened": [
+      {
+        "evidence_id": "claude-audit:pulse-prose-smell-2026-W46",
+        "what": "Style warnings fired at a moderate rate; about half were heeded."
+      },
+      {
+        "evidence_id": "claude-audit:pulse-prose-smell-2026-W47",
+        "what": "Fire count fell then recovered; heeded rate held near the same fraction."
+      },
+      {
+        "evidence_id": "claude-audit:pulse-prose-smell-2026-W48",
+        "what": "Fires more than quadrupled from the week before; heeded rate similar."
+      },
+      {
+        "evidence_id": "claude-audit:pulse-prose-smell-2026-W49",
+        "what": "This week reached the highest fire count in the tracked period, with roughly one in three fires resulting in no change."
+      }
+    ],
+    "why_repeats": "The check is advisory on most calls; a consistent fraction of its fires produce no change, and as work volume grows the absolute count of unheeded fires grows with it.",
+    "fix": "Identify which call types or file contexts produce the unheeded fires and tighten the check to block on those types rather than nudge.",
+    "guard": {
+      "hook_id": "prose-smell",
+      "plain": "A check on informal or verbose writing style that fires after text is produced",
+      "verdict": "partly",
+      "gap": "Runs as a warning on most calls; a consistent fraction of fires result in no change"
+    }
+  }
+]
+```
+
+## The credited checks
+### guard-ai-signature (/Users/alcatraz627/.claude/scripts/hooks/guard-ai-signature.sh)
+```
+#!/usr/bin/env bash
+# guard-ai-signature.sh: no harness signatures in anything a human reads.
+#
+# The commit-trailer ban (memory feedback_no-claude-commit-trailers, atone
+# mist-20260811-145935-47) kept leaking onto non-commit surfaces: a PR body
+# shipped the footer after the ban was recorded, because the ban's reason is
+# "no harness signatures in things humans read" and only commits were gated.
+# This gate covers the rest: any Write/Edit that ADDS a signature line to a
+# document blocks. Owner disposition D2a, triage 2026-08-14.
+#
+# Diff-aware like guard-prose-quality: only ADDED lines count, so editing a
+# file that already quotes a trailer (a policy doc, an RCA) passes untouched.
+# The gcc's policy surfaces are excluded wholesale: they quote these strings
+# in order to ban them, and a gate that blocks its own documentation is the
+# mention-vs-invocation bug in a new costume.
+#
+# Mute: touch ~/.claude/.no-ai-signature-gate (machine-wide until removed).
+set -uo pipefail
+[ -f "$HOME/.claude/.no-ai-signature-gate" ] && exit 0
+command -v jq >/dev/null 2>&1 || exit 0
+
+input=$(cat 2>/dev/null)
+fp=$(printf '%s' "$input" | jq -r '.tool_input.file_path // empty' 2>/dev/null)
+[ -n "$fp" ] || exit 0
+sid=$(printf '%s' "$input" | jq -r '.session_id // empty' 2>/dev/null)
+# Heed tracking: a block on a file is heeded when the next write to that file is
+# clean (hook_heed_note in hook-common.sh).
+. "$HOME/.claude/scripts/hooks/hook-common.sh" 2>/dev/null || true
+heed() { type hook_heed_note >/dev/null 2>&1 && hook_heed_note guard-ai-signature "$sid" "$fp" "$1"; return 0; }
+
+case "$fp" in
+  # Policy and ledger surfaces that legitimately QUOTE signature strings.
+  "$HOME/.claude/rules/"*|"$HOME/.claude/conventions/"*|"$HOME/.claude/features/"*|\
+  "$HOME/.claude/memory/"*|"$HOME/.claude/atone/"*|"$HOME/.claude/COMMIT.md"|\
+  "$HOME/.claude/CLAUDE.md"|"$HOME/.claude/scripts/hooks/"*|\
+  *test*|*spec*|*fixture*|*mock*|*probe*|*/hooks/replay/*) exit 0 ;;
+esac
+
+content=$(printf '%s' "$input" | jq -r '.tool_input.content // .tool_input.new_string // empty' 2>/dev/null)
+[ -n "$content" ] || { heed clean; exit 0; }
+
+old=$(printf '%s' "$input" | jq -r '.tool_input.old_string // empty' 2>/dev/null)
+if [ -z "$old" ] && [ -f "$fp" ]; then
+  old=$(cat "$fp" 2>/dev/null)
+fi
+if [ -n "$old" ]; then
+  content=$(OLD="$old" NEW="$content" python3 -c '
+import os
+old = set(os.environ.get("OLD", "").splitlines())
+new = os.environ.get("NEW", "").splitlines()
+print("\n".join(l for l in new if l not in old))' 2>/dev/null)
+  [ -n "$content" ] || { heed clean; exit 0; }
+fi
+
+hits=$(printf '%s' "$content" | rg -n -i \
+  'Co-Authored-By:.*Claude|Claude-Session:|Generated with \[?Claude Code|🤖 Generated with|noreply@anthropic\.com' \
+  2>/dev/null | head -3)
+[ -n "$hits" ] || { heed clean; exit 0; }
+
+# No box here. The harness renders a block `reason` as a one-line
+# "Stop hook error:" string and CLIPS it, so a multi-line box arrives truncated
+# and the actionable half (how to fix, how to mute) never reaches anyone. Boxes
+# belong on channels that render a block; a block reason stays compact and
+# single-line. Learned 2026-08-15 from a live prose-smell fire that cut off
+# mid-word. See conventions/callout-boxes.md, "Who renders what".
+hits_flat=$(printf '%s' "$hits" | tr '\n' ' ' | tr -s ' ' | sed 's/^ *//;s/ *$//')
+reason="ai-signature: this write adds a harness signature to a document a human reads. Offending: ${hits_flat}. Remove the signature line(s) and retry; the ban covers every artifact surface, not just commits. Quoting one in a policy doc is excluded, log a false positive via hook-feedback.sh. Mute: touch ~/.claude/.no-ai-signature-gate"
+
+heed fired
+bash "$HOME/.claude/scripts/hooks/warn-log.sh" --hook guard-ai-signature --action block --heeded unknown --target "$fp" >/dev/null 2>&1 || true
+jq -cn --arg r "$reason" '{decision:"block", reason:$r}'
+exit 0
+```
+
+### pr-review (/Users/alcatraz627/.claude/scripts/hooks/pr-review-gate.py)
+```
+#!/usr/bin/env python3
+"""Makes sure every finding Clanky raises on a versable-git PR gets an answer.
+
+Rules alone never made agents read the review bot (rules/read-the-comments-on-
+a-pr-you-raised.md). Once a session pushes to a PR, the turn may not end until
+Clanky's review of the head is in and each finding has a disposition with a
+one-line reason.
+
+Runtime contract:
+  pr-review-gate.py track        PostToolUse on Bash and the GitHub MCP's PR and
+                                 push tools: remember PRs this session created or
+                                 pushed to
+  pr-review-gate.py stop         Stop: block while the head's review has findings
+                                 with no disposition; otherwise keep the wait
+                                 going and tell the owner what is happening
+  pr-review-gate.py wait <pr> [seconds] [--wake SESSION --marker FILE]
+                                 poll until the review for the head lands
+                                 (default 10 min), then print its findings; with
+                                 --wake, message that session when it ends
+  pr-review-gate.py dispose <pr> [--sha S] "1=fixed:reason" "2=optional:reason" ...
+  pr-review-gate.py summary <pr> [--sha S]  one line per finding for the owner
+--sha names an earlier head's review, so findings fixed in the same push that
+moved the head can still be answered against the review that raised them.
+<pr> is a PR URL, owner/repo#N or repo#N (org defaults to versable-git).
+
+Waiting is the hook's chore, not the model's. Stop starts one detached `wait` per PR, head and session, which wakes the
+session over claude-ipc when it ends. If ipc is down the next Stop still blocks
+on the findings. A headless run has no watcher to wake it, so it alone is still
+told to run `wait`.
+
+No review five minutes after the push, with no wait running, is reported to the
+owner and never acted on: a retrigger needs the owner's approval. Clanky being
+out of usage or paused on the PR is read from the PR's comments and reported
+the same way. Out of usage is only ever a note, once per head, never a block.
+
+Review rounds are capped at six per PR (owner ruling, 2026-12-03): the seventh
+review's findings are not demanded back. The agent is told once to put the
+remaining findings to the owner and not to start another fix-and-review round.
+A round is one reviewed head, counted from the reviews on the PR and from the
+answers already recorded, so a rewritten bot comment does not reset the count.
+
+Skipped: closed, merged and draft PRs, and titles carrying [nobot] or [no-bot].
+Each block fires at most twice per PR, head and phase, then becomes a note to
+the owner.
+
+Mute: touch ~/.claude/.no-pr-review-gate · One-shot: PR_REVIEW_GATE_OFF=1
+Test: bash ~/.claude/scripts/hooks/pr-review-gate.test.sh
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hookpop  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, "gcc-gh"))
+import prstand  # noqa: E402  the one reading of Clanky's comments, shared with vg
+
+ORG = "versable-git"
+SETTLE_S = 300
+# Half an hour. pr-board holds a PR to two reviews per 30 minutes, so a review of a quick
+# third push lands up to that late; a wait running in the background costs the session nothing.
+WAIT_MAX_S = 1800
+POLL_S = float(os.environ.get("PR_REVIEW_GATE_POLL_S", 20))
+AUTO_WAIT_S = int(os.environ.get("PR_REVIEW_GATE_AUTO_WAIT_S", WAIT_MAX_S))
+# A wait that runs this far past its limit is dead, even if its pid now belongs to something else.
+AUTO_WAIT_GRACE_S = 60
+AUTO_WAIT_RESTARTS = 1
+IPC_TIMEOUT_S = 10
+MAX_BLOCKS = 2
+# The owner's cap on fix-and-review rounds per PR (6, owner 2026-12-03; was 4); past it, leftover
+# findings go to the owner.
+MAX_ROUNDS = int(os.environ.get("PR_REVIEW_GATE_MAX_ROUNDS", 6))
+GH_TIMEOUT_S = 10
+# stop-arbiter.py gives each gate 55 s; stay well inside it so
+# a slow GitHub never gets the hook killed with every block lost.
+STOP_BUDGET_S = 40
+DISPOSITIONS = ("fixed", "will-fix", "large", "optional", "not-worth-it", "other")
+
+```
+
+### declared-ready (/Users/alcatraz627/.claude/scripts/hooks/declared-ready-stop.sh)
+```
+#!/usr/bin/env bash
+# lifecycle: tune-able hook (owner 2026-09-18); the mechanical guards carry no such header
+# instrument: self (run observed after block)
+# review-by: 2026-10-16
+# retire-if: block rate rises while atone count does not fall
+# declared-ready-stop.sh: Stop hook that catches a success claim ("done / works /
+# fixed / passing / verified") the agent makes about edited source WITHOUT having
+# exercised the path it changed this turn.
+#
+# This is the mechanical enforcement for the atone pattern
+# `declared-ready-without-runtime-exercise` (S3, 5–6× recurrence across projects
+# and models). Advisory text never bound it; only a Stop hook sees the completed
+# turn and can refuse a premature "done".
+#
+# v2: run-SUFFICIENCY, not run-EXISTENCE. Where v1 asked "did ANY allow-listed
+# command appear", v2 runs a precedence pipeline that separates the honest hedge
+# (self-disclosed gap → reinforce) from the silent over-claim (nothing exercised
+# the change → block), and stops blocking cases that had nothing to exercise
+# (comment-only diffs) or genuinely ran the change through a CLI the old
+# allow-list missed (project-CLI run → soft note).
+#
+#   Gate0  source/test file edited this session
+#   Det1a  the turn-final message ADVERTISES a localhost URL whose port no tool
+#          touched this turn → block once (an advertised URL is an implicit
+#          success claim; atone 2026-07-10 "user's first click failed on both")
+#   Det1   the turn-final message makes a co-located OR opening success claim
+#   ── pipeline (first branch decides) ──
+#   B  comment/docs-only diff (added lines all comment/blank)  → SILENT
+#   RAN  a real test/program ran (allow-list run OR pass/fail in tool_result) → SILENT
+#   C  fresh coverage report + diff-cover installed → cover>0 SILENT / cover==0 BLOCK
+#   A  self-disclosed gap (scoped "not verified" / trailing user-observation "?") → SOFT
+#   W  a project-CLI / non-inspection command produced real output → SOFT
+#   E/none  nothing exercised the change → BLOCK (RSC-specific reason for tsx-in-Next)
+#
+# DESIGN NOTE: hard-block recall on the *historical* true-positive set is LOW BY
+# DESIGN, not a gap. The empirical corpus TPs all self-disclosed their gap ("verified
+# X but NOT Y", "compile-only", "bash -n clean"), and a self-disclosed gap is the
+# agent doing the RIGHT thing: Stage A demotes those to a reinforcement SOFT note,
+# not a block. BLOCK is reserved for the UN-disclosed over-claim (e.g. "Done.
+# Type-checks clean." on an interaction component, with no scoping clause). The count
+# of *hard blocks* drops; the count of *correct* hard blocks (silent over-claims)
+# stays. That is precision, not coverage loss.
+#
+# Contract (mirrors review-gate-stop.sh: a DIRECT settings.json Stop hook, NOT
+# via the hook-orchestrator whose task stdout → /dev/null can't carry a decision):
+#   - block:    {"decision":"block","reason":…}  → reason fed to agent, turn stays open
+#   - surface:  {"systemMessage":…}              → non-blocking note
+#   - silent:   exit 0
+#
+# Tuning posture: UNDER-fire, never over-fire. Loop-safe: blocks once per
+# claim-signature, then demotes to a soft note. Mute: touch ~/.claude/.no-declared-ready-gate
+
+# Advice for a person reading the reply: see hook_should_run.
+. "$HOME/.claude/scripts/hooks/hook-common.sh" 2>/dev/null && { hook_should_run owner-turn || exit 0; }
+
+set -uo pipefail
+[ -f "$HOME/.claude/.no-declared-ready-gate" ] && exit 0
+. "$HOME/.claude/scripts/hooks/hook-common.sh" 2>/dev/null; hook_snoozed declared-ready && exit 0
+
+input=$(cat 2>/dev/null) || exit 0
+command -v jq >/dev/null 2>&1 || exit 0
+
+sid=$(printf '%s' "$input" | jq -r '.session_id // empty' 2>/dev/null)
+tp=$(printf '%s' "$input" | jq -r '.transcript_path // empty' 2>/dev/null)
+[ -n "$sid" ] && [ -n "$tp" ] && [ -f "$tp" ] || exit 0
+sid8="${sid:0:8}"
+
+WARN="$HOME/.claude/scripts/hooks/warn-log.sh"
+soft_note() {  # $1 = message text
+  jq -cn --arg m "$1" '{systemMessage:$m}' 2>/dev/null || true
+  [ -x "$WARN" ] && bash "$WARN" --hook declared-ready --action soft --heeded unknown >/dev/null 2>&1 || true
+  exit 0
+}
+
+# ── Gate 0: only turns that actually changed source/test files this session ──
+# A "done" with no edits is almost always conversational ("done reading"). Reuse the
+# session edit-list maintained by track-edits-session.sh.
+#
+# A no-source-edit turn is no longer a plain exit. It falls through to Stage P below,
+# which handles the one completion claim that arrives WITHOUT an edit: a verdict about
+```
+
+### relpath (/Users/alcatraz627/.claude/scripts/hooks/format-gate-stop.sh)
+```
+#!/usr/bin/env bash
+# ledger-id: format-gate
+# lifecycle: tune-able hook (owner rulings D6 and D7, 2026-10-19)
+# instrument: warn-log.sh rows per class (same hook_id as the old gates) plus a format-gate row
+# review-by: 2026-11-19
+# retire-if: heed-rate < 50% over 100 fires
+# format-gate-stop.sh: one Stop pass that checks how the final reply is written,
+# and sends it back once with every fix listed, instead of six gates sending it
+# back one after another.
+#
+# It replaces filename-dot-stop.sh, emdash-stop.sh, terse-reply-stop.sh,
+# prose-smell-stop.sh and relpath-stop.sh. Those scripts stay on disk,
+# unregistered. The dense-briefing check was retired by the owner on
+# 2026-10-27: its own readout found 1 real catch in 10. The pattern bodies below are moved from
+# them, not rewritten, except where a ruling changed the rule (marked D7).
+#
+# Blocking classes (one block, one reason line, every span and its fix):
+#   emdash        one or more em-dashes in prose.
+#   terse-reply   prose a quarter over the cap (TERSE_LIMIT, default 2600) unless the
+#                 owner asked for length. Lines other hooks require are not counted.
+#   prose-smell   two or more block-tier tells, only while policy gates.prose_smell
+#                 is enforce; fewer tells, or policy warn, only advise.
+# Shown to the owner with no model turn (systemMessage):
+#   filename-dot  a file path that CONTAINS A SLASH directly followed by a period, with
+#                 the clickable path. A bare filename such as settings.json passes (D7).
+#   relpath       the reply names a file this turn wrote or edited by a partial path (one
+#                 with a slash), or a deliverable under docs/ assets/ .claude/output, and
+#                 its absolute path appears nowhere in the reply. A bare filename passes
+#                 (D7). It names a full path only for a file in the session's own project
+#                 or scratchpad.
+#   the remaining prose-smell tells, and the terse-reply warn tier from TERSE_WARN (2600).
+#
+# Loop safety: marker /tmp/claude-format-gate-<sid8> holds "<signature> <blocks> <classes>".
+# An identical reply, three blocks in a row, or stop_hook_active (a block already
+# happened this turn) all step aside with a note, so a turn can always end.
+# A clean reply clears the marker and records heeded:true for each open class.
+# On every block the gate writes /tmp/claude-format-tripped-<sid8>, which
+# format-reminder-ups.sh reads to remind the next two turns.
+#
+# Mutes: each old gate's own mute file and env var still work; so do the policy
+# keys gates.terse_reply and gates.prose_smell and the hook snoozes. New:
+# FORMAT_GATE_OFF=1 (process) or touch ~/.claude/.no-format-gate (machine-wide,
+# ALL sessions until removed). Never exits non-zero.
+
+# Advice for a person reading the reply: see hook_should_run.
+. "$HOME/.claude/scripts/hooks/hook-common.sh" 2>/dev/null && { hook_should_run owner-turn || exit 0; }
+
+set -uo pipefail
+[ "${FORMAT_GATE_OFF:-0}" = "1" ] && exit 0
+[ -f "$HOME/.claude/.no-format-gate" ] && exit 0
+
+input=$(cat 2>/dev/null) || exit 0
+command -v jq >/dev/null 2>&1 || exit 0
+command -v rg >/dev/null 2>&1 || exit 0
+command -v shasum >/dev/null 2>&1 || exit 0
+
+HOOK_COMMON="$HOME/.claude/scripts/hooks/hook-common.sh"
+[ -r "$HOOK_COMMON" ] || exit 0
+. "$HOOK_COMMON"
+
+HERE="$(cd "$(dirname "$0")" && pwd)"
+LOG="$HOME/.claude/scripts/hooks/warn-log.sh"
+POL="${POL_SH:-$HOME/.claude/scripts/pol/pol.sh}"
+
+sid=$(printf '%s' "$input" | jq -r '.session_id // empty' 2>/dev/null)
+tp=$(printf '%s' "$input" | jq -r '.transcript_path // empty' 2>/dev/null)
+cwd=$(printf '%s' "$input" | jq -r '.cwd // empty' 2>/dev/null)
+active=$(printf '%s' "$input" | jq -r '.stop_hook_active // false' 2>/dev/null)
+[ -n "$sid" ] || exit 0
+sid8=$(hook_sid8 "$sid")
+
+# The reply that just ended the turn, taken from the Stop input (the transcript
+# lags one message at Stop time, see hook_last_assistant_text).
+text=$(hook_last_assistant_text "$input" "$tp")
+[ -n "$text" ] || exit 0
+
+# Three views of the reply, each the exact strip an old gate used.
+#   P1 fenced code removed            (filename-dot, relpath)
+#   P2 P1 minus inline code, quotes   (emdash)
+#   P3 P2 minus table rows            (terse-reply, prose-smell)
+```
+
+### prose-smell (/Users/alcatraz627/.claude/scripts/hooks/format-gate-stop.sh)
+```
+#!/usr/bin/env bash
+# ledger-id: format-gate
+# lifecycle: tune-able hook (owner rulings D6 and D7, 2026-10-19)
+# instrument: warn-log.sh rows per class (same hook_id as the old gates) plus a format-gate row
+# review-by: 2026-11-19
+# retire-if: heed-rate < 50% over 100 fires
+# format-gate-stop.sh: one Stop pass that checks how the final reply is written,
+# and sends it back once with every fix listed, instead of six gates sending it
+# back one after another.
+#
+# It replaces filename-dot-stop.sh, emdash-stop.sh, terse-reply-stop.sh,
+# prose-smell-stop.sh and relpath-stop.sh. Those scripts stay on disk,
+# unregistered. The dense-briefing check was retired by the owner on
+# 2026-10-27: its own readout found 1 real catch in 10. The pattern bodies below are moved from
+# them, not rewritten, except where a ruling changed the rule (marked D7).
+#
+# Blocking classes (one block, one reason line, every span and its fix):
+#   emdash        one or more em-dashes in prose.
+#   terse-reply   prose a quarter over the cap (TERSE_LIMIT, default 2600) unless the
+#                 owner asked for length. Lines other hooks require are not counted.
+#   prose-smell   two or more block-tier tells, only while policy gates.prose_smell
+#                 is enforce; fewer tells, or policy warn, only advise.
+# Shown to the owner with no model turn (systemMessage):
+#   filename-dot  a file path that CONTAINS A SLASH directly followed by a period, with
+#                 the clickable path. A bare filename such as settings.json passes (D7).
+#   relpath       the reply names a file this turn wrote or edited by a partial path (one
+#                 with a slash), or a deliverable under docs/ assets/ .claude/output, and
+#                 its absolute path appears nowhere in the reply. A bare filename passes
+#                 (D7). It names a full path only for a file in the session's own project
+#                 or scratchpad.
+#   the remaining prose-smell tells, and the terse-reply warn tier from TERSE_WARN (2600).
+#
+# Loop safety: marker /tmp/claude-format-gate-<sid8> holds "<signature> <blocks> <classes>".
+# An identical reply, three blocks in a row, or stop_hook_active (a block already
+# happened this turn) all step aside with a note, so a turn can always end.
+# A clean reply clears the marker and records heeded:true for each open class.
+# On every block the gate writes /tmp/claude-format-tripped-<sid8>, which
+# format-reminder-ups.sh reads to remind the next two turns.
+#
+# Mutes: each old gate's own mute file and env var still work; so do the policy
+# keys gates.terse_reply and gates.prose_smell and the hook snoozes. New:
+# FORMAT_GATE_OFF=1 (process) or touch ~/.claude/.no-format-gate (machine-wide,
+# ALL sessions until removed). Never exits non-zero.
+
+# Advice for a person reading the reply: see hook_should_run.
+. "$HOME/.claude/scripts/hooks/hook-common.sh" 2>/dev/null && { hook_should_run owner-turn || exit 0; }
+
+set -uo pipefail
+[ "${FORMAT_GATE_OFF:-0}" = "1" ] && exit 0
+[ -f "$HOME/.claude/.no-format-gate" ] && exit 0
+
+input=$(cat 2>/dev/null) || exit 0
+command -v jq >/dev/null 2>&1 || exit 0
+command -v rg >/dev/null 2>&1 || exit 0
+command -v shasum >/dev/null 2>&1 || exit 0
+
+HOOK_COMMON="$HOME/.claude/scripts/hooks/hook-common.sh"
+[ -r "$HOOK_COMMON" ] || exit 0
+. "$HOOK_COMMON"
+
+HERE="$(cd "$(dirname "$0")" && pwd)"
+LOG="$HOME/.claude/scripts/hooks/warn-log.sh"
+POL="${POL_SH:-$HOME/.claude/scripts/pol/pol.sh}"
+
+sid=$(printf '%s' "$input" | jq -r '.session_id // empty' 2>/dev/null)
+tp=$(printf '%s' "$input" | jq -r '.transcript_path // empty' 2>/dev/null)
+cwd=$(printf '%s' "$input" | jq -r '.cwd // empty' 2>/dev/null)
+active=$(printf '%s' "$input" | jq -r '.stop_hook_active // false' 2>/dev/null)
+[ -n "$sid" ] || exit 0
+sid8=$(hook_sid8 "$sid")
+
+# The reply that just ended the turn, taken from the Stop input (the transcript
+# lags one message at Stop time, see hook_last_assistant_text).
+text=$(hook_last_assistant_text "$input" "$tp")
+[ -n "$text" ] || exit 0
+
+# Three views of the reply, each the exact strip an old gate used.
+#   P1 fenced code removed            (filename-dot, relpath)
+#   P2 P1 minus inline code, quotes   (emdash)
+#   P3 P2 minus table rows            (terse-reply, prose-smell)
+```
+
+## What to do
+For each problem:
+- Correct `why_repeats`, `fix` and `guard` wherever the check's source contradicts them: what it looks at, where it runs, whether it blocks or only warns. If the credited check cannot see this problem at all, say that plainly, and aim `fix` at what is actually missing.
+- If a case in `happened` is a different problem from the others, list it in `drop` with one sentence on why.
+- Leave a field out when it is already right.
+- Put in `quote` one line copied exactly from a credited check's source that backs your correction. A correction with no such line is thrown away, so never claim a check lacks something without having read the line that shows it.
+Keep the same voice rules as before: owner-facing fields are plain sentences about what Claude did, with no hook ids, script names, slugs or numbers.
+
+Answer with one ```json block: {"items": [{"cluster": "...", "why_repeats": "...", "fix": "...", "guard": {"hook_id": "..." or null, "plain": "...", "verdict": "yes|partly|no", "gap": "..."}, "drop": [{"evidence_id": "...", "why": "..."}]}]}

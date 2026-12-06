@@ -22,6 +22,7 @@ User prompts pass through `~/.claude/scripts/hint-injector.sh` (UserPromptSubmit
 | Hinter | Purpose | Latency |
 |--------|---------|---------|
 | `00-autocorrect.sh` | Detects typos via custom-terms whitelist + known-typo map | ~34ms |
+| `39-owner-signals.sh` | Owner words that mean "record this now", from one data table (`features/owner-signals.md`) | ~40ms |
 
 ## Autocorrect dictionaries (`~/.claude/assets/autocorrect/`)
 

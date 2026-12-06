@@ -1,0 +1,25 @@
+{
+  "_doc": "Owner signals: words in the owner's prompt that mean something should be captured right now. One entry per signal. Guide: ~/.claude/features/owner-signals.md",
+  "signals": [
+    {
+      "id": "concern-to-callout",
+      "why": "w49 reader finding 4: on 3 Dec the owner said the winhere-pim load-sheet setup needed improvement; nothing recorded it, the release was called ready, and the owner wrote 'you really ignored my callout last night' (callouts recorded only on 4 Dec).",
+      "owner_ruling": "6 Dec: canary for a week, reviewed at the next weekly review",
+      "review_by": "2026-12-14",
+      "match": [
+        "\\b(so|too|really|very|still|kinda|pretty) (messy|cluttered|overwhelming|lacking|confusing|clunky|ugly|cramped|busy|noisy)\\b",
+        "\\b(looks?|feels?) (messy|cluttered|overwhelming|lacking|clunky|half-?baked|unfinished|off|wrong|bare)\\b",
+        "\\bneeds? (improvement|work|a redesign|more work|polish)\\b",
+        "\\b(not good enough|not what i (asked|wanted)|doesn'?t (look|feel) right)\\b",
+        "\\b(ignored|missed|dropped|skipped) my (callout|concern|feedback|point|ask)\\b"
+      ],
+      "skip": [
+        "^/",
+        "^\\s*(fix|resolve|address) (it|them|that)\\s*$"
+      ],
+      "per_session": 3,
+      "hint": "[owner-signal] This reads as a concern about something being built. Before going on, record it with /callouts (the owner's words, the surface, a check that proves it is resolved), so a done-claim on that surface is held until it passes. Skip it if this concern is already a callout row. Mute: touch ~/.claude/.no-owner-signals",
+      "heed": { "check": "skill-invoked", "arg": "callouts" }
+    }
+  ]
+}

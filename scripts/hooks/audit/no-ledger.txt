@@ -12,8 +12,6 @@ scripts/hooks/stop-arbiter.py             a dispatcher; each gate logs for itsel
 scripts/hooks/ctx-pressure-nudge.sh       a measured context notice, not a judgment
 scripts/hooks/ctx-signal-nudge.sh         a measured context notice, not a judgment
 scripts/hooks/gemini-mode-inject.sh       states the session's mode
-scripts/hooks/guard-artifact-unasked.sh   logs to its own policy record
-scripts/hooks/guard-commit-signature.sh   a safety guard; the deny is the record
 scripts/hooks/guard-cron-prompt.sh        a safety guard; the deny is the record
 scripts/hooks/guard-github-agent-marker.sh a safety guard; the deny is the record
 scripts/hooks/guard-policy-store.sh       a safety guard; the deny is the record

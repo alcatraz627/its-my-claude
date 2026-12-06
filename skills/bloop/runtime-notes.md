@@ -1,3 +1,16 @@
+## bloop: Winhere load sheets phase C, upload and setup screen [winhere-export 0b44baf5] 2026-12-03
+
+**Purpose:** build a backend unit inline and hand a 2,500-line UI port to one builder seat, then gate both with one opus validator.
+
+**Insights:**
+
+1. Splitting the fix round by files (me on `app/lib`, the builder on the route and CSS) ran in parallel, but the builder built from my half-written tree and reported my mid-edit code as a regression. Tell a parallel seat to build only from commits, and commit each library fix before saying it is ready.
+2. The gate's majors were all direct-POST and file-shape attacks the browser never sends: a 200 MB preview answer that killed the server, a zip whose sheets all point at one 250 MB part, an edit with no stale stamp. Ask the validator to post straight to every route action intent with crafted payloads, not only to click.
+3. My own mutation of a new guard stayed green: the test covered the case where the next step overwrote the bug. Mutate every guard you add in the fix round, not just the validator's, before closing.
+4. A PostToolUse formatter rewrapped 100 lines of other people's entries in a shared build log when I added one entry. Check the commit's line counts on any shared doc and splice the entry in by script if the formatter touched more.
+
+---
+
 ## bloop: zrecover victim selection, three gates [gcc-clean 9080e064] 2026-11-05
 
 **Purpose:** build an approved behaviour change to a live watchdog through one validator, then fix rounds.

@@ -1,26 +1,26 @@
 {
-  "last_updated": "2026-11-26T23:02:13.822513Z",
-  "average_depth": 3.0,
-  "average_breadth": 2.0,
-  "fixation_rate": 0.4,
-  "assumption_rate": 0.65,
-  "overconfidence_rate": 0.45,
+  "last_updated": "2026-12-03T23:03:55.524678Z",
+  "average_depth": 155.0,
+  "average_breadth": 14.0,
+  "fixation_rate": 0.33,
+  "assumption_rate": 0.68,
+  "overconfidence_rate": 0.38,
   "common_assumptions": [
-    "File and service state matches expectations without prior verification",
-    "Previous tool call succeeded before proceeding to dependent steps",
-    "Git working tree is clean before branch operations",
-    "External services (GCP, GitHub, Render) are reachable and authenticated",
-    "Initial problem framing is correct and does not need revisiting mid-chain"
+    "Infrastructure, build tooling, and dependencies are pre-configured and available",
+    "File paths, UI tap coordinates, and API endpoints are correct without prior verification",
+    "Remote host and network connectivity remain stable across all steps",
+    "Emulator or VM state matches the expected state from earlier in the chain",
+    "Build and deploy commands will succeed without a dry-run or preflight check"
   ],
   "strength_patterns": [
-    "Concrete verification loops: each significant mutation is followed by a status or log read to confirm the effect",
-    "Parallel multi-file exploration: related files are read in a single turn rather than sequentially gated on each result",
-    "Iterative test-driven refinement: failing test output is used to target the next edit rather than re-reading the whole module"
+    "Systematic build-test-verify cycles with screenshot or command-output validation at each milestone",
+    "Assertion-based guards before mutating files reduce silent corruption risk",
+    "Thorough credential and artifact cleanup after infrastructure or security changes"
   ],
   "weakness_patterns": [
-    "Fixation on the same file across many steps without extracting new information (scraper.utils.ts read 11+ times in fd5c15db; format-gate-stop.sh read/edited repeatedly in fcc859da)",
-    "Single thinking block at chain start with no mid-chain re-evaluation, even when tool results contradict the initial framing",
-    "High assumption carry-through: errors from early tool calls are not propagated as uncertainty into later steps, leading to silent compounding of stale state"
+    "Minimal upfront planning — a single thinking step precedes hundreds of tool calls, leaving no recorded alternative evaluation",
+    "Hardcoded UI coordinates and magic paths that may silently mis-target across different device or screen states",
+    "Repeated probe loops on uncertain system state rather than diagnosing the root cause before retrying"
   ],
   "trend": {
     "calibration_improving": false,

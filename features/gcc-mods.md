@@ -34,6 +34,14 @@ There is no router any more, so `hook_owner_wrap` output reaches the model as pl
 
 Every session loads it through `CLAUDE_CODE_PLUGIN_DIRS` in the `env` block of `~/.claude/settings.json`, and it starts off: nothing is drawn until `/hub on` turns it on for that session, or the `startOn` switch in `/config` turns it on everywhere. To stop loading it at all, remove that env entry; it takes effect in new sessions.
 
+## Other gcc mods
+
+`~/.claude/mods/no-attribution` loads the same way, as a second path in `CLAUDE_CODE_PLUGIN_DIRS`, and is always on. It removes Claude Code's instruction to sign commits and PRs or link the session, which the owner bans. It counts each removal by week (`/no-attribution`, and `~/.claude/logs/mods/no-attribution.json`). `guard-commit-signature.sh` stays as the backstop and now logs its blocks to the warn ledger. Compare the two after a few weeks before loosening the guard (owner, 6 Dec).
+
+`~/.claude/mods/owner-rules` loads the same way. It rewrites Claude Code text that contradicts an owner rule: today the Artifact tool's "publish without being asked" advice, replaced by `rules/no-unasked-artifact-publish.md`. It counts each rewrite in `~/.claude/logs/mods/owner-rules.json`, and `guard-artifact-unasked.sh` now logs its blocks too. Both mods are canaries until the next weekly review (owner, 6 Dec).
+
+`~/.claude/mods/mod-probe` also loads the same way. It changes nothing: it records every reminder type Claude Code injects, the system prompt's section ids and the attribution texts in `~/.claude/logs/mods/mod-probe.json`, so new mods aim at what is really there. Take its path out of `CLAUDE_CODE_PLUGIN_DIRS` once its questions are answered. The candidates it serves: `/Users/alcatraz627/Code/Claude/i-dream/.claude/output/20261206-2200-mod-candidates/survey.md`.
+
 ## Checks after a CLI update
 
 Call the binary by path, `/Users/alcatraz627/.local/bin/claude`, because the bare name refuses `plugin test` from inside a session. Run `claude plugin validate`, `tsc` against the laid types, and `claude plugin test` on `~/.claude/mods/gcc-mods`. The types file's first line names the CLI version that wrote it. The three validator rules the types cannot express: `$` is followed only into functions declared in the module file, an event is registered without a matcher at most once per module, and every `$.state` reference is spelled with literal `plugin` and `key`.

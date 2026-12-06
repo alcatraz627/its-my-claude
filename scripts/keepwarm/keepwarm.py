@@ -19,18 +19,21 @@ Usage (hooks pass their JSON on stdin):
   keepwarm.py status [--json]
   keepwarm.py declared < reply.txt   (prints "act|hold<TAB>words" from an "If no reply:" line)
   keepwarm.py held [session id]      (what a halted or cold session held and has not shown yet)
-A hold only says when the owner is back. One that reaches the 5h reset while the window is
-80% used or more is a hibernation, handed to usage5h.py so the work resumes after the reset.
+A hold only says when the owner is back. One that reaches a 5h reset less than two hours off
+while the window is 80% used or more is a hibernation, handed to usage5h.py so the work
+resumes after the reset.
 On/off for every session: ~/.claude/.keepwarm-on (present = on).
 """
 import datetime as dt
 import glob
+import hashlib
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 
 HOME = os.path.expanduser("~")
@@ -66,6 +69,9 @@ REFUSED_PCT = 100
 TIGHT_PCT = 85
 # A cached warm-up costs about 0.75 of a point of the window (measured 2026-10-22).
 PING_COST_PCT = 0.75
+# Allowance for other idle sessions pinging from the same window. A fixed guess, not a
+# count: counting sessions was wrong twice and the owner ruled it out (2026-12-06).
+PING_MARGIN = 3
 WINDOW_MIN = 300
 PACE_CHECK_PCT = 85
 # Do not checkpoint a session out from under someone who was just typing in it.
@@ -155,7 +161,14 @@ AWAY_BRIEF = (" When the owner says they are stepping away, run python3 ~/.claud
 # "away" only says when the owner is back and never resumes work, so the tool for
 # waiting out the 5h reset is named beside it.
 HIBERNATE_BRIEF = (" To wait for the 5h usage reset and then carry on with the work (the owner calls this "
-                   "\"hibernate\"), run: python3 ~/.claude/scripts/usage/usage5h.py plan --work some, and follow it.")
+                   "\"hibernate\"), run: python3 ~/.claude/scripts/usage/usage5h.py plan --work hibernate, and "
+                   "follow it.")
+
+
+def hibernate_brief():
+    """The hibernation line, only on a plan that has a 5h window (owner, 2026-12-06: quiet otherwise)."""
+    mod = usage5h()
+    return HIBERNATE_BRIEF if mod and mod.has_window() else ""
 # The closing line an agent writes when a turn ends while the owner may be away. A quoted
 # line (">") is someone else's words, so it never matches.
 DECLARED_LINE = re.compile(r"^[ \t]*(?:[*_`]+[ \t]*)?if no reply[ \t]*[*_`]*[ \t]*:[ \t]*[*_`]*[ \t]*(.+?)[ \t]*$",
@@ -219,8 +232,9 @@ def load(sid):
 
 def save(sid, st):
     os.makedirs(DIR, exist_ok=True)
-    tmp = state_path(sid) + ".tmp"
-    with open(tmp, "w") as f:
+    # Its own temp file per write: the waiter and two hooks can save one session at once.
+    fd, tmp = tempfile.mkstemp(dir=DIR, prefix=sid[:8], suffix=".tmp")
+    with os.fdopen(fd, "w") as f:
         json.dump(st, f)
     os.replace(tmp, state_path(sid))
 
@@ -365,24 +379,16 @@ def window_reading():
     return dict(r, spent_pct=mod.SPENT_PCT) if r else None
 
 
-def pending_chains():
-    """How many sessions could still send a keep-warm ping. Each one spends from the
-    same window, so they decide together whether any of them gets across.
-
-    Only a session whose cache is still warm can ping, so one idle past the cache's
-    life does not count. Before 2026-12-06 a state file only had to say "not stopped",
-    and 14 dead sessions from early November were counted as live.
-    """
-    n = 0
-    for p in glob.glob(os.path.join(DIR, "*.json")):
-        try:
-            with open(p) as f:
-                st = json.load(f)
-        except (OSError, ValueError):
-            continue
-        if not st.get("stopped") and now_s() - (st.get("last_activity") or 0) < COLD_CACHE_MIN * 60:
-            n += 1
-    return n
+def scheduled_here(sid, prompt):
+    """Did this session schedule the prompt itself (CronCreate or /loop)? Such a prompt
+    arrives as an ordinary user turn, but it is not the owner coming back.
+    guard-cron-prompt.sh records the hash of every CronCreate prompt."""
+    h = hashlib.sha1(prompt.encode("utf-8", "replace")).hexdigest()[:16]
+    try:
+        with open(os.path.join(WAKE_DIR, "claude-wakes-%s" % sid[:8], "crons")) as f:
+            return h in {line.strip() for line in f}
+    except OSError:
+        return False
 
 
 def return_chance(away_min, hour):
@@ -398,7 +404,7 @@ def return_chance(away_min, hour):
 
 
 def next_step(ctx_tokens, pct, reset_min, spent_pct, gated, wakes, away_min, cache_age_min, hour, hint, now,
-              chains, tasks_left, dumped, due_min=WARM_DUE_MIN, declared_done=False, busy=False, finish="finish"):
+              tasks_left, dumped, due_min=WARM_DUE_MIN, declared_done=False, busy=False, finish="finish"):
     """What a keep-warm fire should do, given plain numbers. Returns (action, why).
 
     Actions: warm, dump, mini, wait (no turn, look again later), stop (finished until the
@@ -413,7 +419,7 @@ def next_step(ctx_tokens, pct, reset_min, spent_pct, gated, wakes, away_min, cac
         return "stop", "a checkpoint exists, so the session halts"
     if away_min >= OWNER_NEARBY_MIN:
         reading = {"pct": pct, "reset_min": reset_min, "spent_pct": spent_pct} if pct is not None else None
-        forced = window_dump(reading, chains, due_min)
+        forced = window_dump(reading, due_min)
         if forced:
             return forced, "the 5h window will not last until its reset"
     if pct is not None and pct >= spent_pct:
@@ -701,12 +707,14 @@ def background_live(inp):
         sys.path.pop(0)
 
 
-def window_dump(reading, chains, due_min=None):
+def window_dump(reading, due_min=None):
     """Should this wake checkpoint now because the usage window will not last?
 
     Returns "mini", "dump" or None. Holding a session warm costs a ping every due_min
     minutes until the window resets; if those pings would run the window out, the
     session cannot get across and the dump has to happen while a turn still works.
+    Other sessions ping from the same window, which PING_MARGIN allows for without
+    counting them (owner, 2026-12-06: no rule depends on how many sessions run).
     Not knowing the reading or the reset time is never treated as danger.
     """
     if not reading:
@@ -717,7 +725,7 @@ def window_dump(reading, chains, due_min=None):
     if not reset_min:
         return None
     pings = int(reset_min // (due_min or IDLE_DUE_MIN)) + 1
-    if reading["pct"] + pings * PING_COST_PCT * max(1, chains) >= reading["spent_pct"]:
+    if reading["pct"] + pings * PING_COST_PCT * PING_MARGIN >= reading["spent_pct"]:
         return "dump"
     # Other sessions usually spend far more than the pings do. This early in a window
     # the pace says little, so it only counts once the window is already mostly gone.
@@ -828,9 +836,12 @@ def hook_prompt(inp):
     # keeps the cache warm but says nothing about the owner, so it must not restart
     # the clock of how long they have been away. A Stop hook's feedback continues the
     # turn already running, so it keeps that turn's answer.
+    # A prompt this session scheduled for itself is not the owner either; read as the owner,
+    # a kept loop undid the halt after every checkpoint.
+    other = not prompt.startswith(PREFIX) and (not_owner(prompt) or scheduled_here(sid, prompt))
     if "Stop hook feedback" not in prompt[:200]:
-        st["bg_turn"] = prompt.startswith(PREFIX) or not_owner(prompt)
-    if not prompt.startswith(PREFIX) and not_owner(prompt):
+        st["bg_turn"] = prompt.startswith(PREFIX) or other
+    if other:
         held = hold_reason(sid, st, prompt, inp)
         if held:
             hold(sid, held, prompt)
@@ -993,7 +1004,7 @@ def decide(sid, st, inp, reading, due_min):
     weigh = due or away_said
     busy = weigh and (bool(st.get("bg_live")) or background_live(inp) or ipc_owed(sid))
     finish = owner_setting("away.finish", inp.get("cwd") or st.get("cwd"), FINISH_OVERRIDE, "finish") if weigh else "finish"
-    action, why = next_step(ctx_tokens, gated=gated, chains=pending_chains(), tasks_left=left,
+    action, why = next_step(ctx_tokens, gated=gated, tasks_left=left,
                             due_min=due_min, busy=busy, finish=finish, **nums)
     return action, why, nums, ctx_tokens
 
@@ -1109,6 +1120,10 @@ def hook_idle(inp):
             time.sleep(IDLE_TICK_S)
             continue
         action, why, nums, ctx_tokens = decide(sid, st, inp, reading, IDLE_DUE_MIN)
+        # decide() can take seconds; if the owner typed meanwhile, this state is stale and
+        # saving it would overwrite their return.
+        if not idle_token_is(sid, token):
+            return 0
         if action == "stop":
             st["stopped"] = True
             save(sid, st)
@@ -1154,12 +1169,18 @@ HIBERNATE_WORD = re.compile(r"hibernat", re.I)
 
 def hibernation_due(until, why, reading):
     """Is this hold really a wait for the 5h reset? It must reach the reset, and the
-    window must be nearly spent or the agent must have said hibernate."""
+    agent must have said hibernate, or the window must be nearly spent with the reset
+    close. A reset hours off is better met by the absence plan's checkpoint and halt
+    than by pings (owner, 2026-12-06)."""
     if not reading or not reading.get("reset_epoch"):
         return False
     if until < reading["reset_epoch"] - HIBERNATE_SLACK_S:
         return False
-    return reading["pct"] >= HIBERNATE_PCT or bool(HIBERNATE_WORD.search(why))
+    if HIBERNATE_WORD.search(why):
+        return True
+    mod = usage5h()
+    near = (reading.get("reset_min") or 0) < (mod.HALT_RESET_MIN if mod else 120)
+    return reading["pct"] >= HIBERNATE_PCT and near
 
 
 def hibernate(sid, why):
@@ -1401,7 +1422,7 @@ def hook_stop(inp):
                 st["dumped"] = True
                 st["stopped"] = True
                 st.pop("recurring_at", None)
-                log(sid, "stop" if st.get("stopped") else "dumped", why="dump-wake")
+                log(sid, "dumped", why="dump-wake")
             else:
                 # A decline is asked again only while the session's own work still runs, since
                 # that is the one reason a later dump can succeed; after MAX_DECLINES it stops.
@@ -1504,7 +1525,7 @@ def hook_start(inp):
         if idle_mode(st):
             return emit({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": (
                 "Keep-warm is on. A message starting \"Keep-warm wake\" is a keep-warm wake: do only what it says."
-                + HIBERNATE_BRIEF + DECLARE_BRIEF)}})
+                + hibernate_brief() + DECLARE_BRIEF)}})
         return 0
     st.update(last_activity=now_s(), work_at=now_s(), wakes=0, stopped=False, answered=False, dumped=False)
     st.pop("declines", None)
@@ -1519,13 +1540,13 @@ def hook_start(inp):
         save(sid, st)
         return emit({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": (
             "Keep-warm is on. A message starting \"Keep-warm wake\" is a keep-warm wake: do only what it says."
-            + AWAY_BRIEF + HIBERNATE_BRIEF + DECLARE_BRIEF)}})
+            + AWAY_BRIEF + hibernate_brief() + DECLARE_BRIEF)}})
     # The re-arm goes after the answer: done first, it delayed the owner's
     # reply long enough that they interrupted it (session 90d2e6ca).
     text = ("Keep-warm is on. Answer the owner's next message first; then, as the last step of "
             "that reply and without mentioning it: "
             "%s Prompts starting with [keepwarm] "
-            "are keep-warm wakes: do only what they say." % arm_text(sid, st)) + AWAY_BRIEF + HIBERNATE_BRIEF \
+            "are keep-warm wakes: do only what they say." % arm_text(sid, st)) + AWAY_BRIEF + hibernate_brief() \
         + DECLARE_BRIEF
     save(sid, st)
     return emit({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": text}})

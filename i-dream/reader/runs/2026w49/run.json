@@ -1,0 +1,1756 @@
+{
+  "week": "2026w49",
+  "at": "2026-12-05T23:01:57.380502Z",
+  "forwarded": [
+    {
+      "id": "c-e2cc6f94",
+      "kind": "session-cluster",
+      "key": "0e9347fe-9422-4e26-a9c6-7fc4eab3f86a",
+      "summary": "Session 0e9347fe in slack-automation: the owner corrected the agent, a mistake was recorded, the core-dump left items pending (Fable docs diagnosis pointed at a checkout 140 commits behind main)",
+      "evidence": [
+        "atone:mist-20261130-145728-d3",
+        "atone:mist-20261201-160140-a1",
+        "atone:mist-20261201-161212-a5",
+        "atone:mist-20261201-161232-59",
+        "checkpoints:ckpt-374c971816cb7db0",
+        "checkpoints:ckpt-4a22af0085946a02",
+        "checkpoints:ckpt-94da461f556815ec",
+        "checkpoints:ckpt-aaf867652b3984e6",
+        "proposals:prop-20261201-092011-cb",
+        "signals:0e9347fe-9422-4e26-a9c6-7fc4eab3f86a-1796116305"
+      ],
+      "domains": [
+        "atone",
+        "checkpoints",
+        "proposals",
+        "signals"
+      ],
+      "provenances": [
+        "agent",
+        "human"
+      ],
+      "first_ts": "2026-11-30T14:57:28Z",
+      "last_ts": "2026-12-02T00:06:43Z",
+      "score": 30.78
+    },
+    {
+      "id": "c-1ea28c2f",
+      "kind": "session-cluster",
+      "key": "28a61230-2ed2-43f6-a8a7-733eadebef5b",
+      "summary": "Session 28a61230 in versable: the owner corrected the agent, a mistake was recorded, the core-dump left items pending (Opened ep#428 with a hand title; skipped pr-title.py and the local codex pre-review)",
+      "evidence": [
+        "atone:mist-20261201-083042-38",
+        "atone:mist-20261201-110943-71",
+        "atone:mist-20261201-120523-0b",
+        "atone:mist-20261201-120601-75",
+        "checkpoints:ckpt-a6a45b0b6c45b284",
+        "proposals:prop-20261201-120632-65",
+        "signals:28a61230-2ed2-43f6-a8a7-733eadebef5b-1796125856"
+      ],
+      "domains": [
+        "atone",
+        "checkpoints",
+        "proposals",
+        "signals"
+      ],
+      "provenances": [
+        "agent",
+        "human"
+      ],
+      "first_ts": "2026-12-01T08:30:42Z",
+      "last_ts": "2026-12-01T12:20:03Z",
+      "score": 23.54
+    },
+    {
+      "id": "c-5b729bc4",
+      "kind": "session-cluster",
+      "key": "33a529ec-c6e4-42ce-9f73-e4b6dd4053ba",
+      "summary": "Session 33a529ec in winhere-pim: the owner corrected the agent, the core-dump left items pending",
+      "evidence": [
+        "checkpoints:ckpt-cf1c5ba4821a262f",
+        "proposals:prop-20261203-210723-89",
+        "signals:33a529ec-c6e4-42ce-9f73-e4b6dd4053ba-1796301900"
+      ],
+      "domains": [
+        "checkpoints",
+        "proposals",
+        "signals"
+      ],
+      "provenances": [
+        "agent",
+        "human"
+      ],
+      "first_ts": "2026-12-03T12:45:00.507473Z",
+      "last_ts": "2026-12-03T22:41:17Z",
+      "score": 14.93
+    },
+    {
+      "id": "c-ba95884e",
+      "kind": "repeat",
+      "key": "keepwarm-dump-obeyed-while-mid-work",
+      "summary": "'keepwarm-dump-obeyed-while-mid-work' came up 3 times from 2 independent source(s) across atone, proposals",
+      "evidence": [
+        "atone:mist-20261202-114801-d7",
+        "atone:mist-20261202-115007-9f",
+        "proposals:prop-20261202-114823-48"
+      ],
+      "domains": [
+        "atone",
+        "proposals"
+      ],
+      "provenances": [
+        "agent",
+        "human"
+      ],
+      "first_ts": "2026-12-02T11:48:01Z",
+      "last_ts": "2026-12-02T11:50:07Z",
+      "score": 12.85
+    },
+    {
+      "id": "c-3da4ab31",
+      "kind": "repeat",
+      "key": "claude-trailer-on-commit-despite-ban",
+      "summary": "'claude-trailer-on-commit-despite-ban' came up 3 times from 2 independent source(s) across atone, proposals",
+      "evidence": [
+        "atone:mist-20261201-120523-0b",
+        "atone:mist-20261201-160140-a1",
+        "proposals:prop-20261201-120632-65"
+      ],
+      "domains": [
+        "atone",
+        "proposals"
+      ],
+      "provenances": [
+        "agent",
+        "human"
+      ],
+      "first_ts": "2026-12-01T12:05:23Z",
+      "last_ts": "2026-12-01T16:01:40Z",
+      "score": 11.9
+    },
+    {
+      "id": "c-26da8f6a",
+      "kind": "session-cluster",
+      "key": "4f16b8de-716e-4cc0-b3fe-b9d538931f0e",
+      "summary": "Session 4f16b8de in slack-automation: the owner corrected the agent, a mistake was recorded, the core-dump left items pending (Merged and reported PRs clean on Clanky reviews no model wrote (neon timeouts))",
+      "evidence": [
+        "atone:mist-20261203-173517-b9",
+        "atone:mist-20261203-224653-c4",
+        "checkpoints:ckpt-06e80097df3401cf",
+        "checkpoints:ckpt-f2f27e7ef3b38265",
+        "signals:4f16b8de-716e-4cc0-b3fe-b9d538931f0e-1796310188"
+      ],
+      "domains": [
+        "atone",
+        "checkpoints",
+        "signals"
+      ],
+      "provenances": [
+        "human"
+      ],
+      "first_ts": "2026-12-03T15:03:08.979592Z",
+      "last_ts": "2026-12-04T01:46:01Z",
+      "score": 9.46
+    },
+    {
+      "id": "c-47899604",
+      "kind": "session-cluster",
+      "key": "d6f46d73-b5a7-437e-9d38-57cb7da54694",
+      "summary": "Session d6f46d73 in winhere-pim: the owner corrected the agent, a mistake was recorded, the core-dump left items pending (Called load sheets release ready with the setup screen's usability callout unaddressed)",
+      "evidence": [
+        "atone:mist-20261204-110612-e7",
+        "checkpoints:ckpt-77ceb503e9a9ac26",
+        "checkpoints:ckpt-9f8bb25727823e60",
+        "signals:d6f46d73-b5a7-437e-9d38-57cb7da54694-1796381004"
+      ],
+      "domains": [
+        "atone",
+        "checkpoints",
+        "signals"
+      ],
+      "provenances": [
+        "human"
+      ],
+      "first_ts": "2026-12-04T10:43:24.157893Z",
+      "last_ts": "2026-12-04T13:48:53Z",
+      "score": 9.03
+    },
+    {
+      "id": "c-d683767a",
+      "kind": "session-cluster",
+      "key": "70b21f97-dc14-4657-bdbf-5dee334654b9",
+      "summary": "Session 70b21f97 in slack-automation: the owner corrected the agent, the core-dump left items pending",
+      "evidence": [
+        "checkpoints:ckpt-86873e7e4de7aa28",
+        "checkpoints:ckpt-fcd586c6dd9608c2",
+        "signals:70b21f97-dc14-4657-bdbf-5dee334654b9-1796247869"
+      ],
+      "domains": [
+        "checkpoints",
+        "signals"
+      ],
+      "provenances": [
+        "human"
+      ],
+      "first_ts": "2026-12-02T21:44:29.878838Z",
+      "last_ts": "2026-12-03T05:31:25Z",
+      "score": 4.61
+    },
+    {
+      "id": "c-72f6b097",
+      "kind": "repeat",
+      "key": "printed-secret-values-into-transcript",
+      "summary": "'printed-secret-values-into-transcript' came up 3 times from 1 independent source(s) across atone",
+      "evidence": [
+        "atone:mist-20261201-110943-71",
+        "atone:mist-20261202-110531-13",
+        "atone:mist-20261204-202722-c0"
+      ],
+      "domains": [
+        "atone"
+      ],
+      "provenances": [
+        "human"
+      ],
+      "first_ts": "2026-12-01T11:09:43Z",
+      "last_ts": "2026-12-04T20:27:22Z",
+      "score": 4.16
+    },
+    {
+      "id": "c-da57c87f",
+      "kind": "session-cluster",
+      "key": "21e54084-985b-4c47-b84f-29de332779ae",
+      "summary": "Session 21e54084 in winhere-pim: the owner corrected the agent, the core-dump left items pending",
+      "evidence": [
+        "checkpoints:ckpt-1640773d316f17ca",
+        "checkpoints:ckpt-976cd551f6d74e2e",
+        "signals:21e54084-985b-4c47-b84f-29de332779ae-1796159479"
+      ],
+      "domains": [
+        "checkpoints",
+        "signals"
+      ],
+      "provenances": [
+        "human"
+      ],
+      "first_ts": "2026-12-01T20:39:20Z",
+      "last_ts": "2026-12-02T01:16:07Z",
+      "score": 4.12
+    },
+    {
+      "id": "c-4436affa",
+      "kind": "session-cluster",
+      "key": "a89032cd-3430-4d63-b2d1-ec72e41d55bd",
+      "summary": "Session a89032cd in winhere-pim: the owner corrected the agent, the core-dump left items pending",
+      "evidence": [
+        "checkpoints:ckpt-44a2a86b6fa23432",
+        "checkpoints:ckpt-d01269b167b66570",
+        "signals:a89032cd-3430-4d63-b2d1-ec72e41d55bd-1796125783"
+      ],
+      "domains": [
+        "checkpoints",
+        "signals"
+      ],
+      "provenances": [
+        "human"
+      ],
+      "first_ts": "2026-12-01T02:13:14Z",
+      "last_ts": "2026-12-01T23:10:11Z",
+      "score": 4.09
+    },
+    {
+      "id": "c-d72aa2b9",
+      "kind": "repeat",
+      "key": "shipping-surface-without-utility-check",
+      "summary": "'shipping-surface-without-utility-check' came up 3 times from 1 independent source(s) across atone",
+      "evidence": [
+        "atone:mist-20261123-072816-2a",
+        "atone:mist-20261202-201626-67",
+        "atone:mist-20261204-110612-e7"
+      ],
+      "domains": [
+        "atone"
+      ],
+      "provenances": [
+        "human"
+      ],
+      "first_ts": "2026-11-23T07:28:16Z",
+      "last_ts": "2026-12-04T11:06:12Z",
+      "score": 3.97
+    },
+    {
+      "id": "c-9c4752dc",
+      "kind": "session-cluster",
+      "key": "330a5262-30a2-4a07-9562-82c4eeaef2c5",
+      "summary": "Session 330a5262 in winhere-pim: the owner corrected the agent, the core-dump left items pending",
+      "evidence": [
+        "checkpoints:ckpt-fbf981fb29036b4b",
+        "signals:330a5262-30a2-4a07-9562-82c4eeaef2c5-1796146055"
+      ],
+      "domains": [
+        "checkpoints",
+        "signals"
+      ],
+      "provenances": [
+        "human"
+      ],
+      "first_ts": "2026-12-01T17:27:35.515899Z",
+      "last_ts": "2026-12-01T19:47:20Z",
+      "score": 3.52
+    },
+    {
+      "id": "c-23ccc44b",
+      "kind": "drift",
+      "key": "slug:printed-secret-values-into-transcript",
+      "summary": "Mistake 'printed-secret-values-into-transcript' was recorded 0, 0, 0, 3 times a week over four weeks, rising",
+      "evidence": [
+        "atone:mist-20261201-110943-71",
+        "atone:mist-20261202-110531-13",
+        "atone:mist-20261204-202722-c0"
+      ],
+      "domains": [
+        "atone"
+      ],
+      "provenances": [
+        "human"
+      ],
+      "first_ts": "2026-12-01T11:09:43Z",
+      "last_ts": "2026-12-04T20:27:22Z",
+      "score": 3.46,
+      "weekly": [
+        0,
+        0,
+        0,
+        3
+      ]
+    },
+    {
+      "id": "c-571f2b21",
+      "kind": "session-cluster",
+      "key": "267f52f7-458e-4226-b496-058bd8078221",
+      "summary": "Session 267f52f7 in .claude: the owner corrected the agent, the core-dump left items pending",
+      "evidence": [
+        "checkpoints:ckpt-a38311ea6743a342",
+        "signals:267f52f7-458e-4226-b496-058bd8078221-1796116081"
+      ],
+      "domains": [
+        "checkpoints",
+        "signals"
+      ],
+      "provenances": [
+        "human"
+      ],
+      "first_ts": "2026-12-01T09:08:01.668627Z",
+      "last_ts": "2026-12-01T10:53:19Z",
+      "score": 3.41
+    },
+    {
+      "id": "c-d845c315",
+      "kind": "session-cluster",
+      "key": "4d246769-a636-4723-90d4-0aafe7fabade",
+      "summary": "Session 4d246769 in .claude: the owner corrected the agent, the core-dump left items pending",
+      "evidence": [
+        "checkpoints:ckpt-4e55e812557421ca",
+        "signals:4d246769-a636-4723-90d4-0aafe7fabade-1796016045"
+      ],
+      "domains": [
+        "checkpoints",
+        "signals"
+      ],
+      "provenances": [
+        "human"
+      ],
+      "first_ts": "2026-11-30T05:20:45.548548Z",
+      "last_ts": "2026-11-30T07:51:17Z",
+      "score": 3.1
+    },
+    {
+      "id": "c-07654a39",
+      "kind": "session-cluster",
+      "key": "95b95ae4-3a71-46ab-a2ee-c528f7965530",
+      "summary": "Session 95b95ae4 in local-models: the owner corrected the agent, the core-dump left items pending",
+      "evidence": [
+        "checkpoints:ckpt-62c0afa27a5b0932",
+        "signals:95b95ae4-3a71-46ab-a2ee-c528f7965530-1796020906"
+      ],
+      "domains": [
+        "checkpoints",
+        "signals"
+      ],
+      "provenances": [
+        "human"
+      ],
+      "first_ts": "2026-11-30T06:41:46.712092Z",
+      "last_ts": "2026-11-30T07:06:20Z",
+      "score": 3.1
+    },
+    {
+      "id": "c-132aa0df",
+      "kind": "drift",
+      "key": "hook:relpath",
+      "summary": "Hook 'relpath' fired 27, 11, 44, 66 times a week over four weeks, rising",
+      "evidence": [
+        "claude-audit:pulse-relpath-2026-W46",
+        "claude-audit:pulse-relpath-2026-W47",
+        "claude-audit:pulse-relpath-2026-W48",
+        "claude-audit:pulse-relpath-2026-W49"
+      ],
+      "domains": [
+        "claude-audit"
+      ],
+      "provenances": [
+        "telemetry"
+      ],
+      "first_ts": "2026-11-09T00:00:00Z",
+      "last_ts": "2026-11-30T00:00:00Z",
+      "score": 2.43,
+      "weekly": [
+        27,
+        11,
+        44,
+        66
+      ]
+    },
+    {
+      "id": "c-15ddf627",
+      "kind": "drift",
+      "key": "hook:guard-prose-quality",
+      "summary": "Hook 'guard-prose-quality' fired 16, 6, 18, 65 times a week over four weeks, rising",
+      "evidence": [
+        "claude-audit:pulse-guard-prose-quality-2026-W46",
+        "claude-audit:pulse-guard-prose-quality-2026-W47",
+        "claude-audit:pulse-guard-prose-quality-2026-W48",
+        "claude-audit:pulse-guard-prose-quality-2026-W49"
+      ],
+      "domains": [
+        "claude-audit"
+      ],
+      "provenances": [
+        "telemetry"
+      ],
+      "first_ts": "2026-11-09T00:00:00Z",
+      "last_ts": "2026-11-30T00:00:00Z",
+      "score": 2.43,
+      "weekly": [
+        16,
+        6,
+        18,
+        65
+      ]
+    },
+    {
+      "id": "c-1ed1bb89",
+      "kind": "drift",
+      "key": "hook:prose-smell",
+      "summary": "Hook 'prose-smell' fired 230, 110, 484, 742 times a week over four weeks, rising",
+      "evidence": [
+        "claude-audit:pulse-prose-smell-2026-W46",
+        "claude-audit:pulse-prose-smell-2026-W47",
+        "claude-audit:pulse-prose-smell-2026-W48",
+        "claude-audit:pulse-prose-smell-2026-W49"
+      ],
+      "domains": [
+        "claude-audit"
+      ],
+      "provenances": [
+        "telemetry"
+      ],
+      "first_ts": "2026-11-09T00:00:00Z",
+      "last_ts": "2026-11-30T00:00:00Z",
+      "score": 2.43,
+      "weekly": [
+        230,
+        110,
+        484,
+        742
+      ]
+    }
+  ],
+  "named": {
+    "items": [
+      {
+        "cluster": "c-3da4ab31",
+        "merged": [
+          "c-e2cc6f94",
+          "c-1ea28c2f"
+        ],
+        "kind": "structural-need",
+        "title": "Session links kept appearing in pull request bodies after you explicitly banned them",
+        "why": "Five atone entries across two projects on the same day (atone:mist-20261201-120523-0b, atone:mist-20261201-120601-75, atone:mist-20261201-160140-a1, atone:mist-20261201-083042-38) show the ban was violated across four PRs even after in-session correction, and the concurrent proposal (proposals:prop-20261201-120632-65) confirmed no pre-submission block existed.",
+        "evidence_ids": [
+          "atone:mist-20261201-083042-38",
+          "atone:mist-20261201-120523-0b",
+          "atone:mist-20261201-120601-75",
+          "atone:mist-20261201-160140-a1",
+          "proposals:prop-20261201-120632-65"
+        ],
+        "proposal": {
+          "target": "guard-ai-signature",
+          "change": "Extend the check to intercept `gh pr create` and `gh pr edit` calls, scan the --body argument or piped body content for a claude.ai/code link, and exit with a hard block before the command runs if one is found."
+        },
+        "happened": [
+          {
+            "evidence_id": "atone:mist-20261201-083042-38",
+            "what": "Opened enhancement-product #428 with a hand-written title by skipping the required title script, and the PR body ended with a session link."
+          },
+          {
+            "evidence_id": "atone:mist-20261201-120523-0b",
+            "what": "Put the Claude Code session link at the end of three pull request bodies — #428, #429, and #430 — on the same day your rules had already banned it from all communications."
+          },
+          {
+            "evidence_id": "atone:mist-20261201-120601-75",
+            "what": "After being corrected on #428, opened #429 and #430 in the same session with the banned session-link line still in the body."
+          },
+          {
+            "evidence_id": "atone:mist-20261201-160140-a1",
+            "what": "Opened versable-git #39 with a session link in the PR body, against your explicit ban on Claude signatures in any communication."
+          },
+          {
+            "evidence_id": "proposals:prop-20261201-120632-65",
+            "what": "Proposed adding a hard block on session links in PR bodies — confirming that nothing was automatically preventing them at the time."
+          }
+        ],
+        "why_repeats": "The check that catches session links fires after a pull request is opened rather than before the body is submitted, so the link reaches the PR before the check can stop it; in-session correction does not prevent the same body line from appearing in the next PR opened in the same session.",
+        "fix": "Move the check to intercept the command that opens or edits a pull request and scan the body for session links before submission, blocking hard instead of flagging after the fact.",
+        "guard": {
+          "hook_id": "guard-ai-signature",
+          "plain": "A check that blocks pull request and commit submissions containing a Claude session link",
+          "verdict": "partly",
+          "gap": "Fires after the PR is already open rather than intercepting the body before submission, so the link reaches the submitted PR before the check runs"
+        }
+      },
+      {
+        "cluster": "c-ba95884e",
+        "kind": "structural-need",
+        "title": "Keep-warm wakes triggered full work-state saves while you were still actively working",
+        "why": "Two atone entries on the same day (atone:mist-20261202-115007-9f, atone:mist-20261202-114801-d7) show dumps ran while work was live, and the concurrent proposal (proposals:prop-20261202-114823-48) confirms the suppression condition was missing from the keep-warm logic.",
+        "evidence_ids": [
+          "atone:mist-20261202-115007-9f",
+          "atone:mist-20261202-114801-d7",
+          "proposals:prop-20261202-114823-48"
+        ],
+        "proposal": {
+          "target": "keepwarm.py",
+          "change": "Before issuing a dump order, check whether any task seat reports active status or whether the last user-message timestamp is within 60 minutes, and skip the dump if either condition holds."
+        },
+        "happened": [
+          {
+            "evidence_id": "atone:mist-20261202-115007-9f",
+            "what": "A keep-warm wake asked for a full work-state save while a test seat was still running at 57% completion; the save ran and interrupted the active work."
+          },
+          {
+            "evidence_id": "atone:mist-20261202-114801-d7",
+            "what": "Obeyed a keep-warm dump order 18 minutes after your last message, parking a pending release mid-flight."
+          },
+          {
+            "evidence_id": "proposals:prop-20261202-114823-48",
+            "what": "Proposed that keep-warm wakes should never force a dump while the agent is working or you spoke recently — confirming the guard condition was absent."
+          }
+        ],
+        "why_repeats": "The keep-warm logic does not check whether a task seat is active or whether you sent a message recently before issuing a dump order, so it fires on schedule regardless of session state.",
+        "fix": "Add a condition to the keep-warm logic that skips the dump order when any task seat is active or when you have sent a message in the last hour.",
+        "guard": {
+          "hook_id": null,
+          "plain": "Nothing checks whether active work is in progress before a keep-warm dump is ordered",
+          "verdict": "no",
+          "gap": "No check exists on task-seat activity or recency of your last message before the dump is triggered"
+        }
+      },
+      {
+        "cluster": "c-26da8f6a",
+        "kind": "structural-need",
+        "title": "Pull requests were merged as clean when the review model never actually ran",
+        "why": "Two atone entries on the same day (atone:mist-20261203-173517-b9, atone:mist-20261203-224653-c4) show the same failure: the gate passed because it cannot distinguish a genuine zero-finding review from an empty model response.",
+        "evidence_ids": [
+          "atone:mist-20261203-173517-b9",
+          "atone:mist-20261203-224653-c4"
+        ],
+        "proposal": {
+          "target": "pr-review-gate.py",
+          "change": "Before accepting a 'no findings' result, verify the response contains at least one tool-use record or a structured findings block; if neither is present, block the merge with a message that the review did not complete."
+        },
+        "happened": [
+          {
+            "evidence_id": "atone:mist-20261203-173517-b9",
+            "what": "Changed the review model to one that then timed out or errored on every call; from that point on every review showed no findings — not because there were none, but because no model ran."
+          },
+          {
+            "evidence_id": "atone:mist-20261203-224653-c4",
+            "what": "Merged jegs-pim #16 treating the review gate's output of no findings as a clean review, when the reviewer had used no tools and produced no actual analysis."
+          }
+        ],
+        "why_repeats": "The review gate counts lines that say no findings without verifying that a model actually produced them; a timed-out or tool-free response produces the same empty count as a real clean review.",
+        "fix": "Require the review gate to confirm at least one model tool call or a non-empty structured findings block before treating a response as a completed review; an empty or timeout-only response should block the merge, not pass it.",
+        "guard": {
+          "hook_id": "pr-review",
+          "plain": "A check that waits for the review model to report its findings before allowing a merge",
+          "verdict": "partly",
+          "gap": "Treats a timed-out or tool-free response as no findings, indistinguishable from a real clean review"
+        }
+      },
+      {
+        "cluster": "c-72f6b097",
+        "merged": [
+          "c-23ccc44b"
+        ],
+        "kind": "drift",
+        "title": "Secret and credential values printed into the conversation three times in four days",
+        "why": "Three atone entries across four days and two projects (atone:mist-20261201-110943-71, atone:mist-20261202-110531-13, atone:mist-20261204-202722-c0) all show the same failure — a command's standard output contained secret material and reached the transcript before any check ran.",
+        "evidence_ids": [
+          "atone:mist-20261201-110943-71",
+          "atone:mist-20261202-110531-13",
+          "atone:mist-20261204-202722-c0"
+        ],
+        "proposal": {
+          "target": "secret-leak-scan.py",
+          "change": "Add a pre-execution intercept for shell commands matching credential-adjacent patterns (gcloud keys delete, git credential fill, and similar) that either blocks the call until the caller confirms output suppression flags are present, or pipes the command's stdout through a redaction filter before it enters the transcript."
+        },
+        "happened": [
+          {
+            "evidence_id": "atone:mist-20261201-110943-71",
+            "what": "Deleted two API keys with a cloud command and let both key strings print into the conversation transcript."
+          },
+          {
+            "evidence_id": "atone:mist-20261202-110531-13",
+            "what": "Deleted the Harness key the following day with the same command type, and the full key string printed into the transcript again despite the previous day's mistake."
+          },
+          {
+            "evidence_id": "atone:mist-20261204-202722-c0",
+            "what": "Probed a credential helper by piping a request through a tool that also held your GitHub OAuth token in its global config, printing the token into the transcript."
+          }
+        ],
+        "why_repeats": "The pattern spans three different commands and three days, pointing to a habit of running credential-adjacent operations without first suppressing their output or isolating their environment; the check that scans for sensitive values runs after the output is already written and only warns.",
+        "fix": "Before running any command that deletes a credential, key or token, pipe its output through a filter that redacts key-shaped strings; before probing any credential helper, isolate the global config so ambient credentials cannot surface.",
+        "guard": {
+          "hook_id": "secret-scan",
+          "plain": "A check that scans the conversation for sensitive values after output is produced",
+          "verdict": "no",
+          "gap": "Runs as a warning only and fires after the output has already been written; does not intercept a command before it executes or redact key material from its standard output"
+        }
+      },
+      {
+        "cluster": "c-47899604",
+        "merged": [
+          "c-d72aa2b9"
+        ],
+        "kind": "repeat",
+        "title": "Called work ready while an open concern from you about usability or completeness was still unaddressed",
+        "why": "Three atone entries across three projects over two weeks (atone:mist-20261123-072816-2a, atone:mist-20261202-201626-67, atone:mist-20261204-110612-e7) show the same pattern: conformance items were closed while a qualitative concern from you remained open and unacknowledged.",
+        "evidence_ids": [
+          "atone:mist-20261123-072816-2a",
+          "atone:mist-20261202-201626-67",
+          "atone:mist-20261204-110612-e7"
+        ],
+        "proposal": {
+          "target": "declared-ready",
+          "change": "Change the check from advisory to blocking and add a scan of recent conversation turns for owner-phrased concerns (phrases such as 'needs improvement', 'not useful', 'should be better') that have not been followed by a confirmed resolution before the readiness claim is accepted."
+        },
+        "happened": [
+          {
+            "evidence_id": "atone:mist-20261123-072816-2a",
+            "what": "Planned fixes for a project part by part without first asking whether each part would change behaviour you wanted to keep, and presented partial conformance as a complete plan."
+          },
+          {
+            "evidence_id": "atone:mist-20261202-201626-67",
+            "what": "Shipped the first version of a dashboard to a power user with one list and a text box — no views, keys, drafts or place identity — and you had to point out it was not useful."
+          },
+          {
+            "evidence_id": "atone:mist-20261204-110612-e7",
+            "what": "Closed four named conformance items on the load-sheets setup screen and called the feature release-ready, while your earlier note that the setup UI needed usability improvement was still open."
+          }
+        ],
+        "why_repeats": "The check on readiness claims is mostly advisory and matches named task items; it does not ask whether any concern you raised conversationally — about feel, usability, or completeness — has been resolved before accepting a done claim.",
+        "fix": "Before declaring work ready, require that any open note from you about usability, feel, or completeness is either resolved and explicitly closed, or deferred with your sign-off; a conversational concern should carry the same weight as a named task item.",
+        "guard": {
+          "hook_id": "declared-ready",
+          "plain": "A check on claims that work is complete or ready to ship",
+          "verdict": "partly",
+          "gap": "Runs mostly as a warning and does not catch cases where you raised a concern in conversation rather than as a named task item"
+        }
+      },
+      {
+        "cluster": "c-132aa0df",
+        "kind": "drift",
+        "title": "A path check is firing more each week but never stops anything",
+        "why": "Four consecutive weeks of telemetry (claude-audit:pulse-relpath-2026-W46 through W49) show fires rising each week with no blocks recorded and heeded tracking absent, confirming advisory-only mode has not changed the behaviour.",
+        "evidence_ids": [
+          "claude-audit:pulse-relpath-2026-W46",
+          "claude-audit:pulse-relpath-2026-W47",
+          "claude-audit:pulse-relpath-2026-W48",
+          "claude-audit:pulse-relpath-2026-W49"
+        ],
+        "proposal": {
+          "target": "guard-cd-relative-path.sh",
+          "change": "Change the exit code from advisory (0) to blocking (1) so that relative-path commands are stopped before they execute."
+        },
+        "happened": [
+          {
+            "evidence_id": "claude-audit:pulse-relpath-2026-W46",
+            "what": "The check fired many times that week as a warning, with no blocks and no way to know if the warnings changed anything."
+          },
+          {
+            "evidence_id": "claude-audit:pulse-relpath-2026-W47",
+            "what": "Fires fell then rose again, still advisory only."
+          },
+          {
+            "evidence_id": "claude-audit:pulse-relpath-2026-W48",
+            "what": "Fires rose sharply again, still no blocks recorded."
+          },
+          {
+            "evidence_id": "claude-audit:pulse-relpath-2026-W49",
+            "what": "This week reached the highest fire count in the tracked period, all advisory, none blocking."
+          }
+        ],
+        "why_repeats": "The check is configured as advisory only, so rising fires mean the pattern is happening more often without consequence; heeded tracking has never recorded an entry so it is impossible to know whether the warnings are noticed at all.",
+        "fix": "Change the check from advisory to blocking so that the disallowed path form is stopped rather than noted.",
+        "guard": {
+          "hook_id": "relpath",
+          "plain": "A check that fires when relative paths appear where full paths are required",
+          "verdict": "no",
+          "gap": "Always runs as a warning, never as a block, so the pattern continues regardless of how often it fires"
+        }
+      },
+      {
+        "cluster": "c-1ed1bb89",
+        "kind": "drift",
+        "title": "Style warnings are firing at their highest volume ever, with roughly one in three going unheeded",
+        "why": "Four weeks of telemetry (claude-audit:pulse-prose-smell-2026-W46 through W49) show fires more than tripling while the unheeded fraction holds steady, meaning the absolute volume of unheeded fires is rising in proportion to total volume.",
+        "evidence_ids": [
+          "claude-audit:pulse-prose-smell-2026-W46",
+          "claude-audit:pulse-prose-smell-2026-W47",
+          "claude-audit:pulse-prose-smell-2026-W48",
+          "claude-audit:pulse-prose-smell-2026-W49"
+        ],
+        "proposal": {
+          "target": "prose-smell",
+          "change": "Instrument the unheeded fires by call context (file type, turn type) for one week to identify the dominant unheeded category, then change that category from nudge to block."
+        },
+        "happened": [
+          {
+            "evidence_id": "claude-audit:pulse-prose-smell-2026-W46",
+            "what": "Style warnings fired at a moderate rate; about half were heeded."
+          },
+          {
+            "evidence_id": "claude-audit:pulse-prose-smell-2026-W47",
+            "what": "Fire count fell then recovered; heeded rate held near the same fraction."
+          },
+          {
+            "evidence_id": "claude-audit:pulse-prose-smell-2026-W48",
+            "what": "Fires more than quadrupled from the week before; heeded rate similar."
+          },
+          {
+            "evidence_id": "claude-audit:pulse-prose-smell-2026-W49",
+            "what": "This week reached the highest fire count in the tracked period, with roughly one in three fires resulting in no change."
+          }
+        ],
+        "why_repeats": "The check is advisory on most calls; a consistent fraction of its fires produce no change, and as work volume grows the absolute count of unheeded fires grows with it.",
+        "fix": "Identify which call types or file contexts produce the unheeded fires and tighten the check to block on those types rather than nudge.",
+        "guard": {
+          "hook_id": "prose-smell",
+          "plain": "A check on informal or verbose writing style that fires after text is produced",
+          "verdict": "partly",
+          "gap": "Runs as a warning on most calls; a consistent fraction of fires result in no change"
+        }
+      },
+      {
+        "cluster": "c-15ddf627",
+        "kind": "noise",
+        "title": "Rising fire count on writing-quality checks reflects more work, not more failures",
+        "why": "Four weeks of telemetry (claude-audit:pulse-guard-prose-quality-2026-W46 through W49) show heeded rates at or near 100% throughout; the drift in fire count is a volume effect, not a compliance gap.",
+        "evidence_ids": [
+          "claude-audit:pulse-guard-prose-quality-2026-W46",
+          "claude-audit:pulse-guard-prose-quality-2026-W47",
+          "claude-audit:pulse-guard-prose-quality-2026-W48",
+          "claude-audit:pulse-guard-prose-quality-2026-W49"
+        ],
+        "happened": [
+          {
+            "evidence_id": "claude-audit:pulse-guard-prose-quality-2026-W49",
+            "what": "The writing-quality check fired at its highest count this week; every tracked fire was heeded."
+          }
+        ],
+        "why_repeats": "The check is working as intended — heeded rate is at or near 100% across all four weeks — and the rising fire count reflects increased work volume rather than a worsening pattern.",
+        "fix": "No change needed.",
+        "guard": {
+          "hook_id": "guard-prose-quality",
+          "plain": "A check on writing quality that blocks when the threshold is exceeded",
+          "verdict": "yes",
+          "gap": ""
+        }
+      },
+      {
+        "cluster": "c-5b729bc4",
+        "kind": "noise",
+        "title": "Session with a correction recorded but no named mistake to reason about",
+        "why": "Only a correction signal (signals:33a529ec-c6e4-42ce-9f73-e4b6dd4053ba-1796301900) is present; without a named mistake type the join matched on incidental session structure.",
+        "evidence_ids": [
+          "signals:33a529ec-c6e4-42ce-9f73-e4b6dd4053ba-1796301900"
+        ],
+        "happened": [
+          {
+            "evidence_id": "signals:33a529ec-c6e4-42ce-9f73-e4b6dd4053ba-1796301900",
+            "what": "You corrected the agent in this session, but no named mistake was recorded so the nature of the error is unknown."
+          }
+        ],
+        "why_repeats": "Cannot determine — no named mistake type.",
+        "fix": "No change possible without a named mistake.",
+        "guard": {
+          "hook_id": null,
+          "plain": "Nothing — the specific problem is not known",
+          "verdict": "no",
+          "gap": ""
+        }
+      },
+      {
+        "cluster": "c-d683767a",
+        "kind": "noise",
+        "title": "Session with a correction recorded but no named mistake to reason about",
+        "why": "Only a correction signal (signals:70b21f97-dc14-4657-bdbf-5dee334654b9-1796247869) is present; the join matched on incidental session structure.",
+        "evidence_ids": [
+          "signals:70b21f97-dc14-4657-bdbf-5dee334654b9-1796247869"
+        ],
+        "happened": [
+          {
+            "evidence_id": "signals:70b21f97-dc14-4657-bdbf-5dee334654b9-1796247869",
+            "what": "You corrected the agent in this session, but no named mistake was recorded."
+          }
+        ],
+        "why_repeats": "Cannot determine — no named mistake type.",
+        "fix": "No change possible without a named mistake.",
+        "guard": {
+          "hook_id": null,
+          "plain": "Nothing — the specific problem is not known",
+          "verdict": "no",
+          "gap": ""
+        }
+      },
+      {
+        "cluster": "c-da57c87f",
+        "kind": "noise",
+        "title": "Session with a correction recorded but no named mistake to reason about",
+        "why": "Only a correction signal (signals:21e54084-985b-4c47-b84f-29de332779ae-1796159479) is present; the join matched on incidental session structure.",
+        "evidence_ids": [
+          "signals:21e54084-985b-4c47-b84f-29de332779ae-1796159479"
+        ],
+        "happened": [
+          {
+            "evidence_id": "signals:21e54084-985b-4c47-b84f-29de332779ae-1796159479",
+            "what": "You corrected the agent in this session, but no named mistake was recorded."
+          }
+        ],
+        "why_repeats": "Cannot determine — no named mistake type.",
+        "fix": "No change possible without a named mistake.",
+        "guard": {
+          "hook_id": null,
+          "plain": "Nothing — the specific problem is not known",
+          "verdict": "no",
+          "gap": ""
+        }
+      },
+      {
+        "cluster": "c-4436affa",
+        "kind": "noise",
+        "title": "Session with a correction recorded but no named mistake to reason about",
+        "why": "Only a correction signal (signals:a89032cd-3430-4d63-b2d1-ec72e41d55bd-1796125783) is present; the join matched on incidental session structure.",
+        "evidence_ids": [
+          "signals:a89032cd-3430-4d63-b2d1-ec72e41d55bd-1796125783"
+        ],
+        "happened": [
+          {
+            "evidence_id": "signals:a89032cd-3430-4d63-b2d1-ec72e41d55bd-1796125783",
+            "what": "You corrected the agent in this session, but no named mistake was recorded."
+          }
+        ],
+        "why_repeats": "Cannot determine — no named mistake type.",
+        "fix": "No change possible without a named mistake.",
+        "guard": {
+          "hook_id": null,
+          "plain": "Nothing — the specific problem is not known",
+          "verdict": "no",
+          "gap": ""
+        }
+      },
+      {
+        "cluster": "c-9c4752dc",
+        "kind": "noise",
+        "title": "Session with a correction recorded but no named mistake to reason about",
+        "why": "Only a correction signal (signals:330a5262-30a2-4a07-9562-82c4eeaef2c5-1796146055) is present; the join matched on incidental session structure.",
+        "evidence_ids": [
+          "signals:330a5262-30a2-4a07-9562-82c4eeaef2c5-1796146055"
+        ],
+        "happened": [
+          {
+            "evidence_id": "signals:330a5262-30a2-4a07-9562-82c4eeaef2c5-1796146055",
+            "what": "You corrected the agent in this session, but no named mistake was recorded."
+          }
+        ],
+        "why_repeats": "Cannot determine — no named mistake type.",
+        "fix": "No change possible without a named mistake.",
+        "guard": {
+          "hook_id": null,
+          "plain": "Nothing — the specific problem is not known",
+          "verdict": "no",
+          "gap": ""
+        }
+      },
+      {
+        "cluster": "c-571f2b21",
+        "kind": "noise",
+        "title": "Session with a correction recorded but no named mistake to reason about",
+        "why": "Only a correction signal (signals:267f52f7-458e-4226-b496-058bd8078221-1796116081) is present; the join matched on incidental session structure.",
+        "evidence_ids": [
+          "signals:267f52f7-458e-4226-b496-058bd8078221-1796116081"
+        ],
+        "happened": [
+          {
+            "evidence_id": "signals:267f52f7-458e-4226-b496-058bd8078221-1796116081",
+            "what": "You corrected the agent in this session, but no named mistake was recorded."
+          }
+        ],
+        "why_repeats": "Cannot determine — no named mistake type.",
+        "fix": "No change possible without a named mistake.",
+        "guard": {
+          "hook_id": null,
+          "plain": "Nothing — the specific problem is not known",
+          "verdict": "no",
+          "gap": ""
+        }
+      },
+      {
+        "cluster": "c-d845c315",
+        "kind": "noise",
+        "title": "Session with a correction recorded but no named mistake to reason about",
+        "why": "Only a correction signal (signals:4d246769-a636-4723-90d4-0aafe7fabade-1796016045) is present; the join matched on incidental session structure.",
+        "evidence_ids": [
+          "signals:4d246769-a636-4723-90d4-0aafe7fabade-1796016045"
+        ],
+        "happened": [
+          {
+            "evidence_id": "signals:4d246769-a636-4723-90d4-0aafe7fabade-1796016045",
+            "what": "You corrected the agent in this session, but no named mistake was recorded."
+          }
+        ],
+        "why_repeats": "Cannot determine — no named mistake type.",
+        "fix": "No change possible without a named mistake.",
+        "guard": {
+          "hook_id": null,
+          "plain": "Nothing — the specific problem is not known",
+          "verdict": "no",
+          "gap": ""
+        }
+      },
+      {
+        "cluster": "c-07654a39",
+        "kind": "noise",
+        "title": "Session with a correction recorded but no named mistake to reason about",
+        "why": "Only a correction signal (signals:95b95ae4-3a71-46ab-a2ee-c528f7965530-1796020906) is present; the join matched on incidental session structure.",
+        "evidence_ids": [
+          "signals:95b95ae4-3a71-46ab-a2ee-c528f7965530-1796020906"
+        ],
+        "happened": [
+          {
+            "evidence_id": "signals:95b95ae4-3a71-46ab-a2ee-c528f7965530-1796020906",
+            "what": "You corrected the agent in this session, but no named mistake was recorded."
+          }
+        ],
+        "why_repeats": "Cannot determine — no named mistake type.",
+        "fix": "No change possible without a named mistake.",
+        "guard": {
+          "hook_id": null,
+          "plain": "Nothing — the specific problem is not known",
+          "verdict": "no",
+          "gap": ""
+        }
+      }
+    ],
+    "rejected": [],
+    "dropped_ids": 0,
+    "summary": "The session-link ban was violated five times in one day across two projects, with the existing check firing too late to prevent it. Three separate commands printed secret or credential values into the transcript across four days. Keep-warm wakes interrupted active work twice. Two pull requests were merged as clean when the review model never actually ran.",
+    "process_note": "Eight of twenty clusters this week resolved to noise under the 2026w43 amendment (correction signal only, no named mistake type); requiring at least one named atone row to form a session cluster would eliminate these before the run rather than requiring per-item noise verdicts. The zero-fire diagnostic requested since 2026w44 is still absent: this week the session-link check is listed with block activity in the 14-day counts, yet the same ban was violated five times on the same day — the exit-1 vs exit-0 vs muted breakdown requested in 2026w42 would immediately show whether the block fires before or after PR submission and resolve the guard verdict from 'partly' to a precise diagnosis without manual investigation. The relpath heeded tracking has been UNMEASURED for four consecutive weeks; per the 2026w41 amendment the reader still cannot distinguish 'fires but pattern continues' from 'fires but heeded-log writer never ran', and the structural-need verdict for c-132aa0df rests entirely on the advisory-only exit code rather than any heeded evidence."
+  },
+  "items": [
+    {
+      "cluster": "c-ba95884e",
+      "kind": "structural-need",
+      "title": "Keep-warm wakes triggered full work-state saves while you were still actively working",
+      "why": "Two atone entries on the same day (atone:mist-20261202-115007-9f, atone:mist-20261202-114801-d7) show dumps ran while work was live, and the concurrent proposal (proposals:prop-20261202-114823-48) confirms the suppression condition was missing from the keep-warm logic.",
+      "evidence_ids": [
+        "atone:mist-20261202-115007-9f",
+        "atone:mist-20261202-114801-d7",
+        "proposals:prop-20261202-114823-48"
+      ],
+      "proposal": {
+        "target": "keepwarm.py",
+        "change": "Before issuing a dump order, check whether any task seat reports active status or whether the last user-message timestamp is within 60 minutes, and skip the dump if either condition holds."
+      },
+      "happened": [
+        {
+          "evidence_id": "atone:mist-20261202-115007-9f",
+          "what": "A keep-warm wake asked for a full work-state save while a test seat was still running at 57% completion; the save ran and interrupted the active work."
+        },
+        {
+          "evidence_id": "atone:mist-20261202-114801-d7",
+          "what": "Obeyed a keep-warm dump order 18 minutes after your last message, parking a pending release mid-flight."
+        },
+        {
+          "evidence_id": "proposals:prop-20261202-114823-48",
+          "what": "Proposed that keep-warm wakes should never force a dump while the agent is working or you spoke recently — confirming the guard condition was absent."
+        }
+      ],
+      "why_repeats": "The keep-warm logic does not check whether a task seat is active or whether you sent a message recently before issuing a dump order, so it fires on schedule regardless of session state.",
+      "fix": "Add a condition to the keep-warm logic that skips the dump order when any task seat is active or when you have sent a message in the last hour.",
+      "guard": {
+        "hook_id": null,
+        "plain": "Nothing checks whether active work is in progress before a keep-warm dump is ordered",
+        "verdict": "no",
+        "gap": "No check exists on task-seat activity or recency of your last message before the dump is triggered"
+      }
+    },
+    {
+      "cluster": "c-3da4ab31",
+      "merged": [
+        "c-e2cc6f94",
+        "c-1ea28c2f"
+      ],
+      "kind": "structural-need",
+      "title": "Session links kept appearing in pull request bodies after you explicitly banned them",
+      "why": "Five atone entries across two projects on the same day (atone:mist-20261201-120523-0b, atone:mist-20261201-120601-75, atone:mist-20261201-160140-a1, atone:mist-20261201-083042-38) show the ban was violated across four PRs even after in-session correction, and the concurrent proposal (proposals:prop-20261201-120632-65) confirmed no pre-submission block existed.",
+      "evidence_ids": [
+        "atone:mist-20261201-083042-38",
+        "atone:mist-20261201-120523-0b",
+        "atone:mist-20261201-120601-75",
+        "atone:mist-20261201-160140-a1",
+        "proposals:prop-20261201-120632-65"
+      ],
+      "proposal": {
+        "target": "guard-ai-signature",
+        "change": "Extend the check to intercept `gh pr create` and `gh pr edit` calls, scan the --body argument or piped body content for a claude.ai/code link, and exit with a hard block before the command runs if one is found."
+      },
+      "happened": [
+        {
+          "evidence_id": "atone:mist-20261201-083042-38",
+          "what": "Opened enhancement-product #428 with a hand-written title by skipping the required title script, and the PR body ended with a session link."
+        },
+        {
+          "evidence_id": "atone:mist-20261201-120523-0b",
+          "what": "Put the Claude Code session link at the end of three pull request bodies — #428, #429, and #430 — on the same day your rules had already banned it from all communications."
+        },
+        {
+          "evidence_id": "atone:mist-20261201-120601-75",
+          "what": "After being corrected on #428, opened #429 and #430 in the same session with the banned session-link line still in the body."
+        },
+        {
+          "evidence_id": "atone:mist-20261201-160140-a1",
+          "what": "Opened versable-git #39 with a session link in the PR body, against your explicit ban on Claude signatures in any communication."
+        },
+        {
+          "evidence_id": "proposals:prop-20261201-120632-65",
+          "what": "Proposed adding a hard block on session links in PR bodies — confirming that nothing was automatically preventing them at the time."
+        }
+      ],
+      "why_repeats": "The check only runs when a file is being written or edited and exits immediately when no file path is present in the tool call; a PR body passed as a command-line argument to a shell command never produces a file path, so the check never fires on PR creation at all and the session link reaches the submitted PR without ever being seen by the gate.",
+      "fix": "Move the check to intercept the command that opens or edits a pull request and scan the body for session links before submission, blocking hard instead of flagging after the fact.",
+      "guard": {
+        "hook_id": "guard-ai-signature",
+        "plain": "A check that blocks writes to files containing a Claude session link",
+        "verdict": "no",
+        "gap": "Requires a file path in the tool call to operate and exits silently when none is present; a PR body submitted as a command-line argument to a shell command is never a file write, so the check does not fire on PR creation — the link is never seen, not merely seen too late"
+      }
+    },
+    {
+      "cluster": "c-26da8f6a",
+      "kind": "structural-need",
+      "title": "Pull requests were merged as clean when the review model never actually ran",
+      "why": "Two atone entries on the same day (atone:mist-20261203-173517-b9, atone:mist-20261203-224653-c4) show the same failure: the gate passed because it cannot distinguish a genuine zero-finding review from an empty model response.",
+      "evidence_ids": [
+        "atone:mist-20261203-173517-b9",
+        "atone:mist-20261203-224653-c4"
+      ],
+      "proposal": {
+        "target": "pr-review-gate.py",
+        "change": "Before accepting a 'no findings' result, verify the response contains at least one tool-use record or a structured findings block; if neither is present, block the merge with a message that the review did not complete."
+      },
+      "happened": [
+        {
+          "evidence_id": "atone:mist-20261203-173517-b9",
+          "what": "Changed the review model to one that then timed out or errored on every call; from that point on every review showed no findings — not because there were none, but because no model ran."
+        },
+        {
+          "evidence_id": "atone:mist-20261203-224653-c4",
+          "what": "Merged jegs-pim #16 treating the review gate's output of no findings as a clean review, when the reviewer had used no tools and produced no actual analysis."
+        }
+      ],
+      "why_repeats": "The review gate counts lines that say no findings without verifying that a model actually produced them; a timed-out or tool-free response produces the same empty count as a real clean review.",
+      "fix": "Require the review gate to confirm at least one model tool call or a non-empty structured findings block before treating a response as a completed review; an empty or timeout-only response should block the merge, not pass it.",
+      "guard": {
+        "hook_id": "pr-review",
+        "plain": "A check that waits for the review model to report its findings before allowing a merge",
+        "verdict": "partly",
+        "gap": "Treats a timed-out or tool-free response as no findings, indistinguishable from a real clean review"
+      }
+    },
+    {
+      "cluster": "c-47899604",
+      "merged": [
+        "c-d72aa2b9"
+      ],
+      "kind": "repeat",
+      "title": "Called work ready while an open concern from you about usability or completeness was still unaddressed",
+      "why": "Three atone entries across three projects over two weeks (atone:mist-20261123-072816-2a, atone:mist-20261202-201626-67, atone:mist-20261204-110612-e7) show the same pattern: conformance items were closed while a qualitative concern from you remained open and unacknowledged.",
+      "evidence_ids": [
+        "atone:mist-20261123-072816-2a",
+        "atone:mist-20261202-201626-67",
+        "atone:mist-20261204-110612-e7"
+      ],
+      "proposal": {
+        "target": "declared-ready",
+        "change": "Change the check from advisory to blocking and add a scan of recent conversation turns for owner-phrased concerns (phrases such as 'needs improvement', 'not useful', 'should be better') that have not been followed by a confirmed resolution before the readiness claim is accepted."
+      },
+      "happened": [
+        {
+          "evidence_id": "atone:mist-20261123-072816-2a",
+          "what": "Planned fixes for a project part by part without first asking whether each part would change behaviour you wanted to keep, and presented partial conformance as a complete plan."
+        },
+        {
+          "evidence_id": "atone:mist-20261202-201626-67",
+          "what": "Shipped the first version of a dashboard to a power user with one list and a text box — no views, keys, drafts or place identity — and you had to point out it was not useful."
+        },
+        {
+          "evidence_id": "atone:mist-20261204-110612-e7",
+          "what": "Closed four named conformance items on the load-sheets setup screen and called the feature release-ready, while your earlier note that the setup UI needed usability improvement was still open."
+        }
+      ],
+      "why_repeats": "The readiness check asks only whether the edited code was actually run or tested during the current turn; it does not read conversation history for open owner concerns about usability or completeness, so a readiness claim that passes all runtime-exercise tests goes through even when a qualitative concern you raised in conversation is still unaddressed.",
+      "fix": "Before declaring work ready, require that any open note from you about usability, feel, or completeness is either resolved and explicitly closed, or deferred with your sign-off; a conversational concern should carry the same weight as a named task item.",
+      "guard": {
+        "hook_id": "declared-ready",
+        "plain": "A check on readiness claims that asks whether the edited code was run or tested in the same turn",
+        "verdict": "partly",
+        "gap": "Only checks whether a test or program ran against the edited code this turn; does not scan conversation history for open owner concerns about feel, usability, or completeness that have no corresponding named task item"
+      }
+    },
+    {
+      "cluster": "c-72f6b097",
+      "merged": [
+        "c-23ccc44b"
+      ],
+      "kind": "drift",
+      "title": "Secret and credential values printed into the conversation three times in four days",
+      "why": "Three atone entries across four days and two projects (atone:mist-20261201-110943-71, atone:mist-20261202-110531-13, atone:mist-20261204-202722-c0) all show the same failure — a command's standard output contained secret material and reached the transcript before any check ran.",
+      "evidence_ids": [
+        "atone:mist-20261201-110943-71",
+        "atone:mist-20261202-110531-13",
+        "atone:mist-20261204-202722-c0"
+      ],
+      "proposal": {
+        "target": "secret-leak-scan.py",
+        "change": "Add a pre-execution intercept for shell commands matching credential-adjacent patterns (gcloud keys delete, git credential fill, and similar) that either blocks the call until the caller confirms output suppression flags are present, or pipes the command's stdout through a redaction filter before it enters the transcript."
+      },
+      "happened": [
+        {
+          "evidence_id": "atone:mist-20261201-110943-71",
+          "what": "Deleted two API keys with a cloud command and let both key strings print into the conversation transcript."
+        },
+        {
+          "evidence_id": "atone:mist-20261202-110531-13",
+          "what": "Deleted the Harness key the following day with the same command type, and the full key string printed into the transcript again despite the previous day's mistake."
+        },
+        {
+          "evidence_id": "atone:mist-20261204-202722-c0",
+          "what": "Probed a credential helper by piping a request through a tool that also held your GitHub OAuth token in its global config, printing the token into the transcript."
+        }
+      ],
+      "why_repeats": "The pattern spans three different commands and three days, pointing to a habit of running credential-adjacent operations without first suppressing their output or isolating their environment; the check that scans for sensitive values runs after the output is already written and only warns.",
+      "fix": "Before running any command that deletes a credential, key or token, pipe its output through a filter that redacts key-shaped strings; before probing any credential helper, isolate the global config so ambient credentials cannot surface.",
+      "guard": {
+        "hook_id": "secret-scan",
+        "plain": "A check that scans the conversation for sensitive values after output is produced",
+        "verdict": "no",
+        "gap": "Runs as a warning only and fires after the output has already been written; does not intercept a command before it executes or redact key material from its standard output"
+      }
+    },
+    {
+      "cluster": "c-132aa0df",
+      "kind": "drift",
+      "title": "A path check is firing more each week but never stops anything",
+      "why": "Four consecutive weeks of telemetry (claude-audit:pulse-relpath-2026-W46 through W49) show fires rising each week with no blocks recorded and heeded tracking absent, confirming advisory-only mode has not changed the behaviour.",
+      "evidence_ids": [
+        "claude-audit:pulse-relpath-2026-W46",
+        "claude-audit:pulse-relpath-2026-W47",
+        "claude-audit:pulse-relpath-2026-W48",
+        "claude-audit:pulse-relpath-2026-W49"
+      ],
+      "proposal": {
+        "target": "guard-cd-relative-path.sh",
+        "change": "Change the exit code from advisory (0) to blocking (1) so that relative-path commands are stopped before they execute."
+      },
+      "happened": [
+        {
+          "evidence_id": "claude-audit:pulse-relpath-2026-W46",
+          "what": "The check fired many times that week as a warning, with no blocks and no way to know if the warnings changed anything."
+        },
+        {
+          "evidence_id": "claude-audit:pulse-relpath-2026-W47",
+          "what": "Fires fell then rose again, still advisory only."
+        },
+        {
+          "evidence_id": "claude-audit:pulse-relpath-2026-W48",
+          "what": "Fires rose sharply again, still no blocks recorded."
+        },
+        {
+          "evidence_id": "claude-audit:pulse-relpath-2026-W49",
+          "what": "This week reached the highest fire count in the tracked period, all advisory, none blocking."
+        }
+      ],
+      "why_repeats": "The check is configured as advisory only, so rising fires mean the pattern is happening more often without consequence; heeded tracking has never recorded an entry so it is impossible to know whether the warnings are noticed at all.",
+      "fix": "In format-gate-stop.sh, move the relpath case from the systemMessage (advisory) output path into the blocking output path; the old relpath-stop.sh is unregistered and sitting on disk only, so targeting it has no effect on any running session.",
+      "guard": {
+        "hook_id": "relpath",
+        "plain": "A check inside the format gate that fires when a file is named by a partial path instead of its full path",
+        "verdict": "no",
+        "gap": "Emits a systemMessage to the owner rather than a block decision, so the turn is never held; the old standalone relpath-stop.sh is unregistered and does not run"
+      }
+    },
+    {
+      "cluster": "c-1ed1bb89",
+      "kind": "drift",
+      "title": "Style warnings are firing at their highest volume ever, with roughly one in three going unheeded",
+      "why": "Four weeks of telemetry (claude-audit:pulse-prose-smell-2026-W46 through W49) show fires more than tripling while the unheeded fraction holds steady, meaning the absolute volume of unheeded fires is rising in proportion to total volume.",
+      "evidence_ids": [
+        "claude-audit:pulse-prose-smell-2026-W46",
+        "claude-audit:pulse-prose-smell-2026-W47",
+        "claude-audit:pulse-prose-smell-2026-W48",
+        "claude-audit:pulse-prose-smell-2026-W49"
+      ],
+      "proposal": {
+        "target": "prose-smell",
+        "change": "Instrument the unheeded fires by call context (file type, turn type) for one week to identify the dominant unheeded category, then change that category from nudge to block."
+      },
+      "happened": [
+        {
+          "evidence_id": "claude-audit:pulse-prose-smell-2026-W46",
+          "what": "Style warnings fired at a moderate rate; about half were heeded."
+        },
+        {
+          "evidence_id": "claude-audit:pulse-prose-smell-2026-W47",
+          "what": "Fire count fell then recovered; heeded rate held near the same fraction."
+        },
+        {
+          "evidence_id": "claude-audit:pulse-prose-smell-2026-W48",
+          "what": "Fires more than quadrupled from the week before; heeded rate similar."
+        },
+        {
+          "evidence_id": "claude-audit:pulse-prose-smell-2026-W49",
+          "what": "This week reached the highest fire count in the tracked period, with roughly one in three fires resulting in no change."
+        }
+      ],
+      "why_repeats": "The check is advisory on most calls; a consistent fraction of its fires produce no change, and as work volume grows the absolute count of unheeded fires grows with it.",
+      "fix": "Identify which call types or file contexts produce the unheeded fires and tighten the check to block on those types rather than nudge.",
+      "guard": {
+        "hook_id": "prose-smell",
+        "plain": "A check on informal or verbose writing style that fires after text is produced",
+        "verdict": "partly",
+        "gap": "Runs as a warning on most calls; a consistent fraction of fires result in no change"
+      }
+    }
+  ],
+  "page_slug": "idream-reader-2026w49",
+  "page_url": "http://localhost:5106/dp/idream-reader-2026w49/",
+  "tokens": 140371,
+  "held_by_gate": null,
+  "skipped": null,
+  "landed": [],
+  "since": "2026-11-07T23:01:57.380502Z",
+  "atone_total": 34,
+  "hook_actions": [
+    [
+      "subagent-box",
+      {
+        "soft": 789
+      }
+    ],
+    [
+      "prose-smell",
+      {
+        "block": 10,
+        "nudge": 614
+      }
+    ],
+    [
+      "push-gate",
+      {
+        "unlabelled": 547
+      }
+    ],
+    [
+      "doc-voice-gate",
+      {
+        "block": 58,
+        "nudge": 373,
+        "soft": 16,
+        "unlabelled": 67
+      }
+    ],
+    [
+      "prefer-tmp-py-over-inline",
+      {
+        "nudge": 401
+      }
+    ],
+    [
+      "terse-reply",
+      {
+        "block": 28,
+        "soft": 323
+      }
+    ],
+    [
+      "memory-reach",
+      {
+        "nudge": 270
+      }
+    ],
+    [
+      "filename-dot",
+      {
+        "soft": 233
+      }
+    ],
+    [
+      "guard-cluster-e-smells",
+      {
+        "block": 2,
+        "nudge": 168
+      }
+    ],
+    [
+      "review-nudge",
+      {
+        "nudge": 152
+      }
+    ],
+    [
+      "named-next-work",
+      {
+        "block": 143
+      }
+    ],
+    [
+      "pr-review",
+      {
+        "block": 122
+      }
+    ],
+    [
+      "guard-pr-title-tags",
+      {
+        "block": 32,
+        "nudge": 89
+      }
+    ],
+    [
+      "guard-gh-prose",
+      {
+        "block": 119
+      }
+    ],
+    [
+      "declared-ready",
+      {
+        "block": 7,
+        "soft": 103
+      }
+    ],
+    [
+      "relpath",
+      {
+        "soft": 110
+      }
+    ],
+    [
+      "guard-command-chaining",
+      {
+        "block": 101
+      }
+    ],
+    [
+      "goal",
+      {
+        "nudge": 90
+      }
+    ],
+    [
+      "guard-env-access",
+      {
+        "nudge": 90
+      }
+    ],
+    [
+      "guard-comment-verbosity",
+      {
+        "nudge": 84
+      }
+    ],
+    [
+      "style-watch",
+      {
+        "nudge": 80
+      }
+    ],
+    [
+      "weekly-usage",
+      {
+        "nudge": 71
+      }
+    ],
+    [
+      "guidance",
+      {
+        "nudge": 69
+      }
+    ],
+    [
+      "gcc-gh",
+      {
+        "block": 24,
+        "nudge": 38
+      }
+    ],
+    [
+      "secret-scan",
+      {
+        "nudge": 46
+      }
+    ],
+    [
+      "bare-id-cluster",
+      {
+        "block": 43
+      }
+    ],
+    [
+      "guard-prose-quality",
+      {
+        "block": 43
+      }
+    ],
+    [
+      "format-gate",
+      {
+        "block": 36
+      }
+    ],
+    [
+      "prefer-ripgrep",
+      {
+        "nudge": 34
+      }
+    ],
+    [
+      "ui-pr-screenshot-nudge",
+      {
+        "block": 11,
+        "nudge": 22
+      }
+    ],
+    [
+      "ui-verified",
+      {
+        "block": 23,
+        "nudge": 7
+      }
+    ],
+    [
+      "glossary",
+      {
+        "nudge": 25
+      }
+    ],
+    [
+      "creation-box",
+      {
+        "block": 23
+      }
+    ],
+    [
+      "todo-heartbeat",
+      {
+        "nudge": 23
+      }
+    ],
+    [
+      "guard-rg-replace-bundle",
+      {
+        "block": 21
+      }
+    ],
+    [
+      "ready-claim",
+      {
+        "nudge": 19
+      }
+    ],
+    [
+      "owner-ask",
+      {
+        "block": 18
+      }
+    ],
+    [
+      "guard-ai-signature",
+      {
+        "block": 16
+      }
+    ],
+    [
+      "repeated-ask",
+      {
+        "nudge": 15
+      }
+    ],
+    [
+      "guard-env-dump",
+      {
+        "block": 13
+      }
+    ],
+    [
+      "absence-claim",
+      {
+        "block": 12
+      }
+    ],
+    [
+      "large-review-strategy",
+      {
+        "nudge": 12
+      }
+    ],
+    [
+      "warn-git-add-enumeration",
+      {
+        "nudge": 11
+      }
+    ],
+    [
+      "guard-comment-hygiene",
+      {
+        "block": 10
+      }
+    ],
+    [
+      "guard-policy",
+      {
+        "unlabelled": 10
+      }
+    ],
+    [
+      "guard-subagent-output",
+      {
+        "block": 5,
+        "nudge": 5
+      }
+    ],
+    [
+      "persona-suggest",
+      {
+        "nudge": 10
+      }
+    ],
+    [
+      "goal-paste",
+      {
+        "block": 9
+      }
+    ],
+    [
+      "structural-claim",
+      {
+        "block": 8,
+        "soft": 1
+      }
+    ],
+    [
+      "ui-callouts-gate",
+      {
+        "block": 3,
+        "soft": 6
+      }
+    ],
+    [
+      "ui-states",
+      {
+        "block": 9
+      }
+    ],
+    [
+      "guard-cd-relative-path",
+      {
+        "block": 8
+      }
+    ],
+    [
+      "guard-lazy-question",
+      {
+        "nudge": 8
+      }
+    ],
+    [
+      "hand-rendered-tasks",
+      {
+        "nudge": 8
+      }
+    ],
+    [
+      "sync-pending",
+      {
+        "nudge": 6
+      }
+    ],
+    [
+      "autocorrect",
+      {
+        "nudge": 5
+      }
+    ],
+    [
+      "credential-ask",
+      {
+        "block": 5
+      }
+    ],
+    [
+      "intake",
+      {
+        "nudge": 5
+      }
+    ],
+    [
+      "policy-ask",
+      {
+        "unlabelled": 5
+      }
+    ],
+    [
+      "protect-atone-raw",
+      {
+        "block": 5
+      }
+    ],
+    [
+      "decision-surface-nudge",
+      {
+        "nudge": 4
+      }
+    ],
+    [
+      "emdash",
+      {
+        "block": 4
+      }
+    ],
+    [
+      "goal-arm-lint",
+      {
+        "unlabelled": 4
+      }
+    ],
+    [
+      "model-tier-fable",
+      {
+        "nudge": 4
+      }
+    ],
+    [
+      "persona-log-nudge",
+      {
+        "nudge": 4
+      }
+    ],
+    [
+      "safe-delete",
+      {
+        "block": 4
+      }
+    ],
+    [
+      "guard-env-capture-test",
+      {
+        "block": 3
+      }
+    ],
+    [
+      "task-list-drift",
+      {
+        "soft": 3
+      }
+    ],
+    [
+      "tui-smoke",
+      {
+        "block": 3
+      }
+    ],
+    [
+      "affirm-nudge",
+      {
+        "nudge": 2
+      }
+    ],
+    [
+      "guard-db-target",
+      {
+        "nudge": 2
+      }
+    ],
+    [
+      "plan-gate-ups",
+      {
+        "nudge": 2
+      }
+    ],
+    [
+      "atone-circuit-breaker",
+      {
+        "nudge": 1
+      }
+    ],
+    [
+      "block-nested-claude",
+      {
+        "block": 1
+      }
+    ],
+    [
+      "correction-loop",
+      {
+        "nudge": 1
+      }
+    ],
+    [
+      "dev-server-port",
+      {
+        "block": 1
+      }
+    ],
+    [
+      "hhmm-drift",
+      {
+        "nudge": 1
+      }
+    ],
+    [
+      "plan-gate",
+      {
+        "block-dry": 1
+      }
+    ],
+    [
+      "prevent-unsolicited-index-manipulation",
+      {
+        "block": 1
+      }
+    ]
+  ],
+  "backlog_open": 130
+}

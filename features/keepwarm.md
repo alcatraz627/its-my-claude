@@ -336,17 +336,21 @@ How an armed `/goal` fits, from a probe on Claude Code 2.1.337 (6 December):
   that has not ended starts no waiter, so keep-warm never checkpoints early.
 - When the only unmet clause needs the owner and the reply says so, the checker forced no
   further turns (none in 3 minutes), and the goal stayed armed.
-- Not measured: how many times the checker retries a reply that does not name the owner's
-  step.
+- A later reply that did not name the owner's step (a bare "checked") forced no turns either,
+  in 4 minutes (probe, 6 December, Haiku). An earlier turn of that session had named the
+  step, so the checker may have read it there. A session that never names it is not measured.
 
 `away` never resumes work by itself. Waiting for the 5h reset and then carrying on is a
 hibernation, which usage5h runs (`features/usage-speedbumps.md`). So `away` hands a hold to
 usage5h when the hold is really that wait:
 
-- it reaches the reset, or ends up to 30 minutes short of it, and the window is 80% used or
-  more, or
+- it reaches the reset, or ends up to 30 minutes short of it, the window is 80% used or
+  more, and the reset is under two hours off, or
 - the why says hibernate, or
 - the owner ran `away hibernate`.
+
+A hold to a reset two hours or more away stays a plain hold: the absence plan (finish,
+checkpoint, halt) costs less than hours of pings (owner, 2026-12-06).
 
 It then prints usage5h's steps (the wake to arm, the pings), and keep-warm stands aside while
 the hibernation runs. When the session comes back, the waiter starts by itself at the turn's
@@ -369,6 +373,11 @@ What happens to a prompt the owner did not type, in either kind of session:
 4. `/catchup` lists undelivered items for the checkpoint's session, so a fresh session sees
    them too. `keepwarm.py held <session id>` prints the same list.
 
+A prompt the session scheduled for itself (CronCreate or `/loop`, matched by the hash
+`guard-cron-prompt.sh` records) counts as not the owner too. It never undoes a halt or
+restarts the away clock. `ScheduleWakeup` prompts are not recorded yet, so they still read
+as the owner.
+
 Three kinds of prompt always pass: keep-warm's own wakes, a hibernation's resume while
 hibernating, and anything with keep-warm switched off. The owner's `away.halt_wakes`
 setting (Switchboard) set to `allow` turns the hold off for a project.
@@ -376,7 +385,10 @@ setting (Switchboard) set to `allow` turns the hold off for a project.
 Claude Code does not deliver a blocked job report again later (probe, 6 December). Without
 the replay, the agent would never learn the job finished.
 
-What the halt does not do yet: it does not tell a peer session that its message was held.
+Peer messages need no notice to the sender. claude-ipc never starts a turn: its hooks inject
+mail into the next turn, so a halted session's mail waits in the broker, and the sender can
+see it is still queued (`claude-ipc sent <id>`). Claude Code's own cross-session message does
+start a turn and is held, but none has appeared in keep-warm's log.
 
 ## The cold-session gate
 
@@ -481,8 +493,8 @@ Two habits keep the suites honest:
 
 - A new test checks an outcome (a state field, a skipped fire, a log event), never a tool name
   or a phrase.
-- A test that leaves a session live marks it stopped when done. Every live session counts
-  toward the shared window sum, so a leak can change an unrelated test.
+- A test that leaves a session live marks it stopped when done. The suites share one state
+  folder, so a leak can change an unrelated test.
 
 The suites read `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` from your shell. Keep test contexts under
 600k tokens unless the test is about that line. The check pins it to 70.
@@ -501,6 +513,8 @@ Why each guard exists, newest first.
 
 | Date | What happened | What changed |
 |------|---------------|--------------|
+| 6 Dec | a session's own loop prompt read as the owner, so a kept loop undid the halt after each checkpoint | scheduled prompts are not the owner |
+| 6 Dec | the window check multiplied ping cost by a count of sessions, which had been wrong once already | no rule counts sessions; a fixed margin stands in (owner ruling) |
 | 6 Dec | job reports and peer messages woke halted and cold sessions, paying to rebuild them | non-owner prompts to those sessions are held and shown on return |
 | 6 Dec | agents promised to keep sessions warm until the owner's stated time, and a hard `/away` hold kept warming after the checkpoint | `/away` records the plan (finish, checkpoint, halt); nothing warms after a checkpoint |
 | 6 Dec | agents with the core-dump skill already loaded wrote the dump step by step, and were logged as declining and asked twice more | the checkpoint index row counts as proof |

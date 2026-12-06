@@ -1,0 +1,39 @@
+```json
+{
+  "items": [
+    {
+      "cluster": "c-3da4ab31",
+      "why_repeats": "The check only runs when a file is being written or edited and exits immediately when no file path is present in the tool call; a PR body passed as a command-line argument to a shell command never produces a file path, so the check never fires on PR creation at all and the session link reaches the submitted PR without ever being seen by the gate.",
+      "guard": {
+        "hook_id": "guard-ai-signature",
+        "plain": "A check that blocks writes to files containing a Claude session link",
+        "verdict": "no",
+        "gap": "Requires a file path in the tool call to operate and exits silently when none is present; a PR body submitted as a command-line argument to a shell command is never a file write, so the check does not fire on PR creation — the link is never seen, not merely seen too late"
+      },
+      "quote": "[ -n \"$fp\" ] || exit 0"
+    },
+    {
+      "cluster": "c-47899604",
+      "why_repeats": "The readiness check asks only whether the edited code was actually run or tested during the current turn; it does not read conversation history for open owner concerns about usability or completeness, so a readiness claim that passes all runtime-exercise tests goes through even when a qualitative concern you raised in conversation is still unaddressed.",
+      "guard": {
+        "hook_id": "declared-ready",
+        "plain": "A check on readiness claims that asks whether the edited code was run or tested in the same turn",
+        "verdict": "partly",
+        "gap": "Only checks whether a test or program ran against the edited code this turn; does not scan conversation history for open owner concerns about feel, usability, or completeness that have no corresponding named task item"
+      },
+      "quote": "# declared-ready-stop.sh: Stop hook that catches a success claim (\"done / works / fixed / passing / verified\") the agent makes about edited source WITHOUT having exercised the path it changed this turn."
+    },
+    {
+      "cluster": "c-132aa0df",
+      "fix": "In format-gate-stop.sh, move the relpath case from the systemMessage (advisory) output path into the blocking output path; the old relpath-stop.sh is unregistered and sitting on disk only, so targeting it has no effect on any running session.",
+      "guard": {
+        "hook_id": "relpath",
+        "plain": "A check inside the format gate that fires when a file is named by a partial path instead of its full path",
+        "verdict": "no",
+        "gap": "Emits a systemMessage to the owner rather than a block decision, so the turn is never held; the old standalone relpath-stop.sh is unregistered and does not run"
+      },
+      "quote": "# It replaces filename-dot-stop.sh, emdash-stop.sh, terse-reply-stop.sh, prose-smell-stop.sh and relpath-stop.sh. Those scripts stay on disk, unregistered."
+    }
+  ]
+}
+```
