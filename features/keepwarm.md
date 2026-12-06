@@ -330,6 +330,15 @@ The checkpoint wake also tells the agent to delete the jobs it made to wake itse
 (self-wakes, `/loop`), keeping any the owner asked for. If a `/goal` is armed and not met,
 the agent names each unmet clause and the step only the owner can take.
 
+How an armed `/goal` fits, from a probe on Claude Code 2.1.337 (6 December):
+
+- While the goal checker still sees work the agent can do, it keeps the turn going. A turn
+  that has not ended starts no waiter, so keep-warm never checkpoints early.
+- When the only unmet clause needs the owner and the reply says so, the checker forced no
+  further turns (none in 3 minutes), and the goal stayed armed.
+- Not measured: how many times the checker retries a reply that does not name the owner's
+  step.
+
 `away` never resumes work by itself. Waiting for the 5h reset and then carrying on is a
 hibernation, which usage5h runs (`features/usage-speedbumps.md`). So `away` hands a hold to
 usage5h when the hold is really that wait:
