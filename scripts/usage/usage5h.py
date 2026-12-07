@@ -151,6 +151,32 @@ def reading():
     return {"pct": pct, "reset_epoch": reset or None, "reset_min": reset_min}
 
 
+def last_seen():
+    """The newest reading however old, for people to read: "41%, seen 35m ago".
+    The statusline writes the file only while a session renders, so during long
+    agent runs it goes stale. Gates keep using reading(), which says unknown."""
+    try:
+        age_min = int((now() - os.path.getmtime(LIMITS)) // 60)
+        with open(LIMITS) as f:
+            d = json.load(f)
+        pct = int(float(d.get("5h", {}).get("pct")))
+        reset = int(float(d.get("resets_at") or 0))
+    except (OSError, ValueError, TypeError, AttributeError):
+        return None
+    # A reading from a window that has since reset says nothing about this one.
+    if not 0 <= pct <= 150 or (0 < reset < 9999999999 and reset <= now()):
+        return None
+    return {"pct": pct, "age_min": age_min}
+
+
+def pct_words(p):
+    """The percentage for a status line: the fresh one, else the last one seen with its age."""
+    if p.get("pct") is not None:
+        return "%s%%" % p["pct"]
+    seen = last_seen()
+    return "?%% (last seen %d%%, %dm ago)" % (seen["pct"], seen["age_min"]) if seen else "?%"
+
+
 def has_window():
     """Does this subscription have a 5h window at all? The statusline leaves the 5h
     block out of the limits file on a plan without one, so the 5h advice stays quiet
@@ -579,7 +605,7 @@ def cmd_plan(args):
     work = args.get("--work", "some")
     p = reading() or {}
     ctx = context_tokens(sid)
-    print("5h window: %s%% used, resets in %s" % (p.get("pct", "?"), fmt_min(p.get("reset_min"))))
+    print("5h window: %s used, resets in %s" % (pct_words(p), fmt_min(p.get("reset_min"))))
     print("context: %s" % ("%dk tokens" % (ctx // 1000) if ctx else "unknown"))
     if work == "none":
         dump = ctx is not None and ctx >= DUMP_CTX_TOKENS
@@ -724,8 +750,8 @@ def _hook_prompt(inp, prompt, sid):
 
 def cmd_status():
     p = pressure()
-    print("5h window: zone %s, %s%% used, resets in %s, live agents %s, share %s pts" % (
-        p["zone"], p.get("pct", "?"), fmt_min(p.get("reset_min")), p.get("agents") or "?", p.get("share") or "?"))
+    print("5h window: zone %s, %s used, resets in %s, live agents %s, share %s pts" % (
+        p["zone"], pct_words(p), fmt_min(p.get("reset_min")), p.get("agents") or "?", p.get("share") or "?"))
     try:
         names = sorted(os.listdir(DIR))
     except OSError:
