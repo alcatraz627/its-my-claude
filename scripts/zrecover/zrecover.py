@@ -15,6 +15,7 @@ import sessions as sess  # noqa: E402
 
 VERSION = "0.4.0"
 SELF = "zrecover"
+MIN_MATCH_CHARS = 4
 LABEL = "com.alcatraz.zrecover"
 PLIST = os.path.expanduser(f"~/Library/LaunchAgents/{LABEL}.plist")
 VENV_PY = os.path.join(HERE, ".venv", "bin", "python")
@@ -487,6 +488,11 @@ def cmd_allow(a):
         pid = str(num(pid, "--pid", int, 1))
     if gb:
         num(gb, "--gb", float, 0.1)
+    # A grant on a one-letter or catch-all pattern lifts the cap for most of the machine
+    # (a match of "x" once covered vitest, gradle, git and fzf), so the pattern must name something.
+    if match and len(re.sub(r"[^\w/-]", "", match)) < MIN_MATCH_CHARS:
+        die(f"--match {match!r} is too broad: it needs at least {MIN_MATCH_CHARS} literal characters, "
+            "for example the program's name", "zrecover top shows the command lines", 2)
     if pid and not reaper.alive(int(pid)):
         die(f"pid {pid} is not running", "zrecover top", 1)
     cfg = reaper.load_config()

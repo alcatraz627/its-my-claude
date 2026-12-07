@@ -26,6 +26,8 @@ Before writing done · works · fixed · passing · verified · shipped:
 5. **A guard needs the opposite proof.** Break the thing it protects, watch its test go red, restore, watch it go green. A mutation that stays green means the test is the bug.
 6. **Mark the un-exercisable honestly:** `UNCONFIRMED: <reason>`, never a checkmark. A run through a stand-in (a rehearsal script, a log line, a copy of the config, another environment) leaves the real entry point unexercised; name it the same way: `UNCONFIRMED: <the path the owner uses> not run`.
 
+7. **A command you hand the owner to run is exercised first** (a dry run, `--help`, a read of the same resource, or the `vg` verb). If it cannot be run from here, mark it `UNCONFIRMED: not run`. A `<placeholder>` left in it breaks it in zsh. The Stop hook `owner-ask-content-stop.py` adds a note (never a block) when a shell fence holds one, or a gcloud `add-iam-policy-binding` with no `--condition`.
+
 Scale the run to the change (typo → syntax check; transform → smoke test with real data). Enforcement: `declared-ready-stop.sh`, armed (owner, 2026-10-19: keep it armed). It blocks a done-claim with no run behind it once per claim, then demotes to a soft note. Mute it only with `touch ~/.claude/.no-declared-ready-gate`; the SessionStart brief lists muted gates.
 
 Diagnostic: about to type "done" and the last thing you ran was a collect, a compile, a lint, or nothing.

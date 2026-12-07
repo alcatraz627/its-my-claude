@@ -13,6 +13,10 @@ led to it, or what happens if it is not done. A single bare item, an item with a
 reason clause, and any reply linking a decision page pass: a false fire costs the
 owner a re-send, so borderline lists are left alone.
 
+A third check never blocks. A shell fence with an unfilled <placeholder>, or a gcloud
+add/remove-iam-policy-binding with no --condition, gets a one-line note: run the
+command first or mark it UNCONFIRMED (the owner's 2026-12-01 and 2026-12-04 incidents).
+
 Stop hook. Blocks once per distinct reply, then becomes a note so a session can
 never wedge on it. Fenced code is ignored.
 Mute: touch ~/.claude/.no-owner-ask-gate · Test: owner-ask-content-stop.test.sh
@@ -168,6 +172,35 @@ def bare_command(item):
     return REASON.search(plain) is None
 
 
+# A command printed for the owner to run in a shell fence. An unlabelled fence only
+# counts when its first line looks like a command, so output and trees stay out.
+SHELL_FENCE = re.compile(r"```[ \t]*(sh|bash|zsh|shell|console|terminal)?[ \t]*\n(.*?)```", re.DOTALL | re.IGNORECASE)
+LOOKS_LIKE_COMMAND = re.compile(r"^\s*(?:\$\s+)?[\w./-]+\s+(?:\S+\s+)*-{1,2}[A-Za-z]")
+# <something> or <two words>: a slot nobody filled in. zsh reads it as a redirect.
+# Skips heredocs (<<EOF), process substitution (<(cmd)) and a lone "< file".
+PLACEHOLDER = re.compile(r"(?<![<\w])<[A-Za-z][\w .:/-]{0,40}>(?![>\w])")
+
+
+def unchecked_commands(text):
+    """Notes about commands printed for the owner that are visibly wrong before anyone ran them."""
+    notes = []
+    for m in SHELL_FENCE.finditer(text):
+        lang, body = m.group(1), m.group(2)
+        if not lang and not LOOKS_LIKE_COMMAND.match(body):
+            continue
+        lines = [ln for ln in body.replace("\\\n", " ").split("\n") if not ln.lstrip().startswith("#")]
+        for ln in lines:
+            slot = PLACEHOLDER.search(ln)
+            if slot:
+                notes.append(f"an unfilled {slot.group(0)} in a command")
+                break
+        for ln in lines:
+            if re.search(r"\bgcloud\b.*\b(?:add|remove)-iam-policy-binding\b", ln) and "--condition" not in ln:
+                notes.append("gcloud add/remove-iam-policy-binding with no --condition (a policy with conditional bindings needs --condition=None)")
+                break
+    return notes
+
+
 def warn_log(action):
     """Record this fire in the hook ledger. Telemetry never gets to break the hook."""
     try:
@@ -191,6 +224,12 @@ def main():
     hits = bare_asks(reply)
     bare = [] if hits else reasonless_asks(reply)
     if not hits and not bare:
+        notes = unchecked_commands(reply)
+        if notes:
+            warn_log("nudge")
+            print(json.dumps({"systemMessage": (
+                "Command check: a command in this reply looks unrun or incomplete (" + "; ".join(notes[:3]) + "). "
+                "Run it first (dry run, --help, or a read of the same resource) or mark it UNCONFIRMED: not run.")}))
         return
     sig = hashlib.sha1(reply.encode()).hexdigest()[:16]
     mark = os.path.join(STATE, f"owner-ask-{str(inp.get('session_id'))[:8]}-{sig}")

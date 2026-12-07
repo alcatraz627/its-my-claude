@@ -106,6 +106,12 @@ How each part binds:
   Push-to-main and policy asks still go through their hooks, as Switchboard sets
   them. A legacy checkpoint with "Expired authorizations" instead carries no
   verbatim grants: confirm those in one line before acting.
+- **The owner's ask with `/catchup` outranks the checkpoint's gate.** When the
+  message that triggered `/catchup` carries its own ask ("fix the review findings
+  before I merge them"), the briefing's `Next action` answers that ask first. The
+  checkpoint's "pending on the owner" line is re-derived against that ask and the
+  live state, never repainted: a "Still yours to merge" that the new ask already
+  changed reads as pretending the ask was never made (`rules/stale-belief-as-current-state.md`).
 - **Pending approval codes:** a code shown before `/clear` belongs to the old
   session and no longer works. When gather says `re-issue`, re-run that blocked
   action once so a fresh code appears, and put it in the briefing.

@@ -41,6 +41,15 @@ passes "a list with no ask lead-in" $'Steps I took:\n- Delete the temp dir\n- Re
 passes "bare commands with a decision page" $'Needs you:\n- Delete the VM\n- Rotate the keys\nAll on http://localhost:5106/dp/vm-cleanup/'
 passes "bare commands inside a code block" $'Needs you:\n```\n- Delete the VM\n- Rotate the keys\n```'
 
+# Command check: a note, never a block, on a command that is visibly unrun or incomplete.
+notes() { local out; out=$(run "$2"); if [[ "$out" == *'Command check'* && "$out" != *'"decision"'* ]]; then pass=$((pass+1)); echo "ok   notes: $1"; else fail=$((fail+1)); echo "FAIL should note: $1"; echo "     got: ${out:0:200}"; fi; }
+notes "an unfilled placeholder (2026-12-01)" $'Run this:\n```bash\ngcloud run deploy api --service-account=<pr-board runtime SA> --region=us-central1\n```'
+notes "iam binding with no condition (2026-12-04)" $'Then run:\n```sh\ngcloud projects add-iam-policy-binding my-proj \\\n  --member=serviceAccount:ci@my-proj.iam.gserviceaccount.com \\\n  --role=roles/run.admin\n```'
+passes "an iam binding that carries --condition=None" $'```bash\ngcloud projects add-iam-policy-binding my-proj --member=user:a@b.c --role=roles/viewer --condition=None\n```'
+passes "a placeholder outside a fence" "Replace <project> with your project id, then tell me the result."
+passes "a heredoc and a redirect in a fence" $'```bash\ncat <<EOF > out.txt\nhello\nEOF\nsort < in.txt\n```'
+passes "a placeholder in a non-shell fence" $'```json\n{"name": "<your name>"}\n```'
+
 # Loop-safe: the same reply blocks once, then becomes a note.
 msg="Rule on Q1 and Q2 please."
 first=$(run "$msg"); second=$(run "$msg")

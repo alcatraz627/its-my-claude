@@ -98,6 +98,10 @@ WAKE_DIR = os.environ.get("KEEPWARM_WAKE_DIR", "/tmp")
 # pay to rebuild it for nobody.
 COLD_CACHE_MIN = float(os.environ.get("KEEPWARM_COLD_CACHE_MIN", "65"))
 MAX_PINGS = 6
+# Wakes a declared "If no reply: hold" may use: the challenge wake plus two warm ticks. A hold
+# the owner has not answered by then is checkpointed, not warmed for hours.
+MAX_HOLD_TICKS = 3
+HOLD_WHY = "the agent's hold went unanswered"
 # A session this close to its auto-compact point has little room left, and warming it
 # costs the most, so it gets one ping and then its dump (owner, 2026-11-04). Measured in
 # points below the auto-compact percentage, because that setting is what says "full" here.
@@ -145,6 +149,13 @@ DECLARED_WAKE = ("Keep-warm wake {n}: the owner is still away and this turn keep
                  "ended with \"If no reply: {action}\". "
                  "Do that now if it is still yours to do and nothing since has changed it, and end with a fresh "
                  "\"If no reply:\" line. If it no longer applies, reply with exactly one word: warm.")
+# The first wake after a declared hold challenges it once. A hold on one owner gate must not
+# idle work that needs nothing from the owner (2026-12-01, 2026-12-05: 24 warm ticks on a hold).
+HOLD_WAKE = ("Keep-warm wake {n}: the owner is still away and this turn keeps the cache warm. Your last reply "
+             "ended with \"If no reply: {action}\". In one line, name what only the owner can give. Then, if any "
+             "work of yours waits on nothing from the owner and is within the authority you already hold, do it "
+             "now (reversible steps only, on a branch, with your drafted defaults applied) and end with a fresh "
+             "\"If no reply:\" line. If there is none, reply with exactly one word: warm.")
 UNDECLARED_WAKE = ("Keep-warm wake {n}: the owner is away and this turn keeps the cache warm. If your last reply "
                    "named work of yours that waits on "
                    "nothing from the owner and is within the authority you already hold, do it now and end with an "
@@ -173,7 +184,11 @@ def hibernate_brief():
 # line (">") is someone else's words, so it never matches.
 DECLARED_LINE = re.compile(r"^[ \t]*(?:[*_`]+[ \t]*)?if no reply[ \t]*[*_`]*[ \t]*:[ \t]*[*_`]*[ \t]*(.+?)[ \t]*$",
                            re.I | re.M)
-DECLARED_HOLD = re.compile(r"^[*_`]*\s*(hold|wait|nothing|no action|stay)\b", re.I)
+# "hold, ...", "I keep holding both", "I'll wait for the go". The verb has to open the
+# clause, so "I keep the cache warm and run the review" stays an action.
+DECLARED_HOLD = re.compile(
+    r"^[*_`]*\s*(?:i(?:'ll|\s+will)?\s+)?(?:keep\s+|am\s+|continue\s+to\s+|remain\s+)?"
+    r"(hold|holding|wait|waiting|nothing|no action|stay|staying)\b", re.I)
 # "If no reply: nothing" or "done": the agent itself says nothing is left to do, the one
 # declaration that lets the first wake be a dump instead of a warm tick.
 DECLARED_DONE = re.compile(r"^[*_`]*\s*(nothing|no action|done)\b", re.I)
@@ -211,7 +226,18 @@ def warm_text(n, st):
     if d.get("kind") == "act" and not d.get("served"):
         d["served"] = True
         return DECLARED_WAKE.format(n=n, action=d.get("text", ""))
+    if d.get("kind") == "hold" and not d.get("done"):
+        d["ticks"] = d.get("ticks", 0) + 1
+        if not d.get("challenged"):
+            d["challenged"] = True
+            return HOLD_WAKE.format(n=n, action=d.get("text", ""))
     return UPKEEP["warm"].format(n=n)
+
+
+def held_ticks(st):
+    """Wakes already spent on the agent's declared hold, the count that caps it."""
+    d = st.get("declared") or {}
+    return d.get("ticks", 0) if d.get("kind") == "hold" and not d.get("done") else 0
 
 
 def now_s():
@@ -404,7 +430,8 @@ def return_chance(away_min, hour):
 
 
 def next_step(ctx_tokens, pct, reset_min, spent_pct, gated, wakes, away_min, cache_age_min, hour, hint, now,
-              tasks_left, dumped, due_min=WARM_DUE_MIN, declared_done=False, busy=False, finish="finish"):
+              tasks_left, dumped, due_min=WARM_DUE_MIN, declared_done=False, busy=False, finish="finish",
+              held_ticks=0):
     """What a keep-warm fire should do, given plain numbers. Returns (action, why).
 
     Actions: warm, dump, mini, wait (no turn, look again later), stop (finished until the
@@ -446,6 +473,8 @@ def next_step(ctx_tokens, pct, reset_min, spent_pct, gated, wakes, away_min, cac
     # away.finish "through": the work drives through compaction, so a full context is no reason to stop.
     if wakes >= 1 and finish != "through" and ctx_tokens >= (AUTOCOMPACT_PCT - NEAR_COMPACT_MARGIN_PCT) / 100.0 * CTX_WINDOW:
         return record("the context is near its auto-compact point")
+    if held_ticks >= MAX_HOLD_TICKS:
+        return choose(HOLD_WHY)
     if wakes >= MAX_PINGS:
         return record("held as long as it is worth")
     chance = return_chance(away_min, hour)
@@ -923,6 +952,7 @@ def session_numbers(st, inp, reading):
         "now": now_s(),
         "dumped": bool(st.get("dumped")),
         "declared_done": bool((st.get("declared") or {}).get("done")),
+        "held_ticks": held_ticks(st),
     }
 
 
@@ -1415,6 +1445,11 @@ def hook_stop(inp):
         # A wake turn that wrote a new closing line replaces the old one; a one-word
         # "warm" leaves the earlier declaration (and whether it was handed over) alone.
         if declared:
+            # A hold written again keeps its tick count, or re-declaring it each wake would reset the cap.
+            old = st.get("declared") or {}
+            if declared["kind"] == "hold" and old.get("kind") == "hold":
+                declared["ticks"] = old.get("ticks", 0)
+                declared["challenged"] = old.get("challenged", False)
             st["declared"] = declared
         asked = st.pop("dump_asked", None)
         if asked:

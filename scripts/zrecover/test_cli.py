@@ -141,7 +141,9 @@ try:
     for bad, why in ((["--match", "x", "--class", "nope"], "an unknown class"),
                      (["--match", "x", "--class", "protected", "--gb", "5"], "both --gb and --class"),
                      (["--match", "x"], "neither --gb nor --class"),
-                     (["--class", "protected"], "no target")):
+                     (["--class", "protected"], "no target"),
+                     (["--match", "x", "--gb", "5"], "a one-letter --match"),
+                     (["--match", ".*", "--gb", "5"], "a catch-all --match")):
         try:
             zrecover.cmd_allow(bad)
             expect(f"allow refuses {why}", False)

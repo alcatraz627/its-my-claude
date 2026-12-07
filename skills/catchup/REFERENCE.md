@@ -249,7 +249,9 @@ The JSON keys, every one optional and omitted when empty:
   "project_root": "<absolute>", "checkpoint_path": "<file it came from>",
   "ipc": "<this session's ipc alias>", "model": "<model name>",
 
-  // NEXT: one imperative; auth/blocked render as its one-line fence state
+  // NEXT: one imperative; auth/blocked render as its one-line fence state.
+  // When the /catchup message carries its own ask, next_action answers it and
+  // blocked_on is re-derived against it, never copied from the checkpoint.
   "next_action": "<ONE imperative sentence, hard-capped to the imperative>",
   "blocked_on":  "<USER: … | external actor | omit when none>",
   "standing_auth":["<grant, verbatim, as the Resume Contract lists it>"],

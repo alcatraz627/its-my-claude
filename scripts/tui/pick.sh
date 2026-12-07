@@ -151,6 +151,10 @@ tui_confirm() {
 # a plain value back out of a colored display.
 tui_strip_ansi() { sed $'s/\033\\[[0-9;]*m//g'; }
 
+# The fzf flags for `key<TAB>display` rows. --with-nth already limits matching to the
+# display column; adding --nth='2..' on top makes fzf 0.75 match nothing once a query is typed.
+TUI_KEY_FZF_ARGS=(--ansi --delimiter='\t' --with-nth='2..')
+
 # tui_pick_key [--prompt P] [--preview CMD] [--non-tty POLICY]: pick from
 # `key<TAB>display` lines on stdin; SHOWS the (possibly colored) display, RETURNS
 # the clean key. This is THE idiom for a colored list: fzf renders the color
@@ -169,7 +173,7 @@ tui_pick_key() {
   [ -t 0 ] && { echo "tui_pick_key: candidates must be piped on stdin" >&2; return 2; }
   local input; input="$(command cat)"
   if tui_have_tty && tui_have fzf; then
-    local fa=(--height="${TUI_PICK_HEIGHT:-40%}" --reverse --ansi --delimiter='\t' --with-nth='2..' --nth='2..' --prompt "$prompt")
+    local fa=(--height="${TUI_PICK_HEIGHT:-40%}" --reverse "${TUI_KEY_FZF_ARGS[@]}" --prompt "$prompt")
     [ -n "$preview" ] && fa+=(--preview "$preview")
     printf '%s\n' "$input" | fzf "${fa[@]}" | cut -f1
     return "${PIPESTATUS[1]}"
@@ -211,8 +215,8 @@ tui_pick_or_add() {
   local input; input="$(command cat)"
   if tui_have_tty && tui_have fzf; then
     local out q sel
-    out="$(printf '%s\n' "$input" | fzf --height="${TUI_PICK_HEIGHT:-40%}" --reverse --ansi --print-query \
-            --delimiter='\t' --with-nth='2..' --nth='2..' --prompt "$prompt")"
+    out="$(printf '%s\n' "$input" | fzf --height="${TUI_PICK_HEIGHT:-40%}" --reverse --print-query \
+            "${TUI_KEY_FZF_ARGS[@]}" --prompt "$prompt")"
     q="$(printf '%s\n' "$out" | sed -n 1p)"
     sel="$(printf '%s\n' "$out" | sed -n 2p | cut -f1)"
     if [ -n "$sel" ]; then printf '%s\n' "$sel"

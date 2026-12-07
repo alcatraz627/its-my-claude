@@ -178,6 +178,14 @@ r.scan(time.time(), 4, 0, 0.0)
 expect("critical pressure overrides a grant", gone(hog))
 os.remove(reaper.GRANTS)
 
+# 12b. a hand-edited grant with a zero or negative cap is not usable (a "-3 GB" grant once armed as kill-at-once)
+soon = time.time() + 60
+expect("a grant with a positive cap is usable", reaper.usable_grant({"match": "someapp", "gb": 3, "until": soon}))
+expect("a grant with a negative cap is skipped", not reaper.usable_grant({"match": "someapp", "gb": -3, "until": soon}))
+expect("a grant with a zero or boolean cap is skipped",
+       not reaper.usable_grant({"match": "someapp", "gb": 0, "until": soon})
+       and not reaper.usable_grant({"match": "someapp", "gb": True, "until": soon}))
+
 # 13. the session snapshot lists claude sessions and rolls over on a new boot
 reaper.ROOT = os.path.join(tempfile.gettempdir(), "zrecover-test-root")
 reaper.SESSIONS = os.path.join(reaper.ROOT, "sessions.json")

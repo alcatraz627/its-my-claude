@@ -126,6 +126,11 @@ e1="$(runpick "printf '\033[36mhi\033[0m' | tui_strip_ansi")"
 # E2 pick_key returns clean KEY (field 1), never the colored display
 e2="$(runpick "printf 'kA\t\033[36mkA colored\033[0m\nkB\tkB\n' | tui_pick_key --non-tty first")"
 [ "$e2" = "kA" ] && pass "E2 tui_pick_key returns clean key" || failed "E2 pick_key" "got=[$e2]"
+# E2b typing a query must still match: the key pickers' fzf flags, run headless with --filter (fzf 0.75 matched nothing with --nth)
+if command -v fzf >/dev/null 2>&1; then
+  e2b="$(runpick "printf 'kA\tclaude one\nkB\tother two\n' | fzf \"\${TUI_KEY_FZF_ARGS[@]}\" --filter claude | cut -f1")"
+  [ "$e2b" = "kA" ] && pass "E2b key picker flags match a typed query" || failed "E2b key picker filter" "got=[$e2b]"
+fi
 # E3 pick_or_add: single candidate passthrough returns the key; no-tty add path returns 1
 e3a="$(runpick "printf 'only\tOnly one\n' | tui_pick_or_add --non-tty passthrough 2>/dev/null" )"
 e3b="$(runpick "printf 'a\nb\n' | tui_pick_or_add; echo rc=\$?" | grep -o 'rc=[0-9]*')"

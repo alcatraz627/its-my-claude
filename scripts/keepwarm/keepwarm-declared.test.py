@@ -89,13 +89,39 @@ age("act", 53)
 code, text = wake("act")
 expect("a second wake does not hand the same action back", "cut release v1.4.2" not in text)
 
-# A declared hold keeps today's one-word ping.
+# A declared hold is challenged once, then keeps the one-word ping.
 state("hold")
 stop("hold", "Which of the two schemas do you want?\n\n**If no reply:** hold, the schema choice is yours.")
 expect("a hold is recorded as a hold", read_state("hold")["declared"]["kind"] == "hold")
 age("hold", 53)
 code, text = wake("hold")
-expect("a hold wake is the one-word ping", "exactly one word: warm" in text and "Start nothing else" in text)
+expect("the first hold wake asks what only the owner can give", "what only the owner can give" in text and "the schema choice is yours" in text)
+expect("and still allows the one-word reply", "exactly one word: warm" in text)
+stop("hold", "warm")
+age("hold", 53)
+code, text = wake("hold")
+expect("the second hold wake is the one-word ping", "exactly one word: warm" in text and "Start nothing else" in text)
+
+# The agent's own phrasing of a hold is a hold, not an action to do now (2026-12-05, 24 wakes).
+for i, line in enumerate(("I keep holding both until you submit or flip the switch.", "I'll wait for your go.",
+                          "Holding the release until the schema is picked.")):
+    state("said%d" % i)
+    stop("said%d" % i, "Ready for you.\n\nIf no reply: " + line)
+    expect("'%s' is a hold" % line[:24], read_state("said%d" % i)["declared"]["kind"] == "hold")
+state("keepact")
+stop("keepact", "Done with the first half.\n\nIf no reply: I keep the cache warm and run the review.")
+expect("an action that merely starts with 'I keep' stays an action", read_state("keepact")["declared"]["kind"] == "act")
+
+# A hold the owner never answers is checkpointed after the challenge and two warm ticks, not warmed for hours.
+state("cap", wakes=0)
+stop("cap", "Which one?\n\nIf no reply: I keep holding both.")
+for _ in range(3):
+    age("cap", 53)
+    wake("cap")
+    stop("cap", "warm")
+age("cap", 53)
+code, text = wake("cap")
+expect("the fourth wake on an unanswered hold is the checkpoint", "core-dump" in text)
 
 # No declaration: the wake allows the agent's own named work, without forcing it.
 state("none")

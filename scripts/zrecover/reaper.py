@@ -855,8 +855,8 @@ def usable_grant(g):
     if "class" in g:
         if g["class"] not in ("slow-only", "protected"):
             return False
-    elif not isinstance(g.get("gb"), (int, float)):
-        return False
+    elif isinstance(g.get("gb"), bool) or not isinstance(g.get("gb"), (int, float)) or not g["gb"] > 0:
+        return False   # a hand-edited zero or negative cap would arm as "kill at once"
     if "match" in g:
         try:
             re.compile(g["match"])
