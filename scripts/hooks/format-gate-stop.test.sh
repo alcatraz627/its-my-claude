@@ -176,6 +176,9 @@ jq -e 'select(.hook_id=="relpath" and .action=="soft")' "$WARN_LOG_STORE" >/dev/
   && ok "the note logs relpath as soft" || bad "relpath soft row missing"
 jq -e 'select(.hook_id=="relpath" and .action=="block")' "$WARN_LOG_STORE" >/dev/null 2>&1 \
   && bad "relpath logged a block" || ok "relpath never logs a block"
+out=$(run fgt00018 "I wrote $NOTES and it covers the plan." "$W")
+jq -e 'select(.kind=="heed" and .heeded=="true" and .hook_id=="relpath")' "$WARN_LOG_STORE" >/dev/null 2>&1 \
+  && ok "a following reply with the full path records the warning as heeded" || bad "relpath heed row missing"
 out=$(run fgt00062 "I wrote notes.md and it covers the plan." "$W")
 silent "$out" && ok "a bare filename of a written file passes" || bad "bare filename of a written file: $out"
 PN="$H/proj/notes.md"; WP="$T/wp.jsonl"; tx "$WP" "write the plan" "$PN"
@@ -254,6 +257,8 @@ jq -e 'select(.hook_id=="emdash" and .action=="block")' "$WARN_LOG_STORE" >/dev/
   && jq -e 'select(.hook_id=="prose-smell" and .action=="block")' "$WARN_LOG_STORE" >/dev/null 2>&1 \
   && jq -e 'select(.hook_id=="format-gate" and .action=="block")' "$WARN_LOG_STORE" >/dev/null 2>&1 \
   && ok "per-class rows and a format-gate row are logged" || bad "per-class rows and a format-gate row are logged"
+jq -e 'select(.hook_id=="prose-smell" and .action=="block" and ((.detail // "") | length) > 0)' "$WARN_LOG_STORE" >/dev/null 2>&1 \
+  && ok "the prose-smell row names the tells that fired" || bad "prose-smell row has no tells"
 # A path found in the same reply as a block goes to the owner in the same output.
 PN="$H/proj/notes.md"; WP="$T/wp.jsonl"; tx "$WP" "write the plan" "$PN"
 out=$(run fgt00032 "I wrote proj/notes.md $D and it covers the plan." "$WP")

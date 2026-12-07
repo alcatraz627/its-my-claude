@@ -304,7 +304,9 @@ EOF
   done <<EOF
 $TURN_FILES
 EOF
-  [ -n "${PENDING//[[:space:]]/}" ] || return
+  # A reply with no partial path settles an earlier warning as heeded (w49 finding 6:
+  # measure before changing the check, which only advises by the owner's choice).
+  [ -n "${PENDING//[[:space:]]/}" ] || { hook_heed_note relpath "$sid8" reply clean; return; }
   snoozed relpath && { PENDING=""; return; }
   # Items that carry a path to paste come first, so the clip never drops them.
   PENDING="$(printf '%s' "$PENDING" | awk -F'\t' 'NF>=2 && $2!=""' ; printf '%s' "$PENDING" | awk -F'\t' 'NF<2 || $2==""')
@@ -321,6 +323,7 @@ EOF
   # The hook already knows the absolute path, so it hands it to the owner itself.
   add_adv "full paths: ${list}"
   bash "$LOG" --hook relpath --action soft --heeded unknown >/dev/null 2>&1 || true
+  hook_heed_note relpath "$sid8" reply fired
 }
 
 # ----------------------------------------------------------------- prose-smell
@@ -395,11 +398,12 @@ chk_prose_smell() {
   fi
   hook_heed_note prose-smell "$sid8" reply fired
   if [ "$enforce" = "1" ] && [ "$bt" -ge 2 ]; then
-    bash "$LOG" --hook prose-smell --action block --heeded unknown >/dev/null 2>&1 || true
+    # The tells go in the row so a week of fires says which ones go unheeded (w49 finding 7).
+    bash "$LOG" --hook prose-smell --action block --heeded unknown --detail "${tells#; }" >/dev/null 2>&1 || true
     add_block prose-smell "prose-smell: rewrite plainly, drop${tells#;}" "$bt"
     return
   fi
-  bash "$LOG" --hook prose-smell --action nudge --heeded unknown >/dev/null 2>&1 || true
+  bash "$LOG" --hook prose-smell --action nudge --heeded unknown --detail "${tells#; }" >/dev/null 2>&1 || true
   add_adv "prose-smell (advisory):${tells#;}"
 }
 
