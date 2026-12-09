@@ -29,13 +29,17 @@ if [ -x "$SCAN" ]; then
   [ -n "$scanned" ] && cmd="$scanned"
 fi
 
+# What may stand in front of a command name and leave it the same command: a
+# launcher (npx, bunx, command, exec, sudo, nice) and a directory path, as in
+# /opt/homebrew/bin/pm2.
+LEAD='((npx|bunx|command|exec|sudo|nice)[[:space:]]+)*([^[:space:];&|()<>]*/)?'
 # A segment that is only the dump verb (plus a listing flag), ending at a
 # separator, a pipe, a redirect or the end of the command.
-DUMP='(^|[;&|(]|\n)[[:space:]]*(/usr/bin/)?(env|printenv|set|export([[:space:]]+-p)?|declare[[:space:]]+-[xp]+|typeset[[:space:]]+-x)[[:space:]]*($|[;&|)>]|\n)'
+DUMP="(^|[;&|(]|\n)[[:space:]]*${LEAD}(env|printenv|set|export([[:space:]]+-p)?|declare[[:space:]]+-[xp]+|typeset[[:space:]]+-x)[[:space:]]*(\$|[;&|)>]|\n)"
 # Process inspectors that print each process's environment: pm2's detail
 # verbs, ps with the macOS environment flags (-e, -E or the e keyword), and
 # docker inspect.
-PROC='(^|[;&|(]|\n)[[:space:]]*(pm2[[:space:]]+(jlist|prettylist|env|show|describe)|ps[[:space:]]+(-[a-zA-Z]*[eE][a-zA-Z]*|[a-z]*e[a-z]*)([[:space:]]|$)|docker[[:space:]]+(container[[:space:]]+)?inspect)'
+PROC="(^|[;&|(]|\n)[[:space:]]*${LEAD}(pm2[[:space:]]+(jlist|prettylist|env|show|describe)|ps[[:space:]]+(-[a-zA-Z]*[eE][a-zA-Z]*|[a-z]*e[a-z]*)([[:space:]]|\$)|docker[[:space:]]+(container[[:space:]]+)?inspect)"
 
 # gcloud commands whose whole output is a credential. Fine when the token is
 # captured, in $( ) or backticks or redirected to a file; refused when it
