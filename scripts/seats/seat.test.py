@@ -103,4 +103,11 @@ expect("weekly counts the feedback", w["prompt_quality"].get("thin") == 1 and bo
 expect("weekly counts the thin sections from refusals", any(x.startswith("Background") for x in w["refusals"]))
 ev = [json.loads(l) for l in open(os.path.join(T, "domain", "events.jsonl"))]
 expect("i-dream gets dispatch, land and feedback events", {"dispatch", "land", "feedback"} <= {e["kind"] for e in ev})
+
+import importlib.machinery, importlib.util  # noqa: E401,E402
+_loader = importlib.machinery.SourceFileLoader("seat_mod", SEAT)
+_mod = importlib.util.module_from_spec(importlib.util.spec_from_loader("seat_mod", _loader))
+_loader.exec_module(_mod)
+expect("a deliverable path followed by a colon is read without it",
+       _mod.output_path({"Deliverable": "/tmp/x/integrations.md: the caller table."}) == "/tmp/x/integrations.md")
 finish()
