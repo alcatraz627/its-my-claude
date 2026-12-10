@@ -527,8 +527,10 @@ def wake_session(sid, ref, pr, code):
         return
     # The broker refuses a sender it does not know, and registering again is harmless.
     ipc("register", IPC_SENDER, "--service")
+    # A request so the session's turn-end hook turns it around once; the TTL lets an unread notice leave the box,
+    # since this gate's own ledger, not the mailbox, holds what still needs dispositioning.
     sent = ipc("send", "--from", IPC_SENDER, "--to", ipc_address(sid), "--kind", "request", "--no-reply-expected",
-               wake_body(ref, pr, code))
+               "--ttl", "12h", wake_body(ref, pr, code))
     if sent is not None and sent.returncode != 0:
         print(f"pr-review-gate: wake not sent: {(sent.stderr or sent.stdout).strip()[:300]}", file=sys.stderr)
 
