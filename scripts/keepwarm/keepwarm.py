@@ -868,7 +868,10 @@ def hook_prompt(inp):
     # A prompt this session scheduled for itself is not the owner either; read as the owner,
     # a kept loop undid the halt after every checkpoint.
     other = not prompt.startswith(PREFIX) and (not_owner(prompt) or scheduled_here(sid, prompt))
-    if "Stop hook feedback" not in prompt[:200]:
+    # A job report that lands while the owner's turn is still running joins that turn, so it
+    # must not relabel it as background: the turn still ends as the owner's answer.
+    joins_owner_turn = other and st.get("turn_open") and st.get("bg_turn") is False
+    if "Stop hook feedback" not in prompt[:200] and not joins_owner_turn:
         st["bg_turn"] = prompt.startswith(PREFIX) or other
     if other:
         held = hold_reason(sid, st, prompt, inp)
@@ -879,6 +882,7 @@ def hook_prompt(inp):
                 "Held for the owner: this session is %s, so this did not start a turn. It is shown with "
                 "the owner's next message here." % held)})
         log(sid, "not-owner", head=prompt[:40])
+        st["turn_open"] = True
         save(sid, st)
         # A wake skipped during a spent window schedules nothing, so this resume is
         # the chain's only way back. The Stop hook checks the turn really re-armed.
@@ -901,7 +905,7 @@ def hook_prompt(inp):
         # /core-dump (clanky-opus's selfwake, 2026-10-14) must not stop keep-warm.
         dumping = (re.match(r"/core-dump\b", prompt) is not None
                    or "<command-name>/core-dump</command-name>" in prompt)
-        st.update(last_activity=now_s(), work_at=now_s(), wakes=0, stopped=dumping, dumped=False)
+        st.update(last_activity=now_s(), work_at=now_s(), wakes=0, stopped=dumping, dumped=False, turn_open=True)
         st.pop("in_wake", None)
         st.pop("declines", None)
         st.pop("dump_asked", None)
@@ -1425,6 +1429,7 @@ def dump_ran_since(transcript, since_s, sid=None):
 def hook_stop(inp):
     sid = inp.get("session_id") or "unknown"
     st = load(sid)
+    st["turn_open"] = False
     if st.pop("resumed_turn", False):
         save(sid, st)
         if (os.path.exists(SWITCH) and os.environ.get("CLAUDE_CODE_ENTRYPOINT") == "cli" and not st.get("stopped")
@@ -1562,7 +1567,8 @@ def hook_start(inp):
                 "Keep-warm is on. A message starting \"Keep-warm wake\" is a keep-warm wake: do only what it says."
                 + hibernate_brief() + DECLARE_BRIEF)}})
         return 0
-    st.update(last_activity=now_s(), work_at=now_s(), wakes=0, stopped=False, answered=False, dumped=False)
+    st.update(last_activity=now_s(), work_at=now_s(), wakes=0, stopped=False, answered=False, dumped=False,
+              turn_open=False)
     st.pop("declines", None)
     st.pop("dump_asked", None)
     st.pop("hint", None)

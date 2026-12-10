@@ -789,6 +789,17 @@ hook("hook-stop", session_id="p1")
 expect("the owner's own turn does", time.time() - state("p1")["work_at"] < 60)
 set_state("p1", stopped=True)
 
+# A job report that lands inside the owner's running turn joins it; the turn still ends as
+# the owner's answer, or keep-warm stops the session as "nothing answered" and never dumps.
+hook("hook-start", session_id="p2")
+hook("hook-prompt", session_id="p2", prompt="resume that work")
+hook("hook-prompt", session_id="p2", prompt="<task-notification> done </task-notification>")
+hook("hook-stop", session_id="p2")
+expect("a report inside the owner's turn leaves it the owner's answer", state("p2")["answered"] is True)
+hook("hook-prompt", session_id="p2", prompt="<task-notification> later </task-notification>")
+expect("a report after the turn ended is its own background turn", state("p2")["bg_turn"] is True)
+set_state("p2", stopped=True)
+
 
 # Will the 5h window last? Pings are spaced by the session's own due time.
 def verdict(pct, reset_min, due=52):
