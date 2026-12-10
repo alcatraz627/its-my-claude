@@ -16,6 +16,43 @@
 
 ---
 
+## session: post-incident rotations, alert gallery and standard [security-fable]: 2026-12-09
+Purpose: finish the 7 Dec intrusion follow-ups (key and master-password rotation, Atlas to Slack, alert review, alert standard, email card truth PR).
+- Keys from a session-only admin page can be minted without ever seeing them: POST the page's own .data action from page JS, copy to clipboard in-page, return only the public key id, then place with a clipboard helper.
+- Cloud Run services that pin traffic to a named revision (services-api, prompt-mgmt) ignore a label-only update; roll with --revision-suffix and update-traffic, and check tagged revisions, which kept a warm instance on the old password.
+- Atlas UI alert rules update via PUT /activity/alertConfigs/<group>/<id> with the page's X-CSRF-Token and X-CSRF-Time meta values.
+- Sending ipc --to-project for a child repo from a parent-folder session routes back to the sender; hand off through the child project's memory instead.
+- A Stop hook can make codex exec answer twice so -o keeps only the second reply; recover the report from stdout (prop-20261209-101959-bc).
+- jegs-pim Monitoring needs --billing-project versable-forge-v6 for this account.
+---
+
+---
+
+## session: frontdesk owner findings and visual prosecution fix batch [desk-ui-4e]: 2026-12-07
+Purpose: fix the owner's eight first-use findings and all 26 findings of an adversarial visual review, in a worktree, then audit and merge.
+Insights:
+- The live desk serves web files straight from main, so web work belongs in a worktree (frontdesk-owner-fixes); half-done edits on main are live the moment they are saved.
+- An isolated worktree agent's report is lost when the harness cleans an unchanged worktree; the Write call survives in the agent transcript and can be replayed from it.
+- Rows that assert a DOM fact passed every one of the owner's complaints; rows that compare sibling views (board vs rail counts), follow feedback to where it lands, and scan visible text for narration caught what the owner caught.
+- A shared row-button debounce (ignore a second press within 450 ms) silently swallowed Copy right after Move once the same helper was reused for head tools; give one-off tools plain buttons.
+- Light-theme warning lines are near-black, so a tint mixed from them reads as beige next to a pink error; tints need their own mid-tone tokens per theme.
+- Frames taken right after a click catch a 200 ms entrance mid-fade and look like a transparency bug; wait out the entrance before reading the frame.
+---
+
+---
+
+## session: frontdesk batched build (reskin, places, CLI, hardening, motion) [desk-ui-4e]: 2026-12-07
+Purpose: build every queued frontdesk item in reviewed batches after the owner's go, coordinating csync over ipc.
+Insights:
+- Writing the owner's notes as UI-check rows first (and proving them red on main) turned a taste trial into a gate; the reskin then had something to pass that the model could not write itself.
+- A check that passes on broken code is common: the one-sided-bar check missed the computed box-shadow format, and the held-key check was masked by the one-action guard. Break each fix once before trusting its row.
+- Reply drafts keyed by box name, not by card, carried a half-written follow-up to the next card; the Done-advance feature exposed a bug that already existed on main.
+- Codex smart tier found the two high findings on both the web and the CLI; neon's CSS read found real specificity and sticky-header issues. Both earned their slot as reviewers.
+- The live desk serves web files straight from main, so half-finished web edits on main are live the moment they are saved; build web changes in a worktree.
+---
+
+---
+
 ## session: gcc-gh ports, review clearing and the watch verb [desig-prs-7c]: 2026-12-04
 
 **Purpose:** take the gcc-gh PR reader to vg and Clanky, clear the reviews, and stop main agents waiting on reviews.

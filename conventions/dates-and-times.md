@@ -8,6 +8,10 @@ triggers:
   - phrase:"timestamp"
 related:
   - conventions/ui-brief.md
+tier: 2
+category: conventions
+updated: 2026-12-04
+stale_after_days: 180
 ---
 
 # Dates and times

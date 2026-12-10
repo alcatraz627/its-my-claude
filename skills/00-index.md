@@ -10,7 +10,7 @@ related:
   - rules/00-index.md
 tier: 2
 category: skills
-updated: 2026-12-06
+updated: 2026-12-09
 stale_after_days: 365
 ---
 
@@ -25,7 +25,7 @@ The **Invoke** column: `yes` = user `/name` and model auto-invoke both allowed �
 `user-only` = `disable-model-invocation: true`, the user must type it ·
 `bg` = `user-invocable: false`, background knowledge, not in the `/` menu.
 
-Regenerated 2026-12-06 23:11.
+Regenerated 2026-12-09 21:51.
 
 | Skill | Invoke | Gist |
 |-------|--------|------|
@@ -53,6 +53,7 @@ Regenerated 2026-12-06 23:11.
 | `decision-wizard` | yes | Collect a batch of human decisions with near-zero human effort. When you are about to ask the user more than ~3 related judgments (a design review, a migration go/no-go, … |
 | `deck` | yes | Turns a source document (or the conversation) into one self-contained HTML slide deck with a synced presenter-notes window, verifies that no slide overflows by measuring … |
 | `deep-research` | yes | Answers a question that needs evidence from outside this machine, by splitting it into claims, researching each in parallel, verifying the load-bearing ones against … |
+| `defect-analysis` | yes | Finds every incident of an agent defect in the transcripts, shows why the guards missed it, builds the patch in whatever shape fits, and proves it against the recorded … |
 | `deploy-parity-testing` | user-only | Before claiming a cutover when work moves to a new runner, provider or flag. Runs the parity cycle with a fresh seat, on dev and preview. Not for ordinary tests. |
 | `designer-reviewer` | user-only | Reviewing a developer-tool UI screenshot against the owner's dark, dense terminal-dashboard style. Gives a scored critique with CSS fixes. Not for confusion audits (use … |
 | `directions` | yes | Maintains one DIRECTIONS.md per repo, the file the owner reads to pick what comes next. Builds it from recon, closes a row with proof, reports drift. Use for … |
@@ -72,8 +73,10 @@ Regenerated 2026-12-06 23:11.
 | `kanban` | yes | Owner names the kanban board itself. Reads the mothballed, read-only board and opens its UI. Not for session start, /hub or decision pages. |
 | `linear` | yes | Reads and changes the owner's Linear workspace through one tested script, previewing every change: issues, comments, labels, links, relations, cycles, points, projects, … |
 | `magi` | yes | An architecture or "should we" decision needs several perspectives. Runs supervisor-led voters, lite by default, full for big calls, several dollars a run. Not for … |
+| `meeting` | yes | Answers a question about a recorded call, or writes its brief and week plan, from the meeting pack that lm hear meeting build makes; checks every quote and has a second … |
 | `migrate` | yes | Committing a structural change to ~/.claude (moved path, renamed script, schema or hook change, top-level dir). Creates the migration entry. Not for content edits. |
 | `mock-app` | yes | Builds a checked, clickable HTML mock of an app before native or production work, and renders N variants of a taste call as a gallery on one decision page. Use when a … |
+| `mod-audit` | yes | Audits a system for improvements and for hooks worth promoting into Claude Code mods, ranked by owner value with evidence. Archival method from the 6 Dec 2026 gcc audit; … |
 | `page` | yes | Something must be shown and the surface is unclear (report, preview, share). Picks markdown, local page, decision page or Artifact, and checks the page kit. Not a … |
 | `persona` | yes | A task fits a working mode in ~/.claude/personas, or a persona nudge fires. Loads the named or matched persona's role contract and logs the adoption. Not for sub-agent … |
 | `pick-skill` | yes | The front door when the right instrument is not obvious. Two jobs. Retrieval, for "I half-remember a skill exists", answered with a ranked shortlist you pick from by … |
@@ -84,6 +87,7 @@ Regenerated 2026-12-06 23:11.
 | `preference-graduation` | user-only | Harvesting recurring preferences from atone, affirm, notes and checkpoints. Dedupes and files each signal to a glossary term, memory or rule after confirmation. Not for … |
 | `probe` | yes | A fix did not work or a cause is still a guess. Isolates the mechanism with a runnable probe before any fix. Not for defects whose cause is already confirmed. |
 | `pyramid-sweep` | yes | Runs a pyramid-of-intelligence corpus sweep that mines a large transcript corpus for candidate items with cheap mechanical passes, then refines through progressively … |
+| `qa-checklist` | yes | Writes a cited QA checklist (test plan) for a feature or PR from its diff, spec, plans, owner feedback and guides, with rows a person or an agent can run and record. Use … |
 | `quiz` | yes | Makes the owner think through the hard parts of agent-built work (spec, plan, diff, app, feature, analysis, deck, docs). Optionally writes a plain explainer first, then … |
 | `readme` | yes | Scans a git repo's structure, docs, package metadata, and prior skill reports, then generates a polished README.md with GitHub-style badges, a pixel-art cover image, a … |
 | `recommend` | yes | Answers what to do next on a session, project, or plan file as a call already made, splitting what it needs from you into gates you can clear today and defaults it took … |

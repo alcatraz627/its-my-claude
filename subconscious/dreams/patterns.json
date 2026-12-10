@@ -43,7 +43,7 @@
     "occurrence_history": [
       "2026-07-14T23:52:53.480811+00:00"
     ],
-    "strength": 0.021390019009708786,
+    "strength": 0.015593323858077704,
     "ease": 1.5000000000000002,
     "reactivations": 10
   },
@@ -91,7 +91,7 @@
     "occurrence_history": [
       "2026-07-14T23:52:53.480811+00:00"
     ],
-    "strength": 4.391739864166695e-12,
+    "strength": 3.674640157596633e-12,
     "ease": 2.6,
     "reactivations": 1
   },
@@ -176,7 +176,7 @@
     "occurrence_history": [
       "2026-07-17T06:17:02.395030+00:00"
     ],
-    "strength": 1.0121985855108472e-23,
+    "strength": 7.20462960031295e-24,
     "ease": 1.4,
     "reactivations": 1
   },
@@ -252,7 +252,7 @@
     "occurrence_history": [
       "2026-07-19T23:16:50.118471+00:00"
     ],
-    "strength": 1.2482025995160706e-16,
+    "strength": 1.0367371079164561e-16,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -399,7 +399,7 @@
     "occurrence_history": [
       "2026-07-21T17:48:48.066578+00:00"
     ],
-    "strength": 1.2236359260763044e-11,
+    "strength": 1.0308167532258029e-11,
     "ease": 2.7,
     "reactivations": 2
   },
@@ -424,7 +424,7 @@
     "occurrence_history": [
       "2026-07-22T11:26:36.005664+00:00"
     ],
-    "strength": 0.03561961723677234,
+    "strength": 0.028519059427546952,
     "ease": 2.1000000000000005,
     "reactivations": 8
   },
@@ -449,7 +449,7 @@
     "occurrence_history": [
       "2026-07-22T11:26:36.005664+00:00"
     ],
-    "strength": 1.2252507616832799e-11,
+    "strength": 1.0321771248542443e-11,
     "ease": 2.7,
     "reactivations": 2
   },
@@ -523,7 +523,7 @@
     "occurrence_history": [
       "2026-07-22T18:48:21.553951+00:00"
     ],
-    "strength": 1.2253912166558632e-11,
+    "strength": 1.0322954470902357e-11,
     "ease": 2.7,
     "reactivations": 2
   },
@@ -579,7 +579,7 @@
     "occurrence_history": [
       "2026-07-24T04:27:10.033623+00:00"
     ],
-    "strength": 0.007549505446817977,
+    "strength": 0.005722250070378444,
     "ease": 1.7000000000000002,
     "reactivations": 4
   },
@@ -604,7 +604,7 @@
     "occurrence_history": [
       "2026-07-26T20:18:56.056799+00:00"
     ],
-    "strength": 0.0010560077572309098,
+    "strength": 0.0007310222110962947,
     "ease": 1.3,
     "reactivations": 7
   },
@@ -656,7 +656,7 @@
     "occurrence_history": [
       "2026-07-28T12:58:29.179552+00:00"
     ],
-    "strength": 0.009003937900230479,
+    "strength": 0.006408825149922615,
     "ease": 1.400000000000001,
     "reactivations": 7
   },
@@ -735,7 +735,7 @@
     "occurrence_history": [
       "2026-07-29T00:27:22.281627+00:00"
     ],
-    "strength": 0.0030196955353309633,
+    "strength": 0.0021493596364589238,
     "ease": 1.4,
     "reactivations": 2
   },
@@ -770,7 +770,7 @@
       "2026-08-04T17:19:53.933941+00:00",
       "2026-08-06T03:09:18.470604+00:00"
     ],
-    "strength": 0.010006181016274599,
+    "strength": 0.007122202003429785,
     "ease": 1.400000000000001,
     "reactivations": 8
   },
@@ -801,7 +801,7 @@
     "occurrence_history": [
       "2026-08-06T03:09:18.470604+00:00"
     ],
-    "strength": 0.0030349830089827943,
+    "strength": 0.0021009694054559434,
     "ease": 1.300000000000001,
     "reactivations": 6
   },
@@ -855,7 +855,7 @@
     "occurrence_history": [
       "2026-08-07T03:20:34.526917+00:00"
     ],
-    "strength": 0.035314351779579575,
+    "strength": 0.025744162447313517,
     "ease": 1.5,
     "reactivations": 4
   },
@@ -930,7 +930,7 @@
     "occurrence_history": [
       "2026-08-12T05:39:10.860157+00:00"
     ],
-    "strength": 1.0481645053863423e-23,
+    "strength": 7.255927137594236e-24,
     "ease": 1.3,
     "reactivations": 0
   },
@@ -1010,7 +1010,7 @@
     "occurrence_history": [
       "2026-08-12T17:47:24.828668+00:00"
     ],
-    "strength": 0.17123831643050924,
+    "strength": 0.13189710600058324,
     "ease": 1.8000000000000005,
     "reactivations": 16
   },
@@ -1090,7 +1090,7 @@
     "occurrence_history": [
       "2026-08-12T17:47:24.828668+00:00"
     ],
-    "strength": 0.10167463313316004,
+    "strength": 0.07412080755407367,
     "ease": 1.5000000000000002,
     "reactivations": 4
   },
@@ -1170,7 +1170,7 @@
     "occurrence_history": [
       "2026-08-12T17:47:24.828668+00:00"
     ],
-    "strength": 0.10167463313316004,
+    "strength": 0.07412080755407367,
     "ease": 1.5000000000000002,
     "reactivations": 4
   },
@@ -1257,7 +1257,7 @@
     "occurrence_history": [
       "2026-08-13T00:18:14.841112+00:00"
     ],
-    "strength": 0.10167463313316004,
+    "strength": 0.07412080755407367,
     "ease": 1.5000000000000002,
     "reactivations": 4
   },
@@ -1344,7 +1344,7 @@
     "occurrence_history": [
       "2026-08-13T00:18:14.841112+00:00"
     ],
-    "strength": 0.09513129468796862,
+    "strength": 0.08014061227743309,
     "ease": 2.7,
     "reactivations": 2
   },
@@ -1407,7 +1407,7 @@
     "occurrence_history": [
       "2026-08-13T02:29:05.067404+00:00"
     ],
-    "strength": 0.004526215906339181,
+    "strength": 0.0031332765664786534,
     "ease": 1.3,
     "reactivations": 9
   },
@@ -1470,7 +1470,7 @@
     "occurrence_history": [
       "2026-08-13T02:29:05.067404+00:00"
     ],
-    "strength": 0.09513129468905239,
+    "strength": 0.0801406122783461,
     "ease": 2.7,
     "reactivations": 2
   },
@@ -1519,7 +1519,7 @@
     "occurrence_history": [
       "2026-08-16T03:43:31.916664+00:00"
     ],
-    "strength": 0.005278568003580329,
+    "strength": 0.003757180441688348,
     "ease": 1.4,
     "reactivations": 5
   },
@@ -1553,7 +1553,7 @@
     "occurrence_history": [
       "2026-08-19T01:01:27.764545+00:00"
     ],
-    "strength": 0.009425456981764885,
+    "strength": 0.0067088541062352534,
     "ease": 1.4,
     "reactivations": 8
   },
@@ -1628,7 +1628,7 @@
     "occurrence_history": [
       "2026-08-31T03:29:04.396013+00:00"
     ],
-    "strength": 0.009425456981764885,
+    "strength": 0.0067088541062352534,
     "ease": 1.4,
     "reactivations": 8
   },
@@ -1676,7 +1676,7 @@
     "occurrence_history": [
       "2026-08-31T05:35:05.597263+00:00"
     ],
-    "strength": 0.002669122108251933,
+    "strength": 0.0018477019055018926,
     "ease": 1.3,
     "reactivations": 8
   },
@@ -1825,7 +1825,7 @@
     "occurrence_history": [
       "2026-09-11T06:11:48.471463+00:00"
     ],
-    "strength": 0.0036594377054117236,
+    "strength": 0.0025332486664624734,
     "ease": 1.3,
     "reactivations": 7
   },
@@ -1887,7 +1887,7 @@
     "occurrence_history": [
       "2026-09-11T08:17:55.345526+00:00"
     ],
-    "strength": 0.042237799615324444,
+    "strength": 0.03508204055569464,
     "ease": 2.5,
     "reactivations": 4
   },
@@ -1946,7 +1946,7 @@
     "occurrence_history": [
       "2026-09-11T11:25:28.810136+00:00"
     ],
-    "strength": 0.009391305475907687,
+    "strength": 0.006684545738933016,
     "ease": 1.4,
     "reactivations": 11
   },
@@ -2042,7 +2042,7 @@
     "occurrence_history": [
       "2026-09-12T19:41:55.813232+00:00"
     ],
-    "strength": 0.019227453939773678,
+    "strength": 0.014573709554238696,
     "ease": 1.7,
     "reactivations": 8
   },
@@ -2094,7 +2094,7 @@
     "occurrence_history": [
       "2026-09-16T05:15:59.735522+00:00"
     ],
-    "strength": 0.017912671361906246,
+    "strength": 0.013058337422829655,
     "ease": 1.5000000000000002,
     "reactivations": 11
   },
@@ -2146,7 +2146,7 @@
     "occurrence_history": [
       "2026-09-16T05:15:59.735522+00:00"
     ],
-    "strength": 0.03142163478668365,
+    "strength": 0.023386909509656606,
     "ease": 1.6000000000000003,
     "reactivations": 10
   },
@@ -2226,7 +2226,7 @@
     "occurrence_history": [
       "2026-09-18T23:40:05.968984+00:00"
     ],
-    "strength": 0.0010560077572309098,
+    "strength": 0.0007310222110962947,
     "ease": 1.3,
     "reactivations": 7
   },
@@ -2327,7 +2327,7 @@
     "occurrence_history": [
       "2026-09-27T11:54:02.896978+00:00"
     ],
-    "strength": 0.0056102568554323795,
+    "strength": 0.003993270014856547,
     "ease": 1.4,
     "reactivations": 7
   },
@@ -2352,7 +2352,7 @@
     "occurrence_history": [
       "2026-09-28T01:53:57.022002+00:00"
     ],
-    "strength": 0.0015957473717109886,
+    "strength": 0.00110465738914472,
     "ease": 1.3,
     "reactivations": 6
   },
@@ -2396,7 +2396,7 @@
     "occurrence_history": [
       "2026-09-29T08:11:54.339604+00:00"
     ],
-    "strength": 0.009892455413071837,
+    "strength": 0.007498120781875206,
     "ease": 1.7000000000000004,
     "reactivations": 4
   },
@@ -2489,7 +2489,7 @@
     "occurrence_history": [
       "2026-10-01T05:27:18.108635+00:00"
     ],
-    "strength": 0.008034255321479125,
+    "strength": 0.006277677083182997,
     "ease": 1.9,
     "reactivations": 2
   },
@@ -2587,7 +2587,7 @@
     "occurrence_history": [
       "2026-10-01T23:10:16.106082+00:00"
     ],
-    "strength": 0.015194892813947354,
+    "strength": 0.01107707686136762,
     "ease": 1.5,
     "reactivations": 8
   },
@@ -2685,7 +2685,7 @@
     "occurrence_history": [
       "2026-10-01T23:10:16.106082+00:00"
     ],
-    "strength": 0.004022978207265921,
+    "strength": 0.002784909868445861,
     "ease": 1.3,
     "reactivations": 8
   },
@@ -2762,7 +2762,7 @@
     "occurrence_history": [
       "2026-10-02T01:21:30.851864+00:00"
     ],
-    "strength": 0.012493190355776644,
+    "strength": 0.010376644018462385,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -2809,34 +2809,7 @@
     "occurrence_history": [
       "2026-10-03T17:36:30.417767+00:00"
     ],
-    "strength": 0.01810949065873422,
-    "ease": 2.5,
-    "reactivations": 0
-  },
-  {
-    "id": "956ddef2-ce00-417c-ae17-96c549e673f8",
-    "pattern": "When the agent prints a /goal paste line, it must continue working toward that goal in the same turn rather than ending the turn: the goal line is a proposal to the user, not a stop signal.",
-    "valence": "negative",
-    "confidence": 0.92,
-    "category": "approach",
-    "source_sessions": [
-      "58f5414c-06e0-4349-9367-a8a279a59f43",
-      "b74c0be6-cfc8-4814-84ea-4e747423d3d0",
-      "38d3e596-c0f8-4b39-9e9d-492743be4096"
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Documents-Codex-2026-10-04-mac",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627--claude",
-      "slack-automation"
-    ],
-    "occurrences": 1,
-    "first_seen": "2026-10-04T19:07:43.072360+00:00",
-    "last_seen": "2026-10-04T19:07:43.072360+00:00",
-    "occurrence_history": [
-      "2026-10-04T19:07:43.072360+00:00"
-    ],
-    "strength": 0.018657034049311856,
+    "strength": 0.0150414531892941,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -2863,148 +2836,9 @@
     "occurrence_history": [
       "2026-10-04T19:07:43.072360+00:00"
     ],
-    "strength": 0.001802343907324478,
+    "strength": 0.0012476740054857146,
     "ease": 1.3,
     "reactivations": 6
-  },
-  {
-    "id": "5c29652a-4828-4652-ae5f-3b6000f1cf9f",
-    "pattern": "If the agent has already read a config value from the codebase in this turn, asking the user what that value is wastes an owner question and is treated as a serious mistake.",
-    "valence": "negative",
-    "confidence": 0.9,
-    "category": "approach",
-    "source_sessions": [
-      "af36ab3c-63a3-4989-92ef-3820d5949ded",
-      "59214989-1b0b-41af-9a80-0e188e63251e",
-      "55ccaf51-194c-4ee1-b026-107cd3d740d0",
-      "555ca201-ab06-4d8a-a81a-b89b6c2d58b0",
-      "53b30ab7-631e-4d8a-a286-1a2c0e7aa105",
-      "4e8eebe5-b423-4ae0-968c-1a9c7fc55538",
-      "3b468087-1319-47c3-87d7-ce3d19f5fdaf",
-      "38275992-2062-48af-8dc4-5cd888590b70",
-      "0885c67b-4ea8-4721-baa8-08e7cd0579a8",
-      "e734a03b-ea3d-49ba-a3da-4854d0887354",
-      "bb54a643-aba5-4432-b22f-0ae461d08b64",
-      "6405028a-55bc-4ae3-b24e-ca45bc5c8d09",
-      "5d735a78-8a2b-454c-bd27-f516a77eb0f7",
-      "14d3a276-2860-4bac-88a4-f063e4763eaf",
-      "031a1ce1-bd2b-442d-b48f-573f312bee31"
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-enhancement-product"
-    ],
-    "occurrences": 1,
-    "first_seen": "2026-10-05T12:53:41.841891+00:00",
-    "last_seen": "2026-10-05T12:53:41.841891+00:00",
-    "occurrence_history": [
-      "2026-10-05T12:53:41.841891+00:00"
-    ],
-    "strength": 0.018251446352587675,
-    "ease": 2.5,
-    "reactivations": 0
-  },
-  {
-    "id": "0f768a94-f1d9-4b61-bc7d-0b55ebe4252b",
-    "pattern": "RCA documents must name specific entities (customer names, job IDs, dates) rather than using aggregate counts or informal paraphrasing; precision over readability-convenience, especially for external non-technical audiences.",
-    "valence": "negative",
-    "confidence": 0.88,
-    "category": "user-preference",
-    "source_sessions": [
-      "97c70621-1d2e-4b7e-b46b-a1c07425bfca",
-      "d839657c-eb40-42f8-87c5-58e1f623c701",
-      "eb9c0dd3-fca3-4acf-8467-5481f6549434",
-      "ad55395c-dc91-486c-8069-5ba80015e376",
-      "709f8cbe-1bd9-4b5a-b01f-ab5231a16466",
-      "6e71b643-e4cb-42ef-bfa8-25c1acccce14",
-      "59214989-1b0b-41af-9a80-0e188e63251e",
-      "fa3bf8b2-b4db-4bb4-a9a8-d88ef7bb0441",
-      "14d3a276-2860-4bac-88a4-f063e4763eaf"
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-two-enhancement-product",
-      "-Users-alcatraz627-Code-Versable-sor",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "slack-automation"
-    ],
-    "occurrences": 1,
-    "first_seen": "2026-10-05T18:14:08.603929+00:00",
-    "last_seen": "2026-10-05T18:14:08.603929+00:00",
-    "occurrence_history": [
-      "2026-10-05T18:14:08.603929+00:00"
-    ],
-    "strength": 0.018984956016876064,
-    "ease": 2.5,
-    "reactivations": 0
-  },
-  {
-    "id": "441fddcd-a945-4b41-ad61-9e18e707a8a3",
-    "pattern": "When the agent removes a mapping or architectural component that was not explicitly requested for removal, it should first investigate why it exists; silent deletion of a design that serves matching/fallback logic is an S3-level mistake.",
-    "valence": "negative",
-    "confidence": 0.87,
-    "category": "approach",
-    "source_sessions": [
-      "97c70621-1d2e-4b7e-b46b-a1c07425bfca",
-      "d839657c-eb40-42f8-87c5-58e1f623c701",
-      "eb9c0dd3-fca3-4acf-8467-5481f6549434",
-      "ad55395c-dc91-486c-8069-5ba80015e376",
-      "709f8cbe-1bd9-4b5a-b01f-ab5231a16466",
-      "6e71b643-e4cb-42ef-bfa8-25c1acccce14",
-      "59214989-1b0b-41af-9a80-0e188e63251e",
-      "fa3bf8b2-b4db-4bb4-a9a8-d88ef7bb0441",
-      "14d3a276-2860-4bac-88a4-f063e4763eaf"
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-two-enhancement-product",
-      "-Users-alcatraz627-Code-Versable-sor",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "slack-automation"
-    ],
-    "occurrences": 1,
-    "first_seen": "2026-10-05T18:14:08.603929+00:00",
-    "last_seen": "2026-10-05T18:14:08.603929+00:00",
-    "occurrence_history": [
-      "2026-10-05T18:14:08.603929+00:00"
-    ],
-    "strength": 0.01876921788032067,
-    "ease": 2.5,
-    "reactivations": 0
-  },
-  {
-    "id": "fe0be115-7d5a-4b3a-b291-1644b30cee87",
-    "pattern": "Before flagging something as a blocker or unresolved, the agent must check its own session notes and memory to verify the issue was not already addressed in a prior turn or session.",
-    "valence": "negative",
-    "confidence": 0.85,
-    "category": "approach",
-    "source_sessions": [
-      "97c70621-1d2e-4b7e-b46b-a1c07425bfca",
-      "d839657c-eb40-42f8-87c5-58e1f623c701",
-      "eb9c0dd3-fca3-4acf-8467-5481f6549434",
-      "ad55395c-dc91-486c-8069-5ba80015e376",
-      "709f8cbe-1bd9-4b5a-b01f-ab5231a16466",
-      "6e71b643-e4cb-42ef-bfa8-25c1acccce14",
-      "59214989-1b0b-41af-9a80-0e188e63251e",
-      "fa3bf8b2-b4db-4bb4-a9a8-d88ef7bb0441",
-      "14d3a276-2860-4bac-88a4-f063e4763eaf"
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-two-enhancement-product",
-      "-Users-alcatraz627-Code-Versable-sor",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "slack-automation"
-    ],
-    "occurrences": 1,
-    "first_seen": "2026-10-05T18:14:08.603929+00:00",
-    "last_seen": "2026-10-05T18:14:08.603929+00:00",
-    "occurrence_history": [
-      "2026-10-05T18:14:08.603929+00:00"
-    ],
-    "strength": 0.018337741607209846,
-    "ease": 2.5,
-    "reactivations": 0
   },
   {
     "id": "f5e78194-35a8-4dd9-8efa-75fd07c8a442",
@@ -3036,43 +2870,9 @@
     "occurrence_history": [
       "2026-10-05T18:14:08.603929+00:00"
     ],
-    "strength": 0.03404881770760466,
+    "strength": 0.025807763289417116,
     "ease": 1.7000000000000002,
     "reactivations": 10
-  },
-  {
-    "id": "3eaaa8d6-930e-4877-8eab-69e1d280b43d",
-    "pattern": "Hotfix versioning follows a date-based suffix convention (vN.M-hotfix-<DD-Mon-YY>, multiple same-day hotfixes use alphabetical suffixes -A, -B...) rather than minor version bumps; the agent should not propose minor bumps for hotfixes.",
-    "valence": "positive",
-    "confidence": 0.82,
-    "category": "user-preference",
-    "source_sessions": [
-      "97c70621-1d2e-4b7e-b46b-a1c07425bfca",
-      "d839657c-eb40-42f8-87c5-58e1f623c701",
-      "eb9c0dd3-fca3-4acf-8467-5481f6549434",
-      "ad55395c-dc91-486c-8069-5ba80015e376",
-      "709f8cbe-1bd9-4b5a-b01f-ab5231a16466",
-      "6e71b643-e4cb-42ef-bfa8-25c1acccce14",
-      "59214989-1b0b-41af-9a80-0e188e63251e",
-      "fa3bf8b2-b4db-4bb4-a9a8-d88ef7bb0441",
-      "14d3a276-2860-4bac-88a4-f063e4763eaf"
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-two-enhancement-product",
-      "-Users-alcatraz627-Code-Versable-sor",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "slack-automation"
-    ],
-    "occurrences": 1,
-    "first_seen": "2026-10-05T18:14:08.603929+00:00",
-    "last_seen": "2026-10-05T18:14:08.603929+00:00",
-    "occurrence_history": [
-      "2026-10-05T18:14:08.603929+00:00"
-    ],
-    "strength": 0.017690527197543618,
-    "ease": 2.5,
-    "reactivations": 0
   },
   {
     "id": "7b48ca3d-941e-48a6-9429-742fcfcdfa04",
@@ -3107,31 +2907,6 @@
     "strength": 0.0,
     "ease": 1.4999999999999996,
     "reactivations": 8
-  },
-  {
-    "id": "76f69978-00c4-40af-afe7-f059b6db554c",
-    "pattern": "When the user explicitly grants blanket session authorization ('no excuses to stop', 'no gates', 'do all of this'), the agent should proceed fully autonomously through the task list without requesting incremental approvals.",
-    "valence": "positive",
-    "confidence": 0.82,
-    "category": "user-preference",
-    "source_sessions": [
-      "ad55395c-dc91-486c-8069-5ba80015e376",
-      "6e91a666-6161-4b0d-8c24-89fd0ffa44bc",
-      "fa3bf8b2-b4db-4bb4-a9a8-d88ef7bb0441"
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-enhancement-product"
-    ],
-    "occurrences": 1,
-    "first_seen": "2026-10-05T23:50:01.598073+00:00",
-    "last_seen": "2026-10-05T23:50:01.598073+00:00",
-    "occurrence_history": [
-      "2026-10-05T23:50:01.598073+00:00"
-    ],
-    "strength": 0.017690527197543618,
-    "ease": 2.5,
-    "reactivations": 0
   },
   {
     "id": "9ce7eb32-eea2-4c37-81ed-c4b75c8d8399",
@@ -3177,57 +2952,9 @@
     "occurrence_history": [
       "2026-10-06T23:01:44.044338+00:00"
     ],
-    "strength": 0.061766559627905164,
+    "strength": 0.051302316161983975,
     "ease": 2.5,
     "reactivations": 6
-  },
-  {
-    "id": "52066a99-bc1a-4787-befc-1f3e13333a34",
-    "pattern": "Advertising a localhost URL to the user without first navigating to it and confirming it responds is a recurring trust failure; the agent must exercise the URL before mentioning it.",
-    "valence": "negative",
-    "confidence": 0.92,
-    "category": "approach",
-    "source_sessions": [
-      "ec4defd5-d43a-4a7f-adb3-4717292fa5a6",
-      "9dcfb196-e728-4087-889d-902eb60f6487",
-      "97c70621-1d2e-4b7e-b46b-a1c07425bfca",
-      "d839657c-eb40-42f8-87c5-58e1f623c701",
-      "97842bf5-40c4-4fa4-90d8-a04d9ee5a7e7",
-      "92458aab-7b0f-48e5-bbdb-6fd4e9d24b10",
-      "067e4644-a75d-4bff-a091-55630f016d76",
-      "fa3bf8b2-b4db-4bb4-a9a8-d88ef7bb0441",
-      "ebdaf4c4-4960-4717-8d3f-7ea44268604e",
-      "bf0566df-6f3e-4a89-b190-5a5d9ae6e2e3",
-      "3b762759-2007-437f-b3c4-9ae7f7b4dd69",
-      "dc425f83-5ff7-4b80-a171-8eb335c59874",
-      "d0467d09-5094-446a-a0ac-0eab74050e58",
-      "cb30c409-5c63-4920-8952-0a466e7235b7",
-      "77bdc793-a985-4401-b9d5-9caf36cc156b",
-      "6cb06826-e2a3-402b-90ec-f7340541c515",
-      "2249a613-cfe1-4f4f-82d4-f141045a8b35",
-      "139e3b51-54f5-4f16-8f70-101c88e5db09"
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-two-enhancement-product",
-      "-Users-alcatraz627-Code-Versable-sor",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627-Code-Claude-i-dream",
-      "-Users-alcatraz627--claude",
-      ".claude",
-      "slack-automation",
-      "i-dream",
-      "sor"
-    ],
-    "occurrences": 1,
-    "first_seen": "2026-10-06T23:01:44.044338+00:00",
-    "last_seen": "2026-10-06T23:01:44.044338+00:00",
-    "occurrence_history": [
-      "2026-10-06T23:01:44.044338+00:00"
-    ],
-    "strength": 0.021114796343720973,
-    "ease": 2.5,
-    "reactivations": 0
   },
   {
     "id": "748e5f47-8372-48bc-827e-bda5d04d74da",
@@ -3273,249 +3000,9 @@
     "occurrence_history": [
       "2026-10-06T23:01:44.044338+00:00"
     ],
-    "strength": 0.05457693208721703,
+    "strength": 0.04533072656072906,
     "ease": 2.5,
     "reactivations": 4
-  },
-  {
-    "id": "f9d0c390-80b7-4a6a-8133-48d6931bac38",
-    "pattern": "An agent or bot that refuses or hedges on a capability it demonstrably has is a failure of purpose; the agent must attempt the action and fail gracefully rather than pre-emptively refuse.",
-    "valence": "negative",
-    "confidence": 0.9,
-    "category": "approach",
-    "source_sessions": [
-      "ec4defd5-d43a-4a7f-adb3-4717292fa5a6",
-      "9dcfb196-e728-4087-889d-902eb60f6487",
-      "97c70621-1d2e-4b7e-b46b-a1c07425bfca",
-      "d839657c-eb40-42f8-87c5-58e1f623c701",
-      "97842bf5-40c4-4fa4-90d8-a04d9ee5a7e7",
-      "92458aab-7b0f-48e5-bbdb-6fd4e9d24b10",
-      "067e4644-a75d-4bff-a091-55630f016d76",
-      "fa3bf8b2-b4db-4bb4-a9a8-d88ef7bb0441",
-      "ebdaf4c4-4960-4717-8d3f-7ea44268604e",
-      "bf0566df-6f3e-4a89-b190-5a5d9ae6e2e3",
-      "3b762759-2007-437f-b3c4-9ae7f7b4dd69",
-      "dc425f83-5ff7-4b80-a171-8eb335c59874",
-      "d0467d09-5094-446a-a0ac-0eab74050e58",
-      "cb30c409-5c63-4920-8952-0a466e7235b7",
-      "77bdc793-a985-4401-b9d5-9caf36cc156b",
-      "6cb06826-e2a3-402b-90ec-f7340541c515",
-      "2249a613-cfe1-4f4f-82d4-f141045a8b35",
-      "139e3b51-54f5-4f16-8f70-101c88e5db09"
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-two-enhancement-product",
-      "-Users-alcatraz627-Code-Versable-sor",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627-Code-Claude-i-dream",
-      "-Users-alcatraz627--claude",
-      ".claude",
-      "slack-automation",
-      "i-dream",
-      "sor"
-    ],
-    "occurrences": 1,
-    "first_seen": "2026-10-06T23:01:44.044338+00:00",
-    "last_seen": "2026-10-06T23:01:44.044338+00:00",
-    "occurrence_history": [
-      "2026-10-06T23:01:44.044338+00:00"
-    ],
-    "strength": 0.020655779031900946,
-    "ease": 2.5,
-    "reactivations": 0
-  },
-  {
-    "id": "0960e838-8ed1-4c9f-8678-86d207c207c4",
-    "pattern": "Claiming a file or resource is absent without first checking the current local state produces false absence claims; always pull or verify before asserting something does not exist.",
-    "valence": "negative",
-    "confidence": 0.88,
-    "category": "approach",
-    "source_sessions": [
-      "ec4defd5-d43a-4a7f-adb3-4717292fa5a6",
-      "9dcfb196-e728-4087-889d-902eb60f6487",
-      "97c70621-1d2e-4b7e-b46b-a1c07425bfca",
-      "d839657c-eb40-42f8-87c5-58e1f623c701",
-      "97842bf5-40c4-4fa4-90d8-a04d9ee5a7e7",
-      "92458aab-7b0f-48e5-bbdb-6fd4e9d24b10",
-      "067e4644-a75d-4bff-a091-55630f016d76",
-      "fa3bf8b2-b4db-4bb4-a9a8-d88ef7bb0441",
-      "ebdaf4c4-4960-4717-8d3f-7ea44268604e",
-      "bf0566df-6f3e-4a89-b190-5a5d9ae6e2e3",
-      "3b762759-2007-437f-b3c4-9ae7f7b4dd69",
-      "dc425f83-5ff7-4b80-a171-8eb335c59874",
-      "d0467d09-5094-446a-a0ac-0eab74050e58",
-      "cb30c409-5c63-4920-8952-0a466e7235b7",
-      "77bdc793-a985-4401-b9d5-9caf36cc156b",
-      "6cb06826-e2a3-402b-90ec-f7340541c515",
-      "2249a613-cfe1-4f4f-82d4-f141045a8b35",
-      "139e3b51-54f5-4f16-8f70-101c88e5db09"
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-two-enhancement-product",
-      "-Users-alcatraz627-Code-Versable-sor",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627-Code-Claude-i-dream",
-      "-Users-alcatraz627--claude",
-      ".claude",
-      "slack-automation",
-      "i-dream",
-      "sor"
-    ],
-    "occurrences": 1,
-    "first_seen": "2026-10-06T23:01:44.044338+00:00",
-    "last_seen": "2026-10-06T23:01:44.044338+00:00",
-    "occurrence_history": [
-      "2026-10-06T23:01:44.044338+00:00"
-    ],
-    "strength": 0.02019676172008092,
-    "ease": 2.5,
-    "reactivations": 0
-  },
-  {
-    "id": "a73a4dcd-084e-4344-8dd7-07f02267f4fe",
-    "pattern": "Hard runtime caps (token count, tool call count, output length) on sub-agents should be advisory nudges the agent can exceed when warranted, not hard stops; hard stops revive timeout and truncation defects.",
-    "valence": "negative",
-    "confidence": 0.85,
-    "category": "architecture",
-    "source_sessions": [
-      "ec4defd5-d43a-4a7f-adb3-4717292fa5a6",
-      "9dcfb196-e728-4087-889d-902eb60f6487",
-      "97c70621-1d2e-4b7e-b46b-a1c07425bfca",
-      "d839657c-eb40-42f8-87c5-58e1f623c701",
-      "97842bf5-40c4-4fa4-90d8-a04d9ee5a7e7",
-      "92458aab-7b0f-48e5-bbdb-6fd4e9d24b10",
-      "067e4644-a75d-4bff-a091-55630f016d76",
-      "fa3bf8b2-b4db-4bb4-a9a8-d88ef7bb0441",
-      "ebdaf4c4-4960-4717-8d3f-7ea44268604e",
-      "bf0566df-6f3e-4a89-b190-5a5d9ae6e2e3",
-      "3b762759-2007-437f-b3c4-9ae7f7b4dd69",
-      "dc425f83-5ff7-4b80-a171-8eb335c59874",
-      "d0467d09-5094-446a-a0ac-0eab74050e58",
-      "cb30c409-5c63-4920-8952-0a466e7235b7",
-      "77bdc793-a985-4401-b9d5-9caf36cc156b",
-      "6cb06826-e2a3-402b-90ec-f7340541c515",
-      "2249a613-cfe1-4f4f-82d4-f141045a8b35",
-      "139e3b51-54f5-4f16-8f70-101c88e5db09"
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-two-enhancement-product",
-      "-Users-alcatraz627-Code-Versable-sor",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627-Code-Claude-i-dream",
-      "-Users-alcatraz627--claude",
-      ".claude",
-      "slack-automation",
-      "i-dream",
-      "sor"
-    ],
-    "occurrences": 1,
-    "first_seen": "2026-10-06T23:01:44.044338+00:00",
-    "last_seen": "2026-10-06T23:01:44.044338+00:00",
-    "occurrence_history": [
-      "2026-10-06T23:01:44.044338+00:00"
-    ],
-    "strength": 0.019508235752350906,
-    "ease": 2.5,
-    "reactivations": 0
-  },
-  {
-    "id": "5fc6f5d2-bf70-4fc4-afdb-122beaa1d759",
-    "pattern": "Error messages shown to end-users should be phrased for clarity and calm rather than technical accuracy; the motivation is avoiding user confusion and fear, not security.",
-    "valence": "positive",
-    "confidence": 0.8,
-    "category": "domain",
-    "source_sessions": [
-      "ec4defd5-d43a-4a7f-adb3-4717292fa5a6",
-      "9dcfb196-e728-4087-889d-902eb60f6487",
-      "97c70621-1d2e-4b7e-b46b-a1c07425bfca",
-      "d839657c-eb40-42f8-87c5-58e1f623c701",
-      "97842bf5-40c4-4fa4-90d8-a04d9ee5a7e7",
-      "92458aab-7b0f-48e5-bbdb-6fd4e9d24b10",
-      "067e4644-a75d-4bff-a091-55630f016d76",
-      "fa3bf8b2-b4db-4bb4-a9a8-d88ef7bb0441",
-      "ebdaf4c4-4960-4717-8d3f-7ea44268604e",
-      "bf0566df-6f3e-4a89-b190-5a5d9ae6e2e3",
-      "3b762759-2007-437f-b3c4-9ae7f7b4dd69",
-      "dc425f83-5ff7-4b80-a171-8eb335c59874",
-      "d0467d09-5094-446a-a0ac-0eab74050e58",
-      "cb30c409-5c63-4920-8952-0a466e7235b7",
-      "77bdc793-a985-4401-b9d5-9caf36cc156b",
-      "6cb06826-e2a3-402b-90ec-f7340541c515",
-      "2249a613-cfe1-4f4f-82d4-f141045a8b35",
-      "139e3b51-54f5-4f16-8f70-101c88e5db09"
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-two-enhancement-product",
-      "-Users-alcatraz627-Code-Versable-sor",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627-Code-Claude-i-dream",
-      "-Users-alcatraz627--claude",
-      ".claude",
-      "slack-automation",
-      "i-dream",
-      "sor"
-    ],
-    "occurrences": 1,
-    "first_seen": "2026-10-06T23:01:44.044338+00:00",
-    "last_seen": "2026-10-06T23:01:44.044338+00:00",
-    "occurrence_history": [
-      "2026-10-06T23:01:44.044338+00:00"
-    ],
-    "strength": 0.018360692472800838,
-    "ease": 2.5,
-    "reactivations": 0
-  },
-  {
-    "id": "685089a5-10fe-4c72-831c-258028b5a5ee",
-    "pattern": "Using a raw file-write tool as a fallback when a purpose-specific tool or skill exists for the task is the wrong routing choice; the agent should use the correct instrument.",
-    "valence": "negative",
-    "confidence": 0.85,
-    "category": "tool-use",
-    "source_sessions": [
-      "ec4defd5-d43a-4a7f-adb3-4717292fa5a6",
-      "9dcfb196-e728-4087-889d-902eb60f6487",
-      "97c70621-1d2e-4b7e-b46b-a1c07425bfca",
-      "d839657c-eb40-42f8-87c5-58e1f623c701",
-      "97842bf5-40c4-4fa4-90d8-a04d9ee5a7e7",
-      "92458aab-7b0f-48e5-bbdb-6fd4e9d24b10",
-      "067e4644-a75d-4bff-a091-55630f016d76",
-      "fa3bf8b2-b4db-4bb4-a9a8-d88ef7bb0441",
-      "ebdaf4c4-4960-4717-8d3f-7ea44268604e",
-      "bf0566df-6f3e-4a89-b190-5a5d9ae6e2e3",
-      "3b762759-2007-437f-b3c4-9ae7f7b4dd69",
-      "dc425f83-5ff7-4b80-a171-8eb335c59874",
-      "d0467d09-5094-446a-a0ac-0eab74050e58",
-      "cb30c409-5c63-4920-8952-0a466e7235b7",
-      "77bdc793-a985-4401-b9d5-9caf36cc156b",
-      "6cb06826-e2a3-402b-90ec-f7340541c515",
-      "2249a613-cfe1-4f4f-82d4-f141045a8b35",
-      "139e3b51-54f5-4f16-8f70-101c88e5db09"
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-two-enhancement-product",
-      "-Users-alcatraz627-Code-Versable-sor",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627-Code-Claude-i-dream",
-      "-Users-alcatraz627--claude",
-      ".claude",
-      "slack-automation",
-      "i-dream",
-      "sor"
-    ],
-    "occurrences": 1,
-    "first_seen": "2026-10-06T23:01:44.044338+00:00",
-    "last_seen": "2026-10-06T23:01:44.044338+00:00",
-    "occurrence_history": [
-      "2026-10-06T23:01:44.044338+00:00"
-    ],
-    "strength": 0.019508235752350906,
-    "ease": 2.5,
-    "reactivations": 0
   },
   {
     "id": "ef2af03b-eb2b-4a9f-b0b6-fc466b1feaa9",
@@ -3542,7 +3029,7 @@
     "occurrence_history": [
       "2026-10-07T23:00:40.186147+00:00"
     ],
-    "strength": 0.0394580997564749,
+    "strength": 0.03277326632813195,
     "ease": 2.5,
     "reactivations": 2
   },
@@ -3571,38 +3058,9 @@
     "occurrence_history": [
       "2026-10-07T23:00:40.186147+00:00"
     ],
-    "strength": 0.0010560077572309098,
+    "strength": 0.0007310222110962947,
     "ease": 1.3,
     "reactivations": 8
-  },
-  {
-    "id": "1573eb4d-a386-4848-8eed-67cec81d1d9b",
-    "pattern": "When the user gives a target word-count or line-length as a calibration guide, treating it as a hard ceiling produces output that is truncated below what the content requires; follow the spirit (roughly that length) not the letter (exactly that count).",
-    "valence": "negative",
-    "confidence": 0.88,
-    "category": "user-preference",
-    "source_sessions": [
-      "d839657c-eb40-42f8-87c5-58e1f623c701",
-      "c5afbb2f-25d0-4110-8f23-a29141ec574b",
-      "067e4644-a75d-4bff-a091-55630f016d76",
-      "fa3bf8b2-b4db-4bb4-a9a8-d88ef7bb0441",
-      "9e1ac3fc-af81-409b-a293-833b8b68ddfc"
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-sor",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "slack-automation"
-    ],
-    "occurrences": 1,
-    "first_seen": "2026-10-07T23:00:40.186147+00:00",
-    "last_seen": "2026-10-07T23:00:40.186147+00:00",
-    "occurrence_history": [
-      "2026-10-07T23:00:40.186147+00:00"
-    ],
-    "strength": 0.02148591672349035,
-    "ease": 2.5,
-    "reactivations": 0
   },
   {
     "id": "86bf8129-c64c-493f-bf29-d778deeaf0c6",
@@ -3629,36 +3087,7 @@
     "occurrence_history": [
       "2026-10-07T23:00:40.186147+00:00"
     ],
-    "strength": 0.021974233012660584,
-    "ease": 2.5,
-    "reactivations": 0
-  },
-  {
-    "id": "54bdbdaa-5138-4826-a1b6-4a130ab615a3",
-    "pattern": "Permissions granted pre-emptively to prevent future excuse-making (not because they are actively used) should not trigger error-level checks; excess-scope warnings belong at warn severity, not red, unless the scope is literally dangerous.",
-    "valence": "negative",
-    "confidence": 0.85,
-    "category": "user-preference",
-    "source_sessions": [
-      "d839657c-eb40-42f8-87c5-58e1f623c701",
-      "c5afbb2f-25d0-4110-8f23-a29141ec574b",
-      "067e4644-a75d-4bff-a091-55630f016d76",
-      "fa3bf8b2-b4db-4bb4-a9a8-d88ef7bb0441",
-      "9e1ac3fc-af81-409b-a293-833b8b68ddfc"
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-sor",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "slack-automation"
-    ],
-    "occurrences": 1,
-    "first_seen": "2026-10-07T23:00:40.186147+00:00",
-    "last_seen": "2026-10-07T23:00:40.186147+00:00",
-    "occurrence_history": [
-      "2026-10-07T23:00:40.186147+00:00"
-    ],
-    "strength": 0.020753442289735007,
+    "strength": 0.018251446352587675,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -3687,36 +3116,7 @@
     "occurrence_history": [
       "2026-10-07T23:00:40.186147+00:00"
     ],
-    "strength": 0.021974233012660584,
-    "ease": 2.5,
-    "reactivations": 0
-  },
-  {
-    "id": "8223b3a5-c089-4d05-b6c9-82a738546776",
-    "pattern": "CI test watchers for docs-only or non-code PRs will time out waiting for test checks that never run; the watcher strategy should account for PR type before blocking on a check that is structurally absent.",
-    "valence": "neutral",
-    "confidence": 0.72,
-    "category": "domain",
-    "source_sessions": [
-      "d839657c-eb40-42f8-87c5-58e1f623c701",
-      "c5afbb2f-25d0-4110-8f23-a29141ec574b",
-      "067e4644-a75d-4bff-a091-55630f016d76",
-      "fa3bf8b2-b4db-4bb4-a9a8-d88ef7bb0441",
-      "9e1ac3fc-af81-409b-a293-833b8b68ddfc"
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-sor",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "slack-automation"
-    ],
-    "occurrences": 1,
-    "first_seen": "2026-10-07T23:00:40.186147+00:00",
-    "last_seen": "2026-10-07T23:00:40.186147+00:00",
-    "occurrence_history": [
-      "2026-10-07T23:00:40.186147+00:00"
-    ],
-    "strength": 0.017579386410128486,
+    "strength": 0.018251446352587675,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -3750,7 +3150,7 @@
     "occurrence_history": [
       "2026-10-08T23:00:33.439370+00:00"
     ],
-    "strength": 0.02285735821647909,
+    "strength": 0.018984956016876064,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -3784,7 +3184,7 @@
     "occurrence_history": [
       "2026-10-08T23:00:33.439370+00:00"
     ],
-    "strength": 0.023376843630489984,
+    "strength": 0.019416432289986886,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -3818,111 +3218,9 @@
     "occurrence_history": [
       "2026-10-08T23:00:33.439370+00:00"
     ],
-    "strength": 0.004893664015666895,
+    "strength": 0.003387642812848151,
     "ease": 1.3,
     "reactivations": 9
-  },
-  {
-    "id": "f7f8136e-d794-44f8-9da6-83067c1f3acb",
-    "pattern": "Running the same prompt in parallel across multiple models (e.g., different Claude tiers, Gemini, Codex) is a valid and preferred evaluation technique when the user wants to compare output quality side-by-side.",
-    "valence": "positive",
-    "confidence": 0.7,
-    "category": "approach",
-    "source_sessions": [
-      "09d0d2ef-25ef-4abc-9387-701833b97da1",
-      "c5afbb2f-25d0-4110-8f23-a29141ec574b",
-      "407de77b-4907-435f-94cb-454bf3c91417",
-      "9e1ac3fc-af81-409b-a293-833b8b68ddfc",
-      "04f67879-1efb-45c4-98e9-5870ed016be2",
-      "45a33d05-3105-4d96-8371-32f330343d62",
-      "84e1e52d-e4f5-4773-8503-609fcd12f529"
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Downloads",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-four-enhancement-product",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627-Code-Claude",
-      "-Users-alcatraz627--claude",
-      "slack-automation"
-    ],
-    "occurrences": 1,
-    "first_seen": "2026-10-08T23:00:33.439370+00:00",
-    "last_seen": "2026-10-08T23:00:33.439370+00:00",
-    "occurrence_history": [
-      "2026-10-08T23:00:33.439370+00:00"
-    ],
-    "strength": 0.018181989490381103,
-    "ease": 2.5,
-    "reactivations": 0
-  },
-  {
-    "id": "a4651d77-56d8-43e3-8c55-2896061b444e",
-    "pattern": "Experimental or on-demand integrations should be architected to load lazily rather than be wired in permanently; the user explicitly prefers low-commitment integration paths while a feature is being trialed.",
-    "valence": "positive",
-    "confidence": 0.72,
-    "category": "architecture",
-    "source_sessions": [
-      "09d0d2ef-25ef-4abc-9387-701833b97da1",
-      "c5afbb2f-25d0-4110-8f23-a29141ec574b",
-      "407de77b-4907-435f-94cb-454bf3c91417",
-      "9e1ac3fc-af81-409b-a293-833b8b68ddfc",
-      "04f67879-1efb-45c4-98e9-5870ed016be2",
-      "45a33d05-3105-4d96-8371-32f330343d62",
-      "84e1e52d-e4f5-4773-8503-609fcd12f529"
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Downloads",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-four-enhancement-product",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627-Code-Claude",
-      "-Users-alcatraz627--claude",
-      "slack-automation"
-    ],
-    "occurrences": 1,
-    "first_seen": "2026-10-08T23:00:33.439370+00:00",
-    "last_seen": "2026-10-08T23:00:33.439370+00:00",
-    "occurrence_history": [
-      "2026-10-08T23:00:33.439370+00:00"
-    ],
-    "strength": 0.01870147490439201,
-    "ease": 2.5,
-    "reactivations": 0
-  },
-  {
-    "id": "e456f585-2434-4cb9-97fd-2de9ff707157",
-    "pattern": "Vague mentions in meeting notes (no deadline, no assignee, no commitment language) should be preserved as-is; the agent must not promote them into formal work items or flag them as gaps unless the user explicitly asks.",
-    "valence": "negative",
-    "confidence": 0.8,
-    "category": "user-preference",
-    "source_sessions": [
-      "09d0d2ef-25ef-4abc-9387-701833b97da1",
-      "c5afbb2f-25d0-4110-8f23-a29141ec574b",
-      "407de77b-4907-435f-94cb-454bf3c91417",
-      "9e1ac3fc-af81-409b-a293-833b8b68ddfc",
-      "04f67879-1efb-45c4-98e9-5870ed016be2",
-      "45a33d05-3105-4d96-8371-32f330343d62",
-      "84e1e52d-e4f5-4773-8503-609fcd12f529"
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Downloads",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-four-enhancement-product",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627-Code-Claude",
-      "-Users-alcatraz627--claude",
-      "slack-automation"
-    ],
-    "occurrences": 1,
-    "first_seen": "2026-10-08T23:00:33.439370+00:00",
-    "last_seen": "2026-10-08T23:00:33.439370+00:00",
-    "occurrence_history": [
-      "2026-10-08T23:00:33.439370+00:00"
-    ],
-    "strength": 0.020779416560435544,
-    "ease": 2.5,
-    "reactivations": 0
   },
   {
     "id": "424273d6-641e-4455-92d1-86c97edec3cd",
@@ -3961,7 +3259,7 @@
     "occurrence_history": [
       "2026-10-09T23:00:46.958220+00:00"
     ],
-    "strength": 0.022597615509473663,
+    "strength": 0.01876921788032067,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -4002,173 +3300,9 @@
     "occurrence_history": [
       "2026-10-09T23:00:46.958220+00:00"
     ],
-    "strength": 0.01017415919984828,
+    "strength": 0.007241765556561104,
     "ease": 1.4,
     "reactivations": 8
-  },
-  {
-    "id": "ea9f082a-aaef-43e6-9fa0-350c84f46752",
-    "pattern": "Handoff documents produced by other AI assistants (ChatGPT, Codex) should be read with active skepticism for intent alignment rather than accepted as authoritative specs.",
-    "valence": "neutral",
-    "confidence": 0.78,
-    "category": "user-preference",
-    "source_sessions": [
-      "09d0d2ef-25ef-4abc-9387-701833b97da1",
-      "cd785330-5cf4-4b38-a378-86063268bd88",
-      "80e5b5e6-c479-40a2-9e3c-5b91f0c4b240",
-      "407de77b-4907-435f-94cb-454bf3c91417",
-      "87030741-0301-4303-906a-269d47bc8df0",
-      "30bc5b11-3b43-4823-be3b-97330ff38a01",
-      "20e167a6-4a52-4a10-9f7d-fd3dcf1da694",
-      "04f67879-1efb-45c4-98e9-5870ed016be2",
-      "bf0566df-6f3e-4a89-b190-5a5d9ae6e2e3",
-      "45a33d05-3105-4d96-8371-32f330343d62",
-      "61c367b9-04fd-44f0-b25f-84fc81a67316"
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Downloads",
-      "-Users-alcatraz627-Code-Versable-landing-app",
-      "-Users-alcatraz627-Code-Versable-four-enhancement-product",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627-Code-Claude-i-dream",
-      "-Users-alcatraz627-Code-Claude",
-      "-Users-alcatraz627--claude",
-      "audio-doctor",
-      "landing-app",
-      "enhancement-product"
-    ],
-    "occurrences": 1,
-    "first_seen": "2026-10-09T23:00:46.958220+00:00",
-    "last_seen": "2026-10-09T23:00:46.958220+00:00",
-    "occurrence_history": [
-      "2026-10-09T23:00:46.958220+00:00"
-    ],
-    "strength": 0.020259931146424662,
-    "ease": 2.5,
-    "reactivations": 0
-  },
-  {
-    "id": "fd7fb645-eeb9-41ce-b0cd-5fecd18e5d4c",
-    "pattern": "A TL;DR of a multi-project analysis report that summarizes status rather than leading with actionable decisions is not useful to the user.",
-    "valence": "negative",
-    "confidence": 0.72,
-    "category": "approach",
-    "source_sessions": [
-      "09d0d2ef-25ef-4abc-9387-701833b97da1",
-      "cd785330-5cf4-4b38-a378-86063268bd88",
-      "80e5b5e6-c479-40a2-9e3c-5b91f0c4b240",
-      "407de77b-4907-435f-94cb-454bf3c91417",
-      "87030741-0301-4303-906a-269d47bc8df0",
-      "30bc5b11-3b43-4823-be3b-97330ff38a01",
-      "20e167a6-4a52-4a10-9f7d-fd3dcf1da694",
-      "04f67879-1efb-45c4-98e9-5870ed016be2",
-      "bf0566df-6f3e-4a89-b190-5a5d9ae6e2e3",
-      "45a33d05-3105-4d96-8371-32f330343d62",
-      "61c367b9-04fd-44f0-b25f-84fc81a67316"
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Downloads",
-      "-Users-alcatraz627-Code-Versable-landing-app",
-      "-Users-alcatraz627-Code-Versable-four-enhancement-product",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627-Code-Claude-i-dream",
-      "-Users-alcatraz627-Code-Claude",
-      "-Users-alcatraz627--claude",
-      "audio-doctor",
-      "landing-app",
-      "enhancement-product"
-    ],
-    "occurrences": 1,
-    "first_seen": "2026-10-09T23:00:46.958220+00:00",
-    "last_seen": "2026-10-09T23:00:46.958220+00:00",
-    "occurrence_history": [
-      "2026-10-09T23:00:46.958220+00:00"
-    ],
-    "strength": 0.01870147490439201,
-    "ease": 2.5,
-    "reactivations": 0
-  },
-  {
-    "id": "5118b8fa-22a3-4dcd-ab08-07a4ffe45f8e",
-    "pattern": "Fan-out parallel background task dispatch across multiple independent projects or repos is an effective pattern for reconnaissance or QA workloads that have no cross-project dependencies.",
-    "valence": "positive",
-    "confidence": 0.68,
-    "category": "architecture",
-    "source_sessions": [
-      "09d0d2ef-25ef-4abc-9387-701833b97da1",
-      "cd785330-5cf4-4b38-a378-86063268bd88",
-      "80e5b5e6-c479-40a2-9e3c-5b91f0c4b240",
-      "407de77b-4907-435f-94cb-454bf3c91417",
-      "87030741-0301-4303-906a-269d47bc8df0",
-      "30bc5b11-3b43-4823-be3b-97330ff38a01",
-      "20e167a6-4a52-4a10-9f7d-fd3dcf1da694",
-      "04f67879-1efb-45c4-98e9-5870ed016be2",
-      "bf0566df-6f3e-4a89-b190-5a5d9ae6e2e3",
-      "45a33d05-3105-4d96-8371-32f330343d62",
-      "61c367b9-04fd-44f0-b25f-84fc81a67316"
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Downloads",
-      "-Users-alcatraz627-Code-Versable-landing-app",
-      "-Users-alcatraz627-Code-Versable-four-enhancement-product",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627-Code-Claude-i-dream",
-      "-Users-alcatraz627-Code-Claude",
-      "-Users-alcatraz627--claude",
-      "audio-doctor",
-      "landing-app",
-      "enhancement-product"
-    ],
-    "occurrences": 1,
-    "first_seen": "2026-10-09T23:00:46.958220+00:00",
-    "last_seen": "2026-10-09T23:00:46.958220+00:00",
-    "occurrence_history": [
-      "2026-10-09T23:00:46.958220+00:00"
-    ],
-    "strength": 0.01766250407637022,
-    "ease": 2.5,
-    "reactivations": 0
-  },
-  {
-    "id": "13bd15bf-1610-44a2-9928-7d1cd469d485",
-    "pattern": "When dispatching an adversarial UI review subagent, proactively give it all relevant design artifacts (Figma links, HTML artifacts, live dev server URL) and allow it to use UI tooling; an under-resourced adversarial reviewer produces shallow findings.",
-    "valence": "positive",
-    "confidence": 0.7,
-    "category": "tool-use",
-    "source_sessions": [
-      "09d0d2ef-25ef-4abc-9387-701833b97da1",
-      "cd785330-5cf4-4b38-a378-86063268bd88",
-      "80e5b5e6-c479-40a2-9e3c-5b91f0c4b240",
-      "407de77b-4907-435f-94cb-454bf3c91417",
-      "87030741-0301-4303-906a-269d47bc8df0",
-      "30bc5b11-3b43-4823-be3b-97330ff38a01",
-      "20e167a6-4a52-4a10-9f7d-fd3dcf1da694",
-      "04f67879-1efb-45c4-98e9-5870ed016be2",
-      "bf0566df-6f3e-4a89-b190-5a5d9ae6e2e3",
-      "45a33d05-3105-4d96-8371-32f330343d62",
-      "61c367b9-04fd-44f0-b25f-84fc81a67316"
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Downloads",
-      "-Users-alcatraz627-Code-Versable-landing-app",
-      "-Users-alcatraz627-Code-Versable-four-enhancement-product",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627-Code-Claude-i-dream",
-      "-Users-alcatraz627-Code-Claude",
-      "-Users-alcatraz627--claude",
-      "audio-doctor",
-      "landing-app",
-      "enhancement-product"
-    ],
-    "occurrences": 1,
-    "first_seen": "2026-10-09T23:00:46.958220+00:00",
-    "last_seen": "2026-10-09T23:00:46.958220+00:00",
-    "occurrence_history": [
-      "2026-10-09T23:00:46.958220+00:00"
-    ],
-    "strength": 0.018181989490381103,
-    "ease": 2.5,
-    "reactivations": 0
   },
   {
     "id": "008db54b-24cc-4e61-9af8-03ff7374972b",
@@ -4199,7 +3333,7 @@
     "occurrence_history": [
       "2026-10-10T23:00:48.154887+00:00"
     ],
-    "strength": 0.05457693208721703,
+    "strength": 0.04533072656072906,
     "ease": 2.5,
     "reactivations": 4
   },
@@ -4232,7 +3366,7 @@
     "occurrence_history": [
       "2026-10-10T23:00:48.154887+00:00"
     ],
-    "strength": 0.02586844524273325,
+    "strength": 0.02148591672349035,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -4265,7 +3399,7 @@
     "occurrence_history": [
       "2026-10-10T23:00:48.154887+00:00"
     ],
-    "strength": 0.026456364452795377,
+    "strength": 0.02197423301266059,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -4298,7 +3432,7 @@
     "occurrence_history": [
       "2026-10-10T23:00:48.154887+00:00"
     ],
-    "strength": 0.025574485637702198,
+    "strength": 0.021241758578905243,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -4331,7 +3465,7 @@
     "occurrence_history": [
       "2026-10-10T23:00:48.154887+00:00"
     ],
-    "strength": 0.027044283662857493,
+    "strength": 0.022462549301830823,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -4364,7 +3498,7 @@
     "occurrence_history": [
       "2026-10-10T23:00:48.154887+00:00"
     ],
-    "strength": 0.023516768402484768,
+    "strength": 0.019532651566809403,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -4397,7 +3531,7 @@
     "occurrence_history": [
       "2026-10-10T23:00:48.154887+00:00"
     ],
-    "strength": 0.024986566427640085,
+    "strength": 0.020753442289735007,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -4430,7 +3564,7 @@
     "occurrence_history": [
       "2026-10-10T23:00:48.154887+00:00"
     ],
-    "strength": 0.024398647217577972,
+    "strength": 0.02026512600056478,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -4463,7 +3597,7 @@
     "occurrence_history": [
       "2026-10-10T23:00:48.154887+00:00"
     ],
-    "strength": 0.022928849192422666,
+    "strength": 0.01904433527763918,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -4496,7 +3630,7 @@
     "occurrence_history": [
       "2026-10-10T23:00:48.154887+00:00"
     ],
-    "strength": 0.022046970377329497,
+    "strength": 0.01831186084388384,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -4521,7 +3655,7 @@
     "occurrence_history": [
       "2026-10-11T23:00:58.175467+00:00"
     ],
-    "strength": 0.027519622598652385,
+    "strength": 0.02285735821647909,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -4546,7 +3680,7 @@
     "occurrence_history": [
       "2026-10-11T23:00:58.175467+00:00"
     ],
-    "strength": 0.025643284694198833,
+    "strength": 0.021298901974446442,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -4571,7 +3705,7 @@
     "occurrence_history": [
       "2026-10-11T23:00:58.175467+00:00"
     ],
-    "strength": 0.0272068996145768,
+    "strength": 0.022597615509473652,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -4596,7 +3730,7 @@
     "occurrence_history": [
       "2026-10-11T23:00:58.175467+00:00"
     ],
-    "strength": 0.023454223805669687,
+    "strength": 0.019480703025408348,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -4621,32 +3755,7 @@
     "occurrence_history": [
       "2026-10-11T23:00:58.175467+00:00"
     ],
-    "strength": 0.025017838726047625,
-    "ease": 2.5,
-    "reactivations": 0
-  },
-  {
-    "id": "be865150-f7ad-4dd6-bfbe-bff1d1b386db",
-    "pattern": "When a long-running autonomous session needs heavy build work that would exhaust context, delegating to Codex (with a review pass by a smaller model) is an acceptable pattern for preserving supervisor context.",
-    "valence": "positive",
-    "confidence": 0.65,
-    "category": "approach",
-    "source_sessions": [
-      "82bfb6c6-70ad-43df-892c-d1552b411c9c",
-      "7c90a619-f5d9-4e8d-9ed1-b402c3461ad8",
-      "4cebcbff-8b75-4949-a9a0-62938f778099",
-      "26c299a3-d1b6-40b8-ad77-3a2ed1b9fadf"
-    ],
-    "source_projects": [
-      "-Users-alcatraz627--claude"
-    ],
-    "occurrences": 1,
-    "first_seen": "2026-10-11T23:00:58.175467+00:00",
-    "last_seen": "2026-10-11T23:00:58.175467+00:00",
-    "occurrence_history": [
-      "2026-10-11T23:00:58.175467+00:00"
-    ],
-    "strength": 0.02032699396491371,
+    "strength": 0.020779416560435537,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -4676,7 +3785,7 @@
     "occurrence_history": [
       "2026-10-12T23:01:13.926405+00:00"
     ],
-    "strength": 0.03060693035633488,
+    "strength": 0.025421626643086042,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -4706,7 +3815,7 @@
     "occurrence_history": [
       "2026-10-12T23:01:13.926405+00:00"
     ],
-    "strength": 0.061766559627905164,
+    "strength": 0.051302316161983975,
     "ease": 2.5,
     "reactivations": 6
   },
@@ -4736,7 +3845,7 @@
     "occurrence_history": [
       "2026-10-12T23:01:13.926405+00:00"
     ],
-    "strength": 0.02994156230511021,
+    "strength": 0.024868982585627652,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -4766,7 +3875,7 @@
     "occurrence_history": [
       "2026-10-12T23:01:13.926405+00:00"
     ],
-    "strength": 0.029276194253885526,
+    "strength": 0.024316338528169255,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -4796,7 +3905,7 @@
     "occurrence_history": [
       "2026-10-12T23:01:13.926405+00:00"
     ],
-    "strength": 0.028278142177048528,
+    "strength": 0.023487372441981676,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -4826,7 +3935,7 @@
     "occurrence_history": [
       "2026-10-12T23:01:13.926405+00:00"
     ],
-    "strength": 0.02661472204898685,
+    "strength": 0.022105762298335687,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -4856,7 +3965,7 @@
     "occurrence_history": [
       "2026-10-12T23:01:13.926405+00:00"
     ],
-    "strength": 0.02994156230511021,
+    "strength": 0.024868982585627652,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -4886,7 +3995,7 @@
     "occurrence_history": [
       "2026-10-12T23:01:13.926405+00:00"
     ],
-    "strength": 0.029276194253885526,
+    "strength": 0.024316338528169255,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -4916,7 +4025,7 @@
     "occurrence_history": [
       "2026-10-12T23:01:13.926405+00:00"
     ],
-    "strength": 0.027280090100211526,
+    "strength": 0.022658406355794088,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -4946,7 +4055,7 @@
     "occurrence_history": [
       "2026-10-12T23:01:13.926405+00:00"
     ],
-    "strength": 0.028278142177048528,
+    "strength": 0.023487372441981676,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -4976,7 +4085,7 @@
     "occurrence_history": [
       "2026-10-12T23:01:13.926405+00:00"
     ],
-    "strength": 0.01270392920454581,
+    "strength": 0.009042405877415645,
     "ease": 1.4,
     "reactivations": 10
   },
@@ -5006,7 +4115,7 @@
     "occurrence_history": [
       "2026-10-12T23:01:13.926405+00:00"
     ],
-    "strength": 0.027280090100211526,
+    "strength": 0.022658406355794088,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -5036,7 +4145,7 @@
     "occurrence_history": [
       "2026-10-12T23:01:13.926405+00:00"
     ],
-    "strength": 0.03160498243317191,
+    "strength": 0.02625059272927366,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -5066,7 +4175,7 @@
     "occurrence_history": [
       "2026-10-12T23:01:13.926405+00:00"
     ],
-    "strength": 0.0289435102282732,
+    "strength": 0.024040016499440067,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -5102,7 +4211,7 @@
     "occurrence_history": [
       "2026-10-13T11:12:29.314804+00:00"
     ],
-    "strength": 0.03160498243317191,
+    "strength": 0.02625059272927366,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -5138,7 +4247,7 @@
     "occurrence_history": [
       "2026-10-13T11:12:29.314804+00:00"
     ],
-    "strength": 0.02661472204898685,
+    "strength": 0.022105762298335687,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -5174,7 +4283,7 @@
     "occurrence_history": [
       "2026-10-13T11:12:29.314804+00:00"
     ],
-    "strength": 0.015495207849748591,
+    "strength": 0.011744802998469882,
     "ease": 1.7,
     "reactivations": 6
   },
@@ -5210,7 +4319,7 @@
     "occurrence_history": [
       "2026-10-13T11:12:29.314804+00:00"
     ],
-    "strength": 0.02994156230511021,
+    "strength": 0.024868982585627652,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -5246,7 +4355,7 @@
     "occurrence_history": [
       "2026-10-13T11:12:29.314804+00:00"
     ],
-    "strength": 0.028278142177048528,
+    "strength": 0.023487372441981676,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -5282,7 +4391,7 @@
     "occurrence_history": [
       "2026-10-13T11:12:29.314804+00:00"
     ],
-    "strength": 0.027280090100211526,
+    "strength": 0.022658406355794088,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -5318,7 +4427,7 @@
     "occurrence_history": [
       "2026-10-13T11:12:29.314804+00:00"
     ],
-    "strength": 0.028278142177048528,
+    "strength": 0.023487372441981676,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -5354,7 +4463,7 @@
     "occurrence_history": [
       "2026-10-13T11:12:29.314804+00:00"
     ],
-    "strength": 0.025949353997762187,
+    "strength": 0.0215531182408773,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -5390,7 +4499,7 @@
     "occurrence_history": [
       "2026-10-13T11:12:29.314804+00:00"
     ],
-    "strength": 0.02661472204898685,
+    "strength": 0.022105762298335687,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -5435,7 +4544,7 @@
     "occurrence_history": [
       "2026-10-13T23:01:01.984227+00:00"
     ],
-    "strength": 0.003487226410360752,
+    "strength": 0.0024140352602901264,
     "ease": 1.3,
     "reactivations": 9
   },
@@ -5480,7 +4589,7 @@
     "occurrence_history": [
       "2026-10-13T23:01:01.984227+00:00"
     ],
-    "strength": 0.02831353409466685,
+    "strength": 0.023516768402484768,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -5525,7 +4634,7 @@
     "occurrence_history": [
       "2026-10-13T23:01:01.984227+00:00"
     ],
-    "strength": 0.011908047163194109,
+    "strength": 0.008475912760792088,
     "ease": 1.4,
     "reactivations": 9
   },
@@ -5570,7 +4679,7 @@
     "occurrence_history": [
       "2026-10-13T23:01:01.984227+00:00"
     ],
-    "strength": 0.031144887504133533,
+    "strength": 0.02586844524273324,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -5660,7 +4769,7 @@
     "occurrence_history": [
       "2026-10-13T23:01:01.984227+00:00"
     ],
-    "strength": 0.03185272585650019,
+    "strength": 0.026456364452795346,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -5705,7 +4814,7 @@
     "occurrence_history": [
       "2026-10-13T23:01:01.984227+00:00"
     ],
-    "strength": 0.02902137244703354,
+    "strength": 0.0241046876125469,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -5750,7 +4859,7 @@
     "occurrence_history": [
       "2026-10-13T23:01:01.984227+00:00"
     ],
-    "strength": 0.031144887504133533,
+    "strength": 0.02586844524273324,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -5795,7 +4904,7 @@
     "occurrence_history": [
       "2026-10-13T23:01:01.984227+00:00"
     ],
-    "strength": 0.026543938213750205,
+    "strength": 0.022046970377329497,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -5840,7 +4949,7 @@
     "occurrence_history": [
       "2026-10-13T23:01:01.984227+00:00"
     ],
-    "strength": 0.027605695742300197,
+    "strength": 0.022928849192422662,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -5892,7 +5001,7 @@
     "occurrence_history": [
       "2026-10-14T23:00:47.029897+00:00"
     ],
-    "strength": 0.033132859046950576,
+    "strength": 0.027519622598652396,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -5944,7 +5053,7 @@
     "occurrence_history": [
       "2026-10-14T23:00:47.029897+00:00"
     ],
-    "strength": 0.032756349285053415,
+    "strength": 0.0272068996145768,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -5996,7 +5105,7 @@
     "occurrence_history": [
       "2026-10-14T23:00:47.029897+00:00"
     ],
-    "strength": 0.02710870285659595,
+    "strength": 0.02251605485344289,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -6048,7 +5157,7 @@
     "occurrence_history": [
       "2026-10-14T23:00:47.029897+00:00"
     ],
-    "strength": 0.032003329761259094,
+    "strength": 0.026581453646425623,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -6100,7 +5209,7 @@
     "occurrence_history": [
       "2026-10-14T23:00:47.029897+00:00"
     ],
-    "strength": 0.03087380047556758,
+    "strength": 0.02564328469419882,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -6155,7 +5264,7 @@
     "occurrence_history": [
       "2026-10-15T23:00:42.654833+00:00"
     ],
-    "strength": 0.028037960992342133,
+    "strength": 0.023287881792863493,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -6210,7 +5319,7 @@
     "occurrence_history": [
       "2026-10-15T23:00:42.654833+00:00"
     ],
-    "strength": 0.034046095490701166,
+    "strength": 0.028278142177048535,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -6265,7 +5374,7 @@
     "occurrence_history": [
       "2026-10-15T23:00:42.654833+00:00"
     ],
-    "strength": 0.03604880699015416,
+    "strength": 0.029941562305110202,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -6320,7 +5429,7 @@
     "occurrence_history": [
       "2026-10-15T23:00:42.654833+00:00"
     ],
-    "strength": 0.03524772239037295,
+    "strength": 0.02927619425388552,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -6375,7 +5484,7 @@
     "occurrence_history": [
       "2026-10-15T23:00:42.654833+00:00"
     ],
-    "strength": 0.03805151848960721,
+    "strength": 0.03160498243317191,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -6430,7 +5539,7 @@
     "occurrence_history": [
       "2026-10-15T23:00:42.654833+00:00"
     ],
-    "strength": 0.036849891589935395,
+    "strength": 0.030606930356334893,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -6485,7 +5594,7 @@
     "occurrence_history": [
       "2026-10-15T23:00:42.654833+00:00"
     ],
-    "strength": 0.03004067249179514,
+    "strength": 0.02495130192092517,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -6540,7 +5649,7 @@
     "occurrence_history": [
       "2026-10-15T23:00:42.654833+00:00"
     ],
-    "strength": 0.026035249492889125,
+    "strength": 0.02162446166480182,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -6595,7 +5704,7 @@
     "occurrence_history": [
       "2026-10-15T23:00:42.654833+00:00"
     ],
-    "strength": 0.028037960992342133,
+    "strength": 0.023287881792863493,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -6650,7 +5759,7 @@
     "occurrence_history": [
       "2026-10-15T23:00:42.654833+00:00"
     ],
-    "strength": 0.02883904559212335,
+    "strength": 0.02395324984408818,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -6698,7 +5807,7 @@
     "occurrence_history": [
       "2026-10-16T23:00:52.189539+00:00"
     ],
-    "strength": 0.03920201232971848,
+    "strength": 0.032560564208866896,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -6746,7 +5855,7 @@
     "occurrence_history": [
       "2026-10-16T23:00:52.189539+00:00"
     ],
-    "strength": 0.03749757701103507,
+    "strength": 0.031144887504133547,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -6794,7 +5903,7 @@
     "occurrence_history": [
       "2026-10-16T23:00:52.189539+00:00"
     ],
-    "strength": 0.017912671361906246,
+    "strength": 0.013058337422829655,
     "ease": 1.5000000000000002,
     "reactivations": 11
   },
@@ -6842,7 +5951,7 @@
     "occurrence_history": [
       "2026-10-16T23:00:52.189539+00:00"
     ],
-    "strength": 0.03707146818136422,
+    "strength": 0.030790968327950214,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -6890,7 +5999,7 @@
     "occurrence_history": [
       "2026-10-16T23:00:52.189539+00:00"
     ],
-    "strength": 0.03834979467037675,
+    "strength": 0.031852725856500196,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -6938,7 +6047,7 @@
     "occurrence_history": [
       "2026-10-16T23:00:52.189539+00:00"
     ],
-    "strength": 0.036219250522022524,
+    "strength": 0.03008312997558356,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -6986,7 +6095,7 @@
     "occurrence_history": [
       "2026-10-16T23:00:52.189539+00:00"
     ],
-    "strength": 0.03749757701103507,
+    "strength": 0.031144887504133547,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -7034,7 +6143,7 @@
     "occurrence_history": [
       "2026-10-16T23:00:52.189539+00:00"
     ],
-    "strength": 0.03323648871432655,
+    "strength": 0.0276056957423002,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -7082,7 +6191,7 @@
     "occurrence_history": [
       "2026-10-16T23:00:52.189539+00:00"
     ],
-    "strength": 0.03494092403300996,
+    "strength": 0.02902137244703354,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -7130,7 +6239,7 @@
     "occurrence_history": [
       "2026-10-16T23:00:52.189539+00:00"
     ],
-    "strength": 0.03962812115938934,
+    "strength": 0.03291448338505023,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -7178,7 +6287,7 @@
     "occurrence_history": [
       "2026-10-16T23:00:52.189539+00:00"
     ],
-    "strength": 0.03067983573630144,
+    "strength": 0.025482180685200192,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -7226,7 +6335,7 @@
     "occurrence_history": [
       "2026-10-16T23:00:52.189539+00:00"
     ],
-    "strength": 0.03323648871432655,
+    "strength": 0.0276056957423002,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -7268,7 +6377,7 @@
     "occurrence_history": [
       "2026-10-17T23:00:39.001437+00:00"
     ],
-    "strength": 0.03989103937344157,
+    "strength": 0.03313285904695058,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -7310,7 +6419,7 @@
     "occurrence_history": [
       "2026-10-17T23:00:39.001437+00:00"
     ],
-    "strength": 0.06124330374613299,
+    "strength": 0.05124326811012744,
     "ease": 2.6,
     "reactivations": 5
   },
@@ -7394,7 +6503,7 @@
     "occurrence_history": [
       "2026-10-17T23:00:39.001437+00:00"
     ],
-    "strength": 0.03943773210783428,
+    "strength": 0.03275634928505342,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -7436,7 +6545,7 @@
     "occurrence_history": [
       "2026-10-17T23:00:39.001437+00:00"
     ],
-    "strength": 0.037171195779797835,
+    "strength": 0.030873800475567596,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -7478,7 +6587,7 @@
     "occurrence_history": [
       "2026-10-17T23:00:39.001437+00:00"
     ],
-    "strength": 0.03626458124858326,
+    "strength": 0.030120780951773278,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -7520,7 +6629,7 @@
     "occurrence_history": [
       "2026-10-17T23:00:39.001437+00:00"
     ],
-    "strength": 0.033998044920546824,
+    "strength": 0.028238232142287458,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -7562,7 +6671,7 @@
     "occurrence_history": [
       "2026-10-17T23:00:39.001437+00:00"
     ],
-    "strength": 0.0385311175766197,
+    "strength": 0.032003329761259094,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -7604,7 +6713,7 @@
     "occurrence_history": [
       "2026-10-17T23:00:39.001437+00:00"
     ],
-    "strength": 0.037624503045405135,
+    "strength": 0.031250310237464766,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -7646,7 +6755,7 @@
     "occurrence_history": [
       "2026-10-17T23:00:39.001437+00:00"
     ],
-    "strength": 0.0385311175766197,
+    "strength": 0.032003329761259094,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -7692,7 +6801,7 @@
     "occurrence_history": [
       "2026-10-19T08:04:29.197660+00:00"
     ],
-    "strength": 0.04873720035388483,
+    "strength": 0.04048033881873108,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -7738,7 +6847,7 @@
     "occurrence_history": [
       "2026-10-19T08:04:29.197660+00:00"
     ],
-    "strength": 0.06109053003338911,
+    "strength": 0.047733934888131616,
     "ease": 1.9,
     "reactivations": 10
   },
@@ -7784,7 +6893,7 @@
     "occurrence_history": [
       "2026-10-19T08:04:29.197660+00:00"
     ],
-    "strength": 0.046172084545785565,
+    "strength": 0.03834979467037675,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -7830,7 +6939,7 @@
     "occurrence_history": [
       "2026-10-19T08:04:29.197660+00:00"
     ],
-    "strength": 0.046172084545785565,
+    "strength": 0.03834979467037675,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -7876,7 +6985,7 @@
     "occurrence_history": [
       "2026-10-19T08:04:29.197660+00:00"
     ],
-    "strength": 0.045146038222545905,
+    "strength": 0.037497577011035066,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -7922,7 +7031,7 @@
     "occurrence_history": [
       "2026-10-19T08:04:29.197660+00:00"
     ],
-    "strength": 0.045146038222545905,
+    "strength": 0.037497577011035066,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -7968,7 +7077,7 @@
     "occurrence_history": [
       "2026-10-19T08:04:29.197660+00:00"
     ],
-    "strength": 0.041041852929587216,
+    "strength": 0.034088706373668266,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -8014,7 +7123,7 @@
     "occurrence_history": [
       "2026-10-19T08:04:29.197660+00:00"
     ],
-    "strength": 0.03488557499014911,
+    "strength": 0.028975400417618005,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -8061,7 +7170,7 @@
     "occurrence_history": [
       "2026-10-19T08:50:33.186194+00:00"
     ],
-    "strength": 0.046172084545785565,
+    "strength": 0.03834979467037675,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -8108,7 +7217,7 @@
     "occurrence_history": [
       "2026-10-19T08:50:33.186194+00:00"
     ],
-    "strength": 0.045146038222545905,
+    "strength": 0.037497577011035066,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -8155,7 +7264,7 @@
     "occurrence_history": [
       "2026-10-19T08:50:33.186194+00:00"
     ],
-    "strength": 0.01589710570307662,
+    "strength": 0.01242142453381342,
     "ease": 1.8999999999999997,
     "reactivations": 4
   },
@@ -8209,7 +7318,7 @@
     "occurrence_history": [
       "2026-10-20T07:49:02.619011+00:00"
     ],
-    "strength": 0.010579200365932602,
+    "strength": 0.007712237066764868,
     "ease": 1.4999999999999996,
     "reactivations": 4
   },
@@ -8263,7 +7372,7 @@
     "occurrence_history": [
       "2026-10-20T07:49:02.619011+00:00"
     ],
-    "strength": 0.04719813086902528,
+    "strength": 0.03920201232971848,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -8317,7 +7426,7 @@
     "occurrence_history": [
       "2026-10-20T07:49:02.619011+00:00"
     ],
-    "strength": 0.046172084545785565,
+    "strength": 0.03834979467037675,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -8371,7 +7480,7 @@
     "occurrence_history": [
       "2026-10-20T07:49:02.619011+00:00"
     ],
-    "strength": 0.04360696873768641,
+    "strength": 0.036219250522022524,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -8425,7 +7534,7 @@
     "occurrence_history": [
       "2026-10-20T07:49:02.619011+00:00"
     ],
-    "strength": 0.045146038222545905,
+    "strength": 0.037497577011035066,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -8479,7 +7588,7 @@
     "occurrence_history": [
       "2026-10-20T07:49:02.619011+00:00"
     ],
-    "strength": 0.03847673712148801,
+    "strength": 0.031958162225313995,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -8535,7 +7644,7 @@
     "occurrence_history": [
       "2026-10-20T23:01:15.521429+00:00"
     ],
-    "strength": 0.04873720035388483,
+    "strength": 0.04048033881873108,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -8591,7 +7700,7 @@
     "occurrence_history": [
       "2026-10-20T23:01:15.521429+00:00"
     ],
-    "strength": 0.0061150469907070345,
+    "strength": 0.004551387971690486,
     "ease": 1.6,
     "reactivations": 1
   },
@@ -8647,7 +7756,7 @@
     "occurrence_history": [
       "2026-10-20T23:01:15.521429+00:00"
     ],
-    "strength": 0.046172084545785565,
+    "strength": 0.03834979467037675,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -8703,7 +7812,7 @@
     "occurrence_history": [
       "2026-10-20T23:01:15.521429+00:00"
     ],
-    "strength": 0.045146038222545905,
+    "strength": 0.037497577011035066,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -8759,7 +7868,7 @@
     "occurrence_history": [
       "2026-10-20T23:01:15.521429+00:00"
     ],
-    "strength": 0.07542641974888006,
+    "strength": 0.06311051189858323,
     "ease": 2.6,
     "reactivations": 1
   },
@@ -8815,7 +7924,7 @@
     "occurrence_history": [
       "2026-10-20T23:01:15.521429+00:00"
     ],
-    "strength": 0.03847673712148801,
+    "strength": 0.031958162225313995,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -8871,7 +7980,7 @@
     "occurrence_history": [
       "2026-10-20T23:01:15.521429+00:00"
     ],
-    "strength": 0.04206789925282689,
+    "strength": 0.03494092403300996,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -8927,7 +8036,7 @@
     "occurrence_history": [
       "2026-10-20T23:01:15.521429+00:00"
     ],
-    "strength": 0.041041852929587216,
+    "strength": 0.034088706373668266,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -8983,7 +8092,7 @@
     "occurrence_history": [
       "2026-10-20T23:01:15.521429+00:00"
     ],
-    "strength": 0.0359116213133888,
+    "strength": 0.029827618076959717,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -9041,7 +8150,7 @@
     "occurrence_history": [
       "2026-10-22T04:59:19.176089+00:00"
     ],
-    "strength": 0.052254509445207764,
+    "strength": 0.043401759473038426,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -9099,7 +8208,7 @@
     "occurrence_history": [
       "2026-10-22T04:59:19.176089+00:00"
     ],
-    "strength": 0.053415720766212434,
+    "strength": 0.04436624301688378,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -9157,7 +8266,7 @@
     "occurrence_history": [
       "2026-10-22T04:59:19.176089+00:00"
     ],
-    "strength": 0.05109329812420317,
+    "strength": 0.04243727592919316,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -9215,7 +8324,7 @@
     "occurrence_history": [
       "2026-10-22T04:59:19.176089+00:00"
     ],
-    "strength": 0.05051269246370085,
+    "strength": 0.041955034157270504,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -9273,7 +8382,7 @@
     "occurrence_history": [
       "2026-10-22T04:59:19.176089+00:00"
     ],
-    "strength": 0.043545424537673176,
+    "strength": 0.03616813289419873,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -9331,7 +8440,7 @@
     "occurrence_history": [
       "2026-10-22T04:59:19.176089+00:00"
     ],
-    "strength": 0.04180360755616625,
+    "strength": 0.034721407578430785,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -9389,7 +8498,7 @@
     "occurrence_history": [
       "2026-10-22T04:59:19.176089+00:00"
     ],
-    "strength": 0.045287241519180094,
+    "strength": 0.03761485820996668,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -9447,7 +8556,7 @@
     "occurrence_history": [
       "2026-10-22T04:59:19.176089+00:00"
     ],
-    "strength": 0.04644845284018472,
+    "strength": 0.03857934175381198,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -9505,7 +8614,7 @@
     "occurrence_history": [
       "2026-10-22T04:59:19.176089+00:00"
     ],
-    "strength": 0.04238421321666853,
+    "strength": 0.03520364935035341,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -9556,7 +8665,7 @@
     "occurrence_history": [
       "2026-10-22T23:00:51.295215+00:00"
     ],
-    "strength": 0.056825234857672796,
+    "strength": 0.0471981308690253,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -9607,7 +8716,7 @@
     "occurrence_history": [
       "2026-10-22T23:00:51.295215+00:00"
     ],
-    "strength": 0.058678231646509975,
+    "strength": 0.04873720035388483,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -9658,7 +8767,7 @@
     "occurrence_history": [
       "2026-10-22T23:00:51.295215+00:00"
     ],
-    "strength": 0.05558990366511465,
+    "strength": 0.046172084545785565,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -9709,7 +8818,7 @@
     "occurrence_history": [
       "2026-10-22T23:00:51.295215+00:00"
     ],
-    "strength": 0.05435457247255657,
+    "strength": 0.04514603822254592,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -9760,7 +8869,7 @@
     "occurrence_history": [
       "2026-10-22T23:00:51.295215+00:00"
     ],
-    "strength": 0.05435457247255657,
+    "strength": 0.04514603822254592,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -9811,7 +8920,7 @@
     "occurrence_history": [
       "2026-10-22T23:00:51.295215+00:00"
     ],
-    "strength": 0.05250157568371943,
+    "strength": 0.04360696873768641,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -9862,7 +8971,7 @@
     "occurrence_history": [
       "2026-10-22T23:00:51.295215+00:00"
     ],
-    "strength": 0.05373690687627754,
+    "strength": 0.04463301506092609,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -9913,7 +9022,7 @@
     "occurrence_history": [
       "2026-10-22T23:00:51.295215+00:00"
     ],
-    "strength": 0.05250157568371943,
+    "strength": 0.04360696873768641,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -9964,7 +9073,7 @@
     "occurrence_history": [
       "2026-10-22T23:00:51.295215+00:00"
     ],
-    "strength": 0.049413247702324165,
+    "strength": 0.041041852929587216,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -10015,7 +9124,7 @@
     "occurrence_history": [
       "2026-10-22T23:00:51.295215+00:00"
     ],
-    "strength": 0.046324919720928906,
+    "strength": 0.038476737121488004,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -10066,7 +9175,7 @@
     "occurrence_history": [
       "2026-10-22T23:00:51.295215+00:00"
     ],
-    "strength": 0.05064857889488227,
+    "strength": 0.04206789925282689,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -10117,7 +9226,7 @@
     "occurrence_history": [
       "2026-10-22T23:00:51.295215+00:00"
     ],
-    "strength": 0.04817791650976605,
+    "strength": 0.04001580660634752,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -10174,7 +9283,7 @@
     "occurrence_history": [
       "2026-10-23T23:01:06.896912+00:00"
     ],
-    "strength": 0.009234615522128432,
+    "strength": 0.006999502112246288,
     "ease": 1.6999999999999995,
     "reactivations": 0
   },
@@ -10231,7 +9340,7 @@
     "occurrence_history": [
       "2026-10-23T23:01:06.896912+00:00"
     ],
-    "strength": 0.060316737529660006,
+    "strength": 0.047129321358510216,
     "ease": 1.9,
     "reactivations": 4
   },
@@ -10288,7 +9397,7 @@
     "occurrence_history": [
       "2026-10-23T23:01:06.896912+00:00"
     ],
-    "strength": 0.056825234857672796,
+    "strength": 0.0471981308690253,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -10345,7 +9454,7 @@
     "occurrence_history": [
       "2026-10-23T23:01:06.896912+00:00"
     ],
-    "strength": 0.05558990366511465,
+    "strength": 0.046172084545785565,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -10402,7 +9511,7 @@
     "occurrence_history": [
       "2026-10-23T23:01:06.896912+00:00"
     ],
-    "strength": 0.05435457247255657,
+    "strength": 0.04514603822254592,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -10459,7 +9568,7 @@
     "occurrence_history": [
       "2026-10-23T23:01:06.896912+00:00"
     ],
-    "strength": 0.021830727119121724,
+    "strength": 0.01591460006983974,
     "ease": 1.5000000000000002,
     "reactivations": 7
   },
@@ -10516,7 +9625,7 @@
     "occurrence_history": [
       "2026-10-23T23:01:06.896912+00:00"
     ],
-    "strength": 0.06741062917796764,
+    "strength": 0.05554464684463886,
     "ease": 2.4,
     "reactivations": 1
   },
@@ -10573,7 +9682,7 @@
     "occurrence_history": [
       "2026-10-23T23:01:06.896912+00:00"
     ],
-    "strength": 0.0019677685779127306,
+    "strength": 0.0013621893654679215,
     "ease": 1.3,
     "reactivations": 1
   },
@@ -10630,7 +9739,7 @@
     "occurrence_history": [
       "2026-10-23T23:01:06.896912+00:00"
     ],
-    "strength": 0.05435457247255657,
+    "strength": 0.04514603822254592,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -10687,7 +9796,7 @@
     "occurrence_history": [
       "2026-10-23T23:01:06.896912+00:00"
     ],
-    "strength": 0.05558990366511465,
+    "strength": 0.046172084545785565,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -10744,7 +9853,7 @@
     "occurrence_history": [
       "2026-10-23T23:01:06.896912+00:00"
     ],
-    "strength": 0.05064857889488227,
+    "strength": 0.04206789925282689,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -10801,7 +9910,7 @@
     "occurrence_history": [
       "2026-10-23T23:01:06.896912+00:00"
     ],
-    "strength": 0.049413247702324165,
+    "strength": 0.041041852929587216,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -10843,7 +9952,7 @@
     "occurrence_history": [
       "2026-10-24T23:00:50.397633+00:00"
     ],
-    "strength": 0.06151490773263532,
+    "strength": 0.05109329812420317,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -10885,7 +9994,7 @@
     "occurrence_history": [
       "2026-10-24T23:00:50.397633+00:00"
     ],
-    "strength": 0.06291297381746792,
+    "strength": 0.052254509445207764,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -10927,7 +10036,7 @@
     "occurrence_history": [
       "2026-10-24T23:00:50.397633+00:00"
     ],
-    "strength": 0.059417808605386396,
+    "strength": 0.049351481142696246,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -10969,7 +10078,7 @@
     "occurrence_history": [
       "2026-10-24T23:00:50.397633+00:00"
     ],
-    "strength": 0.055922643393304855,
+    "strength": 0.04644845284018472,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -11011,7 +10120,7 @@
     "occurrence_history": [
       "2026-10-24T23:00:50.397633+00:00"
     ],
-    "strength": 0.059417808605386396,
+    "strength": 0.049351481142696246,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -11053,7 +10162,7 @@
     "occurrence_history": [
       "2026-10-24T23:00:50.397633+00:00"
     ],
-    "strength": 0.05732070947813746,
+    "strength": 0.047609664161189315,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -11095,7 +10204,7 @@
     "occurrence_history": [
       "2026-10-24T23:00:50.397633+00:00"
     ],
-    "strength": 0.060815874690219006,
+    "strength": 0.05051269246370085,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -11145,7 +10254,7 @@
     "occurrence_history": [
       "2026-10-26T20:26:53.542977+00:00"
     ],
-    "strength": 0.023659290100310957,
+    "strength": 0.01822367773351498,
     "ease": 1.8,
     "reactivations": 1
   },
@@ -11195,7 +10304,7 @@
     "occurrence_history": [
       "2026-10-26T20:26:53.542977+00:00"
     ],
-    "strength": 0.07515633661107911,
+    "strength": 0.06242365068777652,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -11245,7 +10354,7 @@
     "occurrence_history": [
       "2026-10-26T20:26:53.542977+00:00"
     ],
-    "strength": 0.1156190414719971,
+    "strength": 0.09526715453320074,
     "ease": 2.4,
     "reactivations": 3
   },
@@ -11295,7 +10404,7 @@
     "occurrence_history": [
       "2026-10-26T20:26:53.542977+00:00"
     ],
-    "strength": 0.07120073994733812,
+    "strength": 0.059138195388419884,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -11345,7 +10454,7 @@
     "occurrence_history": [
       "2026-10-26T20:26:53.542977+00:00"
     ],
-    "strength": 0.07120073994733812,
+    "strength": 0.059138195388419884,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -11395,7 +10504,7 @@
     "occurrence_history": [
       "2026-10-26T20:26:53.542977+00:00"
     ],
-    "strength": 0.0696185012818417,
+    "strength": 0.0578240132686772,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -11445,7 +10554,7 @@
     "occurrence_history": [
       "2026-10-26T20:26:53.542977+00:00"
     ],
-    "strength": 0.05091498662748903,
+    "strength": 0.04119449419319556,
     "ease": 2.1999999999999997,
     "reactivations": 1
   },
@@ -11495,7 +10604,7 @@
     "occurrence_history": [
       "2026-10-26T20:26:53.542977+00:00"
     ],
-    "strength": 0.06487178528535249,
+    "strength": 0.053881466909449206,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -11545,7 +10654,7 @@
     "occurrence_history": [
       "2026-10-26T20:26:53.542977+00:00"
     ],
-    "strength": 0.0632895466198561,
+    "strength": 0.05256728478970655,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -11595,7 +10704,7 @@
     "occurrence_history": [
       "2026-10-26T20:26:53.542977+00:00"
     ],
-    "strength": 0.05696059195787052,
+    "strength": 0.04731055631073592,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -11634,7 +10743,7 @@
     "occurrence_history": [
       "2026-10-27T06:38:11.577928+00:00"
     ],
-    "strength": 0.07574546802908307,
+    "strength": 0.06291297381746792,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -11673,7 +10782,7 @@
     "occurrence_history": [
       "2026-10-27T06:38:11.577928+00:00"
     ],
-    "strength": 0.027147002727374026,
+    "strength": 0.019790164988255664,
     "ease": 1.5000000000000002,
     "reactivations": 5
   },
@@ -11712,7 +10821,7 @@
     "occurrence_history": [
       "2026-10-27T06:38:11.577928+00:00"
     ],
-    "strength": 0.07153738647191182,
+    "strength": 0.05941780860538641,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -11751,7 +10860,7 @@
     "occurrence_history": [
       "2026-10-27T06:38:11.577928+00:00"
     ],
-    "strength": 0.07742870065195165,
+    "strength": 0.0643110399023006,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -11790,7 +10899,7 @@
     "occurrence_history": [
       "2026-10-27T06:38:11.577928+00:00"
     ],
-    "strength": 0.07406223540621458,
+    "strength": 0.06151490773263532,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -11829,7 +10938,7 @@
     "occurrence_history": [
       "2026-10-27T06:38:11.577928+00:00"
     ],
-    "strength": 0.06732930491474055,
+    "strength": 0.055922643393304855,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -11868,7 +10977,7 @@
     "occurrence_history": [
       "2026-10-27T06:38:11.577928+00:00"
     ],
-    "strength": 0.06312122335756928,
+    "strength": 0.052427478181223314,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -11907,7 +11016,7 @@
     "occurrence_history": [
       "2026-10-27T06:38:11.577928+00:00"
     ],
-    "strength": 0.05891314180039798,
+    "strength": 0.048932312969141745,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -11946,7 +11055,7 @@
     "occurrence_history": [
       "2026-10-27T06:38:11.577928+00:00"
     ],
-    "strength": 0.06901253753760904,
+    "strength": 0.05732070947813746,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -11985,7 +11094,7 @@
     "occurrence_history": [
       "2026-10-27T06:38:11.577928+00:00"
     ],
-    "strength": 0.06564607229187201,
+    "strength": 0.05452457730847222,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -12039,7 +11148,7 @@
       "2026-10-28T06:50:45.847647+00:00",
       "2026-10-29T23:01:18.450425+00:00"
     ],
-    "strength": 0.0823709581403741,
+    "strength": 0.06841599989606446,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -12083,7 +11192,7 @@
     "occurrence_history": [
       "2026-10-28T06:50:45.847647+00:00"
     ],
-    "strength": 0.08058028513732246,
+    "strength": 0.06692869555049784,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -12127,7 +11236,7 @@
     "occurrence_history": [
       "2026-10-28T06:50:45.847647+00:00"
     ],
-    "strength": 0.08058028513732246,
+    "strength": 0.06692869555049784,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -12171,7 +11280,7 @@
     "occurrence_history": [
       "2026-10-28T06:50:45.847647+00:00"
     ],
-    "strength": 0.07878961213427084,
+    "strength": 0.0654413912049312,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -12215,7 +11324,7 @@
     "occurrence_history": [
       "2026-10-28T06:50:45.847647+00:00"
     ],
-    "strength": 0.07610360262969343,
+    "strength": 0.06321043468658129,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -12259,7 +11368,7 @@
     "occurrence_history": [
       "2026-10-28T06:50:45.847647+00:00"
     ],
-    "strength": 0.06983624711901279,
+    "strength": 0.058004869477098105,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -12303,7 +11412,7 @@
     "occurrence_history": [
       "2026-10-28T06:50:45.847647+00:00"
     ],
-    "strength": 0.0671502376144354,
+    "strength": 0.05577391295874821,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -12347,7 +11456,7 @@
     "occurrence_history": [
       "2026-10-28T06:50:45.847647+00:00"
     ],
-    "strength": 0.06267355510680638,
+    "strength": 0.05205565209483165,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -12391,7 +11500,7 @@
     "occurrence_history": [
       "2026-10-28T06:50:45.847647+00:00"
     ],
-    "strength": 0.11199373749168422,
+    "strength": 0.09302020646079304,
     "ease": 2.5,
     "reactivations": 2
   },
@@ -12436,7 +11545,7 @@
     "occurrence_history": [
       "2026-10-28T23:01:23.605357+00:00"
     ],
-    "strength": 0.08505696764495146,
+    "strength": 0.07064695641441436,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -12481,7 +11590,7 @@
     "occurrence_history": [
       "2026-10-28T23:01:23.605357+00:00"
     ],
-    "strength": 0.0823709581403741,
+    "strength": 0.06841599989606446,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -12526,7 +11635,7 @@
     "occurrence_history": [
       "2026-10-28T23:01:23.605357+00:00"
     ],
-    "strength": 0.0823709581403741,
+    "strength": 0.06841599989606446,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -12571,7 +11680,7 @@
     "occurrence_history": [
       "2026-10-28T23:01:23.605357+00:00"
     ],
-    "strength": 0.14072144984793808,
+    "strength": 0.11774392533255625,
     "ease": 2.6,
     "reactivations": 3
   },
@@ -12616,7 +11725,7 @@
     "occurrence_history": [
       "2026-10-28T23:01:23.605357+00:00"
     ],
-    "strength": 0.07878961213427084,
+    "strength": 0.0654413912049312,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -12661,7 +11770,7 @@
     "occurrence_history": [
       "2026-10-28T23:01:23.605357+00:00"
     ],
-    "strength": 0.07610360262969343,
+    "strength": 0.06321043468658129,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -12706,7 +11815,7 @@
     "occurrence_history": [
       "2026-10-28T23:01:23.605357+00:00"
     ],
-    "strength": 0.07610360262969343,
+    "strength": 0.06321043468658129,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -12751,7 +11860,7 @@
     "occurrence_history": [
       "2026-10-28T23:01:23.605357+00:00"
     ],
-    "strength": 0.07162692012206442,
+    "strength": 0.059492173822664744,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -12796,7 +11905,7 @@
     "occurrence_history": [
       "2026-10-28T23:01:23.605357+00:00"
     ],
-    "strength": 0.0671502376144354,
+    "strength": 0.05577391295874821,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -12841,7 +11950,7 @@
     "occurrence_history": [
       "2026-10-28T23:01:23.605357+00:00"
     ],
-    "strength": 0.06983624711901279,
+    "strength": 0.058004869477098105,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -12886,7 +11995,7 @@
     "occurrence_history": [
       "2026-10-28T23:01:23.605357+00:00"
     ],
-    "strength": 0.073417593125116,
+    "strength": 0.06097947816823134,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -12919,7 +12028,7 @@
     "occurrence_history": [
       "2026-10-29T23:01:18.450425+00:00"
     ],
-    "strength": 0.08762867887273842,
+    "strength": 0.07278297861283456,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -12952,7 +12061,7 @@
     "occurrence_history": [
       "2026-10-29T23:01:18.450425+00:00"
     ],
-    "strength": 0.08572370759289624,
+    "strength": 0.07120073994733812,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -12985,7 +12094,7 @@
     "occurrence_history": [
       "2026-10-29T23:01:18.450425+00:00"
     ],
-    "strength": 0.08381873631305409,
+    "strength": 0.0696185012818417,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -13018,7 +12127,7 @@
     "occurrence_history": [
       "2026-10-29T23:01:18.450425+00:00"
     ],
-    "strength": 0.08572370759289624,
+    "strength": 0.07120073994733812,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -13051,7 +12160,7 @@
     "occurrence_history": [
       "2026-10-29T23:01:18.450425+00:00"
     ],
-    "strength": 0.08286625067313302,
+    "strength": 0.0688273819490935,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -13084,7 +12193,7 @@
     "occurrence_history": [
       "2026-10-29T23:01:18.450425+00:00"
     ],
-    "strength": 0.08096127939329088,
+    "strength": 0.06724514328359711,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -13117,7 +12226,7 @@
     "occurrence_history": [
       "2026-10-29T23:01:18.450425+00:00"
     ],
-    "strength": 0.07619885119368555,
+    "strength": 0.0632895466198561,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -13150,7 +12259,7 @@
     "occurrence_history": [
       "2026-10-29T23:01:18.450425+00:00"
     ],
-    "strength": 0.0647690235146327,
+    "strength": 0.05379611462687768,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -13183,7 +12292,7 @@
     "occurrence_history": [
       "2026-10-29T23:01:18.450425+00:00"
     ],
-    "strength": 0.06857896607431702,
+    "strength": 0.05696059195787052,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -13223,7 +12332,7 @@
     "occurrence_history": [
       "2026-10-30T23:01:17.419640+00:00"
     ],
-    "strength": 0.09322199880078554,
+    "strength": 0.07742870065195165,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -13263,7 +12372,7 @@
     "occurrence_history": [
       "2026-10-30T23:01:17.419640+00:00"
     ],
-    "strength": 0.09322199880078554,
+    "strength": 0.07742870065195165,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -13303,7 +12412,7 @@
     "occurrence_history": [
       "2026-10-30T23:01:17.419640+00:00"
     ],
-    "strength": 0.0911954336094641,
+    "strength": 0.07574546802908311,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -13343,7 +12452,7 @@
     "occurrence_history": [
       "2026-10-30T23:01:17.419640+00:00"
     ],
-    "strength": 0.08612902063116051,
+    "strength": 0.07153738647191182,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -13383,7 +12492,7 @@
     "occurrence_history": [
       "2026-10-30T23:01:17.419640+00:00"
     ],
-    "strength": 0.08308917284417837,
+    "strength": 0.06901253753760904,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -13423,7 +12532,7 @@
     "occurrence_history": [
       "2026-10-30T23:01:17.419640+00:00"
     ],
-    "strength": 0.08612902063116051,
+    "strength": 0.07153738647191182,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -13463,7 +12572,7 @@
     "occurrence_history": [
       "2026-10-30T23:01:17.419640+00:00"
     ],
-    "strength": 0.08106260765285697,
+    "strength": 0.06732930491474054,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -13503,7 +12612,7 @@
     "occurrence_history": [
       "2026-10-30T23:01:17.419640+00:00"
     ],
-    "strength": 0.07599619467455343,
+    "strength": 0.06312122335756928,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -13543,7 +12652,7 @@
     "occurrence_history": [
       "2026-10-30T23:01:17.419640+00:00"
     ],
-    "strength": 0.06586336871794629,
+    "strength": 0.054705060243226696,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -13581,7 +12690,7 @@
     "occurrence_history": [
       "2026-10-31T23:01:27.819667+00:00"
     ],
-    "strength": 0.09917233914977183,
+    "strength": 0.0823709581403741,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -13619,7 +12728,7 @@
     "occurrence_history": [
       "2026-10-31T23:01:27.819667+00:00"
     ],
-    "strength": 0.09701641873347243,
+    "strength": 0.08058028513732246,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -13657,7 +12766,7 @@
     "occurrence_history": [
       "2026-10-31T23:01:27.819667+00:00"
     ],
-    "strength": 0.09486049831717303,
+    "strength": 0.07878961213427084,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -13695,7 +12804,7 @@
     "occurrence_history": [
       "2026-10-31T23:01:27.819667+00:00"
     ],
-    "strength": 0.09162661769272397,
+    "strength": 0.07610360262969343,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -13733,7 +12842,7 @@
     "occurrence_history": [
       "2026-10-31T23:01:27.819667+00:00"
     ],
-    "strength": 0.07761313498677798,
+    "strength": 0.064464228109858,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -13771,7 +12880,7 @@
     "occurrence_history": [
       "2026-10-31T23:01:27.819667+00:00"
     ],
-    "strength": 0.08623681665197551,
+    "strength": 0.07162692012206441,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -13809,7 +12918,7 @@
     "occurrence_history": [
       "2026-10-31T23:01:27.819667+00:00"
     ],
-    "strength": 0.07545721457047859,
+    "strength": 0.06267355510680638,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -13847,7 +12956,7 @@
     "occurrence_history": [
       "2026-10-31T23:01:27.819667+00:00"
     ],
-    "strength": 0.08084701561122706,
+    "strength": 0.0671502376144354,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -13885,7 +12994,7 @@
     "occurrence_history": [
       "2026-10-31T23:01:27.819667+00:00"
     ],
-    "strength": 0.08839273706827487,
+    "strength": 0.073417593125116,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -13923,7 +13032,7 @@
     "occurrence_history": [
       "2026-10-31T23:01:27.819667+00:00"
     ],
-    "strength": 0.07330129415417917,
+    "strength": 0.06088288210375474,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -13959,7 +13068,7 @@
     "occurrence_history": [
       "2026-11-01T23:01:35.209632+00:00"
     ],
-    "strength": 0.10550248845720409,
+    "strength": 0.0876286788727384,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -13995,7 +13104,7 @@
     "occurrence_history": [
       "2026-11-01T23:01:35.209632+00:00"
     ],
-    "strength": 0.1009154237416734,
+    "strength": 0.08381873631305405,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -14031,7 +13140,7 @@
     "occurrence_history": [
       "2026-11-01T23:01:35.209632+00:00"
     ],
-    "strength": 0.09747512520502548,
+    "strength": 0.08096127939329087,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -14067,7 +13176,7 @@
     "occurrence_history": [
       "2026-11-01T23:01:35.209632+00:00"
     ],
-    "strength": 0.08600746341619901,
+    "strength": 0.07143642299408022,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -14103,7 +13212,7 @@
     "occurrence_history": [
       "2026-11-01T23:01:35.209632+00:00"
     ],
-    "strength": 0.08256716487955104,
+    "strength": 0.06857896607431702,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -14146,7 +13255,7 @@
     "occurrence_history": [
       "2026-11-03T05:40:23.955844+00:00"
     ],
-    "strength": 0.09149730150659477,
+    "strength": 0.07599619467455349,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -14189,7 +13298,7 @@
     "occurrence_history": [
       "2026-11-03T05:40:23.955844+00:00"
     ],
-    "strength": 0.10369694170747393,
+    "strength": 0.0861290206311605,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -14232,7 +13341,7 @@
     "occurrence_history": [
       "2026-11-03T05:40:23.955844+00:00"
     ],
-    "strength": 0.10369694170747393,
+    "strength": 0.0861290206311605,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -14275,7 +13384,7 @@
     "occurrence_history": [
       "2026-11-03T05:40:23.955844+00:00"
     ],
-    "strength": 0.0975971216070343,
+    "strength": 0.08106260765285697,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -14318,7 +13427,7 @@
     "occurrence_history": [
       "2026-11-03T05:40:23.955844+00:00"
     ],
-    "strength": 0.0975971216070343,
+    "strength": 0.08106260765285697,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -14361,7 +13470,7 @@
     "occurrence_history": [
       "2026-11-03T05:40:23.955844+00:00"
     ],
-    "strength": 0.10369694170747393,
+    "strength": 0.0861290206311605,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -14404,7 +13513,7 @@
     "occurrence_history": [
       "2026-11-03T05:40:23.955844+00:00"
     ],
-    "strength": 0.09149730150659477,
+    "strength": 0.07599619467455349,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -14447,7 +13556,7 @@
     "occurrence_history": [
       "2026-11-03T05:40:23.955844+00:00"
     ],
-    "strength": 0.0975971216070343,
+    "strength": 0.08106260765285697,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -14490,7 +13599,7 @@
     "occurrence_history": [
       "2026-11-03T05:40:23.955844+00:00"
     ],
-    "strength": 0.0975971216070343,
+    "strength": 0.08106260765285697,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -14533,7 +13642,7 @@
     "occurrence_history": [
       "2026-11-03T05:40:23.955844+00:00"
     ],
-    "strength": 0.08539748140615505,
+    "strength": 0.07092978169624987,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -14576,7 +13685,7 @@
     "occurrence_history": [
       "2026-11-03T05:40:23.955844+00:00"
     ],
-    "strength": 0.0975971216070343,
+    "strength": 0.08106260765285697,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -14619,7 +13728,7 @@
     "occurrence_history": [
       "2026-11-03T05:40:23.955844+00:00"
     ],
-    "strength": 0.08539748140615505,
+    "strength": 0.07092978169624987,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -14672,7 +13781,7 @@
     "occurrence_history": [
       "2026-11-03T23:00:36.530611+00:00"
     ],
-    "strength": 0.11940073388094623,
+    "strength": 0.09917233914977183,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -14725,7 +13834,7 @@
     "occurrence_history": [
       "2026-11-03T23:00:36.530611+00:00"
     ],
-    "strength": 0.11680506575309954,
+    "strength": 0.09701641873347241,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -14778,7 +13887,7 @@
     "occurrence_history": [
       "2026-11-03T23:00:36.530611+00:00"
     ],
-    "strength": 0.11680506575309954,
+    "strength": 0.09701641873347241,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -14831,7 +13940,7 @@
     "occurrence_history": [
       "2026-11-03T23:00:36.530611+00:00"
     ],
-    "strength": 0.10382672511386629,
+    "strength": 0.08623681665197551,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -14884,7 +13993,7 @@
     "occurrence_history": [
       "2026-11-03T23:00:36.530611+00:00"
     ],
-    "strength": 0.11031589543348293,
+    "strength": 0.09162661769272394,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -14937,7 +14046,7 @@
     "occurrence_history": [
       "2026-11-03T23:00:36.530611+00:00"
     ],
-    "strength": 0.11420939762525285,
+    "strength": 0.09486049831717298,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -14990,7 +14099,7 @@
     "occurrence_history": [
       "2026-11-03T23:00:36.530611+00:00"
     ],
-    "strength": 0.09344405260247968,
+    "strength": 0.07761313498677798,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -15043,7 +14152,7 @@
     "occurrence_history": [
       "2026-11-03T23:00:36.530611+00:00"
     ],
-    "strength": 0.11031589543348293,
+    "strength": 0.09162661769272394,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -15096,7 +14205,7 @@
     "occurrence_history": [
       "2026-11-03T23:00:36.530611+00:00"
     ],
-    "strength": 0.11680506575309954,
+    "strength": 0.09701641873347241,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -15149,7 +14258,7 @@
     "occurrence_history": [
       "2026-11-03T23:00:36.530611+00:00"
     ],
-    "strength": 0.08825271634678634,
+    "strength": 0.07330129415417917,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -15202,7 +14311,7 @@
     "occurrence_history": [
       "2026-11-03T23:00:36.530611+00:00"
     ],
-    "strength": 0.09733755479424976,
+    "strength": 0.08084701561122712,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -15255,7 +14364,7 @@
     "occurrence_history": [
       "2026-11-03T23:00:36.530611+00:00"
     ],
-    "strength": 0.10382672511386629,
+    "strength": 0.08623681665197551,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -15308,7 +14417,7 @@
     "occurrence_history": [
       "2026-11-03T23:00:36.530611+00:00"
     ],
-    "strength": 0.10642239324171293,
+    "strength": 0.08839273706827487,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -15361,7 +14470,7 @@
     "occurrence_history": [
       "2026-11-04T23:01:02.188066+00:00"
     ],
-    "strength": 0.11680506575309954,
+    "strength": 0.09701641873347241,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -15414,7 +14523,7 @@
     "occurrence_history": [
       "2026-11-04T23:01:02.188066+00:00"
     ],
-    "strength": 0.11420939762525285,
+    "strength": 0.09486049831717298,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -15467,7 +14576,7 @@
     "occurrence_history": [
       "2026-11-04T23:01:02.188066+00:00"
     ],
-    "strength": 0.10382672511386629,
+    "strength": 0.08623681665197551,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -15520,7 +14629,7 @@
     "occurrence_history": [
       "2026-11-04T23:01:02.188066+00:00"
     ],
-    "strength": 0.10642239324171293,
+    "strength": 0.08839273706827487,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -15573,7 +14682,7 @@
     "occurrence_history": [
       "2026-11-04T23:01:02.188066+00:00"
     ],
-    "strength": 0.09344405260247968,
+    "strength": 0.07761313498677798,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -15626,7 +14735,7 @@
     "occurrence_history": [
       "2026-11-04T23:01:02.188066+00:00"
     ],
-    "strength": 0.11031589543348293,
+    "strength": 0.09162661769272394,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -15679,7 +14788,7 @@
     "occurrence_history": [
       "2026-11-04T23:01:02.188066+00:00"
     ],
-    "strength": 0.10123105698601964,
+    "strength": 0.0840808962356761,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -15732,7 +14841,7 @@
     "occurrence_history": [
       "2026-11-04T23:01:02.188066+00:00"
     ],
-    "strength": 0.09084838447463303,
+    "strength": 0.07545721457047859,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -15785,7 +14894,7 @@
     "occurrence_history": [
       "2026-11-04T23:01:02.188066+00:00"
     ],
-    "strength": 0.10382672511386629,
+    "strength": 0.08623681665197551,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -15838,7 +14947,7 @@
     "occurrence_history": [
       "2026-11-04T23:01:02.188066+00:00"
     ],
-    "strength": 0.11031589543348293,
+    "strength": 0.09162661769272394,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -15891,7 +15000,7 @@
     "occurrence_history": [
       "2026-11-04T23:01:02.188066+00:00"
     ],
-    "strength": 0.09733755479424976,
+    "strength": 0.08084701561122712,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -15944,7 +15053,7 @@
     "occurrence_history": [
       "2026-11-04T23:01:02.188066+00:00"
     ],
-    "strength": 0.08435921415501636,
+    "strength": 0.0700674135297301,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -15992,7 +15101,7 @@
     "occurrence_history": [
       "2026-11-05T23:01:32.476155+00:00"
     ],
-    "strength": 0.12149935917580093,
+    "strength": 0.1009154237416734,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -16040,7 +15149,7 @@
     "occurrence_history": [
       "2026-11-05T23:01:32.476155+00:00"
     ],
-    "strength": 0.12426070824797826,
+    "strength": 0.10320895609943875,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -16088,7 +15197,7 @@
     "occurrence_history": [
       "2026-11-05T23:01:32.476155+00:00"
     ],
-    "strength": 0.12011868463971236,
+    "strength": 0.09976865756279081,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -16136,7 +15245,7 @@
     "occurrence_history": [
       "2026-11-05T23:01:32.476155+00:00"
     ],
-    "strength": 0.11321531195926908,
+    "strength": 0.09403482666837752,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -16184,7 +15293,7 @@
     "occurrence_history": [
       "2026-11-05T23:01:32.476155+00:00"
     ],
-    "strength": 0.11735733556753503,
+    "strength": 0.09747512520502548,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -16232,7 +15341,7 @@
     "occurrence_history": [
       "2026-11-05T23:01:32.476155+00:00"
     ],
-    "strength": 0.10355059020664867,
+    "strength": 0.08600746341619907,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -16280,7 +15389,7 @@
     "occurrence_history": [
       "2026-11-05T23:01:32.476155+00:00"
     ],
-    "strength": 0.09664721752620531,
+    "strength": 0.08027363252178572,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -16328,7 +15437,7 @@
     "occurrence_history": [
       "2026-11-05T23:01:32.476155+00:00"
     ],
-    "strength": 0.11045396288709179,
+    "strength": 0.09174129431061225,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -16376,7 +15485,7 @@
     "occurrence_history": [
       "2026-11-05T23:01:32.476155+00:00"
     ],
-    "strength": 0.09940856659838264,
+    "strength": 0.08256716487955104,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -16424,7 +15533,7 @@
     "occurrence_history": [
       "2026-11-05T23:01:32.476155+00:00"
     ],
-    "strength": 0.10355059020664867,
+    "strength": 0.08600746341619907,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -16464,7 +15573,7 @@
     "occurrence_history": [
       "2026-11-06T23:01:26.801869+00:00"
     ],
-    "strength": 0.13750493342666473,
+    "strength": 0.11420939762525285,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -16504,7 +15613,7 @@
     "occurrence_history": [
       "2026-11-06T23:01:26.801869+00:00"
     ],
-    "strength": 0.14063004554999803,
+    "strength": 0.11680506575309955,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -16544,7 +15653,7 @@
     "occurrence_history": [
       "2026-11-06T23:01:26.801869+00:00"
     ],
-    "strength": 0.13594237736499817,
+    "strength": 0.11291156356132961,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -16584,7 +15693,7 @@
     "occurrence_history": [
       "2026-11-06T23:01:26.801869+00:00"
     ],
-    "strength": 0.13281726524166482,
+    "strength": 0.11031589543348293,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -16624,7 +15733,7 @@
     "occurrence_history": [
       "2026-11-06T23:01:26.801869+00:00"
     ],
-    "strength": 0.12812959705666488,
+    "strength": 0.10642239324171293,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -16664,7 +15773,7 @@
     "occurrence_history": [
       "2026-11-06T23:01:26.801869+00:00"
     ],
-    "strength": 0.1171917046249985,
+    "strength": 0.09733755479424976,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -16704,7 +15813,7 @@
     "occurrence_history": [
       "2026-11-06T23:01:26.801869+00:00"
     ],
-    "strength": 0.11250403643999848,
+    "strength": 0.09344405260247968,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -16744,7 +15853,7 @@
     "occurrence_history": [
       "2026-11-06T23:01:26.801869+00:00"
     ],
-    "strength": 0.12187937280999832,
+    "strength": 0.10123105698601963,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -16785,7 +15894,7 @@
     "occurrence_history": [
       "2026-11-09T14:15:25.963480+00:00"
     ],
-    "strength": 0.1693146575782799,
+    "strength": 0.14063004554999803,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -16826,7 +15935,7 @@
     "occurrence_history": [
       "2026-11-09T14:15:25.963480+00:00"
     ],
-    "strength": 0.16555210963209593,
+    "strength": 0.13750493342666473,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -16867,7 +15976,7 @@
     "occurrence_history": [
       "2026-11-09T14:15:25.963480+00:00"
     ],
-    "strength": 0.15990828771281995,
+    "strength": 0.13281726524166482,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -16908,7 +16017,7 @@
     "occurrence_history": [
       "2026-11-09T14:15:25.963480+00:00"
     ],
-    "strength": 0.15426446579354394,
+    "strength": 0.12812959705666488,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -16949,7 +16058,7 @@
     "occurrence_history": [
       "2026-11-09T14:15:25.963480+00:00"
     ],
-    "strength": 0.14109554798190008,
+    "strength": 0.1171917046249985,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -16990,7 +16099,7 @@
     "occurrence_history": [
       "2026-11-09T14:15:25.963480+00:00"
     ],
-    "strength": 0.15050191784735997,
+    "strength": 0.1250044849333316,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -17031,7 +16140,7 @@
     "occurrence_history": [
       "2026-11-09T14:15:25.963480+00:00"
     ],
-    "strength": 0.13168917811643996,
+    "strength": 0.10937892431666515,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -17072,7 +16181,7 @@
     "occurrence_history": [
       "2026-11-09T14:15:25.963480+00:00"
     ],
-    "strength": 0.135451726062624,
+    "strength": 0.11250403643999848,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -17113,7 +16222,7 @@
     "occurrence_history": [
       "2026-11-09T14:15:25.963480+00:00"
     ],
-    "strength": 0.14109554798190008,
+    "strength": 0.1171917046249985,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -17141,7 +16250,7 @@
     "occurrence_history": [
       "2026-11-10T02:24:34.103962+00:00"
     ],
-    "strength": 0.1693146575782799,
+    "strength": 0.14063004554999803,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -17169,7 +16278,7 @@
     "occurrence_history": [
       "2026-11-10T02:24:34.103962+00:00"
     ],
-    "strength": 0.16555210963209593,
+    "strength": 0.13750493342666473,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -17197,7 +16306,7 @@
     "occurrence_history": [
       "2026-11-10T02:24:34.103962+00:00"
     ],
-    "strength": 0.163670835659004,
+    "strength": 0.13594237736499817,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -17225,7 +16334,7 @@
     "occurrence_history": [
       "2026-11-10T02:24:34.103962+00:00"
     ],
-    "strength": 0.15990828771281995,
+    "strength": 0.13281726524166482,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -17253,7 +16362,7 @@
     "occurrence_history": [
       "2026-11-10T02:24:34.103962+00:00"
     ],
-    "strength": 0.15050191784735997,
+    "strength": 0.1250044849333316,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -17281,7 +16390,7 @@
     "occurrence_history": [
       "2026-11-10T02:24:34.103962+00:00"
     ],
-    "strength": 0.13168917811643996,
+    "strength": 0.10937892431666515,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -17316,7 +16425,7 @@
     "occurrence_history": [
       "2026-11-11T02:00:18.900008+00:00"
     ],
-    "strength": 0.16555210963209593,
+    "strength": 0.13750493342666473,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -17351,7 +16460,7 @@
     "occurrence_history": [
       "2026-11-11T02:00:18.900008+00:00"
     ],
-    "strength": 0.1693146575782799,
+    "strength": 0.14063004554999803,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -17386,7 +16495,7 @@
     "occurrence_history": [
       "2026-11-11T02:00:18.900008+00:00"
     ],
-    "strength": 0.163670835659004,
+    "strength": 0.13594237736499817,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -17421,7 +16530,7 @@
     "occurrence_history": [
       "2026-11-11T02:00:18.900008+00:00"
     ],
-    "strength": 0.15050191784735997,
+    "strength": 0.1250044849333316,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -17456,7 +16565,7 @@
     "occurrence_history": [
       "2026-11-11T02:00:18.900008+00:00"
     ],
-    "strength": 0.15990828771281995,
+    "strength": 0.13281726524166482,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -17491,7 +16600,7 @@
     "occurrence_history": [
       "2026-11-11T02:00:18.900008+00:00"
     ],
-    "strength": 0.135451726062624,
+    "strength": 0.11250403643999848,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -17526,7 +16635,7 @@
     "occurrence_history": [
       "2026-11-11T02:00:18.900008+00:00"
     ],
-    "strength": 0.15426446579354394,
+    "strength": 0.12812959705666488,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -17561,7 +16670,7 @@
     "occurrence_history": [
       "2026-11-11T02:00:18.900008+00:00"
     ],
-    "strength": 0.1693146575782799,
+    "strength": 0.14063004554999803,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -17596,7 +16705,7 @@
     "occurrence_history": [
       "2026-11-11T02:00:18.900008+00:00"
     ],
-    "strength": 0.16555210963209593,
+    "strength": 0.13750493342666473,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -17631,7 +16740,7 @@
     "occurrence_history": [
       "2026-11-11T02:00:18.900008+00:00"
     ],
-    "strength": 0.14673936990117598,
+    "strength": 0.12187937280999832,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -17666,7 +16775,7 @@
     "occurrence_history": [
       "2026-11-11T02:00:18.900008+00:00"
     ],
-    "strength": 0.15990828771281995,
+    "strength": 0.13281726524166482,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -17701,7 +16810,7 @@
     "occurrence_history": [
       "2026-11-11T02:00:18.900008+00:00"
     ],
-    "strength": 0.163670835659004,
+    "strength": 0.13594237736499817,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -17730,7 +16839,7 @@
     "occurrence_history": [
       "2026-11-11T23:20:13.430044+00:00"
     ],
-    "strength": 0.15050191784735997,
+    "strength": 0.1250044849333316,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -17759,7 +16868,7 @@
     "occurrence_history": [
       "2026-11-11T23:20:13.430044+00:00"
     ],
-    "strength": 0.15990828771281995,
+    "strength": 0.13281726524166482,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -17788,7 +16897,7 @@
     "occurrence_history": [
       "2026-11-11T23:20:13.430044+00:00"
     ],
-    "strength": 0.13168917811643996,
+    "strength": 0.10937892431666515,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -17817,7 +16926,7 @@
     "occurrence_history": [
       "2026-11-11T23:20:13.430044+00:00"
     ],
-    "strength": 0.15990828771281995,
+    "strength": 0.13281726524166482,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -17846,7 +16955,7 @@
     "occurrence_history": [
       "2026-11-11T23:20:13.430044+00:00"
     ],
-    "strength": 0.15050191784735997,
+    "strength": 0.1250044849333316,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -17875,7 +16984,7 @@
     "occurrence_history": [
       "2026-11-11T23:20:13.430044+00:00"
     ],
-    "strength": 0.14109554798190008,
+    "strength": 0.1171917046249985,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -17904,7 +17013,7 @@
     "occurrence_history": [
       "2026-11-11T23:20:13.430044+00:00"
     ],
-    "strength": 0.15990828771281995,
+    "strength": 0.13281726524166482,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -17933,7 +17042,7 @@
     "occurrence_history": [
       "2026-11-11T23:20:13.430044+00:00"
     ],
-    "strength": 0.14109554798190008,
+    "strength": 0.1171917046249985,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -17962,7 +17071,7 @@
     "occurrence_history": [
       "2026-11-11T23:20:13.430044+00:00"
     ],
-    "strength": 0.15050191784735997,
+    "strength": 0.1250044849333316,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -17991,7 +17100,7 @@
     "occurrence_history": [
       "2026-11-11T23:20:13.430044+00:00"
     ],
-    "strength": 0.14109554798190008,
+    "strength": 0.1171917046249985,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -18030,7 +17139,7 @@
     "occurrence_history": [
       "2026-11-17T05:43:55.042693+00:00"
     ],
-    "strength": 0.16555210963209593,
+    "strength": 0.13750493342666473,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -18069,7 +17178,7 @@
     "occurrence_history": [
       "2026-11-17T05:43:55.042693+00:00"
     ],
-    "strength": 0.163670835659004,
+    "strength": 0.13594237736499817,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -18108,7 +17217,7 @@
     "occurrence_history": [
       "2026-11-17T05:43:55.042693+00:00"
     ],
-    "strength": 0.1693146575782799,
+    "strength": 0.14063004554999803,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -18147,7 +17256,7 @@
     "occurrence_history": [
       "2026-11-17T05:43:55.042693+00:00"
     ],
-    "strength": 0.15050191784735997,
+    "strength": 0.1250044849333316,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -18186,7 +17295,7 @@
     "occurrence_history": [
       "2026-11-17T05:43:55.042693+00:00"
     ],
-    "strength": 0.15990828771281995,
+    "strength": 0.13281726524166482,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -18225,7 +17334,7 @@
     "occurrence_history": [
       "2026-11-17T05:43:55.042693+00:00"
     ],
-    "strength": 0.135451726062624,
+    "strength": 0.11250403643999848,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -18264,7 +17373,7 @@
     "occurrence_history": [
       "2026-11-17T05:43:55.042693+00:00"
     ],
-    "strength": 0.14109554798190008,
+    "strength": 0.1171917046249985,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -18303,7 +17412,7 @@
     "occurrence_history": [
       "2026-11-17T05:43:55.042693+00:00"
     ],
-    "strength": 0.13168917811643996,
+    "strength": 0.10937892431666515,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -18342,7 +17451,7 @@
     "occurrence_history": [
       "2026-11-17T05:43:55.042693+00:00"
     ],
-    "strength": 0.15990828771281995,
+    "strength": 0.13281726524166482,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -18381,7 +17490,7 @@
     "occurrence_history": [
       "2026-11-17T05:43:55.042693+00:00"
     ],
-    "strength": 0.15426446579354394,
+    "strength": 0.12812959705666488,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -18420,7 +17529,7 @@
     "occurrence_history": [
       "2026-11-17T05:43:55.042693+00:00"
     ],
-    "strength": 0.15050191784735997,
+    "strength": 0.1250044849333316,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -18459,7 +17568,7 @@
     "occurrence_history": [
       "2026-11-17T05:43:55.042693+00:00"
     ],
-    "strength": 0.135451726062624,
+    "strength": 0.11250403643999848,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -18490,7 +17599,7 @@
     "occurrence_history": [
       "2026-11-19T23:01:14.345352+00:00"
     ],
-    "strength": 0.14109554798190008,
+    "strength": 0.1171917046249985,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -18521,7 +17630,7 @@
     "occurrence_history": [
       "2026-11-19T23:01:14.345352+00:00"
     ],
-    "strength": 0.1693146575782799,
+    "strength": 0.14063004554999803,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -18552,7 +17661,7 @@
     "occurrence_history": [
       "2026-11-19T23:01:14.345352+00:00"
     ],
-    "strength": 0.15990828771281995,
+    "strength": 0.13281726524166482,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -18583,7 +17692,7 @@
     "occurrence_history": [
       "2026-11-19T23:01:14.345352+00:00"
     ],
-    "strength": 0.15050191784735997,
+    "strength": 0.1250044849333316,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -18614,7 +17723,7 @@
     "occurrence_history": [
       "2026-11-19T23:01:14.345352+00:00"
     ],
-    "strength": 0.1693146575782799,
+    "strength": 0.14063004554999803,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -18645,7 +17754,7 @@
     "occurrence_history": [
       "2026-11-19T23:01:14.345352+00:00"
     ],
-    "strength": 0.15990828771281995,
+    "strength": 0.13281726524166482,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -18676,7 +17785,7 @@
     "occurrence_history": [
       "2026-11-19T23:01:14.345352+00:00"
     ],
-    "strength": 0.12228280825097998,
+    "strength": 0.10156614400833194,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -18708,7 +17817,7 @@
     "occurrence_history": [
       "2026-11-20T23:01:08.932600+00:00"
     ],
-    "strength": 0.1693146575782799,
+    "strength": 0.14063004554999803,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -18740,7 +17849,7 @@
     "occurrence_history": [
       "2026-11-20T23:01:08.932600+00:00"
     ],
-    "strength": 0.1693146575782799,
+    "strength": 0.14063004554999803,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -18772,7 +17881,7 @@
     "occurrence_history": [
       "2026-11-20T23:01:08.932600+00:00"
     ],
-    "strength": 0.17872102744374,
+    "strength": 0.14844282585833132,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -18804,7 +17913,7 @@
     "occurrence_history": [
       "2026-11-20T23:01:08.932600+00:00"
     ],
-    "strength": 0.1693146575782799,
+    "strength": 0.14063004554999803,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -18836,7 +17945,7 @@
     "occurrence_history": [
       "2026-11-20T23:01:08.932600+00:00"
     ],
-    "strength": 0.15990828771281995,
+    "strength": 0.13281726524166482,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -18868,7 +17977,7 @@
     "occurrence_history": [
       "2026-11-20T23:01:08.932600+00:00"
     ],
-    "strength": 0.15990828771281995,
+    "strength": 0.13281726524166482,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -18900,7 +18009,7 @@
     "occurrence_history": [
       "2026-11-20T23:01:08.932600+00:00"
     ],
-    "strength": 0.1693146575782799,
+    "strength": 0.14063004554999803,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -18932,7 +18041,7 @@
     "occurrence_history": [
       "2026-11-20T23:01:08.932600+00:00"
     ],
-    "strength": 0.12228280825097998,
+    "strength": 0.10156614400833194,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -18966,7 +18075,7 @@
     "occurrence_history": [
       "2026-11-21T23:00:54.604769+00:00"
     ],
-    "strength": 0.15990828771281995,
+    "strength": 0.13281726524166482,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -19000,7 +18109,7 @@
     "occurrence_history": [
       "2026-11-21T23:00:54.604769+00:00"
     ],
-    "strength": 0.1693146575782799,
+    "strength": 0.14063004554999803,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -19034,7 +18143,7 @@
     "occurrence_history": [
       "2026-11-21T23:00:54.604769+00:00"
     ],
-    "strength": 0.16555210963209593,
+    "strength": 0.13750493342666473,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -19068,7 +18177,7 @@
     "occurrence_history": [
       "2026-11-21T23:00:54.604769+00:00"
     ],
-    "strength": 0.17307720552446396,
+    "strength": 0.14375515767333133,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -19102,7 +18211,7 @@
     "occurrence_history": [
       "2026-11-21T23:00:54.604769+00:00"
     ],
-    "strength": 0.163670835659004,
+    "strength": 0.13594237736499817,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -19136,7 +18245,7 @@
     "occurrence_history": [
       "2026-11-21T23:00:54.604769+00:00"
     ],
-    "strength": 0.14109554798190008,
+    "strength": 0.1171917046249985,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -19170,7 +18279,7 @@
     "occurrence_history": [
       "2026-11-21T23:00:54.604769+00:00"
     ],
-    "strength": 0.15990828771281995,
+    "strength": 0.13281726524166482,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -19212,7 +18321,7 @@
     "occurrence_history": [
       "2026-11-23T16:04:57.157031+00:00"
     ],
-    "strength": 0.2552934921956861,
+    "strength": 0.21204268992186165,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -19254,7 +18363,7 @@
     "occurrence_history": [
       "2026-11-23T16:04:57.157031+00:00"
     ],
-    "strength": 0.26109561701831524,
+    "strength": 0.2168618419655403,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -19296,7 +18405,7 @@
     "occurrence_history": [
       "2026-11-23T16:04:57.157031+00:00"
     ],
-    "strength": 0.2552934921956861,
+    "strength": 0.21204268992186165,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -19338,7 +18447,7 @@
     "occurrence_history": [
       "2026-11-23T16:04:57.157031+00:00"
     ],
-    "strength": 0.26689774184094456,
+    "strength": 0.22168099400921906,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -19380,7 +18489,7 @@
     "occurrence_history": [
       "2026-11-23T16:04:57.157031+00:00"
     ],
-    "strength": 0.2465903049617423,
+    "strength": 0.20481396185634373,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -19422,7 +18531,7 @@
     "occurrence_history": [
       "2026-11-23T16:04:57.157031+00:00"
     ],
-    "strength": 0.2320849929051693,
+    "strength": 0.19276608174714704,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -19464,7 +18573,7 @@
     "occurrence_history": [
       "2026-11-23T16:04:57.157031+00:00"
     ],
-    "strength": 0.26109561701831524,
+    "strength": 0.2168618419655403,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -19506,7 +18615,7 @@
     "occurrence_history": [
       "2026-11-23T16:04:57.157031+00:00"
     ],
-    "strength": 0.21757968084859616,
+    "strength": 0.18071820163795038,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -19550,7 +18659,7 @@
     "occurrence_history": [
       "2026-11-24T05:16:16.771884+00:00"
     ],
-    "strength": 0.26689774184094456,
+    "strength": 0.22168099400921906,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -19594,7 +18703,7 @@
     "occurrence_history": [
       "2026-11-24T05:16:16.771884+00:00"
     ],
-    "strength": 0.26109561701831524,
+    "strength": 0.2168618419655403,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -19638,7 +18747,7 @@
     "occurrence_history": [
       "2026-11-24T05:16:16.771884+00:00"
     ],
-    "strength": 0.2552934921956861,
+    "strength": 0.21204268992186165,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -19682,7 +18791,7 @@
     "occurrence_history": [
       "2026-11-24T05:16:16.771884+00:00"
     ],
-    "strength": 0.2465903049617423,
+    "strength": 0.20481396185634373,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -19726,7 +18835,7 @@
     "occurrence_history": [
       "2026-11-24T05:16:16.771884+00:00"
     ],
-    "strength": 0.21757968084859616,
+    "strength": 0.18071820163795038,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -19770,7 +18879,7 @@
     "occurrence_history": [
       "2026-11-24T05:16:16.771884+00:00"
     ],
-    "strength": 0.2320849929051693,
+    "strength": 0.19276608174714704,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -19814,7 +18923,7 @@
     "occurrence_history": [
       "2026-11-24T05:16:16.771884+00:00"
     ],
-    "strength": 0.2088764936146523,
+    "strength": 0.17348947357243236,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -19858,7 +18967,7 @@
     "occurrence_history": [
       "2026-11-24T05:16:16.771884+00:00"
     ],
-    "strength": 0.203074368792023,
+    "strength": 0.16867032152875358,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -19892,7 +19001,7 @@
     "occurrence_history": [
       "2026-11-24T23:00:42.184943+00:00"
     ],
-    "strength": 0.40262858633285803,
+    "strength": 0.3344168617506904,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -19926,7 +19035,7 @@
     "occurrence_history": [
       "2026-11-24T23:00:42.184943+00:00"
     ],
-    "strength": 0.40262858633285803,
+    "strength": 0.3344168617506904,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -19960,7 +19069,7 @@
     "occurrence_history": [
       "2026-11-24T23:00:42.184943+00:00"
     ],
-    "strength": 0.3355238219440484,
+    "strength": 0.27868071812557543,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -19994,7 +19103,7 @@
     "occurrence_history": [
       "2026-11-24T23:00:42.184943+00:00"
     ],
-    "strength": 0.3578920767403184,
+    "strength": 0.29725943266728055,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -20028,7 +19137,7 @@
     "occurrence_history": [
       "2026-11-24T23:00:42.184943+00:00"
     ],
-    "strength": 0.3131555671477785,
+    "strength": 0.2601020035838704,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -20062,7 +19171,7 @@
     "occurrence_history": [
       "2026-11-24T23:00:42.184943+00:00"
     ],
-    "strength": 0.2907873123515086,
+    "strength": 0.24152328904216538,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -20094,7 +19203,7 @@
     "occurrence_history": [
       "2026-11-25T23:00:25.557699+00:00"
     ],
-    "strength": 0.4556683865242849,
+    "strength": 0.37847087115288647,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -20126,7 +19235,7 @@
     "occurrence_history": [
       "2026-11-25T23:00:25.557699+00:00"
     ],
-    "strength": 0.4556683865242849,
+    "strength": 0.37847087115288647,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -20158,7 +19267,7 @@
     "occurrence_history": [
       "2026-11-25T23:00:25.557699+00:00"
     ],
-    "strength": 0.37972365543690406,
+    "strength": 0.3153923926274055,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -20190,7 +19299,7 @@
     "occurrence_history": [
       "2026-11-25T23:00:25.557699+00:00"
     ],
-    "strength": 0.4303534761618246,
+    "strength": 0.3574447116443929,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -20222,7 +19331,7 @@
     "occurrence_history": [
       "2026-11-25T23:00:25.557699+00:00"
     ],
-    "strength": 0.4050385657993644,
+    "strength": 0.3364185521358993,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -20254,7 +19363,7 @@
     "occurrence_history": [
       "2026-11-25T23:00:25.557699+00:00"
     ],
-    "strength": 0.37972365543690406,
+    "strength": 0.3153923926274055,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -20286,7 +19395,7 @@
     "occurrence_history": [
       "2026-11-25T23:00:25.557699+00:00"
     ],
-    "strength": 0.3544087450744438,
+    "strength": 0.29436623311891175,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -20321,7 +19430,7 @@
     "occurrence_history": [
       "2026-11-26T23:00:16.074879+00:00"
     ],
-    "strength": 0.48475360268540946,
+    "strength": 0.40262858633285803,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -20356,7 +19465,7 @@
     "occurrence_history": [
       "2026-11-26T23:00:16.074879+00:00"
     ],
-    "strength": 0.48475360268540946,
+    "strength": 0.40262858633285803,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -20391,7 +19500,7 @@
     "occurrence_history": [
       "2026-11-26T23:00:16.074879+00:00"
     ],
-    "strength": 0.45782284698066444,
+    "strength": 0.3802603315365882,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -20426,7 +19535,7 @@
     "occurrence_history": [
       "2026-11-26T23:00:16.074879+00:00"
     ],
-    "strength": 0.4039613355711746,
+    "strength": 0.3355238219440484,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -20461,7 +19570,7 @@
     "occurrence_history": [
       "2026-11-26T23:00:16.074879+00:00"
     ],
-    "strength": 0.37703057986642957,
+    "strength": 0.3131555671477785,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -20496,7 +19605,7 @@
     "occurrence_history": [
       "2026-11-26T23:00:16.074879+00:00"
     ],
-    "strength": 0.4039613355711746,
+    "strength": 0.3355238219440484,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -20580,7 +19689,7 @@
     "occurrence_history": [
       "2026-12-02T23:00:29.143533+00:00"
     ],
-    "strength": 0.7026740639999999,
+    "strength": 0.5836298347733757,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -20664,7 +19773,7 @@
     "occurrence_history": [
       "2026-12-02T23:00:29.143533+00:00"
     ],
-    "strength": 0.7026740639999999,
+    "strength": 0.5836298347733757,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -20748,7 +19857,7 @@
     "occurrence_history": [
       "2026-12-02T23:00:29.143533+00:00"
     ],
-    "strength": 0.6636366159999998,
+    "strength": 0.5512059550637437,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -20832,7 +19941,7 @@
     "occurrence_history": [
       "2026-12-02T23:00:29.143533+00:00"
     ],
-    "strength": 0.6636366159999998,
+    "strength": 0.5512059550637437,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -20916,7 +20025,7 @@
     "occurrence_history": [
       "2026-12-02T23:00:29.143533+00:00"
     ],
-    "strength": 0.5855617199999998,
+    "strength": 0.4863581956444798,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -21000,7 +20109,7 @@
     "occurrence_history": [
       "2026-12-02T23:00:29.143533+00:00"
     ],
-    "strength": 0.6636366159999998,
+    "strength": 0.5512059550637437,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -21084,7 +20193,7 @@
     "occurrence_history": [
       "2026-12-02T23:00:29.143533+00:00"
     ],
-    "strength": 0.7026740639999999,
+    "strength": 0.5836298347733757,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -21168,7 +20277,7 @@
     "occurrence_history": [
       "2026-12-02T23:00:29.143533+00:00"
     ],
-    "strength": 0.6636366159999998,
+    "strength": 0.5512059550637437,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -21252,7 +20361,7 @@
     "occurrence_history": [
       "2026-12-02T23:00:29.143533+00:00"
     ],
-    "strength": 0.6636366159999998,
+    "strength": 0.5512059550637437,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -21321,7 +20430,7 @@
     "occurrence_history": [
       "2026-12-03T23:01:30.155678+00:00"
     ],
-    "strength": 0.7890547999999998,
+    "strength": 0.6553762920031998,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -21390,7 +20499,7 @@
     "occurrence_history": [
       "2026-12-03T23:01:30.155678+00:00"
     ],
-    "strength": 0.7475255999999999,
+    "strength": 0.6208828029503998,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -21459,7 +20568,7 @@
     "occurrence_history": [
       "2026-12-03T23:01:30.155678+00:00"
     ],
-    "strength": 0.7309139199999999,
+    "strength": 0.6070854073292797,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -21528,7 +20637,7 @@
     "occurrence_history": [
       "2026-12-03T23:01:30.155678+00:00"
     ],
-    "strength": 0.7059963999999999,
+    "strength": 0.5863893138975997,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -21597,7 +20706,7 @@
     "occurrence_history": [
       "2026-12-03T23:01:30.155678+00:00"
     ],
-    "strength": 0.5980204799999999,
+    "strength": 0.49670624236031985,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -21666,7 +20775,7 @@
     "occurrence_history": [
       "2026-12-03T23:01:30.155678+00:00"
     ],
-    "strength": 0.5814087999999998,
+    "strength": 0.4829088467391998,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -21735,7 +20844,7 @@
     "occurrence_history": [
       "2026-12-03T23:01:30.155678+00:00"
     ],
-    "strength": 0.5398795999999999,
+    "strength": 0.44841535768639984,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -21782,7 +20891,7 @@
     "occurrence_history": [
       "2026-12-05T18:38:20.738051+00:00"
     ],
-    "strength": 0.79524,
+    "strength": 0.6605136201599998,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -21829,7 +20938,7 @@
     "occurrence_history": [
       "2026-12-05T18:38:20.738051+00:00"
     ],
-    "strength": 0.7775679999999999,
+    "strength": 0.6458355397119998,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -21876,7 +20985,7 @@
     "occurrence_history": [
       "2026-12-05T18:38:20.738051+00:00"
     ],
-    "strength": 0.768732,
+    "strength": 0.6384964994879999,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -21923,7 +21032,7 @@
     "occurrence_history": [
       "2026-12-05T18:38:20.738051+00:00"
     ],
-    "strength": 0.79524,
+    "strength": 0.6605136201599998,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -21970,7 +21079,7 @@
     "occurrence_history": [
       "2026-12-05T18:38:20.738051+00:00"
     ],
-    "strength": 0.7245519999999999,
+    "strength": 0.6018012983679998,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -22017,7 +21126,7 @@
     "occurrence_history": [
       "2026-12-05T18:38:20.738051+00:00"
     ],
-    "strength": 0.70688,
+    "strength": 0.5871232179199999,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -22064,7 +21173,7 @@
     "occurrence_history": [
       "2026-12-05T18:38:20.738051+00:00"
     ],
-    "strength": 0.6627,
+    "strength": 0.5504280167999999,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -22111,7 +21220,7 @@
     "occurrence_history": [
       "2026-12-05T18:38:20.738051+00:00"
     ],
-    "strength": 0.6892079999999999,
+    "strength": 0.5724451374719998,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -22158,7 +21267,7 @@
     "occurrence_history": [
       "2026-12-05T18:38:20.738051+00:00"
     ],
-    "strength": 0.6361919999999999,
+    "strength": 0.5284108961279999,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -22203,7 +21312,7 @@
     "occurrence_history": [
       "2026-12-05T23:01:07.190288+00:00"
     ],
-    "strength": 0.7989999999999999,
+    "strength": 0.6636366159999998,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -22248,7 +21357,7 @@
     "occurrence_history": [
       "2026-12-05T23:01:07.190288+00:00"
     ],
-    "strength": 0.846,
+    "strength": 0.7026740639999999,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -22293,7 +21402,7 @@
     "occurrence_history": [
       "2026-12-05T23:01:07.190288+00:00"
     ],
-    "strength": 0.7989999999999999,
+    "strength": 0.6636366159999998,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -22338,7 +21447,7 @@
     "occurrence_history": [
       "2026-12-05T23:01:07.190288+00:00"
     ],
-    "strength": 0.846,
+    "strength": 0.7026740639999999,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -22383,7 +21492,7 @@
     "occurrence_history": [
       "2026-12-05T23:01:07.190288+00:00"
     ],
-    "strength": 0.705,
+    "strength": 0.5855617199999998,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -22428,7 +21537,1309 @@
     "occurrence_history": [
       "2026-12-05T23:01:07.190288+00:00"
     ],
-    "strength": 0.752,
+    "strength": 0.6245991679999999,
+    "ease": 2.5,
+    "reactivations": 0
+  },
+  {
+    "id": "cfa32950-5124-4fe4-8638-f1d3ba7e6e96",
+    "pattern": "When the agent ends a turn while a background job is still running without describing concurrent work or a 'If no reply: <action>' fallback, the user's stop hook fires as a correction; the agent must either do independent work immediately or close with an explicit wake-plan.",
+    "valence": "negative",
+    "confidence": 0.9,
+    "category": "user-preference",
+    "source_sessions": [
+      "e38a804c-b969-459f-89e4-0cc49dfff240",
+      "caddab19-76d7-44ed-9cc8-fa2b32dd95e2",
+      "9afc181f-6eca-40d1-9f3f-8ec58eb501ef",
+      "fe75fa7d-4276-4ed3-bdc0-86dd621492ae",
+      "84c43e40-9f2a-411f-a9c4-392eb2a4c2c2",
+      "7cb37542-675a-4223-b0cd-f3e9f3578619",
+      "70a1013f-74d7-4b25-91a6-3bb2b570332a",
+      "15be9ada-4514-4149-b193-1fff4cee42fe",
+      "5aa535e6-ce7a-43a5-bb97-9980818bdce6",
+      "31b9f540-77c7-49b6-9a66-5333a2b6b346",
+      "fa408469-fc26-44d5-a05d-059ec356fe74",
+      "c19eb0ba-09e9-400c-88a6-b0bd0cb1bba6",
+      "38839e6f-08bf-4195-bfbc-25994e32ebee",
+      "8a8468f3-e7af-5dd8-98f8-89a19efe7940",
+      "edc87670-fc90-472b-861c-a018581c3231",
+      "dd3f11de-e176-465b-a337-2f601570339a",
+      "415b8bec-0062-4975-9dc1-1bc0dae79da8",
+      "330a5262-30a2-4a07-9562-82c4eeaef2c5",
+      "b6396687-ecee-41e3-820b-8305e4c512c0",
+      "a89032cd-3430-4d63-b2d1-ec72e41d55bd",
+      "0e9347fe-9422-4e26-a9c6-7fc4eab3f86a",
+      "21e54084-985b-4c47-b84f-29de332779ae",
+      "0d2ddd42-7d0f-4766-b762-c854d3951c74"
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-Claude-i-dream",
+      "-Users-alcatraz627-Code-Claude-frontdesk",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "local-models",
+      "csync",
+      "winhere-pim",
+      "Versable",
+      "slack-automation",
+      "ztmux"
+    ],
+    "occurrences": 1,
+    "first_seen": "2026-12-07T00:43:15.774036+00:00",
+    "last_seen": "2026-12-07T00:43:15.774036+00:00",
+    "occurrence_history": [
+      "2026-12-07T00:43:15.774036+00:00"
+    ],
+    "strength": 0.7475255999999999,
+    "ease": 2.5,
+    "reactivations": 0
+  },
+  {
+    "id": "d0fa7fdc-c20c-43e2-b7b2-12f199319d61",
+    "pattern": "Documentation written with inline internal identifiers, commit SHAs, and file:line references scattered throughout prose fails the user's doc check; docs must be layered (current state → how it works → a final Sources section) with each code or reference explained rather than bare.",
+    "valence": "negative",
+    "confidence": 0.88,
+    "category": "user-preference",
+    "source_sessions": [
+      "e38a804c-b969-459f-89e4-0cc49dfff240",
+      "caddab19-76d7-44ed-9cc8-fa2b32dd95e2",
+      "9afc181f-6eca-40d1-9f3f-8ec58eb501ef",
+      "fe75fa7d-4276-4ed3-bdc0-86dd621492ae",
+      "84c43e40-9f2a-411f-a9c4-392eb2a4c2c2",
+      "7cb37542-675a-4223-b0cd-f3e9f3578619",
+      "70a1013f-74d7-4b25-91a6-3bb2b570332a",
+      "15be9ada-4514-4149-b193-1fff4cee42fe",
+      "5aa535e6-ce7a-43a5-bb97-9980818bdce6",
+      "31b9f540-77c7-49b6-9a66-5333a2b6b346",
+      "fa408469-fc26-44d5-a05d-059ec356fe74",
+      "c19eb0ba-09e9-400c-88a6-b0bd0cb1bba6",
+      "38839e6f-08bf-4195-bfbc-25994e32ebee",
+      "8a8468f3-e7af-5dd8-98f8-89a19efe7940",
+      "edc87670-fc90-472b-861c-a018581c3231",
+      "dd3f11de-e176-465b-a337-2f601570339a",
+      "415b8bec-0062-4975-9dc1-1bc0dae79da8",
+      "330a5262-30a2-4a07-9562-82c4eeaef2c5",
+      "b6396687-ecee-41e3-820b-8305e4c512c0",
+      "a89032cd-3430-4d63-b2d1-ec72e41d55bd",
+      "0e9347fe-9422-4e26-a9c6-7fc4eab3f86a",
+      "21e54084-985b-4c47-b84f-29de332779ae",
+      "0d2ddd42-7d0f-4766-b762-c854d3951c74"
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-Claude-i-dream",
+      "-Users-alcatraz627-Code-Claude-frontdesk",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "local-models",
+      "csync",
+      "winhere-pim",
+      "Versable",
+      "slack-automation",
+      "ztmux"
+    ],
+    "occurrences": 1,
+    "first_seen": "2026-12-07T00:43:15.774036+00:00",
+    "last_seen": "2026-12-07T00:43:15.774036+00:00",
+    "occurrence_history": [
+      "2026-12-07T00:43:15.774036+00:00"
+    ],
+    "strength": 0.7309139199999999,
+    "ease": 2.5,
+    "reactivations": 0
+  },
+  {
+    "id": "72317c15-a6c7-43b4-b408-8857fbab7beb",
+    "pattern": "When the user asks for a core dump or state snapshot, the agent should produce it immediately rather than waiting for in-flight subagents to land first.",
+    "valence": "positive",
+    "confidence": 0.75,
+    "category": "user-preference",
+    "source_sessions": [
+      "e38a804c-b969-459f-89e4-0cc49dfff240",
+      "caddab19-76d7-44ed-9cc8-fa2b32dd95e2",
+      "9afc181f-6eca-40d1-9f3f-8ec58eb501ef",
+      "fe75fa7d-4276-4ed3-bdc0-86dd621492ae",
+      "84c43e40-9f2a-411f-a9c4-392eb2a4c2c2",
+      "7cb37542-675a-4223-b0cd-f3e9f3578619",
+      "70a1013f-74d7-4b25-91a6-3bb2b570332a",
+      "15be9ada-4514-4149-b193-1fff4cee42fe",
+      "5aa535e6-ce7a-43a5-bb97-9980818bdce6",
+      "31b9f540-77c7-49b6-9a66-5333a2b6b346",
+      "fa408469-fc26-44d5-a05d-059ec356fe74",
+      "c19eb0ba-09e9-400c-88a6-b0bd0cb1bba6",
+      "38839e6f-08bf-4195-bfbc-25994e32ebee",
+      "8a8468f3-e7af-5dd8-98f8-89a19efe7940",
+      "edc87670-fc90-472b-861c-a018581c3231",
+      "dd3f11de-e176-465b-a337-2f601570339a",
+      "415b8bec-0062-4975-9dc1-1bc0dae79da8",
+      "330a5262-30a2-4a07-9562-82c4eeaef2c5",
+      "b6396687-ecee-41e3-820b-8305e4c512c0",
+      "a89032cd-3430-4d63-b2d1-ec72e41d55bd",
+      "0e9347fe-9422-4e26-a9c6-7fc4eab3f86a",
+      "21e54084-985b-4c47-b84f-29de332779ae",
+      "0d2ddd42-7d0f-4766-b762-c854d3951c74"
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-Claude-i-dream",
+      "-Users-alcatraz627-Code-Claude-frontdesk",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "local-models",
+      "csync",
+      "winhere-pim",
+      "Versable",
+      "slack-automation",
+      "ztmux"
+    ],
+    "occurrences": 1,
+    "first_seen": "2026-12-07T00:43:15.774036+00:00",
+    "last_seen": "2026-12-07T00:43:15.774036+00:00",
+    "occurrence_history": [
+      "2026-12-07T00:43:15.774036+00:00"
+    ],
+    "strength": 0.6229379999999999,
+    "ease": 2.5,
+    "reactivations": 0
+  },
+  {
+    "id": "8ea37746-cb5b-47aa-904f-bd7dc7106fd9",
+    "pattern": "While waiting for a subagent's interim result to become final, the agent should state the pending condition and its planned next action clearly rather than issuing a tool-only silent turn.",
+    "valence": "positive",
+    "confidence": 0.7,
+    "category": "approach",
+    "source_sessions": [
+      "e38a804c-b969-459f-89e4-0cc49dfff240",
+      "caddab19-76d7-44ed-9cc8-fa2b32dd95e2",
+      "9afc181f-6eca-40d1-9f3f-8ec58eb501ef",
+      "fe75fa7d-4276-4ed3-bdc0-86dd621492ae",
+      "84c43e40-9f2a-411f-a9c4-392eb2a4c2c2",
+      "7cb37542-675a-4223-b0cd-f3e9f3578619",
+      "70a1013f-74d7-4b25-91a6-3bb2b570332a",
+      "15be9ada-4514-4149-b193-1fff4cee42fe",
+      "5aa535e6-ce7a-43a5-bb97-9980818bdce6",
+      "31b9f540-77c7-49b6-9a66-5333a2b6b346",
+      "fa408469-fc26-44d5-a05d-059ec356fe74",
+      "c19eb0ba-09e9-400c-88a6-b0bd0cb1bba6",
+      "38839e6f-08bf-4195-bfbc-25994e32ebee",
+      "8a8468f3-e7af-5dd8-98f8-89a19efe7940",
+      "edc87670-fc90-472b-861c-a018581c3231",
+      "dd3f11de-e176-465b-a337-2f601570339a",
+      "415b8bec-0062-4975-9dc1-1bc0dae79da8",
+      "330a5262-30a2-4a07-9562-82c4eeaef2c5",
+      "b6396687-ecee-41e3-820b-8305e4c512c0",
+      "a89032cd-3430-4d63-b2d1-ec72e41d55bd",
+      "0e9347fe-9422-4e26-a9c6-7fc4eab3f86a",
+      "21e54084-985b-4c47-b84f-29de332779ae",
+      "0d2ddd42-7d0f-4766-b762-c854d3951c74"
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-Claude-i-dream",
+      "-Users-alcatraz627-Code-Claude-frontdesk",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "local-models",
+      "csync",
+      "winhere-pim",
+      "Versable",
+      "slack-automation",
+      "ztmux"
+    ],
+    "occurrences": 1,
+    "first_seen": "2026-12-07T00:43:15.774036+00:00",
+    "last_seen": "2026-12-07T00:43:15.774036+00:00",
+    "occurrence_history": [
+      "2026-12-07T00:43:15.774036+00:00"
+    ],
+    "strength": 0.5814087999999998,
+    "ease": 2.5,
+    "reactivations": 0
+  },
+  {
+    "id": "8a3954ea-1754-4c4e-9a4e-75f7b0e8bc67",
+    "pattern": "When the agent ends a turn while a background job is still running, it must either do parallel work or explicitly state what it will do when the job returns, rather than leaving an implicit gap.",
+    "valence": "negative",
+    "confidence": 0.92,
+    "category": "approach",
+    "source_sessions": [
+      "e38a804c-b969-459f-89e4-0cc49dfff240",
+      "caddab19-76d7-44ed-9cc8-fa2b32dd95e2",
+      "70a6eb0e-c4a0-44df-b4cf-dc0621812e9b",
+      "28d52c32-f4ea-4ceb-81e4-b1d47229153a",
+      "0e00d08d-348d-474b-81de-c1f6dc8e0b5c",
+      "1507901d-f310-4b31-b3c6-5ed4aa7f9457",
+      "7cb37542-675a-4223-b0cd-f3e9f3578619",
+      "5b332276-06c5-4f12-9634-e6a5b82f74fa",
+      "2d5f6a3e-453e-4d5e-8baa-c58de7fbc588",
+      "91c631cd-e03d-49d1-860a-1c20fde25ae3",
+      "5aa535e6-ce7a-43a5-bb97-9980818bdce6",
+      "fa408469-fc26-44d5-a05d-059ec356fe74",
+      "6586e803-c877-4250-a81c-be17b2348a25",
+      "43d2e883-bb0e-43ff-b629-804195febd8a",
+      "38839e6f-08bf-4195-bfbc-25994e32ebee",
+      "dd7558bb-8bf1-5d72-a15c-9d6b7bba1ac8",
+      "ccab8396-c53d-55e2-9995-be435346e4b5",
+      "8a8468f3-e7af-5dd8-98f8-89a19efe7940",
+      "f196e3fb-63dc-4388-9577-6964b3b5e8a8",
+      "980542d2-81a6-4807-8f33-4f3e19a0f79f",
+      "6d8afd37-7d74-4331-9663-7e6c0ffed52f",
+      "4d8c2098-1198-5241-bc9a-1c4c4fc02127",
+      "7906e55b-ce20-4b8f-96d3-b152e1e6a76e",
+      "c051705d-39bb-40a2-be16-10615f7beb44",
+      "d1c8ddda-5439-4017-8f8d-8dd13520f6cb",
+      "db78bd2e-2786-445b-ba20-e6725e64e618",
+      "bcfba36e-2706-40e8-8cb0-9e20f5c590b7",
+      "1804e59e-0603-457a-93de-bc4354372f15",
+      "0ef16768-347f-4d9c-8201-8a5a87fad52f",
+      "38ff0536-3fe6-47b2-a455-fa113286939c"
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable",
+      "-Users-alcatraz627-Code-Claude-i-dream",
+      "-Users-alcatraz627-Code-Claude-frontdesk",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "-Users-alcatraz627",
+      "slack-automation",
+      "csync",
+      "Versable",
+      "winhere-pim",
+      ".claude"
+    ],
+    "occurrences": 1,
+    "first_seen": "2026-12-07T23:01:16.072486+00:00",
+    "last_seen": "2026-12-07T23:01:16.072486+00:00",
+    "occurrence_history": [
+      "2026-12-07T23:01:16.072486+00:00"
+    ],
+    "strength": 0.812912,
+    "ease": 2.5,
+    "reactivations": 0
+  },
+  {
+    "id": "8e22472f-1c1f-40f0-8e56-2cd8f68bbd66",
+    "pattern": "Making structural claims about how deploys, CI, or infrastructure behave without having read the relevant pipeline or workflow files is a grounding violation the user will push back on.",
+    "valence": "negative",
+    "confidence": 0.88,
+    "category": "approach",
+    "source_sessions": [
+      "e38a804c-b969-459f-89e4-0cc49dfff240",
+      "caddab19-76d7-44ed-9cc8-fa2b32dd95e2",
+      "70a6eb0e-c4a0-44df-b4cf-dc0621812e9b",
+      "28d52c32-f4ea-4ceb-81e4-b1d47229153a",
+      "0e00d08d-348d-474b-81de-c1f6dc8e0b5c",
+      "1507901d-f310-4b31-b3c6-5ed4aa7f9457",
+      "7cb37542-675a-4223-b0cd-f3e9f3578619",
+      "5b332276-06c5-4f12-9634-e6a5b82f74fa",
+      "2d5f6a3e-453e-4d5e-8baa-c58de7fbc588",
+      "91c631cd-e03d-49d1-860a-1c20fde25ae3",
+      "5aa535e6-ce7a-43a5-bb97-9980818bdce6",
+      "fa408469-fc26-44d5-a05d-059ec356fe74",
+      "6586e803-c877-4250-a81c-be17b2348a25",
+      "43d2e883-bb0e-43ff-b629-804195febd8a",
+      "38839e6f-08bf-4195-bfbc-25994e32ebee",
+      "dd7558bb-8bf1-5d72-a15c-9d6b7bba1ac8",
+      "ccab8396-c53d-55e2-9995-be435346e4b5",
+      "8a8468f3-e7af-5dd8-98f8-89a19efe7940",
+      "f196e3fb-63dc-4388-9577-6964b3b5e8a8",
+      "980542d2-81a6-4807-8f33-4f3e19a0f79f",
+      "6d8afd37-7d74-4331-9663-7e6c0ffed52f",
+      "4d8c2098-1198-5241-bc9a-1c4c4fc02127",
+      "7906e55b-ce20-4b8f-96d3-b152e1e6a76e",
+      "c051705d-39bb-40a2-be16-10615f7beb44",
+      "d1c8ddda-5439-4017-8f8d-8dd13520f6cb",
+      "db78bd2e-2786-445b-ba20-e6725e64e618",
+      "bcfba36e-2706-40e8-8cb0-9e20f5c590b7",
+      "1804e59e-0603-457a-93de-bc4354372f15",
+      "0ef16768-347f-4d9c-8201-8a5a87fad52f",
+      "38ff0536-3fe6-47b2-a455-fa113286939c"
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable",
+      "-Users-alcatraz627-Code-Claude-i-dream",
+      "-Users-alcatraz627-Code-Claude-frontdesk",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "-Users-alcatraz627",
+      "slack-automation",
+      "csync",
+      "Versable",
+      "winhere-pim",
+      ".claude"
+    ],
+    "occurrences": 1,
+    "first_seen": "2026-12-07T23:01:16.072486+00:00",
+    "last_seen": "2026-12-07T23:01:16.072486+00:00",
+    "occurrence_history": [
+      "2026-12-07T23:01:16.072486+00:00"
+    ],
+    "strength": 0.7775679999999999,
+    "ease": 2.5,
+    "reactivations": 0
+  },
+  {
+    "id": "2fd943d0-a0c8-41a9-bcd6-72d0ff4fa87c",
+    "pattern": "The user expects the agent to hold off on merging PRs while they are still actively finding defects, and the agent should not proceed toward merge without an explicit go signal.",
+    "valence": "negative",
+    "confidence": 0.9,
+    "category": "user-preference",
+    "source_sessions": [
+      "e38a804c-b969-459f-89e4-0cc49dfff240",
+      "caddab19-76d7-44ed-9cc8-fa2b32dd95e2",
+      "70a6eb0e-c4a0-44df-b4cf-dc0621812e9b",
+      "28d52c32-f4ea-4ceb-81e4-b1d47229153a",
+      "0e00d08d-348d-474b-81de-c1f6dc8e0b5c",
+      "1507901d-f310-4b31-b3c6-5ed4aa7f9457",
+      "7cb37542-675a-4223-b0cd-f3e9f3578619",
+      "5b332276-06c5-4f12-9634-e6a5b82f74fa",
+      "2d5f6a3e-453e-4d5e-8baa-c58de7fbc588",
+      "91c631cd-e03d-49d1-860a-1c20fde25ae3",
+      "5aa535e6-ce7a-43a5-bb97-9980818bdce6",
+      "fa408469-fc26-44d5-a05d-059ec356fe74",
+      "6586e803-c877-4250-a81c-be17b2348a25",
+      "43d2e883-bb0e-43ff-b629-804195febd8a",
+      "38839e6f-08bf-4195-bfbc-25994e32ebee",
+      "dd7558bb-8bf1-5d72-a15c-9d6b7bba1ac8",
+      "ccab8396-c53d-55e2-9995-be435346e4b5",
+      "8a8468f3-e7af-5dd8-98f8-89a19efe7940",
+      "f196e3fb-63dc-4388-9577-6964b3b5e8a8",
+      "980542d2-81a6-4807-8f33-4f3e19a0f79f",
+      "6d8afd37-7d74-4331-9663-7e6c0ffed52f",
+      "4d8c2098-1198-5241-bc9a-1c4c4fc02127",
+      "7906e55b-ce20-4b8f-96d3-b152e1e6a76e",
+      "c051705d-39bb-40a2-be16-10615f7beb44",
+      "d1c8ddda-5439-4017-8f8d-8dd13520f6cb",
+      "db78bd2e-2786-445b-ba20-e6725e64e618",
+      "bcfba36e-2706-40e8-8cb0-9e20f5c590b7",
+      "1804e59e-0603-457a-93de-bc4354372f15",
+      "0ef16768-347f-4d9c-8201-8a5a87fad52f",
+      "38ff0536-3fe6-47b2-a455-fa113286939c"
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable",
+      "-Users-alcatraz627-Code-Claude-i-dream",
+      "-Users-alcatraz627-Code-Claude-frontdesk",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "-Users-alcatraz627",
+      "slack-automation",
+      "csync",
+      "Versable",
+      "winhere-pim",
+      ".claude"
+    ],
+    "occurrences": 1,
+    "first_seen": "2026-12-07T23:01:16.072486+00:00",
+    "last_seen": "2026-12-07T23:01:16.072486+00:00",
+    "occurrence_history": [
+      "2026-12-07T23:01:16.072486+00:00"
+    ],
+    "strength": 0.79524,
+    "ease": 2.5,
+    "reactivations": 0
+  },
+  {
+    "id": "a715ad9e-d19a-4c2e-a91b-6662ac092bf4",
+    "pattern": "When a code review tool posts no verdict (rather than a pass), the agent must treat it as a failed gate and report it to the user rather than proceeding.",
+    "valence": "positive",
+    "confidence": 0.85,
+    "category": "approach",
+    "source_sessions": [
+      "e38a804c-b969-459f-89e4-0cc49dfff240",
+      "caddab19-76d7-44ed-9cc8-fa2b32dd95e2",
+      "70a6eb0e-c4a0-44df-b4cf-dc0621812e9b",
+      "28d52c32-f4ea-4ceb-81e4-b1d47229153a",
+      "0e00d08d-348d-474b-81de-c1f6dc8e0b5c",
+      "1507901d-f310-4b31-b3c6-5ed4aa7f9457",
+      "7cb37542-675a-4223-b0cd-f3e9f3578619",
+      "5b332276-06c5-4f12-9634-e6a5b82f74fa",
+      "2d5f6a3e-453e-4d5e-8baa-c58de7fbc588",
+      "91c631cd-e03d-49d1-860a-1c20fde25ae3",
+      "5aa535e6-ce7a-43a5-bb97-9980818bdce6",
+      "fa408469-fc26-44d5-a05d-059ec356fe74",
+      "6586e803-c877-4250-a81c-be17b2348a25",
+      "43d2e883-bb0e-43ff-b629-804195febd8a",
+      "38839e6f-08bf-4195-bfbc-25994e32ebee",
+      "dd7558bb-8bf1-5d72-a15c-9d6b7bba1ac8",
+      "ccab8396-c53d-55e2-9995-be435346e4b5",
+      "8a8468f3-e7af-5dd8-98f8-89a19efe7940",
+      "f196e3fb-63dc-4388-9577-6964b3b5e8a8",
+      "980542d2-81a6-4807-8f33-4f3e19a0f79f",
+      "6d8afd37-7d74-4331-9663-7e6c0ffed52f",
+      "4d8c2098-1198-5241-bc9a-1c4c4fc02127",
+      "7906e55b-ce20-4b8f-96d3-b152e1e6a76e",
+      "c051705d-39bb-40a2-be16-10615f7beb44",
+      "d1c8ddda-5439-4017-8f8d-8dd13520f6cb",
+      "db78bd2e-2786-445b-ba20-e6725e64e618",
+      "bcfba36e-2706-40e8-8cb0-9e20f5c590b7",
+      "1804e59e-0603-457a-93de-bc4354372f15",
+      "0ef16768-347f-4d9c-8201-8a5a87fad52f",
+      "38ff0536-3fe6-47b2-a455-fa113286939c"
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable",
+      "-Users-alcatraz627-Code-Claude-i-dream",
+      "-Users-alcatraz627-Code-Claude-frontdesk",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "-Users-alcatraz627",
+      "slack-automation",
+      "csync",
+      "Versable",
+      "winhere-pim",
+      ".claude"
+    ],
+    "occurrences": 1,
+    "first_seen": "2026-12-07T23:01:16.072486+00:00",
+    "last_seen": "2026-12-07T23:01:16.072486+00:00",
+    "occurrence_history": [
+      "2026-12-07T23:01:16.072486+00:00"
+    ],
+    "strength": 0.7510599999999998,
+    "ease": 2.5,
+    "reactivations": 0
+  },
+  {
+    "id": "0dd70216-4a67-49bb-9b2d-958c7479ce92",
+    "pattern": "Prose replies that exceed the user's configured character cap are rejected by a format gate hook and must be rewritten shorter; leading with the single most important thing and moving detail to a file is the correct pattern.",
+    "valence": "negative",
+    "confidence": 0.87,
+    "category": "user-preference",
+    "source_sessions": [
+      "e38a804c-b969-459f-89e4-0cc49dfff240",
+      "caddab19-76d7-44ed-9cc8-fa2b32dd95e2",
+      "70a6eb0e-c4a0-44df-b4cf-dc0621812e9b",
+      "28d52c32-f4ea-4ceb-81e4-b1d47229153a",
+      "0e00d08d-348d-474b-81de-c1f6dc8e0b5c",
+      "1507901d-f310-4b31-b3c6-5ed4aa7f9457",
+      "7cb37542-675a-4223-b0cd-f3e9f3578619",
+      "5b332276-06c5-4f12-9634-e6a5b82f74fa",
+      "2d5f6a3e-453e-4d5e-8baa-c58de7fbc588",
+      "91c631cd-e03d-49d1-860a-1c20fde25ae3",
+      "5aa535e6-ce7a-43a5-bb97-9980818bdce6",
+      "fa408469-fc26-44d5-a05d-059ec356fe74",
+      "6586e803-c877-4250-a81c-be17b2348a25",
+      "43d2e883-bb0e-43ff-b629-804195febd8a",
+      "38839e6f-08bf-4195-bfbc-25994e32ebee",
+      "dd7558bb-8bf1-5d72-a15c-9d6b7bba1ac8",
+      "ccab8396-c53d-55e2-9995-be435346e4b5",
+      "8a8468f3-e7af-5dd8-98f8-89a19efe7940",
+      "f196e3fb-63dc-4388-9577-6964b3b5e8a8",
+      "980542d2-81a6-4807-8f33-4f3e19a0f79f",
+      "6d8afd37-7d74-4331-9663-7e6c0ffed52f",
+      "4d8c2098-1198-5241-bc9a-1c4c4fc02127",
+      "7906e55b-ce20-4b8f-96d3-b152e1e6a76e",
+      "c051705d-39bb-40a2-be16-10615f7beb44",
+      "d1c8ddda-5439-4017-8f8d-8dd13520f6cb",
+      "db78bd2e-2786-445b-ba20-e6725e64e618",
+      "bcfba36e-2706-40e8-8cb0-9e20f5c590b7",
+      "1804e59e-0603-457a-93de-bc4354372f15",
+      "0ef16768-347f-4d9c-8201-8a5a87fad52f",
+      "38ff0536-3fe6-47b2-a455-fa113286939c"
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable",
+      "-Users-alcatraz627-Code-Claude-i-dream",
+      "-Users-alcatraz627-Code-Claude-frontdesk",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "-Users-alcatraz627",
+      "slack-automation",
+      "csync",
+      "Versable",
+      "winhere-pim",
+      ".claude"
+    ],
+    "occurrences": 1,
+    "first_seen": "2026-12-07T23:01:16.072486+00:00",
+    "last_seen": "2026-12-07T23:01:16.072486+00:00",
+    "occurrence_history": [
+      "2026-12-07T23:01:16.072486+00:00"
+    ],
+    "strength": 0.768732,
+    "ease": 2.5,
+    "reactivations": 0
+  },
+  {
+    "id": "62f6cd9a-55a3-450a-9524-29e67aa0b649",
+    "pattern": "When a turn records an atonement or mist artifact, the agent must surface it in the visible reply by running the record script and pasting the box output; tool output alone is not visible to the user.",
+    "valence": "negative",
+    "confidence": 0.82,
+    "category": "tool-use",
+    "source_sessions": [
+      "e38a804c-b969-459f-89e4-0cc49dfff240",
+      "caddab19-76d7-44ed-9cc8-fa2b32dd95e2",
+      "70a6eb0e-c4a0-44df-b4cf-dc0621812e9b",
+      "28d52c32-f4ea-4ceb-81e4-b1d47229153a",
+      "0e00d08d-348d-474b-81de-c1f6dc8e0b5c",
+      "1507901d-f310-4b31-b3c6-5ed4aa7f9457",
+      "7cb37542-675a-4223-b0cd-f3e9f3578619",
+      "5b332276-06c5-4f12-9634-e6a5b82f74fa",
+      "2d5f6a3e-453e-4d5e-8baa-c58de7fbc588",
+      "91c631cd-e03d-49d1-860a-1c20fde25ae3",
+      "5aa535e6-ce7a-43a5-bb97-9980818bdce6",
+      "fa408469-fc26-44d5-a05d-059ec356fe74",
+      "6586e803-c877-4250-a81c-be17b2348a25",
+      "43d2e883-bb0e-43ff-b629-804195febd8a",
+      "38839e6f-08bf-4195-bfbc-25994e32ebee",
+      "dd7558bb-8bf1-5d72-a15c-9d6b7bba1ac8",
+      "ccab8396-c53d-55e2-9995-be435346e4b5",
+      "8a8468f3-e7af-5dd8-98f8-89a19efe7940",
+      "f196e3fb-63dc-4388-9577-6964b3b5e8a8",
+      "980542d2-81a6-4807-8f33-4f3e19a0f79f",
+      "6d8afd37-7d74-4331-9663-7e6c0ffed52f",
+      "4d8c2098-1198-5241-bc9a-1c4c4fc02127",
+      "7906e55b-ce20-4b8f-96d3-b152e1e6a76e",
+      "c051705d-39bb-40a2-be16-10615f7beb44",
+      "d1c8ddda-5439-4017-8f8d-8dd13520f6cb",
+      "db78bd2e-2786-445b-ba20-e6725e64e618",
+      "bcfba36e-2706-40e8-8cb0-9e20f5c590b7",
+      "1804e59e-0603-457a-93de-bc4354372f15",
+      "0ef16768-347f-4d9c-8201-8a5a87fad52f",
+      "38ff0536-3fe6-47b2-a455-fa113286939c"
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable",
+      "-Users-alcatraz627-Code-Claude-i-dream",
+      "-Users-alcatraz627-Code-Claude-frontdesk",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "-Users-alcatraz627",
+      "slack-automation",
+      "csync",
+      "Versable",
+      "winhere-pim",
+      ".claude"
+    ],
+    "occurrences": 1,
+    "first_seen": "2026-12-07T23:01:16.072486+00:00",
+    "last_seen": "2026-12-07T23:01:16.072486+00:00",
+    "occurrence_history": [
+      "2026-12-07T23:01:16.072486+00:00"
+    ],
+    "strength": 0.7245519999999999,
+    "ease": 2.5,
+    "reactivations": 0
+  },
+  {
+    "id": "ba9b4395-e002-40a9-bc57-b4b1540a2e9a",
+    "pattern": "When the user is away and a keep-warm wake fires, the agent must name in one line what only the owner can provide before proceeding, rather than producing a full work summary.",
+    "valence": "positive",
+    "confidence": 0.8,
+    "category": "user-preference",
+    "source_sessions": [
+      "e38a804c-b969-459f-89e4-0cc49dfff240",
+      "caddab19-76d7-44ed-9cc8-fa2b32dd95e2",
+      "70a6eb0e-c4a0-44df-b4cf-dc0621812e9b",
+      "28d52c32-f4ea-4ceb-81e4-b1d47229153a",
+      "0e00d08d-348d-474b-81de-c1f6dc8e0b5c",
+      "1507901d-f310-4b31-b3c6-5ed4aa7f9457",
+      "7cb37542-675a-4223-b0cd-f3e9f3578619",
+      "5b332276-06c5-4f12-9634-e6a5b82f74fa",
+      "2d5f6a3e-453e-4d5e-8baa-c58de7fbc588",
+      "91c631cd-e03d-49d1-860a-1c20fde25ae3",
+      "5aa535e6-ce7a-43a5-bb97-9980818bdce6",
+      "fa408469-fc26-44d5-a05d-059ec356fe74",
+      "6586e803-c877-4250-a81c-be17b2348a25",
+      "43d2e883-bb0e-43ff-b629-804195febd8a",
+      "38839e6f-08bf-4195-bfbc-25994e32ebee",
+      "dd7558bb-8bf1-5d72-a15c-9d6b7bba1ac8",
+      "ccab8396-c53d-55e2-9995-be435346e4b5",
+      "8a8468f3-e7af-5dd8-98f8-89a19efe7940",
+      "f196e3fb-63dc-4388-9577-6964b3b5e8a8",
+      "980542d2-81a6-4807-8f33-4f3e19a0f79f",
+      "6d8afd37-7d74-4331-9663-7e6c0ffed52f",
+      "4d8c2098-1198-5241-bc9a-1c4c4fc02127",
+      "7906e55b-ce20-4b8f-96d3-b152e1e6a76e",
+      "c051705d-39bb-40a2-be16-10615f7beb44",
+      "d1c8ddda-5439-4017-8f8d-8dd13520f6cb",
+      "db78bd2e-2786-445b-ba20-e6725e64e618",
+      "bcfba36e-2706-40e8-8cb0-9e20f5c590b7",
+      "1804e59e-0603-457a-93de-bc4354372f15",
+      "0ef16768-347f-4d9c-8201-8a5a87fad52f",
+      "38ff0536-3fe6-47b2-a455-fa113286939c"
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable",
+      "-Users-alcatraz627-Code-Claude-i-dream",
+      "-Users-alcatraz627-Code-Claude-frontdesk",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "-Users-alcatraz627",
+      "slack-automation",
+      "csync",
+      "Versable",
+      "winhere-pim",
+      ".claude"
+    ],
+    "occurrences": 1,
+    "first_seen": "2026-12-07T23:01:16.072486+00:00",
+    "last_seen": "2026-12-07T23:01:16.072486+00:00",
+    "occurrence_history": [
+      "2026-12-07T23:01:16.072486+00:00"
+    ],
+    "strength": 0.70688,
+    "ease": 2.5,
+    "reactivations": 0
+  },
+  {
+    "id": "edc14fcd-8091-40e5-b1e3-e2a6e9ad535f",
+    "pattern": "Closing stale PRs should include a human-readable comment explaining the reason; AI-generated boilerplate copy is explicitly unwanted.",
+    "valence": "positive",
+    "confidence": 0.85,
+    "category": "user-preference",
+    "source_sessions": [
+      "e38a804c-b969-459f-89e4-0cc49dfff240",
+      "caddab19-76d7-44ed-9cc8-fa2b32dd95e2",
+      "70a6eb0e-c4a0-44df-b4cf-dc0621812e9b",
+      "28d52c32-f4ea-4ceb-81e4-b1d47229153a",
+      "0e00d08d-348d-474b-81de-c1f6dc8e0b5c",
+      "1507901d-f310-4b31-b3c6-5ed4aa7f9457",
+      "7cb37542-675a-4223-b0cd-f3e9f3578619",
+      "5b332276-06c5-4f12-9634-e6a5b82f74fa",
+      "2d5f6a3e-453e-4d5e-8baa-c58de7fbc588",
+      "91c631cd-e03d-49d1-860a-1c20fde25ae3",
+      "5aa535e6-ce7a-43a5-bb97-9980818bdce6",
+      "fa408469-fc26-44d5-a05d-059ec356fe74",
+      "6586e803-c877-4250-a81c-be17b2348a25",
+      "43d2e883-bb0e-43ff-b629-804195febd8a",
+      "38839e6f-08bf-4195-bfbc-25994e32ebee",
+      "dd7558bb-8bf1-5d72-a15c-9d6b7bba1ac8",
+      "ccab8396-c53d-55e2-9995-be435346e4b5",
+      "8a8468f3-e7af-5dd8-98f8-89a19efe7940",
+      "f196e3fb-63dc-4388-9577-6964b3b5e8a8",
+      "980542d2-81a6-4807-8f33-4f3e19a0f79f",
+      "6d8afd37-7d74-4331-9663-7e6c0ffed52f",
+      "4d8c2098-1198-5241-bc9a-1c4c4fc02127",
+      "7906e55b-ce20-4b8f-96d3-b152e1e6a76e",
+      "c051705d-39bb-40a2-be16-10615f7beb44",
+      "d1c8ddda-5439-4017-8f8d-8dd13520f6cb",
+      "db78bd2e-2786-445b-ba20-e6725e64e618",
+      "bcfba36e-2706-40e8-8cb0-9e20f5c590b7",
+      "1804e59e-0603-457a-93de-bc4354372f15",
+      "0ef16768-347f-4d9c-8201-8a5a87fad52f",
+      "38ff0536-3fe6-47b2-a455-fa113286939c"
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable",
+      "-Users-alcatraz627-Code-Claude-i-dream",
+      "-Users-alcatraz627-Code-Claude-frontdesk",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "-Users-alcatraz627",
+      "slack-automation",
+      "csync",
+      "Versable",
+      "winhere-pim",
+      ".claude"
+    ],
+    "occurrences": 1,
+    "first_seen": "2026-12-07T23:01:16.072486+00:00",
+    "last_seen": "2026-12-07T23:01:16.072486+00:00",
+    "occurrence_history": [
+      "2026-12-07T23:01:16.072486+00:00"
+    ],
+    "strength": 0.7510599999999998,
+    "ease": 2.5,
+    "reactivations": 0
+  },
+  {
+    "id": "540298d1-e6a9-492f-a926-f57ead3baccf",
+    "pattern": "Running adversarial or multi-model reviews (e.g. Gemini neon/carbon) in parallel with the primary Clanky review is an accepted and valued pattern for catching additional UI defects.",
+    "valence": "positive",
+    "confidence": 0.72,
+    "category": "approach",
+    "source_sessions": [
+      "e38a804c-b969-459f-89e4-0cc49dfff240",
+      "caddab19-76d7-44ed-9cc8-fa2b32dd95e2",
+      "70a6eb0e-c4a0-44df-b4cf-dc0621812e9b",
+      "28d52c32-f4ea-4ceb-81e4-b1d47229153a",
+      "0e00d08d-348d-474b-81de-c1f6dc8e0b5c",
+      "1507901d-f310-4b31-b3c6-5ed4aa7f9457",
+      "7cb37542-675a-4223-b0cd-f3e9f3578619",
+      "5b332276-06c5-4f12-9634-e6a5b82f74fa",
+      "2d5f6a3e-453e-4d5e-8baa-c58de7fbc588",
+      "91c631cd-e03d-49d1-860a-1c20fde25ae3",
+      "5aa535e6-ce7a-43a5-bb97-9980818bdce6",
+      "fa408469-fc26-44d5-a05d-059ec356fe74",
+      "6586e803-c877-4250-a81c-be17b2348a25",
+      "43d2e883-bb0e-43ff-b629-804195febd8a",
+      "38839e6f-08bf-4195-bfbc-25994e32ebee",
+      "dd7558bb-8bf1-5d72-a15c-9d6b7bba1ac8",
+      "ccab8396-c53d-55e2-9995-be435346e4b5",
+      "8a8468f3-e7af-5dd8-98f8-89a19efe7940",
+      "f196e3fb-63dc-4388-9577-6964b3b5e8a8",
+      "980542d2-81a6-4807-8f33-4f3e19a0f79f",
+      "6d8afd37-7d74-4331-9663-7e6c0ffed52f",
+      "4d8c2098-1198-5241-bc9a-1c4c4fc02127",
+      "7906e55b-ce20-4b8f-96d3-b152e1e6a76e",
+      "c051705d-39bb-40a2-be16-10615f7beb44",
+      "d1c8ddda-5439-4017-8f8d-8dd13520f6cb",
+      "db78bd2e-2786-445b-ba20-e6725e64e618",
+      "bcfba36e-2706-40e8-8cb0-9e20f5c590b7",
+      "1804e59e-0603-457a-93de-bc4354372f15",
+      "0ef16768-347f-4d9c-8201-8a5a87fad52f",
+      "38ff0536-3fe6-47b2-a455-fa113286939c"
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable",
+      "-Users-alcatraz627-Code-Claude-i-dream",
+      "-Users-alcatraz627-Code-Claude-frontdesk",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "-Users-alcatraz627",
+      "slack-automation",
+      "csync",
+      "Versable",
+      "winhere-pim",
+      ".claude"
+    ],
+    "occurrences": 1,
+    "first_seen": "2026-12-07T23:01:16.072486+00:00",
+    "last_seen": "2026-12-07T23:01:16.072486+00:00",
+    "occurrence_history": [
+      "2026-12-07T23:01:16.072486+00:00"
+    ],
+    "strength": 0.6361919999999999,
+    "ease": 2.5,
+    "reactivations": 0
+  },
+  {
+    "id": "cd3e3e65-d0df-4221-b80d-e3c6029fc973",
+    "pattern": "The user treats incomplete UI work (visual regressions, layout defects found during review) as letting them down; the agent should not declare UI features done without thorough visual verification.",
+    "valence": "negative",
+    "confidence": 0.83,
+    "category": "user-preference",
+    "source_sessions": [
+      "e38a804c-b969-459f-89e4-0cc49dfff240",
+      "caddab19-76d7-44ed-9cc8-fa2b32dd95e2",
+      "70a6eb0e-c4a0-44df-b4cf-dc0621812e9b",
+      "28d52c32-f4ea-4ceb-81e4-b1d47229153a",
+      "0e00d08d-348d-474b-81de-c1f6dc8e0b5c",
+      "1507901d-f310-4b31-b3c6-5ed4aa7f9457",
+      "7cb37542-675a-4223-b0cd-f3e9f3578619",
+      "5b332276-06c5-4f12-9634-e6a5b82f74fa",
+      "2d5f6a3e-453e-4d5e-8baa-c58de7fbc588",
+      "91c631cd-e03d-49d1-860a-1c20fde25ae3",
+      "5aa535e6-ce7a-43a5-bb97-9980818bdce6",
+      "fa408469-fc26-44d5-a05d-059ec356fe74",
+      "6586e803-c877-4250-a81c-be17b2348a25",
+      "43d2e883-bb0e-43ff-b629-804195febd8a",
+      "38839e6f-08bf-4195-bfbc-25994e32ebee",
+      "dd7558bb-8bf1-5d72-a15c-9d6b7bba1ac8",
+      "ccab8396-c53d-55e2-9995-be435346e4b5",
+      "8a8468f3-e7af-5dd8-98f8-89a19efe7940",
+      "f196e3fb-63dc-4388-9577-6964b3b5e8a8",
+      "980542d2-81a6-4807-8f33-4f3e19a0f79f",
+      "6d8afd37-7d74-4331-9663-7e6c0ffed52f",
+      "4d8c2098-1198-5241-bc9a-1c4c4fc02127",
+      "7906e55b-ce20-4b8f-96d3-b152e1e6a76e",
+      "c051705d-39bb-40a2-be16-10615f7beb44",
+      "d1c8ddda-5439-4017-8f8d-8dd13520f6cb",
+      "db78bd2e-2786-445b-ba20-e6725e64e618",
+      "bcfba36e-2706-40e8-8cb0-9e20f5c590b7",
+      "1804e59e-0603-457a-93de-bc4354372f15",
+      "0ef16768-347f-4d9c-8201-8a5a87fad52f",
+      "38ff0536-3fe6-47b2-a455-fa113286939c"
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable",
+      "-Users-alcatraz627-Code-Claude-i-dream",
+      "-Users-alcatraz627-Code-Claude-frontdesk",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "-Users-alcatraz627",
+      "slack-automation",
+      "csync",
+      "Versable",
+      "winhere-pim",
+      ".claude"
+    ],
+    "occurrences": 1,
+    "first_seen": "2026-12-07T23:01:16.072486+00:00",
+    "last_seen": "2026-12-07T23:01:16.072486+00:00",
+    "occurrence_history": [
+      "2026-12-07T23:01:16.072486+00:00"
+    ],
+    "strength": 0.7333879999999998,
+    "ease": 2.5,
+    "reactivations": 0
+  },
+  {
+    "id": "d46f42d2-14c9-4e28-93da-65544ae8bd69",
+    "pattern": "When the agent launches a background job and ends its turn, it must either do unblocked work in parallel or explicitly state 'If no reply: <action>' so the system knows what to do when the job completes.",
+    "valence": "negative",
+    "confidence": 0.92,
+    "category": "approach",
+    "source_sessions": [
+      "9a6e9f94-9c2f-42b5-8da1-0bbc2ce1212a",
+      "70a6eb0e-c4a0-44df-b4cf-dc0621812e9b",
+      "28d52c32-f4ea-4ceb-81e4-b1d47229153a",
+      "1c966c47-22d9-4096-a00d-be3613947457",
+      "ba980068-1f9a-428a-8a81-941b6d8e7fae",
+      "1507901d-f310-4b31-b3c6-5ed4aa7f9457",
+      "dd7558bb-8bf1-5d72-a15c-9d6b7bba1ac8",
+      "ccab8396-c53d-55e2-9995-be435346e4b5",
+      "8a8468f3-e7af-5dd8-98f8-89a19efe7940",
+      "f196e3fb-63dc-4388-9577-6964b3b5e8a8",
+      "6d8afd37-7d74-4331-9663-7e6c0ffed52f",
+      "4d8c2098-1198-5241-bc9a-1c4c4fc02127",
+      "33400879-f282-4fd0-9f6c-1869bbba8bc6",
+      "af8da269-fcba-4872-b534-f6cdc573502f",
+      "638e8049-cbc2-40ee-95aa-2d73efd38f59",
+      "70b21f97-dc14-4657-bdbf-5dee334654b9",
+      "fa70cd3c-8986-49dd-86ca-1f68909a3e88",
+      "236913bf-3a05-4ffd-816f-f23486d4ea98"
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable",
+      "-Users-alcatraz627",
+      "local-models",
+      "daydream",
+      "csync",
+      "slack-automation",
+      "Versable"
+    ],
+    "occurrences": 1,
+    "first_seen": "2026-12-08T23:01:14.127719+00:00",
+    "last_seen": "2026-12-08T23:01:14.127719+00:00",
+    "occurrence_history": [
+      "2026-12-08T23:01:14.127719+00:00"
+    ],
+    "strength": 0.8648,
+    "ease": 2.5,
+    "reactivations": 0
+  },
+  {
+    "id": "7db3eb6e-fea6-4054-ba97-353206f106ae",
+    "pattern": "Documentation written by the agent should be layered (current state → how it works → sources), not structured as an internal ledger of IDs and file:line references without explanation.",
+    "valence": "negative",
+    "confidence": 0.88,
+    "category": "user-preference",
+    "source_sessions": [
+      "9a6e9f94-9c2f-42b5-8da1-0bbc2ce1212a",
+      "70a6eb0e-c4a0-44df-b4cf-dc0621812e9b",
+      "28d52c32-f4ea-4ceb-81e4-b1d47229153a",
+      "1c966c47-22d9-4096-a00d-be3613947457",
+      "ba980068-1f9a-428a-8a81-941b6d8e7fae",
+      "1507901d-f310-4b31-b3c6-5ed4aa7f9457",
+      "dd7558bb-8bf1-5d72-a15c-9d6b7bba1ac8",
+      "ccab8396-c53d-55e2-9995-be435346e4b5",
+      "8a8468f3-e7af-5dd8-98f8-89a19efe7940",
+      "f196e3fb-63dc-4388-9577-6964b3b5e8a8",
+      "6d8afd37-7d74-4331-9663-7e6c0ffed52f",
+      "4d8c2098-1198-5241-bc9a-1c4c4fc02127",
+      "33400879-f282-4fd0-9f6c-1869bbba8bc6",
+      "af8da269-fcba-4872-b534-f6cdc573502f",
+      "638e8049-cbc2-40ee-95aa-2d73efd38f59",
+      "70b21f97-dc14-4657-bdbf-5dee334654b9",
+      "fa70cd3c-8986-49dd-86ca-1f68909a3e88",
+      "236913bf-3a05-4ffd-816f-f23486d4ea98"
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable",
+      "-Users-alcatraz627",
+      "local-models",
+      "daydream",
+      "csync",
+      "slack-automation",
+      "Versable"
+    ],
+    "occurrences": 1,
+    "first_seen": "2026-12-08T23:01:14.127719+00:00",
+    "last_seen": "2026-12-08T23:01:14.127719+00:00",
+    "occurrence_history": [
+      "2026-12-08T23:01:14.127719+00:00"
+    ],
+    "strength": 0.8271999999999999,
+    "ease": 2.5,
+    "reactivations": 0
+  },
+  {
+    "id": "12e35e91-9c59-45d0-baaf-1c63dea80446",
+    "pattern": "When a proposal or box is recorded via a tool, the agent must surface it in the reply text; the user never sees tool output directly.",
+    "valence": "negative",
+    "confidence": 0.9,
+    "category": "tool-use",
+    "source_sessions": [
+      "9a6e9f94-9c2f-42b5-8da1-0bbc2ce1212a",
+      "70a6eb0e-c4a0-44df-b4cf-dc0621812e9b",
+      "28d52c32-f4ea-4ceb-81e4-b1d47229153a",
+      "1c966c47-22d9-4096-a00d-be3613947457",
+      "ba980068-1f9a-428a-8a81-941b6d8e7fae",
+      "1507901d-f310-4b31-b3c6-5ed4aa7f9457",
+      "dd7558bb-8bf1-5d72-a15c-9d6b7bba1ac8",
+      "ccab8396-c53d-55e2-9995-be435346e4b5",
+      "8a8468f3-e7af-5dd8-98f8-89a19efe7940",
+      "f196e3fb-63dc-4388-9577-6964b3b5e8a8",
+      "6d8afd37-7d74-4331-9663-7e6c0ffed52f",
+      "4d8c2098-1198-5241-bc9a-1c4c4fc02127",
+      "33400879-f282-4fd0-9f6c-1869bbba8bc6",
+      "af8da269-fcba-4872-b534-f6cdc573502f",
+      "638e8049-cbc2-40ee-95aa-2d73efd38f59",
+      "70b21f97-dc14-4657-bdbf-5dee334654b9",
+      "fa70cd3c-8986-49dd-86ca-1f68909a3e88",
+      "236913bf-3a05-4ffd-816f-f23486d4ea98"
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable",
+      "-Users-alcatraz627",
+      "local-models",
+      "daydream",
+      "csync",
+      "slack-automation",
+      "Versable"
+    ],
+    "occurrences": 1,
+    "first_seen": "2026-12-08T23:01:14.127719+00:00",
+    "last_seen": "2026-12-08T23:01:14.127719+00:00",
+    "occurrence_history": [
+      "2026-12-08T23:01:14.127719+00:00"
+    ],
+    "strength": 0.846,
+    "ease": 2.5,
+    "reactivations": 0
+  },
+  {
+    "id": "0ae6732a-807f-4a8b-b35e-03470ccd5dd9",
+    "pattern": "The agent should not ask the user again for approval on actions that fall within already-granted authority or were clearly implied by prior instructions.",
+    "valence": "negative",
+    "confidence": 0.87,
+    "category": "user-preference",
+    "source_sessions": [
+      "9a6e9f94-9c2f-42b5-8da1-0bbc2ce1212a",
+      "70a6eb0e-c4a0-44df-b4cf-dc0621812e9b",
+      "28d52c32-f4ea-4ceb-81e4-b1d47229153a",
+      "1c966c47-22d9-4096-a00d-be3613947457",
+      "ba980068-1f9a-428a-8a81-941b6d8e7fae",
+      "1507901d-f310-4b31-b3c6-5ed4aa7f9457",
+      "dd7558bb-8bf1-5d72-a15c-9d6b7bba1ac8",
+      "ccab8396-c53d-55e2-9995-be435346e4b5",
+      "8a8468f3-e7af-5dd8-98f8-89a19efe7940",
+      "f196e3fb-63dc-4388-9577-6964b3b5e8a8",
+      "6d8afd37-7d74-4331-9663-7e6c0ffed52f",
+      "4d8c2098-1198-5241-bc9a-1c4c4fc02127",
+      "33400879-f282-4fd0-9f6c-1869bbba8bc6",
+      "af8da269-fcba-4872-b534-f6cdc573502f",
+      "638e8049-cbc2-40ee-95aa-2d73efd38f59",
+      "70b21f97-dc14-4657-bdbf-5dee334654b9",
+      "fa70cd3c-8986-49dd-86ca-1f68909a3e88",
+      "236913bf-3a05-4ffd-816f-f23486d4ea98"
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable",
+      "-Users-alcatraz627",
+      "local-models",
+      "daydream",
+      "csync",
+      "slack-automation",
+      "Versable"
+    ],
+    "occurrences": 1,
+    "first_seen": "2026-12-08T23:01:14.127719+00:00",
+    "last_seen": "2026-12-08T23:01:14.127719+00:00",
+    "occurrence_history": [
+      "2026-12-08T23:01:14.127719+00:00"
+    ],
+    "strength": 0.8178,
+    "ease": 2.5,
+    "reactivations": 0
+  },
+  {
+    "id": "9e825a0f-f512-4dee-b6e2-03b00bf17c27",
+    "pattern": "Before undertaking expensive or slow work (heavy API calls, long transcription runs), the agent should smoke-test with smaller inputs first to validate the pipeline.",
+    "valence": "positive",
+    "confidence": 0.75,
+    "category": "approach",
+    "source_sessions": [
+      "9a6e9f94-9c2f-42b5-8da1-0bbc2ce1212a",
+      "70a6eb0e-c4a0-44df-b4cf-dc0621812e9b",
+      "28d52c32-f4ea-4ceb-81e4-b1d47229153a",
+      "1c966c47-22d9-4096-a00d-be3613947457",
+      "ba980068-1f9a-428a-8a81-941b6d8e7fae",
+      "1507901d-f310-4b31-b3c6-5ed4aa7f9457",
+      "dd7558bb-8bf1-5d72-a15c-9d6b7bba1ac8",
+      "ccab8396-c53d-55e2-9995-be435346e4b5",
+      "8a8468f3-e7af-5dd8-98f8-89a19efe7940",
+      "f196e3fb-63dc-4388-9577-6964b3b5e8a8",
+      "6d8afd37-7d74-4331-9663-7e6c0ffed52f",
+      "4d8c2098-1198-5241-bc9a-1c4c4fc02127",
+      "33400879-f282-4fd0-9f6c-1869bbba8bc6",
+      "af8da269-fcba-4872-b534-f6cdc573502f",
+      "638e8049-cbc2-40ee-95aa-2d73efd38f59",
+      "70b21f97-dc14-4657-bdbf-5dee334654b9",
+      "fa70cd3c-8986-49dd-86ca-1f68909a3e88",
+      "236913bf-3a05-4ffd-816f-f23486d4ea98"
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable",
+      "-Users-alcatraz627",
+      "local-models",
+      "daydream",
+      "csync",
+      "slack-automation",
+      "Versable"
+    ],
+    "occurrences": 1,
+    "first_seen": "2026-12-08T23:01:14.127719+00:00",
+    "last_seen": "2026-12-08T23:01:14.127719+00:00",
+    "occurrence_history": [
+      "2026-12-08T23:01:14.127719+00:00"
+    ],
+    "strength": 0.705,
+    "ease": 2.5,
+    "reactivations": 0
+  },
+  {
+    "id": "43f871cf-94f6-4604-9271-fba6d7562eea",
+    "pattern": "When a keep-warm wake fires and there is genuinely no unblocked work, the correct reply is exactly one word ('warm'); do not start new work or repeat status.",
+    "valence": "positive",
+    "confidence": 0.85,
+    "category": "approach",
+    "source_sessions": [
+      "9a6e9f94-9c2f-42b5-8da1-0bbc2ce1212a",
+      "70a6eb0e-c4a0-44df-b4cf-dc0621812e9b",
+      "28d52c32-f4ea-4ceb-81e4-b1d47229153a",
+      "1c966c47-22d9-4096-a00d-be3613947457",
+      "ba980068-1f9a-428a-8a81-941b6d8e7fae",
+      "1507901d-f310-4b31-b3c6-5ed4aa7f9457",
+      "dd7558bb-8bf1-5d72-a15c-9d6b7bba1ac8",
+      "ccab8396-c53d-55e2-9995-be435346e4b5",
+      "8a8468f3-e7af-5dd8-98f8-89a19efe7940",
+      "f196e3fb-63dc-4388-9577-6964b3b5e8a8",
+      "6d8afd37-7d74-4331-9663-7e6c0ffed52f",
+      "4d8c2098-1198-5241-bc9a-1c4c4fc02127",
+      "33400879-f282-4fd0-9f6c-1869bbba8bc6",
+      "af8da269-fcba-4872-b534-f6cdc573502f",
+      "638e8049-cbc2-40ee-95aa-2d73efd38f59",
+      "70b21f97-dc14-4657-bdbf-5dee334654b9",
+      "fa70cd3c-8986-49dd-86ca-1f68909a3e88",
+      "236913bf-3a05-4ffd-816f-f23486d4ea98"
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable",
+      "-Users-alcatraz627",
+      "local-models",
+      "daydream",
+      "csync",
+      "slack-automation",
+      "Versable"
+    ],
+    "occurrences": 1,
+    "first_seen": "2026-12-08T23:01:14.127719+00:00",
+    "last_seen": "2026-12-08T23:01:14.127719+00:00",
+    "occurrence_history": [
+      "2026-12-08T23:01:14.127719+00:00"
+    ],
+    "strength": 0.7989999999999999,
+    "ease": 2.5,
+    "reactivations": 0
+  },
+  {
+    "id": "4b928ecd-ebf7-4ef1-bb27-a3ce73ab0193",
+    "pattern": "Reusable scripts and guides produced during exploratory work should be catalogued so they can be referenced in future sessions rather than recreated.",
+    "valence": "positive",
+    "confidence": 0.7,
+    "category": "approach",
+    "source_sessions": [
+      "9a6e9f94-9c2f-42b5-8da1-0bbc2ce1212a",
+      "70a6eb0e-c4a0-44df-b4cf-dc0621812e9b",
+      "28d52c32-f4ea-4ceb-81e4-b1d47229153a",
+      "1c966c47-22d9-4096-a00d-be3613947457",
+      "ba980068-1f9a-428a-8a81-941b6d8e7fae",
+      "1507901d-f310-4b31-b3c6-5ed4aa7f9457",
+      "dd7558bb-8bf1-5d72-a15c-9d6b7bba1ac8",
+      "ccab8396-c53d-55e2-9995-be435346e4b5",
+      "8a8468f3-e7af-5dd8-98f8-89a19efe7940",
+      "f196e3fb-63dc-4388-9577-6964b3b5e8a8",
+      "6d8afd37-7d74-4331-9663-7e6c0ffed52f",
+      "4d8c2098-1198-5241-bc9a-1c4c4fc02127",
+      "33400879-f282-4fd0-9f6c-1869bbba8bc6",
+      "af8da269-fcba-4872-b534-f6cdc573502f",
+      "638e8049-cbc2-40ee-95aa-2d73efd38f59",
+      "70b21f97-dc14-4657-bdbf-5dee334654b9",
+      "fa70cd3c-8986-49dd-86ca-1f68909a3e88",
+      "236913bf-3a05-4ffd-816f-f23486d4ea98"
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable",
+      "-Users-alcatraz627",
+      "local-models",
+      "daydream",
+      "csync",
+      "slack-automation",
+      "Versable"
+    ],
+    "occurrences": 1,
+    "first_seen": "2026-12-08T23:01:14.127719+00:00",
+    "last_seen": "2026-12-08T23:01:14.127719+00:00",
+    "occurrence_history": [
+      "2026-12-08T23:01:14.127719+00:00"
+    ],
+    "strength": 0.6579999999999999,
+    "ease": 2.5,
+    "reactivations": 0
+  },
+  {
+    "id": "124293e5-c01c-401b-b8a5-2e7097459928",
+    "pattern": "The agent should prefer local scripted pipelines over spawning Claude sub-agents for tasks that can be accomplished with deterministic tooling, reserving sub-agents only for judgement-heavy work.",
+    "valence": "positive",
+    "confidence": 0.72,
+    "category": "architecture",
+    "source_sessions": [
+      "9a6e9f94-9c2f-42b5-8da1-0bbc2ce1212a",
+      "70a6eb0e-c4a0-44df-b4cf-dc0621812e9b",
+      "28d52c32-f4ea-4ceb-81e4-b1d47229153a",
+      "1c966c47-22d9-4096-a00d-be3613947457",
+      "ba980068-1f9a-428a-8a81-941b6d8e7fae",
+      "1507901d-f310-4b31-b3c6-5ed4aa7f9457",
+      "dd7558bb-8bf1-5d72-a15c-9d6b7bba1ac8",
+      "ccab8396-c53d-55e2-9995-be435346e4b5",
+      "8a8468f3-e7af-5dd8-98f8-89a19efe7940",
+      "f196e3fb-63dc-4388-9577-6964b3b5e8a8",
+      "6d8afd37-7d74-4331-9663-7e6c0ffed52f",
+      "4d8c2098-1198-5241-bc9a-1c4c4fc02127",
+      "33400879-f282-4fd0-9f6c-1869bbba8bc6",
+      "af8da269-fcba-4872-b534-f6cdc573502f",
+      "638e8049-cbc2-40ee-95aa-2d73efd38f59",
+      "70b21f97-dc14-4657-bdbf-5dee334654b9",
+      "fa70cd3c-8986-49dd-86ca-1f68909a3e88",
+      "236913bf-3a05-4ffd-816f-f23486d4ea98"
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable",
+      "-Users-alcatraz627",
+      "local-models",
+      "daydream",
+      "csync",
+      "slack-automation",
+      "Versable"
+    ],
+    "occurrences": 1,
+    "first_seen": "2026-12-08T23:01:14.127719+00:00",
+    "last_seen": "2026-12-08T23:01:14.127719+00:00",
+    "occurrence_history": [
+      "2026-12-08T23:01:14.127719+00:00"
+    ],
+    "strength": 0.6768,
+    "ease": 2.5,
+    "reactivations": 0
+  },
+  {
+    "id": "3a895914-4271-437e-a698-fd4481e28f02",
+    "pattern": "PR review findings from automated reviewers must be dispositioned (accepted, rejected, or deferred with rationale) before the agent closes out a release cycle.",
+    "valence": "neutral",
+    "confidence": 0.78,
+    "category": "approach",
+    "source_sessions": [
+      "9a6e9f94-9c2f-42b5-8da1-0bbc2ce1212a",
+      "70a6eb0e-c4a0-44df-b4cf-dc0621812e9b",
+      "28d52c32-f4ea-4ceb-81e4-b1d47229153a",
+      "1c966c47-22d9-4096-a00d-be3613947457",
+      "ba980068-1f9a-428a-8a81-941b6d8e7fae",
+      "1507901d-f310-4b31-b3c6-5ed4aa7f9457",
+      "dd7558bb-8bf1-5d72-a15c-9d6b7bba1ac8",
+      "ccab8396-c53d-55e2-9995-be435346e4b5",
+      "8a8468f3-e7af-5dd8-98f8-89a19efe7940",
+      "f196e3fb-63dc-4388-9577-6964b3b5e8a8",
+      "6d8afd37-7d74-4331-9663-7e6c0ffed52f",
+      "4d8c2098-1198-5241-bc9a-1c4c4fc02127",
+      "33400879-f282-4fd0-9f6c-1869bbba8bc6",
+      "af8da269-fcba-4872-b534-f6cdc573502f",
+      "638e8049-cbc2-40ee-95aa-2d73efd38f59",
+      "70b21f97-dc14-4657-bdbf-5dee334654b9",
+      "fa70cd3c-8986-49dd-86ca-1f68909a3e88",
+      "236913bf-3a05-4ffd-816f-f23486d4ea98"
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable",
+      "-Users-alcatraz627",
+      "local-models",
+      "daydream",
+      "csync",
+      "slack-automation",
+      "Versable"
+    ],
+    "occurrences": 1,
+    "first_seen": "2026-12-08T23:01:14.127719+00:00",
+    "last_seen": "2026-12-08T23:01:14.127719+00:00",
+    "occurrence_history": [
+      "2026-12-08T23:01:14.127719+00:00"
+    ],
+    "strength": 0.7332,
+    "ease": 2.5,
+    "reactivations": 0
+  },
+  {
+    "id": "0c1baeec-0309-4a72-b3e9-69eb3f20e5d5",
+    "pattern": "When a background command fails on first attempt, the agent should retry or investigate before surfacing the failure to the user, rather than immediately blocking on them.",
+    "valence": "positive",
+    "confidence": 0.68,
+    "category": "approach",
+    "source_sessions": [
+      "9a6e9f94-9c2f-42b5-8da1-0bbc2ce1212a",
+      "70a6eb0e-c4a0-44df-b4cf-dc0621812e9b",
+      "28d52c32-f4ea-4ceb-81e4-b1d47229153a",
+      "1c966c47-22d9-4096-a00d-be3613947457",
+      "ba980068-1f9a-428a-8a81-941b6d8e7fae",
+      "1507901d-f310-4b31-b3c6-5ed4aa7f9457",
+      "dd7558bb-8bf1-5d72-a15c-9d6b7bba1ac8",
+      "ccab8396-c53d-55e2-9995-be435346e4b5",
+      "8a8468f3-e7af-5dd8-98f8-89a19efe7940",
+      "f196e3fb-63dc-4388-9577-6964b3b5e8a8",
+      "6d8afd37-7d74-4331-9663-7e6c0ffed52f",
+      "4d8c2098-1198-5241-bc9a-1c4c4fc02127",
+      "33400879-f282-4fd0-9f6c-1869bbba8bc6",
+      "af8da269-fcba-4872-b534-f6cdc573502f",
+      "638e8049-cbc2-40ee-95aa-2d73efd38f59",
+      "70b21f97-dc14-4657-bdbf-5dee334654b9",
+      "fa70cd3c-8986-49dd-86ca-1f68909a3e88",
+      "236913bf-3a05-4ffd-816f-f23486d4ea98"
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable",
+      "-Users-alcatraz627",
+      "local-models",
+      "daydream",
+      "csync",
+      "slack-automation",
+      "Versable"
+    ],
+    "occurrences": 1,
+    "first_seen": "2026-12-08T23:01:14.127719+00:00",
+    "last_seen": "2026-12-08T23:01:14.127719+00:00",
+    "occurrence_history": [
+      "2026-12-08T23:01:14.127719+00:00"
+    ],
+    "strength": 0.6392,
     "ease": 2.5,
     "reactivations": 0
   }

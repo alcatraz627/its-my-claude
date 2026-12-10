@@ -108,6 +108,12 @@ PY
   exit 0
 fi
 
+case "${f##*/}" in
+  _codex-handback.claude.md|_codex-handback-*.claude.md)
+    exec python3 -I "$(dirname "$0")/codex_handback.py" "$f"
+    ;;
+esac
+
 if [ "$mode" = "--mini" ]; then
   missing=""
   rg -q "^# Mini Core Dump" "$f" || missing="${missing}
@@ -126,6 +132,7 @@ if [ "$mode" = "--mini" ]; then
   echo "OK: mini contract satisfied: $f"
   exit 0
 fi
+
 
 missing=""
 for h in "Initial Goal" "Agent Actions" "Current Expectation" "Pending Items"; do

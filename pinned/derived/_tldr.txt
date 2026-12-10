@@ -1,5 +1,5 @@
+📌 A card that opens inline under a list row which already names and toggles it kep
+📌 Owner ruling 2026-12-08: protective Cloudflare changes (turning on the proxy, fi
+📌 A sub-agent verdict can be partly right and partly unchecked. On the haiku adver
 📌 csync away-run of 2026-12-03 (app 3.37 to 3.54, assistant MCP on the Pi), learni
 📌 Owner: "this manipulative use of language, I just asked you to fix the review fi
-📌 A background Bash task (run_in_background, the Render log export) completing aft
-📌 Agent held for 2 hours (keep-warm 'warm' replies) waiting on a Linear-filing go 
-📌 Whole session aws-close-5d (breach cleanup close-out). Non-obvious patterns: (1)

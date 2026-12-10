@@ -6,10 +6,12 @@
 - [User Profile](user_profile.md): Terminal-first macOS developer; vim-style nav; prefers CLI tools and dark mode
 
 ## Feedback: PR Reviews
+- [Stingy with Clanky, local GPT reviews](feedback_stingy-clanky-local-gpt-reviews.md): few Clanky rounds; astra for broad local reviews, sol for cheap ones; one astra adversarial review once ALL is done (owner 2026-12-07)
 - [Clanky local trigger](feedback_clanky-local-trigger.md): start Clanky reviews with local clanky-review.py; a /claude-bot review PR comment is discouraged, not banned
 - [PR title: start from pr-title.py](feedback_pr-title-start-from-tool.md): run the tool before gh pr create and edit its title; never hand-roll first; tags are free (owner 2026-12-03)
 
 ## Feedback: UI
+- [Kit releases bump the last number only](feedback_kit-patch-bumps-only.md): versable-builder kit goes 0.8.0 to 0.8.1; the middle number only on the owner's word (owner 2026-12-07)
 - [Internal tools get real UI](feedback_internal-tools-get-real-ui.md): small tools get a full design pass; the page check is not enough; start from conventions/ui-brief.md
 
 ## Team Decisions
@@ -25,6 +27,7 @@
 - [Challenge user requests](feedback_challenge_user_asks.md): Push back on suboptimal asks; be opinionated, not a yes-machine
 - [Autonomous mode](feedback_autonomous.md): Prefers fully autonomous operation; batch work, use background agents
 - [Decide reversible steps yourself](feedback_decide-reversible-steps-yourself.md): reversible in-lane calls are the agent's, reported after; a turn that waits names the next action if no reply comes (owner rulings 2026-11-05 to 11-26)
+- [Owner steps come with commands](feedback_owner-steps-come-with-commands.md): every owner-only step gets plain instructions plus the exact commands, checked first; never just a description (owner 2026-12-08)
 - [Owner credentials mean sign in](feedback_owner-credentials-mean-sign-in.md): the owner hands over a login for a system they run and says use it, so sign in, production included; never refuse or hand back a script
 - [No speculative output descriptions](feedback_agent_output_descriptions.md): Agents producing files: return path only, don't describe visual design
 - [Skip Learn by Doing](feedback_no_learn_by_doing.md): Don't use scaffolded learning prompts for simple mechanical tasks
@@ -50,6 +53,7 @@
 - [Test naming conventions](feedback_test_conventions.md): Prefer generic reusable tests with specific naming conventions
 
 ## Feedback: Git & Session
+- [Link related issues and PRs](feedback_link-related-issues-prs.md): Fixes/Refs lines and follow-up numbers in bodies, cross-repo too (owner 2026-12-09)
 - [No commit unless asked](feedback_no_commit_unless_asked.md): Only commit when user says "commit" explicitly; "don't push" means no git ops
 - [Session continuity](feedback_session_continuity.md): Long sessions with frequent compaction; relies on /catchup and /core-dump
 - [Check bfb comments before asking](feedback_check-bfb-comments-before-asking.md): read a doc's bfb threads (`bfb-docs comments list <path>`) before asking the owner to rule on it (owner 2026-12-04)
@@ -63,3 +67,4 @@
 ## Feedback: Technical
 - [Node.js require cache](feedback_require_cache_clearing.md): Always clear require.cache before re-loading config in pipeline engine
 - [Use uv, avoid context overflow](feedback_uv_context.md): Use uv package manager; don't load large files into context
+- [Use the owner's Chrome freely](feedback_use-owner-chrome-freely.md): open what a check needs in their browser without asking; risky actions inside pages still get confirmed (owner 2026-12-08)

@@ -122,6 +122,7 @@
 | `conventions/asset-management.md` | assets/<type>/ + asset.sh + CWD double-nest | `tool:asset.sh`, `topic:assets` |
 | `conventions/pr-screenshots.md` | Screenshots in a PR description: when, how many (1 to 6), cropped to the change, one image or a labelled table, hosting, replacing stale ones | `topic:pr-screenshots`, `skill:pr-description`, `tool:clanky-host` |
 | `conventions/dates-and-times.md` | Showing and taking dates and times: the owner's eight rulings, and where the kit design and code live in versable-builder to borrow | `topic:dates-and-times`, `topic:timezones` |
+| `conventions/project-standards.md` | Standards by project type and the command to audit a repository against them | `topic:project-standard`, `topic:audit` |
 | `conventions/cli-help-design.md` | --help structure, colors, columns, no-pager | `topic:cli-help`, `phrase:"--help"` |
 | `conventions/cli-tui-standard.md` | The CLI/TUI tool standard with a 74-row audit checklist (which rows a machine checks, which a person judges) | `topic:cli-standard`, `phrase:"audit a cli"` |
 | `conventions/pages.md` | Which surface to show something on, plus the shared page kit and page check | `topic:html-output`, `topic:reports`, `topic:artifacts`, `skill:page` |

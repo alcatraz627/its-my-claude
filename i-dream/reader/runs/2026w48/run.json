@@ -176,7 +176,15 @@
   "tokens": 76413,
   "held_by_gate": null,
   "skipped": null,
-  "landed": [],
+  "landed": [
+    {
+      "cluster": "c-2d8458a5",
+      "title": "Wrote developer docs in a hand-holding, over-explained style",
+      "outcome": "filed",
+      "detail": "prop-20261019-094437-2c",
+      "ts": "2026-12-06T23:00:43.161349Z"
+    }
+  ],
   "since": "2026-10-26T16:07:13.284848Z",
   "atone_total": 20,
   "hook_actions": [

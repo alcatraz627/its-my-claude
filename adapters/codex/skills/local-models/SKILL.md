@@ -5,7 +5,7 @@ description: Use this machine's lm CLI for local model answers, vision, UI evide
 
 # Local models for Codex
 
-`lm` is on PATH. Read `/Users/alcatraz627/Code/local-models/docs/STATE.md` for current model state and `docs/CAPABILITIES.md` there for detailed examples. Run the relevant command's `-h` before relying on an option. Use `lm gemini`, never the bare `gemini` binary.
+`lm` is on PATH. Read `/Users/alcatraz627/Code/local-models/docs/STATE.md` for current model state and `docs/CAPABILITIES.md` there for detailed examples. Run the relevant command's `-h` before relying on an option. For a job outside this table, use `lm --capabilities` and the shared routing guide at `/Users/alcatraz627/Code/local-models/docs/routing.md`. Use `lm gemini`, never the bare `gemini` binary.
 
 | Need | First command | Evidence boundary |
 |---|---|---|

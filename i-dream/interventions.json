@@ -153,7 +153,7 @@
     "created": "2026-07-27T19:59:36.977558Z",
     "promoted": "2026-08-21T19:13:12.930807Z",
     "promoted_by": "evidence-auto",
-    "strength": 0.6000000000000001
+    "strength": 0.8
   },
   {
     "id": "ab332bca10f938fc",
@@ -293,7 +293,7 @@
     "created": "2026-08-19T19:49:09.230148Z",
     "promoted": "2026-09-13T07:26:31.157328Z",
     "promoted_by": "evidence-auto",
-    "strength": 1.0
+    "strength": 0.9
   },
   {
     "id": "65cfe4c27a2ad5d1",
@@ -356,7 +356,7 @@
     "created": "2026-08-28T01:22:24.995413Z",
     "promoted": "2026-08-30T11:34:01.382550Z",
     "promoted_by": "evidence-auto",
-    "strength": 1.0
+    "strength": 0.9
   },
   {
     "id": "661138867999c26a",
@@ -387,7 +387,7 @@
     "created": "2026-09-02T05:39:33.700961Z",
     "promoted": "2026-09-13T07:26:31.157328Z",
     "promoted_by": "evidence-auto",
-    "strength": 1.0
+    "strength": 0.9
   },
   {
     "id": "f1bb5cf4998e4ded",
@@ -418,7 +418,7 @@
     "created": "2026-09-02T05:39:33.700961Z",
     "promoted": "2026-09-06T02:09:07.098850Z",
     "promoted_by": "evidence-auto",
-    "strength": 0.7000000000000001
+    "strength": 0.8
   },
   {
     "id": "c5117fc62db1b837",
@@ -466,7 +466,7 @@
     "created": "2026-09-06T02:09:07.057532Z",
     "promoted": "2026-09-13T07:26:31.157328Z",
     "promoted_by": "evidence-auto",
-    "strength": 0.9
+    "strength": 0.8
   },
   {
     "id": "edf8d466b30f765f",
@@ -482,7 +482,7 @@
     "created": "2026-09-06T02:09:07.057532Z",
     "promoted": "2026-09-13T07:26:31.157328Z",
     "promoted_by": "evidence-auto",
-    "strength": 0.6000000000000001
+    "strength": 0.5
   },
   {
     "id": "595b0fe0fc23f577",
@@ -559,7 +559,7 @@
     "created": "2026-09-08T22:23:12.115567Z",
     "promoted": "2026-09-16T03:10:17.341254Z",
     "promoted_by": "evidence-auto",
-    "strength": 1.0
+    "strength": 0.8
   },
   {
     "id": "b12ac46b19ef4c8d",
@@ -604,7 +604,7 @@
     "created": "2026-09-11T02:00:52.014374Z",
     "promoted": "2026-12-02T23:01:32.336021Z",
     "promoted_by": "evidence-auto",
-    "strength": 0.8
+    "strength": 0.9
   },
   {
     "id": "7baa706b87d6bc39",
@@ -618,7 +618,7 @@
     },
     "body": "Subject carries [noslack]/[nobot]: keep the whole subject under 72 chars including the tags. If the commit-msg hook flags length, amend before pushing.",
     "created": "2026-09-11T02:00:52.014374Z",
-    "strength": 1.0
+    "strength": 0.7000000000000001
   },
   {
     "id": "5c985b87ff9d9a83",
@@ -707,7 +707,7 @@
     "created": "2026-10-15T23:00:52.815039Z",
     "promoted": "2026-11-17T05:44:46.284251Z",
     "promoted_by": "evidence-auto",
-    "strength": 0.9
+    "strength": 0.7000000000000001
   },
   {
     "id": "bb91078a96285f82",
@@ -749,7 +749,7 @@
     },
     "body": "Before presenting a reply/todo list, run the sweep (gh api pulls/N/comments per PR, human comments without in_reply_to_id) and diff it against the list. Never list from memory.",
     "created": "2026-10-20T23:02:07.473144Z",
-    "strength": 0.6000000000000001
+    "strength": 0.5
   },
   {
     "id": "02002ed82205d631",
@@ -834,7 +834,7 @@
     "created": "2026-11-11T02:01:15.081557Z",
     "promoted": "2026-12-05T18:39:09.549301Z",
     "promoted_by": "evidence-auto",
-    "strength": 0.9
+    "strength": 1.0
   },
   {
     "id": "2a91d51cbe807c1c",
@@ -875,7 +875,7 @@
     },
     "body": "Append >/dev/null 2>&1 to this gcloud services api-keys command so no key strings reach the transcript; verify results with vg keys, not gcloud output.",
     "created": "2026-12-02T23:01:32.312623Z",
-    "strength": 0.2571428571428572
+    "strength": 0.5
   },
   {
     "id": "3caec23faef7b99b",
@@ -903,20 +903,22 @@
     },
     "body": "First run adb shell dumpsys activity activities, confirm topResumedActivity is the app under test, and read a fresh screenshot. If not, send nothing and ask the owner.",
     "created": "2026-12-02T23:01:32.312623Z",
-    "strength": 0.5
+    "strength": 0.6000000000000001
   },
   {
     "id": "fa50b6f8cb975e4b",
     "slug": "keepwarm-dump-obeyed-while-mid-work",
     "source": "atone-precheck",
     "form": "hint",
-    "state": "shadow",
+    "state": "live",
     "trigger": {
       "prompt_pattern": "\\bkeep[- ]?warm\\b"
     },
     "body": "If any background seat/command of yours is running or named work remains, keep working and skip /core-dump. If context is tight, compact; never dump.",
     "created": "2026-12-02T23:01:32.312623Z",
-    "strength": 0.2571428571428572
+    "promoted": "2026-12-07T00:44:08.127575Z",
+    "promoted_by": "evidence-auto",
+    "strength": 1.0
   },
   {
     "id": "0e56dea69b6c799c",

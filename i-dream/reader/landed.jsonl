@@ -32,3 +32,11 @@
 {"cluster":"c-d3b3bae6","title":"Declared something working without testing the way you launch it","outcome":"filed","detail":"prop-20261112-213506-e0","ts":"2026-11-12T21:05:43.982170Z"}
 {"cluster":"c-833e079b","title":"Missed messages from a peer while focused on another task","outcome":"filed","detail":"prop-20261112-213506-41","ts":"2026-11-12T21:05:43.982170Z"}
 {"cluster":"c-da3a5c26","title":"Asked you to decide something without telling you what you were deciding","outcome":"filed","detail":"prop-20261112-213506-a1","ts":"2026-11-12T21:05:43.982170Z"}
+{"cluster":"c-2d8458a5","title":"Wrote developer docs in a hand-holding, over-explained style","outcome":"filed","detail":"prop-20261019-094437-2c","ts":"2026-12-06T23:00:43.161349Z"}
+{"cluster":"c-ba95884e","title":"Keep-warm wakes triggered full work-state saves while you were still actively working","outcome":"filed","detail":"prop-20261207-230055-b3","ts":"2026-12-07T23:00:40.251139Z"}
+{"cluster":"c-3da4ab31","title":"Session links kept appearing in pull request bodies after you explicitly banned them","outcome":"filed","detail":"prop-20261207-230055-6d","ts":"2026-12-07T23:00:40.251139Z"}
+{"cluster":"c-26da8f6a","title":"Pull requests were merged as clean when the review model never actually ran","outcome":"filed","detail":"prop-20261207-230055-ce","ts":"2026-12-07T23:00:40.251139Z"}
+{"cluster":"c-47899604","title":"Called work ready while an open concern from you about usability or completeness was still unaddressed","outcome":"filed","detail":"prop-20261207-230056-9b","ts":"2026-12-07T23:00:40.251139Z"}
+{"cluster":"c-72f6b097","title":"Secret and credential values printed into the conversation three times in four days","outcome":"noted","ts":"2026-12-07T23:00:40.251139Z"}
+{"cluster":"c-132aa0df","title":"A path check is firing more each week but never stops anything","outcome":"noted","ts":"2026-12-07T23:00:40.251139Z"}
+{"cluster":"c-1ed1bb89","title":"Style warnings are firing at their highest volume ever, with roughly one in three going unheeded","outcome":"noted","ts":"2026-12-07T23:00:40.251139Z"}

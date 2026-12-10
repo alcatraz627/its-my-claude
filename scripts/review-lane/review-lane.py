@@ -298,6 +298,8 @@ def cmd_review(a):
     if a.paths:
         focus += " Review only the changes to these paths: " + ", ".join(a.paths) + "."
     prompt = REVIEW_ASK.format(range=a.range, focus=focus)
+    # The report folder may not exist yet; Codex writes into it too, so make it first.
+    os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     t0 = time.time()
     rc, text, log, model = (review_codex if a.lane == "codex" else review_gemini)(a, prompt)
     secs = round(time.time() - t0)

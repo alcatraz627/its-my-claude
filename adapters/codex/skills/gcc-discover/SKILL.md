@@ -17,6 +17,7 @@ Use this list as search hints, then read the source before applying it:
 
 | Task | Source to inspect | Codex handling |
 |---|---|---|
+| Backend change or migration | `skills/build-change/SKILL.md` | Identify existing callers, specify their expected behavior, and run the first slice through its normal entry point. Track the work in the Codex ledger. |
 | UI work reviewed across rounds | `conventions/ui-charter.md`, `skills/ui-categorical-check/SKILL.md`, `rules/ui-visual-verification.md` | Keep project rulings in the charter; use the visual checklist with Codex's available browser or screenshots. |
 | Execution-path or deploy change | `skills/deploy-parity-testing/SKILL.md`, `rules/exercise-based-verification.md` | Borrow the parity rows and evidence contract; substitute Codex tools for Claude seat dispatch. |
 | Unclear environment or hook failure | `skills/doctor/SKILL.md`, `features/codex-adapter.md` | Run scoped health probes. Avoid Claude WAL and hook assumptions. |

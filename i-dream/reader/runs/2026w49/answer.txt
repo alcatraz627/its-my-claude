@@ -1,0 +1,6 @@
+idream reader 2026w49:
+1: agree: This logic needs a proper evaluation + accounting for subagent or ipc or monitor wakes or so on
+2: agree: See if this has been already fixed, /subagent to find all the various creative ways to break this and in fact all the rules we have for gh usage for claude.
+Also I'd like to extend this to other agent tools locally like codex or lm suite (agents, opencode, gpt, gemini, etc...)
+notes:
+It feels like the reviews are just checking the surface level filings instead of a thorough transcript read to find defects or improvements or frictions or generalizable patterns. This warrants a fable audit and building

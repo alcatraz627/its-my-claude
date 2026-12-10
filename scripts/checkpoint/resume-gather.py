@@ -30,6 +30,7 @@ from datetime import datetime, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import codex_handback
 import ckutil  # noqa: E402  (shared checkpoint parsing, beside this file)
 
 HOME = os.path.expanduser("~")
@@ -97,7 +98,10 @@ class Checkpoint:
 
     def __init__(self, path):
         self.path = path
-        self.text = ckutil.read_text(path)
+        text = ckutil.read_text(path)
+        self.handback = codex_handback.sections(text) if codex_handback.is_handback(path) else None
+        # Only Claude checkpoints supply operational fields, including prerequisite commands.
+        self.text = text if self.handback is None else ""
         self.mini = self.text.lstrip().startswith("# Mini Core Dump")
         self.fields, self.raw_fields = {}, {}
         for raw, (val, _s, _e) in ckutil.contract_fields(self.text).items():
@@ -597,6 +601,14 @@ def build_status(ctx):
     if ck.mini:
         for k, dst in (("Done", done), ("Not Done", agent), ("Next Steps", agent)):
             dst.extend(clip(b, 120) for b in (x.strip(" -*") for x in ck.mini_fields.get(k, "").splitlines()) if b)
+    elif ck.handback is not None:
+        for title, dst in (("Changed", done), ("Verified", done), ("Next", agent),
+                           ("Not done", agent), ("Open questions", owner)):
+            body = ck.handback.get(title, "")
+            if not codex_handback.empty(body):
+                for item in re.split(r"\n(?=(?:[-*]|\d+[.)]) )|\n\s*\n", body):
+                    if item.strip():
+                        dst.append(title + ": " + clip(" ".join(item.split()), 150))
     else:
         ver = ck.f("verification state")
         vitems = [] if is_none(ver) else [v for v in re.split(r"\s·\s", ver) if v.strip()]
@@ -628,6 +640,14 @@ def build_status(ctx):
 
 
 def continue_line(ck):
+    if ck.handback is not None:
+        if any(title not in ck.handback for title in codex_handback.HEADINGS):
+            return unk("incomplete Codex handback")
+        if codex_handback.empty(ck.handback["Next"]):
+            return unk("handback lists no next action")
+        if not codex_handback.empty(ck.handback["Open questions"]):
+            return unk("check open questions against the next action")
+        return "yes"
     if ck.mini:
         um = re.search(r"USER:\s*([^\n]*)", "\n".join(ck.mini_fields.get(k, "") for k in ("Resume", "Not Done", "Next Steps")))
         return f"no (needs the owner: {clip(um.group(1), 110)})" if um else "yes"
@@ -763,6 +783,10 @@ def main(argv):
     print(f"checkpoint: {path}")
     print(f"  name {entry.get('name') or os.path.basename(path)} · age {ago(time.time() - dump_epoch)} · project {project_root}")
     print(f"  validate: {verdict}")
+    if ck.handback is not None:
+        for title in ("Goal", "State now"):
+            if ck.handback.get(title):
+                print(f"  {title}: {clip(' '.join(ck.handback[title].split()), 180)}")
     print()
     block("status.done", done)
     block("status.pending_on_agent", agent)

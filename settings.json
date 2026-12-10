@@ -103,7 +103,7 @@
     ],
     "defaultMode": "bypassPermissions"
   },
-  "model": "opus[1m]",
+  "model": "opus",
   "enableAllProjectMcpServers": false,
   "disableClaudeAiConnectors": true,
   "hooks": {
@@ -1598,6 +1598,9 @@
     },
     "claude-fable-5-2": {
       "effortLevel": "medium"
+    },
+    "claude-haiku-5-5": {
+      "effortLevel": "xhigh"
     }
   },
   "promptSuggestionEnabled": false,
@@ -1624,7 +1627,7 @@
   "preferredNotifChannel": "ghostty",
   "autoCompactEnabled": true,
   "idleCompaction": false,
-  "switchModelsOnFlag": false,
+  "switchModelsOnFlag": true,
   "terminalProgressBarEnabled": true,
   "teammateMode": "auto",
   "remoteControlAtStartup": true,
