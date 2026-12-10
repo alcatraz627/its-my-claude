@@ -22,7 +22,10 @@ notify() {  # never let a verdict die unheard
   local alias="$1" msg="$2"
   [ -n "$alias" ] && [ "$alias" != "null" ] || return 0
   command -v claude-ipc >/dev/null || return 0
-  claude-ipc send --to "$alias" "$msg" >/dev/null 2>&1 || true
+  # The worker runs outside any session, so it sends under its own service name.
+  claude-ipc register deploy-queue --service >/dev/null 2>&1
+  claude-ipc send --from deploy-queue --to "$alias" --no-reply-expected "$msg" >/dev/null 2>&1 \
+    || echo "deploy-queue: could not tell $alias: $msg" >&2
 }
 
 finish() {  # $1 file  $2 state  $3 verdict

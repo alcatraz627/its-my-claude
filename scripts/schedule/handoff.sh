@@ -156,6 +156,8 @@ case "$cmd" in
     # Best effort: tell whoever asked. An alias, a project path or a message id.
     if [[ -n "$replyto" ]]; then
       msg="weekly session handled \"$title\": $outcome"
+      # The broker refuses a sender it does not know; registering a service again is harmless.
+      claude-ipc register gcc-weekly --service >/dev/null 2>&1
       case "$replyto" in
         msg-*) claude-ipc reply "$replyto" --from gcc-weekly "$msg" >/dev/null 2>&1 ;;
         /*|~*) claude-ipc send --to-project "${replyto/#\~/$HOME}" --from gcc-weekly --no-reply-expected "$msg" >/dev/null 2>&1 ;;

@@ -1313,15 +1313,6 @@
         "hooks": [
           {
             "type": "command",
-            "command": "~/.claude/scripts/hooks/authority-claim-note.sh",
-            "timeout": 5
-          }
-        ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
             "command": "test -f \"/Users/alcatraz627/Code/Versable/vg/hooks/gcloud-auth-hook.py\" && python3 \"/Users/alcatraz627/Code/Versable/vg/hooks/gcloud-auth-hook.py\" || true",
             "timeout": 45
           }

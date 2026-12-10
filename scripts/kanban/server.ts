@@ -264,7 +264,8 @@ function subagentsOf(sessionId: string | undefined): number {
 // hours ago may be gone by the time the human clicks the button.
 const IPC_ALIAS = "kanban-board";
 function ipcRegister(bin: string): void {
-  try { execFileSync(bin, ["register", IPC_ALIAS], { stdio: ["ignore", "ignore", "ignore"], timeout: 5000 }); }
+  // A service name: the broker refuses a plain register from outside a session, and never prunes a service.
+  try { execFileSync(bin, ["register", IPC_ALIAS, "--service"], { stdio: ["ignore", "ignore", "ignore"], timeout: 5000 }); }
   catch { /* a down broker is reported by the send itself, not here */ }
 }
 
