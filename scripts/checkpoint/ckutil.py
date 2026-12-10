@@ -110,6 +110,14 @@ def scan_transcript(path):
         for line in fh:
             is_user = '"type":"user"' in line or '"type": "user"' in line
             is_asst = '"type":"assistant"' in line or '"type": "assistant"' in line
+            # A message the owner typed while the agent was mid-turn is stored as a queued-command
+            # attachment, not a user entry; without this, half of a busy session's owner words vanish.
+            if '"queued_command"' in line and not (is_user or is_asst):
+                words = queued_owner_words(line)
+                if words:
+                    m = ts_re.search(line)
+                    out["owner"].append((iso_to_epoch(m.group(1)) if m else None, words))
+                continue
             if not (is_user or is_asst):
                 continue
             m = ts_re.search(line)
@@ -146,6 +154,24 @@ def scan_transcript(path):
             out["owner"].append((ets, t))
     out["assistant_msgs"] = len(seen_msgs)
     return out
+
+
+def queued_owner_words(line):
+    """The owner's words in a queued-command attachment line, or None when it is not the owner's."""
+    try:
+        e = json.loads(line)
+    except ValueError:
+        return None
+    a = e.get("attachment") if isinstance(e, dict) else None
+    if not isinstance(a, dict) or a.get("type") != "queued_command" or e.get("isSidechain"):
+        return None
+    origin = a.get("origin")
+    if not (isinstance(origin, dict) and origin.get("kind") == "human") and not a.get("humanTurn"):
+        return None
+    t = a.get("prompt")
+    if not isinstance(t, str) or not t.strip() or t.strip().startswith(_NOT_OWNER_PREFIXES):
+        return None
+    return t.strip()
 
 
 def _raw_text(e):

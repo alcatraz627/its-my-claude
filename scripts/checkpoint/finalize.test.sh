@@ -59,6 +59,8 @@ cat > "$T/spec.json" <<EOF
 ]
 EOF
 python3 "$FIX" "$T/spec.json" "$TX"
+# A message typed while the agent was mid-turn is stored as a queued-command attachment, not a user entry.
+printf '%s\n' '{"type":"attachment","isSidechain":false,"attachment":{"type":"queued_command","prompt":"Finish the release work and publish after each milestone","origin":{"kind":"human"},"humanTurn":true,"timestamp":"2026-10-13T09:20:00Z"},"timestamp":"2026-10-13T09:20:00Z"}' >> "$TX"
 
 # mk [VAR=value ...]: write a full checkpoint to $CP; any field can be overridden.
 mk() {
@@ -266,6 +268,9 @@ check "the report lists the UNVERIFIED lines" "$OUT" 'UNVERIFIED: no owner messa
 OUT=$(F)
 lacks "a second run does not double the prefix" "$(cat "$CP")" "UNVERIFIED: UNVERIFIED:"
 check "a second run reports it as already marked" "$OUT" "UNVERIFIED: already marked"
+reset; setauth '"publish after each milestone" (2026-10-13 09:20) · target: acme/app @abc1234 · standing'; mk
+OUT=$(F)
+lacks "a grant the owner typed mid-turn (a queued message) verifies" "$(cat "$CP")" 'UNVERIFIED: "publish after each milestone'
 check "the pointer is still written" "$(ptr)" "$CP"
 
 echo "== authorizations carried from the previous dump stay verified =="
