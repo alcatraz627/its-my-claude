@@ -38,6 +38,10 @@ Three rules that follow:
 - A local page and an Artifact are the same file. Build and check it locally, then publishing is a separate step the owner asks for (`rules/no-unasked-artifact-publish.md`).
 - A heavy one-off preview, such as a UI mock, is a local HTML page. It uses the kit for its frame, and its own styles only for the thing it previews.
 
+A page a server keeps up (a dashboard, a tool, a hub) is listed on Home, the one
+index at port 5000 on each device, by dropping an app file. Never build another
+index page for it (`features/dev-servers.md`, "Home").
+
 ## The kit
 
 Everything is in `~/.claude/scripts/pages/`.

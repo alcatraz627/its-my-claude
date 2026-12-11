@@ -187,6 +187,28 @@ next pass if the process is still there. Mute everything with
 
 Tests: `python3 ~/.claude/scripts/dev-servers/reap-leaks.test.py`.
 
+## Home: the one index page, on every device at port 5000
+
+`http://<device>:5000/` on the tailnet (the Mac is `http://100.65.206.85:5000/`)
+lists every app with a page on that device and on every other device that runs the
+csync agent, each with a running dot and a link. The owner pins this one page and
+finds everything else from it (owner, 2026-12-11: "the last hub page we make").
+
+The csync agent serves it, so it is tied to no app. **Never build another index
+or hub page.** A server with a page gets onto Home by dropping one file,
+`~/.config/csync/apps/<name>.json`:
+
+```json
+{ "name": "services", "title": "Services", "about": "Start, stop and watch the local servers",
+  "port": 3999, "reads": ["/"], "web": true, "webPort": 3999 }
+```
+
+`webPort` asks the agent to serve the page on the tailnet at that port, so the
+server itself listens on localhost only. Leave it out when the server binds the
+tailnet itself. Restart the agent after adding a file with a page:
+`launchctl kickstart -k gui/$(id -u)/com.csync.agent`. Field reference:
+`~/Code/Claude/csync/agent/README.md`, "Plugging an app in".
+
 ## The service hub: http://localhost:3999
 
 One page listing every pm2 service, with one click to start and open, Stop, and
