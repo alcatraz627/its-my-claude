@@ -126,8 +126,13 @@ def violations(mod, c, action, why):
         bad.append("with away.finish through, a full context never ends the work")
     if c["finish"] == "stop" and c["hint"] and c["busy"] and fam in ("its own background job or ipc ask is still open", "not due"):
         bad.append("with away.finish stop, an /away never waits for running work")
-    if c["busy"] and not c["dumped"] and action == "dump" and fam in CHOSEN and not (c["finish"] == "stop" and fam == WHY_AWAY):
-        bad.append("a busy session never gets a chosen dump")
+    # Busy defers a chosen dump only up to the ping cap (owner, 2026-12-11: a long-lived job
+    # must not keep a session warm all absence).
+    if (c["busy"] and not c["dumped"] and action == "dump" and fam in CHOSEN and c["wakes"] < mod.MAX_PINGS
+            and not (c["finish"] == "stop" and fam == WHY_AWAY)):
+        bad.append("a busy session gets no chosen dump before the ping cap")
+    if c["busy"] and not c["dumped"] and c["wakes"] >= mod.MAX_PINGS and action == "warm":
+        bad.append("busy never warms past the ping cap")
     if c["wakes"] == 0 and action in ("dump", "mini") and fam not in FIRST_WAKE_DUMPS:
         bad.append("the first wake dumps only for an allowed reason")
     if c["dumped"] and action in ("dump", "mini"):

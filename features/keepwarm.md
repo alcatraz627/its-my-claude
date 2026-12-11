@@ -382,6 +382,27 @@ Three kinds of prompt always pass: keep-warm's own wakes, a hibernation's resume
 hibernating, and anything with keep-warm switched off. The owner's `away.halt_wakes`
 setting (Switchboard) set to `allow` turns the hold off for a project.
 
+A new or `/clear`ed window holds the same way until the owner first types there. Jobs and
+monitors from the old context keep reporting into the window, and each would start a turn
+nobody asked for. A resumed or compacted session is not new.
+
+**Expected wakes.** An agent that parks while it waits on one result worth a turn lets that
+one through, for a set time:
+
+    keepwarm.py expect --kind seat|job|monitor|ipc|cron|any [--match TEXT] [--for 60m] [--repeat]
+
+- The kind is read from the prompt: "Agent" is a seat, "Background command" a job, "Monitor
+  event" a monitor, "request from <alias>" or a peer send is ipc, a hashed CronCreate prompt
+  is cron.
+- `--match` must appear in the prompt (a task id, seat name or peer alias). Empty matches any.
+- The first match uses it up, unless `--repeat`. `--for` defaults to 60 minutes and is capped
+  at 4 hours. `expect list` and `expect clear` show and drop them.
+- It never keeps a session warm. Pings are decided as before (owner, 2026-12-11).
+- `/core-dump` Phase 4 prompts the agent to set one only when something is worth collecting.
+
+A session kept busy by a running job or an owed ipc ask is still warmed, but only up to the
+ping cap. After that it checkpoints like any other; the job keeps running.
+
 Claude Code does not deliver a blocked job report again later (probe, 6 December). Without
 the replay, the agent would never learn the job finished.
 
@@ -513,6 +534,7 @@ Why each guard exists, newest first.
 
 | Date | What happened | What changed |
 |------|---------------|--------------|
+| 11 Dec | a job report woke a `/clear`ed csync window; a session with a long-lived job was warmed 8 times with no output (1c966c47); a seat landing after the checkpoint was held with the bad wakes | new windows hold until the owner types; busy warms stop at the ping cap; `expect` lets one awaited wake through |
 | 6 Dec | a session's own loop prompt read as the owner, so a kept loop undid the halt after each checkpoint | scheduled prompts are not the owner |
 | 6 Dec | the window check multiplied ping cost by a count of sessions, which had been wrong once already | no rule counts sessions; a fixed margin stands in (owner ruling) |
 | 6 Dec | job reports and peer messages woke halted and cold sessions, paying to rebuild them | non-owner prompts to those sessions are held and shown on return |

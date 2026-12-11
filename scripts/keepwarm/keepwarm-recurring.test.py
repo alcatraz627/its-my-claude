@@ -911,6 +911,63 @@ hook("hook-prompt", session_id="s1", prompt="the owner typing")
 expect("the owner's own prompt still counts as the owner", state("s1")["bg_turn"] is False and state("s1")["work_at"] > 1000.0)
 set_state("s1", stopped=True)
 
+# A window just started or /cleared holds what the old context's jobs send, until the owner types.
+small = transcript(20000, age_min=1)
+hook("hook-start", session_id="c1", source="clear")
+out = hook("hook-prompt", session_id="c1", prompt=NOTE, transcript_path=small)
+expect("a job report into a /cleared window is held", out.get("decision") == "block" and "new" in out.get("reason", ""))
+hook("hook-prompt", session_id="c1", prompt="/catchup", transcript_path=small)
+expect("once the owner types there, it passes", hook("hook-prompt", session_id="c1", prompt=NOTE,
+       transcript_path=small).get("decision") is None)
+set_state("c1", stopped=True)
+hook("hook-start", session_id="c2")
+expect("a new window holds one too", hook("hook-prompt", session_id="c2", prompt=NOTE,
+       transcript_path=small).get("decision") == "block")
+set_state("c2", stopped=True)
+hook("hook-start", session_id="c3", source="resume")
+expect("a resumed one does not", hook("hook-prompt", session_id="c3", prompt=NOTE,
+       transcript_path=small).get("decision") is None)
+set_state("c3", stopped=True)
+
+# What the agent said it awaits gets through a halt, once and only before it expires.
+AGENT = "<task-notification>\n<task-id>a9</task-id>\n<summary>Agent \"Statusline build\" finished</summary>\n</task-notification>"
+IPC = ("<task-notification>\n<task-id>m1</task-id>\n<summary>Monitor event: \"claude-ipc inbox\"</summary>\n"
+       "<event>ipc: 1 actionable, request from pr-review (msg-1): review done</event>\n</task-notification>")
+MON = "<task-notification>\n<task-id>m2</task-id>\n<summary>Monitor event: \"deploy watch\"</summary>\n</task-notification>"
+
+
+def expect_cli(sid, *args):
+    return subprocess.run([sys.executable, KW, "expect"] + list(args), capture_output=True, text=True,
+                          env=dict(ENV, CLAUDE_CODE_SESSION_ID=sid))
+
+
+begin("x1")
+set_state("x1", stopped=True, dumped=True)
+r = expect_cli("x1", "--kind", "seat", "--match", "statusline", "--for", "45m")
+expect("expect records a seat for 45 minutes", r.returncode == 0 and "until" in r.stdout
+       and len(state("x1")["expect"]) == 1)
+held_x = lambda p: hook("hook-prompt", session_id="x1", prompt=p, transcript_path=transcript(300000)).get("decision") == "block"
+expect("an unexpected job report is still held", held_x(NOTE))
+expect("the awaited seat gets through the halt", not held_x(AGENT))
+expect("only once", held_x(AGENT))
+expect("and the halt stands", state("x1")["dumped"] is True)
+expect_cli("x1", "--kind", "ipc", "--match", "pr-review", "--repeat")
+expect("an ipc request from the named peer gets through", not held_x(IPC))
+expect("a repeating one keeps passing", not held_x(IPC))
+expect("a monitor event is not an ipc request", held_x(MON))
+set_state("x1", expect=[{"kind": "any", "match": "", "until": time.time() - 1}])
+expect("an expired expectation lets nothing through", held_x(MON))
+expect("a bad --for is refused", expect_cli("x1", "--kind", "job", "--for", "soon").returncode == 2)
+expect("an unknown kind is refused", expect_cli("x1", "--kind", "email").returncode == 2)
+r = expect_cli("x1", "--kind", "job", "--for", "9h")
+expect("a long wait is capped at four hours", r.returncode == 0
+       and state("x1")["expect"][-1]["until"] - time.time() <= K.EXPECT_MAX_MIN * 60 + 5)
+set_state("x1", stopped=True)
+
+# A job that never ends keeps a session warm only up to the ping cap.
+expect("a busy session past its hold still warms below the cap", step(gated=True, busy=True, wakes=K.MAX_PINGS - 1) == "warm")
+expect("but checkpoints at the cap instead of warming all absence", step(gated=True, busy=True, wakes=K.MAX_PINGS) == "dump")
+
 # The hibernation line appears only on a plan with a 5h window.
 start = ctx(hook("hook-start", session_id="s2"))
 expect("a plan with a 5h window hears about hibernating", "hibernate" in start)

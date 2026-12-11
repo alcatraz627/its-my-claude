@@ -216,6 +216,9 @@ Personal command-line tools live in the `zcmd` registry (`~/Code/Claude/its-my-c
 | `zconvert` | Convert tabular data between csv/tsv/xlsx/json, any direction; refuses structurally-broken output, preserves long IDs; `zconvert --capabilities`/`-h` for support | Changing a data file's format: prefer over a throwaway pandas/csv/openpyxl script |
 | `zap` | Hunt + kill a specific process surgically (fzf picker, signal/scope menu, tree view, htop-style `^K`/`^X`) | Killing the right process by port/name/args without nuking everything |
 | `memhog` | Rank processes by a memory type (macOS), zero deps | "what's eating my RAM" |
+| `ztrash` | Empty the macOS Trash fast, or pick items in an fzf picker; scans and deletes through `ZtrashHelper.app` (parallel, needs Full Disk Access) with a slower Finder fallback; `--dry-run`, `-y`, `ztrash examples` | Freeing disk after anything moved to the Trash (`vgit space --apply`, `trash`). A helper rebuild drops its Full Disk Access: re-grant in System Settings |
+
+Workspace tool outside zcmd: **`vgit`** (`~/Code/Versable/_tools/git-prune/vgit-prune.py`, run as `~/Code/Versable/vgit.sh`; the owner's shell alias is `vgit`). Finds stale worktrees, branches and rebuildable dependency folders across the Versable workspace; `vgit space` ranks what can be freed by safety and size. Rules in `~/Code/Versable/_tools/git-prune/POLICY.md`, commands in `vgit help`. Its `--apply` moves folders to the Trash, so pair it with `ztrash`.
 
 ## Hook Scripts (`~/.claude/scripts/`)
 

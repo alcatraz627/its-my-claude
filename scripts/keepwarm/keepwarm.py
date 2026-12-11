@@ -19,6 +19,8 @@ Usage (hooks pass their JSON on stdin):
   keepwarm.py status [--json]
   keepwarm.py declared < reply.txt   (prints "act|hold<TAB>words" from an "If no reply:" line)
   keepwarm.py held [session id]      (what a halted or cold session held and has not shown yet)
+  keepwarm.py expect --kind job|seat|monitor|ipc|cron|any [--match TEXT] [--for 60m] [--repeat]
+                                     (let one awaited wake through a halt or cold cache; list | clear)
 A hold only says when the owner is back. One that reaches a 5h reset less than two hours off
 while the window is 80% used or more is a hibernation, handed to usage5h.py so the work
 resumes after the reset.
@@ -460,7 +462,11 @@ def next_step(ctx_tokens, pct, reset_min, spent_pct, gated, wakes, away_min, cac
         return "wait", "not due"
     # A dump that is only a choice, never a need, waits while the session still has a
     # background job running or an ipc ask unanswered: it is not idle, so not done.
-    choose = lambda why: ("warm", "its own background job or ipc ask is still open") if busy else record(why)
+    # Busy defers it only up to the ping cap: a server or watcher that never ends must not
+    # keep a session warm for the whole absence (1c966c47, 9 Dec: five busy wakes, no output).
+    # The checkpoint does not stop the job; a wake the agent declared still gets through.
+    choose = lambda why: (("warm", "its own background job or ipc ask is still open")
+                          if busy and wakes < MAX_PINGS else record(why))
     # A closed usage gate (usually the weekly window past ops.usage_gate_pct) means no
     # more warm pings are worth paying for. It is not an emergency: the cache is left
     # alone until it is due, and a busy session is not dumped out from under its work.
@@ -636,13 +642,119 @@ def hold_reason(sid, st, prompt, inp):
     why = None
     if st.get("stopped") and st.get("dumped"):
         why = "halted after its checkpoint"
+    elif st.get("fresh"):
+        # A window just started or /cleared: jobs and monitors of the old context still
+        # report into it, and each would start a whole new session's worth of turn.
+        why = "new, the owner has not typed here yet"
     else:
         when, tokens = last_turn(inp.get("transcript_path") or "")
         if when and tokens >= COLD_TOKENS and (now_s() - when) / 60.0 >= COLD_MIN:
             why = "cold (last answer %d min ago)" % ((now_s() - when) / 60)
     if why and halt_wakes_policy(inp) == "allow":
         return None
+    if why and take_expected(sid, st, prompt):
+        return None
     return why
+
+
+# What the agent said it is still waiting for when it parked, so that one wake can get
+# through a halt or a cold cache (owner, 2026-12-11). Kinds are read off the prompt text.
+EXPECT_KINDS = ("job", "seat", "monitor", "ipc", "cron", "any")
+EXPECT_DEFAULT_MIN = 60
+EXPECT_MAX_MIN = 240
+IPC_SENDER = re.compile(r"request from ([\w.-]+)|Another Claude session sent", re.I)
+
+
+def wake_kind(sid, prompt):
+    """What sort of prompt the owner did not type this is: job, seat, monitor, ipc, cron or other."""
+    head = prompt[:1500]
+    if IPC_SENDER.search(head):
+        return "ipc"
+    if "<task-notification>" in head:
+        if re.search(r"<summary>\s*Monitor event", head):
+            return "monitor"
+        if re.search(r"<summary>\s*Agent\b", head):
+            return "seat"
+        if re.search(r"<summary>\s*Background command", head):
+            return "job"
+        return "other"
+    if scheduled_here(sid, prompt):
+        return "cron"
+    return "other"
+
+
+def live_expected(st):
+    """The agent's declared expectations that have not expired or been used."""
+    return [e for e in st.get("expect") or [] if e.get("until", 0) > now_s()]
+
+
+def take_expected(sid, st, prompt):
+    """Does this prompt match something the agent said it is waiting for? Uses it up unless it repeats."""
+    kind = wake_kind(sid, prompt)
+    for e in live_expected(st):
+        if e["kind"] not in ("any", kind):
+            continue
+        if e.get("match") and e["match"].lower() not in prompt[:4000].lower():
+            continue
+        if not e.get("repeat"):
+            st["expect"] = [x for x in st.get("expect") or [] if x is not e]
+        log(sid, "expected", kind=kind, match=e.get("match", ""), head=prompt[:40])
+        return True
+    return False
+
+
+def cmd_expect(args):
+    """keepwarm.py expect --kind K [--match TEXT] [--for 60m] [--repeat] | list | clear"""
+    sid = own_session()
+    if not sid:
+        return 2
+    st = load(sid)
+    if args[:1] == ["list"]:
+        for e in live_expected(st):
+            print("%s  %s  until %s%s" % (e["kind"], e.get("match") or "(any)",
+                                         dt.datetime.fromtimestamp(e["until"]).strftime("%H:%M"),
+                                         "  repeats" if e.get("repeat") else ""))
+        return 0
+    if args[:1] == ["clear"]:
+        st.pop("expect", None)
+        save(sid, st)
+        print("no wakes expected")
+        return 0
+    kind, match, minutes, repeat = None, "", EXPECT_DEFAULT_MIN, False
+    i = 0
+    while i < len(args):
+        a = args[i]
+        if a == "--repeat":
+            repeat = True
+        elif a in ("--kind", "--match", "--for") and i + 1 < len(args):
+            v = args[i + 1]
+            i += 1
+            if a == "--kind":
+                kind = v
+            elif a == "--match":
+                match = v
+            else:
+                m = re.fullmatch(r"(\d+)\s*(m|min|h)?", v.strip())
+                if not m:
+                    print("keepwarm: --for takes minutes or hours, like 45m or 2h", file=sys.stderr)
+                    return 2
+                minutes = int(m.group(1)) * (60 if m.group(2) == "h" else 1)
+        else:
+            print("keepwarm: unknown argument %r" % a, file=sys.stderr)
+            return 2
+        i += 1
+    if kind not in EXPECT_KINDS:
+        print("usage: keepwarm.py expect --kind %s [--match TEXT] [--for 60m] [--repeat]" % "|".join(EXPECT_KINDS),
+              file=sys.stderr)
+        return 2
+    minutes = max(1, min(minutes, EXPECT_MAX_MIN))
+    until = now_s() + minutes * 60
+    st["expect"] = live_expected(st) + [{"kind": kind, "match": match, "until": until, "repeat": repeat}]
+    save(sid, st)
+    log(sid, "expect", kind=kind, match=match, minutes=minutes, repeat=repeat)
+    print("expecting %s%s until %s; anything else is held for the owner. Keep-warm pings are not changed by this."
+          % (kind, " matching %r" % match if match else "", dt.datetime.fromtimestamp(until).strftime("%H:%M")))
+    return 0
 
 
 def held_path(sid):
@@ -906,6 +1018,7 @@ def hook_prompt(inp):
         dumping = (re.match(r"/core-dump\b", prompt) is not None
                    or "<command-name>/core-dump</command-name>" in prompt)
         st.update(last_activity=now_s(), work_at=now_s(), wakes=0, stopped=dumping, dumped=False, turn_open=True)
+        st.pop("fresh", None)
         st.pop("in_wake", None)
         st.pop("declines", None)
         st.pop("dump_asked", None)
@@ -1549,7 +1662,7 @@ def hook_start(inp):
         # A cleared context is cheap to rebuild, so there is nothing to keep warm.
         # A wake armed before the /clear still fires; stopped skips it with no turn.
         # The owner's next prompt re-links the chain.
-        st.update(last_activity=now_s(), wakes=0, stopped=True)
+        st.update(last_activity=now_s(), wakes=0, stopped=True, fresh=True)
         st.pop("armed_at", None)
         save(sid, st)
         log(sid, "stop", why="clear")
@@ -1568,7 +1681,8 @@ def hook_start(inp):
                 + hibernate_brief() + DECLARE_BRIEF)}})
         return 0
     st.update(last_activity=now_s(), work_at=now_s(), wakes=0, stopped=False, answered=False, dumped=False,
-              turn_open=False)
+              turn_open=False, fresh=inp.get("source") in (None, "startup"))
+    st.pop("expect", None)
     st.pop("declines", None)
     st.pop("dump_asked", None)
     st.pop("hint", None)
@@ -1596,6 +1710,8 @@ def hook_start(inp):
 def status(as_json):
     rows = []
     for p in sorted(glob.glob(os.path.join(DIR, "*.json"))):
+        if os.path.basename(p) == "return-model.json":   # the return model's fit, not a session
+            continue
         try:
             with open(p) as f:
                 st = json.load(f)
@@ -1636,6 +1752,8 @@ def main(argv):
         return cmd_away(argv[1:])
     if cmd == "plan":
         return cmd_plan()
+    if cmd == "expect":
+        return cmd_expect(argv[1:])
     if cmd == "held":
         # What a session held while halted or cold and has not shown the owner yet, one line each.
         sid = argv[1] if len(argv) > 1 else os.environ.get("CLAUDE_CODE_SESSION_ID", "")

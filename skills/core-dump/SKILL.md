@@ -703,6 +703,20 @@ rejected), so a skipped step files nothing.
 
 ## Phase 4: close
 
+**Something worth collecting after the dump?** After the checkpoint, keep-warm holds
+every prompt the owner did not type: job reports, seat landings, peer mail, monitor
+events. If you are waiting on one result that is worth a turn (a seat or job whose
+output you will read, a deploy or check you will act on, one peer reply), let that
+one through for a set time before you close:
+
+```bash
+python3 ~/.claude/scripts/keepwarm/keepwarm.py expect --kind seat|job|monitor|ipc|cron --match "<task id, seat name or peer alias>" --for 60m
+```
+
+Skip it when nothing is worth collecting. It only opens the gate for that wake; it never
+keeps the session warm. Pings are decided separately (owner, 2026-12-11). Name it in
+the box's `note` row when you set one.
+
 finalize's render lands in tool output, which the TUI collapses, so the owner sees
 the closing record only when the reply carries it (owner, 2026-10-26). Close with
 one 💾 dump box pasted into the reply in a code fence:
