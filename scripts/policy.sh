@@ -16,7 +16,11 @@
 #   5h       the same WARN >80 / STRONG >90 tiers for the 5h window, on plans that
 #            have one (owner, 2026-12-03, with the ops.usage_watch_5h switch)
 #
-#   policy.sh fable|codex|general|5h [--json]
+#   astra    the fable tiers, on the codex weekly window: WARN above
+#            ops.astra_warn_pct (80), STRONG above ops.astra_strong_pct (90)
+#            (owner, 2026-12-12: "astra limits like fable does")
+#
+#   policy.sh fable|codex|astra|general|5h [--json]
 # Test overrides: POLICY_LIMITS, POLICY_CODEX, POLICY_MAX_AGE_S (default 1800).
 set -uo pipefail
 LANE="${1:-}"; shift || true
@@ -24,7 +28,7 @@ JSON=0; [ "${1:-}" = "--json" ] && JSON=1
 LIMITS="${POLICY_LIMITS:-$HOME/.claude/widgets/.limits.json}"
 CODEX="${POLICY_CODEX:-$HOME/.claude/adapters/codex/state/limits.json}"
 MAX_AGE="${POLICY_MAX_AGE_S:-1800}"
-case "$LANE" in fable|codex|general|5h) ;; *) echo "usage: policy.sh fable|codex|general|5h [--json]" >&2; exit 64;; esac
+case "$LANE" in fable|codex|astra|general|5h) ;; *) echo "usage: policy.sh fable|codex|astra|general|5h [--json]" >&2; exit 64;; esac
 command -v jq >/dev/null 2>&1 || { printf 'UNKNOWN\tjq unavailable\n'; exit 0; }
 
 say() { # tier detail
@@ -74,11 +78,19 @@ case "$LANE" in
     if [ "$h5" -gt 90 ]; then say STRONG "5h window at ${h5}% ($rs): before any big action name its cost and get a go"
     elif [ "$h5" -gt 80 ]; then say WARN "5h window at ${h5}% ($rs): estimate big actions in one line before running them"
     else say OK "5h window at ${h5}%"; fi;;
-  codex)
+  codex|astra)
     fresh "$CODEX" || say UNKNOWN "no fresh codex limits at $CODEX (run codex-usage-gate.py --fresh)"
     used=$(jq -r '.rateLimits.secondary.usedPercent // empty' "$CODEX" 2>/dev/null)
     [[ "$used" =~ ^[0-9]+$ ]] || say UNKNOWN "no weekly usedPercent in $CODEX"
     rs=$(reset_in "$(jq -r '.rateLimits.secondary.resetsAt // 0' "$CODEX" 2>/dev/null)")
+    if [ "$LANE" = astra ]; then
+      pol="${POL_SH:-$HOME/.claude/scripts/pol/pol.sh}"
+      aw=$(bash "$pol" get ops.astra_warn_pct 2>/dev/null); [[ "$aw" =~ ^[0-9]+$ ]] || aw=80
+      as=$(bash "$pol" get ops.astra_strong_pct 2>/dev/null); [[ "$as" =~ ^[0-9]+$ ]] || as=90
+      if [ "$used" -gt "$as" ]; then say STRONG "codex week at ${used}% ($rs): prefer sol; if astra is worth it here, ask the owner in one line"
+      elif [ "$used" -gt "$aw" ]; then say WARN "codex week at ${used}% ($rs): say what astra buys here that sol does not"
+      else say OK "codex week at ${used}%"; fi
+    fi
     if [ "$used" -gt 80 ]; then say WARN "codex week at ${used}% ($rs): weigh whether this review is worth the quota; a spent quota is fine if it helped"
     else say OK "codex week at ${used}%"; fi;;
 esac

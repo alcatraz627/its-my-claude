@@ -9,8 +9,9 @@ is down, capped or refusing its model falls through instead of burning a dispatc
   review-lane.py probe [--tier normal|smart] [--fresh]
                                                 probe every lane, print each verdict
 
-Two tiers per outside family: normal (Codex sol, Gemini hydrogen) for everyday reviews, smart (Codex astra,
-Gemini neon) for judgement-heavy and adversarial ones. `review --lane codex --tier smart` runs astra.
+Two tiers per outside family: quick (also called normal) for everyday reviews, premium (also called smart)
+for judgement-heavy and adversarial ones. Gemini runs hydrogen and neon. Codex runs whatever the owner's
+review.quick_* and review.premium_* policy names (defaults: sol at high, astra at high).
   review-lane.py ab                             two lanes to run on the same diff, to compare
   review-lane.py lead [<lane> | --reset]        put one lane first for now; --reset restores the default order
   review-lane.py record --lane L --change REF --found N --confirmed N --false-positive N [--note T]
@@ -57,6 +58,36 @@ TIERS = {
 }
 # The name a smart Codex run is recorded under, so its precision is counted apart from sol's.
 CODEX_SMART_LANE = "codex-astra"
+# The owner names the two Codex review lanes quick and premium (2026-12-12); normal and smart stay
+# accepted so existing callers keep working. Which model and effort each lane runs is the owner's
+# policy (review.quick_* and review.premium_*), read at run time; TIERS holds the fallback.
+TIER_ALIASES = {"quick": "normal", "premium": "smart"}
+CODEX_MODELS = {"luna": "gpt-6-luna", "sol": "gpt-6.2-sol", "astra": "gpt-6.2-astra"}
+POL_SH = os.path.join(HOME, ".claude", "scripts", "pol", "pol.sh")
+
+
+def pol_get(key):
+    try:
+        p = subprocess.run(["bash", POL_SH, "get", key], capture_output=True, text=True, timeout=10)
+        return p.stdout.strip() if p.returncode == 0 else ""
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+
+def codex_lane(tier):
+    """The Codex model id and reasoning effort a tier runs, from the owner's review policy.
+
+    Quick runs luna or sol at high, or astra at the quick effort (low to high). Premium runs sol at
+    high or above, or astra at the premium effort (medium to max)."""
+    if tier == "normal":
+        name = pol_get("review.quick_model") or "sol"
+        effort = (pol_get("review.quick_effort") or "medium") if name == "astra" else "high"
+    else:
+        name = pol_get("review.premium_model") or "astra"
+        effort = pol_get("review.premium_effort") or "high"
+        if name == "sol" and effort == "medium":
+            effort = "high"
+    return CODEX_MODELS.get(name, TIERS[tier]["codex"]), effort
 REVIEW_ASK = (
     "Review the change {range} in this repository for correctness bugs: wrong results, crashes, data loss, "
     "security holes, broken callers. Read the surrounding code and the callers before you report anything. "
@@ -126,7 +157,7 @@ def probe_gemini(model):
 
 def lanes(tier="normal"):
     """The lanes in the order they are tried, for one tier: Codex, then Gemini, then the Claude seats."""
-    codex, gemini = TIERS[tier]["codex"], TIERS[tier]["gemini"]
+    codex, gemini = codex_lane(tier)[0], TIERS[tier]["gemini"]
     codex_name = "codex" if tier == "normal" else CODEX_SMART_LANE
     flag = "" if tier == "normal" else " --tier smart"
     return [
@@ -253,9 +284,14 @@ def review_codex(a, prompt):
     gated = codex_gated()
     if gated:
         return 3, "", f"gated by the gcc usage gate: {gated}", codex_model() or "default"
-    model = TIERS[a.tier]["codex"]
+    model, effort = codex_lane(a.tier)
+    if model == CODEX_MODELS["astra"]:
+        # Advisory, as for fable: past the owner's astra lines the run says so and still goes ahead.
+        rc, out = run(["bash", os.path.join(HOME, ".claude", "scripts", "policy.sh"), "astra"], 30)
+        if rc in (1, 2):
+            print(f"astra: {out.strip()}", file=sys.stderr)
     argv = ["codex", "exec", "-C", a.repo, "-s", "read-only", "--ephemeral", "--color", "never",
-            "-o", a.out + ".last", "-m", model]
+            "-o", a.out + ".last", "-m", model, "-c", f'model_reasoning_effort="{effort}"']
     rc, log = run(argv + [prompt], a.timeout)
     try:
         text = open(a.out + ".last").read().strip()
@@ -368,11 +404,11 @@ def cmd_report(a):
 def main(argv):
     p = argparse.ArgumentParser(prog="review-lane", description=__doc__.split("\n\n")[0])
     sub = p.add_subparsers(dest="cmd", required=True)
-    tier_help = "normal: everyday review (sol, hydrogen). smart: judgement-heavy and adversarial (astra, neon)"
+    tier_help = "quick (normal): everyday review. premium (smart): judgement-heavy and adversarial. Codex model and effort come from review.quick_* and review.premium_* policy"
     pk = sub.add_parser("pick"); pk.add_argument("--need", choices=["opus"]); pk.add_argument("--fresh", action="store_true")
-    pk.add_argument("--tier", choices=sorted(TIERS), default="normal", help=tier_help)
+    pk.add_argument("--tier", choices=sorted(TIERS) + sorted(TIER_ALIASES), default="normal", help=tier_help)
     pr = sub.add_parser("probe"); pr.add_argument("--fresh", action="store_true")
-    pr.add_argument("--tier", choices=sorted(TIERS), default="normal", help=tier_help)
+    pr.add_argument("--tier", choices=sorted(TIERS) + sorted(TIER_ALIASES), default="normal", help=tier_help)
     sub.add_parser("ab")
     ld = sub.add_parser("lead"); ld.add_argument("lane", nargs="?", choices=[n for n, _, _ in LANES if n != "opus"])
     ld.add_argument("--reset", action="store_true"); ld.add_argument("--note")
@@ -384,13 +420,15 @@ def main(argv):
     rp = sub.add_parser("report"); rp.add_argument("--days", type=int, default=30)
     rv = sub.add_parser("review")
     rv.add_argument("--lane", required=True, choices=("codex",) + GEMINI_MODELS)
-    rv.add_argument("--tier", choices=sorted(TIERS), default="normal",
-                    help="which Codex model runs: normal is sol, smart is astra (the default for adversarial review)")
+    rv.add_argument("--tier", choices=sorted(TIERS) + sorted(TIER_ALIASES), default="normal",
+                    help="which Codex lane runs: quick or premium (premium is the default for adversarial review)")
     rv.add_argument("--repo", default=".")
     rv.add_argument("--range", required=True, help="git range, e.g. origin/main...HEAD")
     rv.add_argument("--out"); rv.add_argument("--timeout", type=int, default=900); rv.add_argument("--focus")
     rv.add_argument("--paths", nargs="+", help="limit the diff to these paths (a large diff can exceed a lane's context)")
     a = p.parse_args(argv)
+    if getattr(a, "tier", None):
+        a.tier = TIER_ALIASES.get(a.tier, a.tier)
     return {"pick": cmd_pick, "probe": cmd_probe, "ab": cmd_ab, "record": cmd_record, "report": cmd_report,
             "lead": cmd_lead, "review": cmd_review}[a.cmd](a)
 
