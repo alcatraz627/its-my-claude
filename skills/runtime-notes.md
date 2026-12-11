@@ -16,6 +16,16 @@
 
 ---
 
+## gdoc: sign-in design, cross-tab links and Deep-Dive child tabs [v-auth]: 2026-12-11
+Purpose: publish a 14-tab design Doc with working internal links and nested tabs.
+- Docs API links to another tab's heading use `{"heading": {"id", "tabId"}}`; heading ids exist only after the tab is written, so links go in with a placeholder URL and a final pass resolves them (228 heading + 12 tab links, 0 left).
+- Tab titles are unique across a Doc, children included: moving tabs under a parent means deleting the old top-level tabs in the same batch, before the adds.
+- Google's API dropped connections mid-run twice; gapi now retries reads and style-only batches, never inserts or deletes.
+- Owner, 2026-12-11: Roboto Mono for code with One Light colours, no gap between a lead-in paragraph and its list.
+---
+
+---
+
 ## session: post-incident rotations, alert gallery and standard [security-fable]: 2026-12-09
 Purpose: finish the 7 Dec intrusion follow-ups (key and master-password rotation, Atlas to Slack, alert review, alert standard, email card truth PR).
 - Keys from a session-only admin page can be minted without ever seeing them: POST the page's own .data action from page JS, copy to clipboard in-page, return only the public key id, then place with a clipboard helper.

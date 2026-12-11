@@ -10,7 +10,8 @@ pass=0; fail=0
 ok()  { pass=$((pass+1)); echo "  ok    $1"; }
 bad() { fail=$((fail+1)); echo "  FAIL  $1"; }
 
-MARKER='> Generated via a 🤖 on @someone machine (_he got lazy_)'
+MARKER='> Generated via a 🤖 on @someone machine (_v-auth, Dec 11, 2026 21:58 IST_)'
+OLD_MARKER='> Generated via a 🤖 on @someone machine (_he got lazy_)'
 
 # rc 2 is the hook's block; anything else is a pass
 rc_of() { jq -nc --arg c "$1" '{tool_name:"Bash", tool_input:{command:$c}, cwd:"/tmp"}' | bash "$HOOK" >/dev/null 2>&1; echo $?; }
@@ -27,6 +28,9 @@ blocked 'cd repo && gh pr comment 12 --body hi'
 
 # Real posts with the marker pass
 allowed "gh pr comment 12 --body \"$MARKER
+text\""
+# A retired joke phrase no longer names the agent and the time
+blocked "gh pr comment 12 --body \"$OLD_MARKER
 text\""
 
 # Reads and non-comment gh commands pass

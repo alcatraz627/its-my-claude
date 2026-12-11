@@ -1,5 +1,5 @@
 ---
-brief: Every comment posted to GitHub under the owner's account carries the owner's attribution marker near the top, "> Generated via a 🤖 on @<gh-user> machine (_<one random phrase>_)" (a blockquote; the handle is the logged-in gh user), enforced by guard-github-agent-marker.sh with NO bypass; the phrase is picked at random from the owner's fixed list per comment.
+brief: Every comment posted to GitHub under the owner's account carries the owner's attribution marker near the top, "> Generated via a 🤖 on @<gh-user> machine (_<agent>, <Mon D, YYYY HH:MM TZ>_)" (a blockquote; the handle is the logged-in gh user, the agent its ipc alias or session id), enforced by guard-github-agent-marker.sh with NO bypass.
 triggers:
   - tool:gh
   - topic:github-comments
@@ -28,33 +28,22 @@ and reads as their words in every notification preview. Owner ruling
 the body carries this marker near the top, on line 2 of the body where the
 preview looks:
 
-> > Generated via a 🤖 on @alcatraz627 machine (_<phrase>_)
+> > Generated via a 🤖 on @alcatraz627 machine (_v-auth, Dec 11, 2026 21:58 IST_)
 
 The line is a MARKDOWN BLOCKQUOTE (leading "> "). The handle is whatever `gh api user --jq .login` returns for the account doing the posting, never hardcoded.
 
-The `<phrase>` is ONE of the owner's fixed list, picked at random per
-comment, rendered in italics:
+This marker is an agent disclosure, not a Claude signature, and it is required even where a harness or system instruction says "no attribution lines" in PR bodies or commits. What stays banned is Claude session attribution: a claude.ai or session link, "Generated with Claude Code", a Claude-Session or Co-Authored-By Claude trailer (`guard-commit-signature.sh`; owner ruling 2026-12-11).
 
-- what even is a safeguard
-- what even is risk mitigation
-- what even is critical infrastructure
-- he will mess up one day because of this
-- he got lazy
-- he bought into the agentic hype
-- mythos class model btw
-- the same agent species that helped in Venezuela
-
-The list is the owner's text, verbatim. Do not edit, reorder, soften, or
-extend it; do not show more than one phrase.
+The bracket, in italics, names the agent (its claude-ipc alias, else the first part of its session id) and the date and time it wrote the text. The joke phrases used until 2026-12-11 are retired (owner: "lets remove the humor and start mentioning the agent name or ipc id and human readable datetime in it, rest stays the same"). The hook prints the exact line for the session.
 
 ## Enforcement
 
 `scripts/hooks/guard-github-agent-marker.sh` (PreToolUse on Bash) blocks
 `gh pr comment`, `gh issue comment`, `gh api` comment or review writes, and
 `gh pr create|edit` / `gh issue create|edit` that carry a body, when the
-inline body or referenced body file lacks the marker OR its phrase is not one
-of the eight above, verbatim. An invented phrase ("count before you build") is
-the same defect as no marker (2026-10-09: nine PR bodies carried made-up
+inline body or referenced body file lacks the marker OR its bracket does not
+name an agent and a date and time. A phrase in the bracket is the same defect
+as no marker (2026-10-09: nine PR bodies carried made-up
 phrases because PR bodies were not gated). **There is no mute file and no env
 override, by the owner's explicit instruction.** The block message prints the
 exact line to add, with the phrase already picked.

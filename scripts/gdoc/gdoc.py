@@ -36,11 +36,13 @@ false keeps the Doc in pages at the page width) and readability
 Docs' own body defaults).
 """
 import argparse
+import difflib
 import json
 import pathlib
 import re
 import shutil
 import subprocess
+import time
 import sys
 import urllib.error
 import urllib.parse
@@ -92,11 +94,21 @@ def gapi(tok, url, method="GET", body=None):
     req = urllib.request.Request(url, data=json.dumps(body).encode() if body is not None else None, method=method)
     req.add_header("Authorization", f"Bearer {tok}")
     req.add_header("Content-Type", "application/json")
-    try:
-        with urllib.request.urlopen(req, timeout=180) as r:
-            return json.load(r)
-    except urllib.error.HTTPError as e:
-        raise SystemExit(f"{method} {url.split('?')[0]} -> {e.code}: {e.read().decode(errors='replace')[:800]}")
+    # A dropped connection is retried only when repeating the call cannot change the Doc twice:
+    # a read, or a batch made only of style updates. An insert or delete is never sent again.
+    safe = method == "GET" or all(set(r) <= {"updateTextStyle", "updateParagraphStyle", "updateTableCellStyle",
+                                             "updateTableColumnProperties", "pinTableHeaderRows", "updateDocumentStyle"}
+                                  for r in (body or {}).get("requests", [{"x": 1}]))
+    for attempt in range(4 if safe else 1):
+        try:
+            with urllib.request.urlopen(req, timeout=180) as r:
+                return json.load(r)
+        except urllib.error.HTTPError as e:
+            raise SystemExit(f"{method} {url.split('?')[0]} -> {e.code}: {e.read().decode(errors='replace')[:800]}")
+        except (ConnectionError, TimeoutError, urllib.error.URLError) as e:
+            if attempt == (3 if safe else 0):
+                raise SystemExit(f"{method} {url.split('?')[0]} -> {e}; nothing retried a call that could apply twice. Re-run the publish.")
+            time.sleep(2 ** attempt * 3)
 
 
 def rgb(hexstr):
@@ -587,17 +599,22 @@ def runs_text(runs):
     return "".join(t for t, _ in runs)
 
 
-def relink(blocks, link_map):
-    """Turn links to markdown files into links to their tabs."""
+# A link to another file of the set, or to a heading, is written first with this placeholder address and
+# turned into a real tab or heading link once every tab exists (resolve_internal_links).
+INTERNAL = "https://gdoc-internal.invalid/"
+
+
+def relink(blocks, files, here):
+    """Mark links to the set's markdown files and to #headings, so they can become links to tabs and headings."""
     def fix(runs):
         out = []
         for t, st in runs:
             st = set(st)
             for s in list(st):
                 if s.startswith("link:"):
-                    target = s[5:].split("#")[0]
-                    if target in link_map:
-                        st.discard(s); st.add("link:" + link_map[target])
+                    target, _, anchor = s[5:].partition("#")
+                    if target in files or (not target and anchor):
+                        st.discard(s); st.add("link:" + INTERNAL + (target or here) + "#" + anchor)
             out.append((t, st))
         return out
     fixed = []
@@ -722,7 +739,7 @@ def tab_requests(blocks, tab, opening=True):
             cursor -= run[1]  # the request consumes the leading tabs it used for nesting
             run = None
     body_gap = G["spacing"]["body"][1] if "body" in G["spacing"] else READ.get("space_below", 6)
-    boxed, prev = ("code", "diagram", "callout", "quote"), None
+    boxed, prev, last_p = ("code", "diagram", "callout", "quote"), None, None
     for b in blocks:
         kind = b[0]
         if kind != "li":
@@ -750,6 +767,7 @@ def tab_requests(blocks, tab, opening=True):
         elif kind == "p":
             s = para(runs_text(b[1]), {"namedStyleType": "NORMAL_TEXT"})
             reqs += style_requests(b[1], s, tab)
+            last_p = (s, cursor)
         elif kind == "li":
             depth, ordered, runs = b[1], b[2], list(b[3])
             lead = max(depth - 1, 0)
@@ -760,6 +778,10 @@ def tab_requests(blocks, tab, opening=True):
             s = para("\t" * lead + runs_text(runs), {"namedStyleType": "NORMAL_TEXT", "lineSpacing": L["line_spacing"],
                                                      "spaceAbove": pt(L["space_above"]), "spaceBelow": pt(L["space_below"])})
             reqs += style_requests(runs, s + lead, tab)
+            if run is None and last_p and last_p[1] == s:
+                # A paragraph that introduces a list sits on it, with no body gap between them.
+                reqs.append({"updateParagraphStyle": {"range": {"startIndex": last_p[0], "endIndex": last_p[1], "tabId": tab},
+                                                      "paragraphStyle": {"spaceBelow": pt(L["space_above"])}, "fields": "spaceBelow"}})
             if run is None:
                 run = [s, 0, "BULLET_CHECKBOX" if check else "NUMBERED_DECIMAL_ALPHA_ROMAN" if ordered else "BULLET_DISC_CIRCLE_SQUARE", s]
             run[1] += lead
@@ -772,10 +794,12 @@ def tab_requests(blocks, tab, opening=True):
                             "indentStart": pt(C["pad_pt"]), "indentFirstLine": pt(C["pad_pt"]), "indentEnd": pt(C["pad_pt"]),
                             "spaceAbove": pt(C["space_pt"]), "spaceBelow": pt(C["space_pt"]), "lineSpacing": C["line_spacing"], "keepLinesTogether": True})
             weight = C["weight"] if kind == "code" else C["diagram_weight"]
-            reqs.append(text_style(s, cursor, tab, font=G["fonts"]["mono"], weight=weight, size=G["sizes"]["code"]))
+            # Diagrams keep a face with full box-drawing glyphs, so their lines join; code takes the code face.
+            face = G["fonts"]["mono"] if kind == "code" else G["fonts"].get("diagram", G["fonts"]["mono"])
+            reqs.append(text_style(s, cursor, tab, font=face, weight=weight, size=G["sizes"]["code"]))
             if kind == "diagram":
                 for a, z in stroke_spans(text):
-                    reqs.append(text_style(s + a, s + z, tab, font=G["fonts"]["mono"], weight=C["stroke_weight"], color=C["stroke"]))
+                    reqs.append(text_style(s + a, s + z, tab, font=face, weight=C["stroke_weight"], color=C["stroke"]))
             else:
                 reqs += highlight_requests(b[1], b[2], s, tab)
         elif kind == "callout":
@@ -962,6 +986,111 @@ def table_style_requests(tab_body, tables_in_order, tab):
     return reqs
 
 
+def heading_slug(text):
+    """The anchor a markdown heading gets, the way the sources write their #links."""
+    return re.sub(r"[^\w\- ]", "", text.strip().lower()).replace(" ", "-")
+
+
+def walk_paragraphs(content):
+    """Every paragraph in a tab body, table cells included, in order."""
+    for el in content:
+        if "paragraph" in el:
+            yield el["paragraph"]
+        for row in el.get("table", {}).get("tableRows", []):
+            for cell in row["tableCells"]:
+                yield from walk_paragraphs(cell["content"])
+
+
+def resolve_internal_links(tok, doc_id, tabs):
+    """Point every placeholder link at its tab or heading; return (linked, unresolved targets)."""
+    doc = get_doc(tok, doc_id)
+    anchors = {}  # file -> {slug: heading id}, plus the tab's own id
+    for name, tid in tabs.items():
+        seen, found = {}, {}
+        for para in walk_paragraphs(tab_body(doc, tid).get("content", [])):
+            ps = para.get("paragraphStyle", {})
+            hid = ps.get("headingId") or ("" if ps.get("namedStyleType") == "TITLE" else None)
+            if hid is None: continue  # a title with no heading id still names its tab
+            slug = heading_slug("".join(e.get("textRun", {}).get("content", "") for e in para["elements"]))
+            n = seen.get(slug, 0); seen[slug] = n + 1
+            found.setdefault(slug if n == 0 else f"{slug}-{n}", hid)
+        anchors[name] = found
+    reqs, missing = [], []
+    for name, tid in tabs.items():
+        for para in walk_paragraphs(tab_body(doc, tid).get("content", [])):
+            for e in para["elements"]:
+                url = e.get("textRun", {}).get("textStyle", {}).get("link", {}).get("url", "")
+                if not url.startswith(INTERNAL): continue
+                target, _, anchor = url[len(INTERNAL):].partition("#")
+                rng = {"startIndex": e["startIndex"], "endIndex": e["endIndex"], "tabId": tid}
+                hid = anchors.get(target, {}).get(anchor)
+                if target in tabs and hid:
+                    link = {"heading": {"id": hid, "tabId": tabs[target]}}
+                elif target in tabs and (hid == "" or not anchor):
+                    link = {"tabId": tabs[target]}
+                else:
+                    missing.append(f"{target}#{anchor}"); link = None
+                reqs.append({"updateTextStyle": {"range": rng, "textStyle": {"link": link} if link else {}, "fields": "link"}})
+    if reqs: batch(tok, doc_id, reqs)
+    return len(reqs) - len(missing), missing
+
+
+def flat(text):
+    """Text cut into trimmed lines, with objects, thin spaces and soft breaks evened out, for comparing."""
+    text = OBJ_RE.sub("[obj]", text).replace("\u2009", "").replace(SOFT_BREAK, "\n")
+    return [re.sub(r"\s+", " ", line).strip() for line in text.split("\n")]
+
+
+def markdown_lines(blocks):
+    """What a tab's text should read as, line by line, from its markdown blocks."""
+    out = []
+    for b in blocks:
+        k = b[0]
+        if k == "h": out += flat(runs_text(b[2]))
+        elif k == "li": out += flat(re.sub(r"^\[[ xX]\]\s+", "", runs_text(b[3])))
+        elif k == "table": out += [" | ".join(" ".join(x for x in flat(runs_text(c)) if x) for c in row) for row in b[1]]
+        elif k in ("code", "diagram"): out += flat(b[1])
+        elif k in ("mermaid", "drawio"): out.append("[obj]")
+        elif k in ("p", "quote", "callout"): out += flat(runs_text(b[-1]))
+    return [x for x in out if x]
+
+
+def doc_lines(content):
+    """What a tab's text reads as in the Doc, line by line; chips and images read as [obj]."""
+    def text(par):
+        t = ""
+        for e in par["elements"]:
+            if "textRun" in e: t += e["textRun"]["content"]
+            elif any(k in e for k in ("inlineObjectElement", "person", "dateElement", "richLink")): t += "[obj]"
+        return t
+    out = []
+    for el in content:
+        if "paragraph" in el:
+            out += flat(text(el["paragraph"]))
+        for row in el.get("table", {}).get("tableRows", []):
+            out.append(" | ".join(" ".join(x for p in walk_paragraphs(c["content"]) for x in flat(text(p)) if x) for c in row["tableCells"]))
+    return [x for x in out if x]
+
+
+def diff_tabs(tok, doc_id, parsed, tabs):
+    """Print, per tab, how the Doc's text differs from the markdown, and change nothing. Returns the count of tabs that differ."""
+    doc, changed = get_doc(tok, doc_id), 0
+    for name, _, blocks in parsed:
+        tid = tabs.get(name)
+        body = tab_body(doc, tid) if tid else None
+        if body is None:
+            print(f"  {name:28} differs: no such tab in the Doc ({'never published' if not tid else 'deleted there'})")
+            changed += 1; continue
+        d = list(difflib.unified_diff(markdown_lines(blocks), doc_lines(body.get("content", [])),
+                                      f"{name} (markdown)", f"{name} (Doc)", lineterm="", n=1))
+        if not d:
+            print(f"  {name:28} same"); continue
+        changed += 1
+        print(f"  {name:28} differs")
+        print("\n".join(d))
+    return changed
+
+
 def get_doc(tok, doc_id):
     return gapi(tok, f"{DOCS}/{doc_id}?includeTabsContent=true")
 
@@ -969,6 +1098,16 @@ def get_doc(tok, doc_id):
 def batch(tok, doc_id, requests, chunk=400):
     for i in range(0, len(requests), chunk):
         gapi(tok, f"{DOCS}/{doc_id}:batchUpdate", "POST", {"requests": requests[i:i + chunk]})
+
+
+def all_tabs(doc):
+    """Every tab as (title, id, parent id or None), children included."""
+    out = []
+    def walk(ts, parent):
+        for t in ts:
+            p = t["tabProperties"]; out.append((p["title"], p["tabId"], parent)); walk(t.get("childTabs", []), p["tabId"])
+    walk(doc.get("tabs", []), None)
+    return out
 
 
 def tab_body(doc, tab_id):
@@ -1214,6 +1353,7 @@ def main():
     ap.add_argument("config"); ap.add_argument("--confirm", action="store_true")
     ap.add_argument("--dry-run", action="store_true"); ap.add_argument("--status", action="store_true")
     ap.add_argument("--samples", metavar="TAB", help="append one sample of every block to the named tab")
+    ap.add_argument("--diff", action="store_true", help="show how each tab's text in the Doc differs from the markdown; changes nothing")
     ap.add_argument("--archive", metavar="DOC_ID", help="with --confirm: prefix a Doc's title with [Archive] and move it to Drive's trash")
     a = ap.parse_args()
     cfg_path = pathlib.Path(a.config).resolve(); cfg = json.loads(cfg_path.read_text()); base = cfg_path.parent
@@ -1267,6 +1407,10 @@ def main():
     if a.status: return 0
     if a.archive:
         return archive(tok, a.archive, cfg, a.confirm)
+    if a.diff:
+        if not cfg.get("doc_id"): print("STOP: no doc_id in the config; nothing is published yet."); return 2
+        n = diff_tabs(tok, cfg["doc_id"], parsed, cfg.get("tabs", {}))
+        print(f"diff     {n} tab(s) differ from the markdown; the Doc was not changed"); return 0
     if not a.confirm and not a.samples: print("STOP: re-run with --confirm after the owner confirms the account and folder above."); return 2
 
     doc_id = cfg.get("doc_id")
@@ -1294,23 +1438,49 @@ def main():
         print(f"  appended samples to {a.samples!r}: {n} requests, {t} tables")
         print(f"url      https://docs.google.com/document/d/{doc_id}/edit?tab={tid}"); return 0
 
+    # Groups: {"Deep-Dive": [files]} puts those files' tabs under one parent tab, written from a generated list of them.
+    groups = cfg.get("groups", {})
+    parent_of = {f: g for g, fs in groups.items() for f in fs}
+    titles = {n: t for n, t, _ in parsed}
+    order = []  # (key, title, blocks, parent key) in reading order
+    for name, title, blocks in parsed:
+        g = parent_of.get(name)
+        if g and "group:" + g not in [o[0] for o in order]:
+            page = f"# {g}\n\n" + "\n".join(f"- [{titles[f]}]({f})" for f in groups[g]) + "\n"
+            order.append(("group:" + g, g, md_blocks(page), None))
+        order.append((name, title, blocks, "group:" + g if g else None))
     tabs = cfg.setdefault("tabs", {})
     old_ids = set(tabs.values())
+    existing = {tid: (t, pa) for t, tid, pa in all_tabs(doc)}
     first_tab = doc["tabs"][0]["tabProperties"]["tabId"]
-    plan, adds = [(parsed[0][0], first_tab, parsed[0][2])], []
-    for i, (name, title, blocks) in enumerate(parsed[1:], start=1):
-        tid = tabs.get(name) or by_title.get(title)
-        if not tid: adds.append({"addDocumentTab": {"tabProperties": {"title": title[:50], "index": i}}})
-        plan.append((name, tid, blocks))
-    if adds:
-        batch(tok, doc_id, adds)
-        by_title = {t["tabProperties"]["title"]: t["tabProperties"]["tabId"] for t in get_doc(tok, doc_id)["tabs"]}
-        plan = [(n, tid or by_title[[t for nm, t, _ in parsed if nm == n][0][:50]], b) for n, tid, b in plan]
-    tabs.clear()
-    for name, tid, _ in plan:
-        tabs[name] = tid
-    # A tab this script made earlier that no file maps to any more (a file dropped, or the README moved to the cover) goes.
-    stale = [{"deleteTab": {"tabId": tid}} for tid in old_ids if tid not in tabs.values() and tid in by_title.values()]
+    ids = {order[0][0]: first_tab}
+    # Top-level tabs first, then children, since a child names a parent that must already exist.
+    for children in (False, True):
+        adds, idx = [], {}
+        for key, title, _, pk in order[1:]:
+            if bool(pk) != children: continue
+            parent_tid = ids[pk] if pk else None
+            i = idx.get(pk, 0 if pk else 1); idx[pk] = i + 1
+            tid = tabs.get(key)
+            if not (tid in existing and existing[tid][1] == parent_tid):  # a tab moved under a group is made again there
+                tid = next((t for t, (ti, pa) in existing.items() if ti == title[:50] and pa == parent_tid and t not in ids.values()), None)
+            if tid:
+                ids[key] = tid; continue
+            props = {"title": title[:50], "index": i}
+            if parent_tid: props["parentTabId"] = parent_tid
+            adds.append((key, title[:50], parent_tid, {"addDocumentTab": {"tabProperties": props}}))
+        if adds:
+            # Tab titles are unique across a Doc, so an old tab whose title a new one takes goes first.
+            taken = {x[1] for x in adds}
+            clash = [t for t, (ti, _) in existing.items() if ti in taken and t not in ids.values()]
+            batch(tok, doc_id, [{"deleteTab": {"tabId": t}} for t in clash] + [x[3] for x in adds])
+            existing = {tid: (t, pa) for t, tid, pa in all_tabs(get_doc(tok, doc_id))}
+            for key, title, parent_tid, _ in adds:
+                ids[key] = next(t for t, (ti, pa) in existing.items() if ti == title and pa == parent_tid and t not in ids.values())
+    plan = [(key, ids[key], blocks) for key, _, blocks, _ in order]
+    tabs.clear(); tabs.update({key: tid for key, tid, _ in plan})
+    # A tab this script made earlier that nothing maps to any more (a file dropped, or moved into a group) goes.
+    stale = [{"deleteTab": {"tabId": tid}} for tid in old_ids if tid not in tabs.values() and tid in existing]
     batch(tok, doc_id, stale + [{"updateDocumentTabProperties": {"tabProperties": {"tabId": first_tab, "title": parsed[0][1][:50]}, "fields": "title"}}])
     cfg_path.write_text(json.dumps(cfg, indent=2) + "\n")
     pageless = cfg.get("pageless", True)
@@ -1318,18 +1488,21 @@ def main():
     print(f"layout   {'pageless' if pageless else 'pages'}, {len(tabs) - len(missed)} of {len(tabs)} tabs read back in that mode")
     if missed: print(f"  WARNING: Docs did not apply the mode to tabs {missed}")
 
-    link_map = {name: f"https://docs.google.com/document/d/{doc_id}/edit?tab={tid}" for name, tid, _ in plan}
+    files = set(tabs)
     uploaded = []
     try:
         for name, tid, blocks in plan:
             blocks = diagrams_to_images(tok, cfg["folder"], blocks, uploaded)
-            n, t = write_tab(tok, doc_id, tid, relink(blocks, link_map))
+            n, t = write_tab(tok, doc_id, tid, relink(blocks, files, name))
             if cfg.get("tight_tables", G["table"].get("tight_gaps", True)):
                 tighten_table_gaps(tok, doc_id, tid)
             print(f"  wrote   {name:28} {n:5} requests, {t} tables")
     finally:
         drive_cleanup(tok, uploaded)
         if uploaded: print(f"  images  {len(uploaded)} diagrams inserted; their upload copies are trashed")
+    linked, missing = resolve_internal_links(tok, doc_id, tabs)
+    print(f"links    {linked} internal links point at their tab or heading")
+    for m in sorted(set(missing)): print(f"  WARNING: no heading for {m}; its link was removed")
     print(f"url      https://docs.google.com/document/d/{doc_id}/edit")
     return 0
 

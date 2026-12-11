@@ -271,6 +271,17 @@ class Rhythm(unittest.TestCase):
         self.assertEqual(heads[0].get("spaceAbove"), {"magnitude": 0, "unit": "PT"})
         self.assertNotIn("spaceAbove", heads[1])
 
+    def test_a_paragraph_that_introduces_a_list_has_no_gap_below(self):
+        reqs, _ = gdoc.tab_requests(gdoc.md_blocks("Goals:\n\n- one\n- two\n"), "t.0")
+        self.assertIn({"spaceBelow": {"magnitude": gdoc.G["lists"]["space_above"], "unit": "PT"}}, para_style_on(reqs, 1))
+
+    def test_links_to_set_files_and_headings_are_marked_and_others_kept(self):
+        blocks = gdoc.md_blocks("[a](03-arch.md#3-1-diagram) [b](#local) [c](https://x.io) [d](other.md)\n")
+        runs = gdoc.relink(blocks, {"03-arch.md"}, "02-prop.md")[0][1]
+        links = [s[5:] for _, st in runs for s in st if s.startswith("link:")]
+        self.assertEqual(links, [gdoc.INTERNAL + "03-arch.md#3-1-diagram", gdoc.INTERNAL + "02-prop.md#local",
+                                 "https://x.io", "other.md"])
+
     def test_appended_blocks_keep_their_first_heading_space(self):
         reqs, _ = gdoc.tab_requests(gdoc.md_blocks("# Samples\n"), "t.0", opening=False)
         self.assertEqual(reqs[1]["updateParagraphStyle"]["paragraphStyle"]["namedStyleType"], "HEADING_1")
@@ -357,6 +368,26 @@ class ContentChecks(unittest.TestCase):
         self.assertRegex(name, r"^Ops review \| [A-Z][a-z]{2} \d{1,2}, \d{4} \| .+$")
         cfg["date"] = "Jul 14, 2026"
         self.assertTrue(gdoc.doc_name(cfg).startswith("Ops review | Jul 14, 2026 | "))
+
+
+class DocDiff(unittest.TestCase):
+    MD = "# Title\n\nIntro with `code`.\n\n- one\n- two\n\n| A | B |\n|---|---|\n| x | y |\n"
+
+    @staticmethod
+    def body(*paras, table=None):
+        par = lambda t: {"paragraph": {"elements": [{"textRun": {"content": t + "\n"}}]}}
+        content = [par(t) for t in paras]
+        if table:
+            content.append({"table": {"tableRows": [{"tableCells": [{"content": [par(c)]} for c in row]} for row in table]}})
+        return content
+
+    def test_a_doc_that_matches_its_markdown_reads_the_same(self):
+        doc = self.body("Title", "Intro with  code .", "one", "\ttwo", table=[["A", "B"], ["x", "y"]])
+        self.assertEqual(gdoc.markdown_lines(gdoc.md_blocks(self.MD)), gdoc.doc_lines(doc))
+
+    def test_an_edit_in_the_doc_shows_up(self):
+        doc = self.body("Title", "Intro with code, edited.", "one", table=[["A", "B"], ["x", "z"]])
+        self.assertNotEqual(gdoc.markdown_lines(gdoc.md_blocks(self.MD)), gdoc.doc_lines(doc))
 
 
 class MermaidTheme(unittest.TestCase):

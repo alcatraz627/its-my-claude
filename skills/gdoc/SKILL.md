@@ -27,8 +27,8 @@ The Drive HTML import is not used, because an import lands in a single tab.
 
 The look comes from one shared spec, `~/.claude/scripts/shared/doc-style.json`,
 section `gdoc`, read through `~/.claude/scripts/shared/doc_style.py`. The owner picked it
-on 2026-11-27 from a canary Doc of variants: Inter for headings and body, JetBrains Mono
-for code, Comfortaa for the title, subtitle and callout label, Open Sans for tables and
+on 2026-11-27 from a canary Doc of variants: Inter for headings and body, Roboto Mono
+for code (owner, 2026-12-11), Comfortaa for the title, subtitle and callout label, Open Sans for tables and
 callout text, all on neutral zinc greys. Each item below is a key in that section:
 
 - **title block**: the tab's opening `# Title` gets the Title style and the paragraph
@@ -45,10 +45,11 @@ callout text, all on neutral zinc greys. Each item below is a key in that sectio
 - **table_light**: `<!-- table: light -->` on the line before a table picks the light
   variant: no fill, no verticals, a rule under the header and thin row separators.
 - **code**: one box per block with padding on all four sides (a soft line break keeps
-  the block one paragraph) and a thin bar on the left; JetBrains Mono, coloured by token
-  type with GitHub's light palette (`code.colors`, keyed by pygments token names such as
+  the block one paragraph) and a thin bar on the left; Roboto Mono, coloured by token
+  type with the Atom One Light palette (`code.colors`, keyed by pygments token names such as
   `Keyword` or `Literal.String`, the most specific listed type winning; comments italic).
-  Diagrams share the box without the bar, their strokes drawn lighter. Two boxed blocks
+  Diagrams share the box without the bar, their strokes drawn lighter, in JetBrains Mono
+  (`fonts.diagram`), whose box-drawing glyphs join up. Two boxed blocks
   in a row get a small spacer, because Google fuses matching borders.
 - **mermaid**: a code fence tagged `mermaid` becomes an image in the same neutral look
   (`mermaid.theme` and `themeVariables`: Inter labels, zinc fills and lines). The script
@@ -83,7 +84,8 @@ callout text, all on neutral zinc greys. Each item below is a key in that sectio
 - **callout**: one box, the key line (glyph + LABEL in Comfortaa bold) and the text under
   it in Open Sans, both at the same indent, with padding above and below.
 - **quote**: Inter on the faintest grey with a light opening mark and a thin bar.
-- **lists**: 1.15 line spacing, no gaps between items; nesting by 2 or 4 spaces.
+- **lists**: 1.15 line spacing, no gaps between items; nesting by 2 or 4 spaces. A
+  paragraph that introduces a list ("Goals:") has no gap below it, so the list sits on it.
   `- [ ]` items become Google checkbox bullets (a ticked `- [x]` shows unticked; the API
   cannot tick it).
 - **inline_code**: a thin space either side in the code tint.
@@ -121,8 +123,20 @@ spec, never the document. A PDF export
 (`https://docs.google.com/document/d/<id>/export?format=pdf&tab=<tabId>` with the
 gcloud bearer token) is a paged Letter render with 1 in margins, so it checks content
 and blocks but not the pageless layout readers see. The config's `cover` file (the README) becomes the Cover
-tab, with its links to the other files turned into links to their tabs; the script
-writes no generated-on line or any other text that is not in the markdown.
+tab. Links work across the whole Doc: `[text](other.md)` becomes a link to that file's tab,
+and `[text](other.md#anchor)` or `[text](#anchor)` a link to the heading, opening in
+place. The anchor is the heading text lowercased, punctuation dropped, spaces as hyphens
+(`## 2.12 What must be confirmed` is `#212-what-must-be-confirmed`). The script writes
+them with a placeholder address, then points each at its heading once every tab exists,
+and prints `links N internal links point at their tab or heading` with a WARNING for any
+anchor no heading matches (that link is removed). The script writes no generated-on
+line or any other text that is not in the markdown.
+`--diff` reads every tab back and prints, per tab, how the Doc's text differs from the
+markdown (a unified diff; chips and images read as `[obj]`, formatting is ignored), and
+changes nothing. Run it before a publish when people may have edited the Doc, so their
+edits can be carried back into the markdown instead of being overwritten.
+`"groups": {"Deep-Dive": [files]}` in the config puts those files' tabs under one parent
+tab, whose page is a generated list of links to them.
 `--samples "<tab>"` writes one sample of every block the skills produce at the end of
 a tab the owner keeps as a style guide, replacing the previous samples (from the
 "Blocks the document skills produce" heading down); the owner's own samples above it stay.
