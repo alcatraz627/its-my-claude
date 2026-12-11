@@ -193,9 +193,9 @@ Tests: `python3 ~/.claude/scripts/dev-servers/reap-leaks.test.py`.
 lists every app with a page on that device and on every other device that runs the
 csync agent, each with a running dot and a link. The owner pins this one page and
 finds everything else from it (owner, 2026-12-11: "the last hub page we make").
-On a phone, install it from `https://aakarshs-m5-pro.tail905820.ts.net:5443/`
-(Chrome menu, Install app): it opens like an app and keeps the last list when the
-Mac is away.
+On a phone, install it from `https://aakarshs-m5-pro.tail905820.ts.net/` (Chrome
+menu, Install app): it opens like an app and keeps the last list when the Mac is
+away. Plain `http://` on that name moves to it, and port 5443 is the same page.
 
 The csync agent serves it, so it is tied to no app. **Never build another index
 or hub page.** A server with a page gets onto Home by dropping one file,
