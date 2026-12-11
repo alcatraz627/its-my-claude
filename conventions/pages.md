@@ -9,10 +9,10 @@ triggers:
   - tool:pagekit
   - phrase:"local preview"
   - phrase:"html report"
-related: [conventions/html-output.md, conventions/ui-brief.md, conventions/visual-design.md, rules/no-unasked-artifact-publish.md, rules/owner-decisions-go-through-a-wizard.md, rules/ui-visual-verification.md]
+related: [conventions/html-output.md, conventions/ui-brief.md, conventions/visual-design.md, conventions/ui-variant-ideation.md, rules/no-unasked-artifact-publish.md, rules/owner-decisions-go-through-a-wizard.md, rules/ui-visual-verification.md]
 tier: 2
 category: conventions
-updated: 2026-09-29
+updated: 2026-12-11
 stale_after_days: 90
 ---
 
@@ -96,6 +96,23 @@ It opens the page in headless Chrome and fails on any of these:
 It saves a screenshot of each theme. Read both before calling the page done (`rules/ui-visual-verification.md`). A pass means the page works. It does not mean the page reads well, and a page the owner will use, small tools included, also follows `conventions/ui-brief.md`.
 
 It also prints `notes`, which never fail the run: today, a page that ignores the OS theme. Older pages not on the kit may show it until they move.
+
+## Variant rounds
+
+When a whole page's look is open, run a metaphor variant round: `conventions/ui-variant-ideation.md` has the method. What differs for HTML:
+
+- **One self-contained file per variant**, with colours as tokens on `:root`, so a later palette or theme swap is a token block and not a rewrite. A variant mock is a preview, so it may carry its own styles instead of the kit's.
+- **A URL hash forces the theme** (`#t=light`, `#t=dark`), so a headless frame never depends on the OS.
+- **Frames from headless Chrome**, read back after each round:
+
+  ```
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --hide-scrollbars --window-size=1440,900 --virtual-time-budget=4000 --screenshot=<abs png> "file://<abs html>#t=dark"
+  ```
+
+  Take dark and light at 1440x900, a phone frame, and a tall frame (1440x3200 or more) that reaches the bottom of the page.
+- **Phone frames need a wrapper.** Headless Chrome will not lay out narrower than 500px, so load the page in an iframe of the true width (390, and 320 for the narrowest check) inside a 600px window. The wrapper is a few lines: read `w`, `h` and `src` from its hash and append an `iframe` with that width, height and source.
+- **Entrance animations must end visible.** A static screenshot fires no scroll, so a reveal that waits for an `IntersectionObserver` leaves blank sections. Reveal everything in view on load, or fall back to the end state after a short timeout.
+- **Sizes in rem, breakpoints in rem**, and check the largest text size at 1440 and the narrowest width, where overflow and clipping show first.
 
 ## Diagrams
 

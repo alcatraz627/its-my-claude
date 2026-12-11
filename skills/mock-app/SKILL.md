@@ -28,6 +28,8 @@ Default output is `<project>/assets/<app>-mock/` for a mock and `~/.claude/asset
 
 A whole app or flow with several screens means `mock`. One element, one screen, or one style question means `variants`. A visual question that comes up inside a mock round is a `variants` run, and its ruling goes back into the mock's decisions doc.
 
+`variants` has two shapes. A taste call on one element varies named channels (below). A whole surface whose look is open is a **metaphor round**: each variant is a full redesign led by one named metaphor, built by its own seat from one shared brief. Follow `~/.claude/conventions/ui-variant-ideation.md` for the brief, the seats and the road to production; steps 3 to 6 below still apply to its gallery.
+
 ## Building the mock
 
 The worked example is the csync Android mock at `/Users/alcatraz627/Code/Claude/csync/assets/android-ui-mock/` (when present). Reproduce its contract, not its files.
@@ -56,7 +58,7 @@ Document the place model, the kit and the decisions in short docs next to the mo
 - Do not publish the mock or the gallery to a hosted page. The decision page is local.
 - Do not mock a page that already exists. Write its current behaviour down and use `/ui`.
 - Do not scaffold a generator or a build pipeline for the mock. Plain files the owner can open are the deliverable.
-- Variants that differ on every channel at once teach the owner nothing. Vary named channels.
+- For one element, variants that differ on every channel at once teach the owner nothing. Vary named channels. A metaphor round is the exception: there the metaphor is the one stated difference, and the brief's shared requirements keep the rest comparable.
 
 ## Validation
 

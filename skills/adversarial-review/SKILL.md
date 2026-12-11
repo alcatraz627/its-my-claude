@@ -226,6 +226,9 @@ the user's recorded values, it doesn't belong in any section.
 - `~/.claude/personas/adversarial-reviewer.md`: the dispatch persona (the full role
   contract; the dispatcher pastes it as the prompt)
 - `~/.claude/skills/skeptical-review/SKILL.md`: the constructive sibling; default lane
+- `~/.claude/conventions/ui-variant-ideation.md` section 5: the spec that turns a
+  picked UI variant into production gets this review (Codex as prosecutor) before
+  the build, and every finding lands as a row in the spec's Review dispositions table
 - `~/.claude/rules/exercise-based-verification.md` + `rules/testing.md`: the doctrine
   the claims ledger operationalizes
 - `~/.claude/rules/pushback-and-self-criticism.md`: evidence-bound disagreement; this

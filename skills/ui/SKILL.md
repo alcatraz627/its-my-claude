@@ -41,6 +41,12 @@ taste goes direct first; a settled change goes convert.** If the user can name
 what should be different, it is a conversion. If they can only name that
 something is wrong, they need a direction before anyone plans one.
 
+**A whole surface with an open look gets a variant round.** For greenfield, or
+a full redo where the owner can only say "lacking", the direct route is
+`/mock-app variants` run as a metaphor round: one shared brief, one metaphor
+per variant, parallel seats that read their own frames
+(`conventions/ui-variant-ideation.md`). Name that in the hand-off line.
+
 **Greenfield executes through `frontend-design`, not `web-design page`.** The
 template route generates from a fixed pattern table; its `landing` row is
 literally hero, features, social proof, CTA, footer, which is the templated

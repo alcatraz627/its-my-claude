@@ -247,4 +247,8 @@ pack signal that kept misleading the judgment, a suppression worth graduating to
   judge §4, schema §5, model map §5.7, fixtures §6, built-vs-deferred §9)
 - `~/Code/local-models/docs/CAPABILITIES.md` §3: `see diff` and the evidence pack
 - `/ui-gripe`: single-screenshot confusion audit (the sibling this skill mirrors)
+- `~/.claude/conventions/ui-variant-ideation.md` section 5: the vision review round
+  after a variant build is this comparison, with the picked mock's frame as A and
+  the built page's frame as B, one pair per variant, mode and width; its findings
+  brief one fix seat per variant
 - `~/.claude/skills/vis-compare/policy.md`: the taste policy you edit

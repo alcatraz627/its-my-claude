@@ -199,6 +199,11 @@ incompatibility, subtle reinvention, and bad comments at review time.
 
 ## See Also
 - `~/.claude/personas/skeptical-reviewer.md`: the dispatch persona this skill forks.
+- `~/.claude/conventions/ui-variant-ideation.md`: when the change is a UI variant
+  round or a build from a picked variant, the reviewer also checks each variant
+  against the shared brief's numbered requirements and against the frames its
+  seat says it read, and checks that the spec's dispositions table covers every
+  review finding.
 - `~/.claude/skills/magi/SKILL.md`: when a finding hinges on a real
   should-we / architecture / correctness-tradeoff call, the reviewer escalates
   that one scoped sub-question to `/magi` rather than ruling on it.

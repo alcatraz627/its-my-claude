@@ -291,4 +291,5 @@ bash ~/.claude/skills/shared/prepend-runtime-note.sh "designer-reviewer" /tmp/ru
 
 - `~/.claude/personas/art-director.md`: the visual-design working mode; adopt it when the task is *making* a UI look right, not scoring one that exists.
 - `/web-design`: reviews, generates, and systematizes web UI with token extraction and layout generation; reach for it when the critique needs to become a redesign.
+- `~/.claude/conventions/ui-variant-ideation.md`: a metaphor variant (a print zine, a drafting table) is not scored against the terminal-dashboard fingerprints, which would mark down the very departures the round asked for. Judge it against its own brief and metaphor instead.
 - `render-before-judge` (mistake-patterns): this skill reads a screenshot before scoring for exactly that reason: judge the rendered pixels, never the markup or a value's number alone.

@@ -160,6 +160,10 @@ keeps firing, a see read that needed a crop, a gripe class this skill handles ba
 ## See also
 
 - `/designer-reviewer`: scored aesthetic critique against the user's fingerprints
+- `~/.claude/conventions/ui-variant-ideation.md`: in a variant round, judge each
+  frame against its own metaphor and the shared brief's requirements, not against
+  the other variants; after a build, the vision review round there compares each
+  variant with its mock
 - `/web-design`: generation + systematization, with the same see --ui pre-pass
 - `~/Code/local-models/docs/CAPABILITIES.md`: the see/q/lm command menu
 

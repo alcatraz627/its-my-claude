@@ -330,6 +330,13 @@ Anything else a memo offers (a token value, a scale, a spacing rhythm) is an
 authored value and is inadmissible here. That is not a slight on the memo; it
 is what "inherit by measurement" means.
 
+**A variant mock the owner picked by sight is not a memo.** Its look (the
+metaphor's background, heads, chips, rail, motion) is the owner's ruling, and
+the ledger records those rows as `adopted from mock <path>`, already signed
+off. The sweep still decides everything the mock leaves to the product: shared
+components, dialogs, the data model and its behaviours
+(`conventions/ui-variant-ideation.md`, section 5).
+
 Sweep the siblings and the shell before drafting. Emit an **inheritance ledger**,
 one row per decision, each with a majority count and a citation:
 
@@ -588,6 +595,10 @@ on skeleton:
   candidate precedents, never authored values.
 - `/mock-app variants`: when a taste call inside the build needs the owner's eye,
   render the options as a gallery on one decision page instead of asking in chat.
+- `conventions/ui-variant-ideation.md`: when the work starts from a picked
+  metaphor variant, its "From the picked mock to production" steps (spec with
+  parity ledger, adversarial review, build split by file, render matrix, vision
+  review, fix seats) are the build's spine, and fidelity to the mock is the bar.
 - `/ui-categorical-check`: the permanent gate catalog that directives get promoted into
 - `/ui-gripe`: confusion forensics on one screenshot
 - `/skeptical-review`: grounded review after the build

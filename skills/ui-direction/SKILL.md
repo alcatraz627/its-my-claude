@@ -127,6 +127,13 @@ canon already narrows the field. Write protocol, because this account has lost
 work to the alternative: each seat writes its own file, and only the judge
 writes the merged sheet and the memo. No shared-file appends.
 
+**When the owner must pick by eye, render the directions instead.** A whole
+surface with an open look (greenfield, or a redo judged "lacking") is decided
+faster from frames than from a memo. Run a metaphor variant round
+(`conventions/ui-variant-ideation.md`): the research sheet feeds its shared
+brief, each seat takes one metaphor rather than one abstract premise, and the
+owner's pick on the decision page becomes the memo's named direction.
+
 **`no direction` is a real outcome, and it is recorded per problem.** A brief
 usually carries several problems, and they rarely share a verdict. When the
 canon already answers one, say so, name what already closed it, and decline it.

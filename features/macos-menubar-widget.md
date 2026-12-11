@@ -1,5 +1,5 @@
 ---
-brief: How to build a macOS menu-bar app here. Copy the design kit and packaging from switchboard-mac, add headless checks, then the AppKit patterns (settings window, live-propagation, composited badge, hover popover), the cost of a hidden panel, cheap motion, reading other processes, and a WidgetKit widget built without Xcode.
+brief: How to build a macOS menu-bar app here. Copy the design kit and packaging from switchboard-mac, add headless checks, then the AppKit patterns (settings window, live-propagation, composited badge, hover popover), the cost of a hidden panel, cheap motion, reading other processes, a WidgetKit widget built without Xcode, and variant rounds for an app's look.
 triggers:
   - topic:macos-menubar
   - topic:appkit
@@ -15,9 +15,10 @@ triggers:
 related:
   - conventions/visual-design.md
   - features/desktop-automation.md
+  - conventions/ui-variant-ideation.md
 tier: 3
 category: features
-updated: 2026-11-12
+updated: 2026-12-11
 stale_after_days: 180
 ---
 
@@ -631,6 +632,32 @@ Before calling a wait fixed, ask whether it should exist at all. Xenon Doctor's 
 tab waited 2.5 s on every read because the pad probe's cold-start wait ran in a warm
 app. Bounding it to the first seconds after launch took a warm read from 2.5 s to
 0.06 s. The skeleton is now for the first read only.
+
+## 17. Variant rounds for a Mac app
+
+When a new app's window, or a redo of one, has no settled look, run a metaphor
+variant round: `conventions/ui-variant-ideation.md` has the method. What differs
+for a Mac app:
+
+- **The platform owns the chrome, the metaphor owns the rest.** The title bar,
+  traffic lights, sidebar mechanics, system controls and SF Symbols stay native.
+  The metaphor lives in the header card, the icon tiles and section tints, the
+  card surfaces, the content backdrop, the motion, and the one piece that gives
+  the app its character (§15, floor not ceiling). A variant that fakes its own
+  title bar or controls is out.
+- **The brief's hard requirements are §15.** Name the window kind from "Window
+  kinds", and list the checklist rows that apply, so every variant meets the
+  same floor.
+- **Ideate in HTML, port the pick.** A Swift build per variant is slow, and
+  seats building one target collide. Mock each variant as an HTML page drawn to
+  the window's real shape (sidebar width, header card, grouped forms) with
+  `/mock-app`, then port only the picked one. If the variants must be native,
+  give each its own view files so no two seats share one, and make each
+  renderable by `--snapshot` (§7) in dark and light.
+- **A snapshot misses what Mac metaphors lean on.** Blur and translucency (§14)
+  and motion (§10) do not show in a still offscreen render. When the metaphor
+  depends on them, the picked variant is read on the real screen before the
+  build is called done.
 
 ## The apps built this way
 

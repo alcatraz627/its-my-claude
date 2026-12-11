@@ -42,4 +42,5 @@ Read `~/.claude/skills/GUIDELINES.md` and this skill's `runtime-notes.md` if pre
 ## See also
 
 - `/vis-compare` (the L2 judge and its policy), `/ui-gripe` (confusion forensics), `lm ui-verify` (claim gate)
+- `~/.claude/conventions/ui-variant-ideation.md`: a built variant's fix round can run as this loop, with its picked mock frame as the reference pair
 - `~/Code/local-models/docs/10-visual-compare-design.md` §10 for the L3 semantics
