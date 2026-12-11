@@ -5,7 +5,7 @@
 
 import type { PluginOptions } from 'claude-code'
 
-import type { CtxBreakdown, Decide, DeliveryState, GoalView, GoalsSnap, Idle, Images, Mail, McpRow, Meter, ModRow, Msg, PlugFire, PluginRow, Side, SideCost, SideTab, SideTask, TaskRow, View } from '../types'
+import type { CtxBreakdown, Decide, DeliveryState, DeskCard, DeskCards, FileRow, FileSrc, GoalView, GoalsSnap, Idle, Images, Mail, McpRow, Meter, ModRow, Msg, Place, PlugFire, PluginRow, Side, SideCost, SideTab, SideTask, TaskRow, View } from '../types'
 
 export type El = Record<string, any>
 
@@ -28,11 +28,13 @@ export const emptySide: Side = {
   mcp: { rows: [], at: 0, error: null },
   plugins: { rows: [], at: 0 },
   mods: { rows: [], at: 0, error: null },
+  files: { root: '', name: '', rows: [], filter: '', places: [], placesAt: 0, at: 0, error: null },
   fires: { rows: [], at: 0, error: null },
   cost: { servers: {}, skills: {}, at: 0, ok: false },
   context: { breakdown: null, at: 0 },
 }
 export const emptyImages: Images = { nums: [], sid: '', dir: null, files: {}, dismissed: '' }
+export const emptyDeskCards: DeskCards = { waiting: [], recent: [], at: 0, recentAt: 0 }
 export const emptyIdle: Idle = { since: null, openRows: 0, continueOfferedAt: null }
 export const emptyDecide: Decide = { pending: [], answered: [], dismissed: [], at: 0 }
 
@@ -158,7 +160,7 @@ export function human(n: number): string {
 
 // Side pane sources.
 
-export const SIDE_TABS: SideTab[] = ['overview', 'tasks', 'decisions', 'mcp', 'plugins', 'mods', 'injections', 'context']
+export const SIDE_TABS: SideTab[] = ['overview', 'tasks', 'decisions', 'files', 'desk', 'inbox', 'mcp', 'plugins', 'mods', 'injections', 'context']
 export const isSideTab = (word: string): word is SideTab => (SIDE_TABS as string[]).includes(word)
 
 // Hard-cut a row at the pane width. No ellipsis: a row is one item, and it
@@ -536,4 +538,227 @@ export function modRows(inputs: { dir: string; manifest: string | null; log: str
       handlers,
     }
   })
+}
+
+// The files tab: every file Claude wrote, edited or named, kept per project in a
+// ledger so a /clear or a new session in the same folder still has them.
+
+export const FILES_LEDGER = LOGS + '/gcc-mods-files.json'
+
+export type FileStamp = { at: number; src: FileSrc; n: number; sid: string }
+export type Ledger = {
+  projects: Record<string, { files: Record<string, FileStamp> }>
+  pins: { global: string[]; projects: Record<string, string[]> }
+}
+export const emptyLedger = (): Ledger => ({ projects: {}, pins: { global: [], projects: {} } })
+
+// How much a source says about a file: a tool wrote it, a tool edited it, a reply
+// named it, a person pinned it.
+const SRC_RANK: Record<FileSrc, number> = { write: 3, edit: 2, text: 1, pin: 0 }
+export const betterSrc = (a: FileSrc, b: FileSrc): FileSrc => (SRC_RANK[a] >= SRC_RANK[b] ? a : b)
+
+const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
+
+// What is on file, made safe to use: anything the wrong shape is dropped.
+export function normalizeLedger(raw: unknown): Ledger {
+  const out = emptyLedger()
+  if (!raw || typeof raw !== 'object') return out
+  const r = raw as { projects?: unknown; pins?: { global?: unknown; projects?: unknown } }
+  if (r.projects && typeof r.projects === 'object') {
+    for (const [root, p] of Object.entries(r.projects as Record<string, { files?: unknown }>)) {
+      const files: Record<string, FileStamp> = {}
+      if (p && typeof p.files === 'object' && p.files) {
+        for (const [path, s] of Object.entries(p.files as Record<string, Partial<FileStamp>>)) {
+          if (!s || typeof s.at !== 'number') continue
+          files[path] = { at: s.at, n: typeof s.n === 'number' ? s.n : 1, src: s.src && s.src in SRC_RANK ? s.src : 'text', sid: typeof s.sid === 'string' ? s.sid : '' }
+        }
+      }
+      out.projects[root] = { files }
+    }
+  }
+  out.pins.global = strings(r.pins?.global)
+  if (r.pins?.projects && typeof r.pins.projects === 'object') {
+    for (const [root, list] of Object.entries(r.pins.projects as Record<string, unknown>)) out.pins.projects[root] = strings(list)
+  }
+  return out
+}
+
+// Absolute paths in free text, `~/` resolved to the home folder. A path under `/`
+// needs two parts (so `/hub` and `/tmp` alone are not files), a URL is never
+// one, and a `..` part is refused.
+const FILE_PATH_RE = /(^|[\s(\[{'"<`])((?:~\/|\/)(?:[\w.@+%-]+\/)*[\w.@+%-]+)/g
+export function pathsIn(text: string, cap = 40): string[] {
+  const found: string[] = []
+  for (const m of text.matchAll(FILE_PATH_RE)) {
+    const raw = (m[2] ?? '').replace(TRAIL_RE, '')
+    const parts = raw.replace(/^(~)?\//, '').split('/')
+    if (parts.some(p => p === '..' || p === '.' || !p)) continue
+    if (!raw.startsWith('~/') && parts.length < 2) continue
+    const full = abs(raw)
+    if (!found.includes(full)) found.push(full)
+    if (found.length >= cap) break
+  }
+  return found
+}
+
+// A path pressed on or typed: absolute, or `~/`, else null.
+export const absPathOf = (word: string): string | null => (word.startsWith('/') || word.startsWith('~/') ? abs(word).replace(/\/+$/, '') : null)
+
+// The folder a path or a cwd sits in, as a prefix test that respects `/`.
+export const within = (path: string, root: string) => path === root || path.startsWith(root.replace(/\/$/, '') + '/')
+
+// The frontdesk place holding a folder: the longest known place that contains it.
+// With no place, the folder is its own project.
+export function rootOf(cwd: string, places: Place[]): string {
+  const hits = places.filter(p => within(cwd, p.path)).sort((a, b) => b.path.length - a.path.length)
+  return hits[0]?.path ?? cwd
+}
+
+export function projectName(root: string, places: Place[]): string {
+  return places.find(p => p.path === root)?.slug ?? (root.replace(/\/+$/, '').split('/').pop() || root)
+}
+
+// GET /api/projects: the places, as slug and folder.
+export function placesFrom(body: string): Place[] {
+  const j = jsonOr<{ projects?: { slug?: unknown; path?: unknown }[] }>(body, {})
+  return (j.projects ?? []).filter(p => typeof p?.slug === 'string' && typeof p?.path === 'string').map(p => ({ slug: p.slug as string, path: abs(p.path as string).replace(/\/+$/, '') }))
+}
+
+export type FoundFile = { path: string; root: string; at: number; sid: string; src: FileSrc; soft?: boolean }
+
+// Add what was found to the ledger: one stamp per path under its project, the
+// newest 300 files per project and the 40 busiest projects kept.
+export function mergeFiles(base: Ledger, found: FoundFile[], cap = 300, keep = 40): Ledger {
+  const projects = { ...base.projects }
+  for (const f of found) {
+    const proj = (projects[f.root] = { files: { ...(projects[f.root]?.files ?? {}) } })
+    const had = proj.files[f.path]
+    if (had && f.soft) continue
+    proj.files[f.path] = had ? { at: Math.max(had.at, f.at), n: had.n + 1, src: betterSrc(had.src, f.src), sid: f.at >= had.at ? f.sid : had.sid } : { at: f.at, n: 1, src: f.src, sid: f.sid }
+  }
+  const newest = (root: string) => Math.max(0, ...Object.values(projects[root]!.files).map(s => s.at))
+  const roots = Object.keys(projects).sort((a, b) => newest(b) - newest(a)).slice(0, keep)
+  const trimmed: Ledger['projects'] = {}
+  for (const root of roots) {
+    const entries = Object.entries(projects[root]!.files).sort((a, b) => b[1].at - a[1].at).slice(0, cap)
+    trimmed[root] = { files: Object.fromEntries(entries) }
+  }
+  return { ...base, projects: trimmed }
+}
+
+// A project's files as the tab lists them: every stamp under the project (a
+// folder inside a place counts as the place), then the pins that name a file the
+// ledger never saw. Pinned first (this project's, then global), the rest newest first.
+export function fileRows(ledger: Ledger, root: string): FileRow[] {
+  const by = new Map<string, FileRow>()
+  for (const [key, proj] of Object.entries(ledger.projects)) {
+    if (!within(key, root)) continue
+    for (const [path, s] of Object.entries(proj.files)) {
+      const had = by.get(path)
+      by.set(path, had ? { ...had, at: Math.max(had.at, s.at), n: had.n + s.n, src: betterSrc(had.src, s.src) } : { path, at: s.at, n: s.n, src: s.src, pin: null })
+    }
+  }
+  const mine = new Set(Object.entries(ledger.pins.projects).filter(([key]) => within(key, root)).flatMap(([, list]) => list))
+  const global = new Set(ledger.pins.global)
+  for (const path of [...mine, ...global]) if (!by.has(path)) by.set(path, { path, at: 0, n: 0, src: 'pin', pin: null })
+  const rank = (r: FileRow) => (r.pin === 'project' ? 0 : r.pin === 'global' ? 1 : 2)
+  return [...by.values()]
+    .map((r): FileRow => ({ ...r, pin: mine.has(r.path) ? 'project' : global.has(r.path) ? 'global' : null }))
+    .sort((a, b) => rank(a) - rank(b) || b.at - a.at || a.path.localeCompare(b.path))
+}
+
+// The rows a search leaves: every word has to be in the path, any case.
+export function filesView(rows: FileRow[], filter: string): FileRow[] {
+  const words = filter.toLowerCase().split(/\s+/).filter(Boolean)
+  return words.length ? rows.filter(r => words.every(w => r.path.toLowerCase().includes(w))) : rows
+}
+
+export type PinScope = 'project' | 'global'
+
+// `/hub pin 3 global`, `/hub pin ~/a b.md`: the scope is the last word when it is
+// one, the target is everything before it (a path may hold spaces).
+export function parsePinArgs(rest: string): { target: string; scope: PinScope | null } {
+  const words = rest.trim().split(/\s+/).filter(Boolean)
+  const last = words[words.length - 1]
+  const scope = last === 'project' || last === 'global' ? last : null
+  return { target: (scope ? words.slice(0, -1) : words).join(' '), scope }
+}
+
+export function pinPath(base: Ledger, path: string, scope: PinScope, root: string): Ledger {
+  if (scope === 'global') return { ...base, pins: { ...base.pins, global: base.pins.global.includes(path) ? base.pins.global : [...base.pins.global, path] } }
+  const list = base.pins.projects[root] ?? []
+  return { ...base, pins: { ...base.pins, projects: { ...base.pins.projects, [root]: list.includes(path) ? list : [...list, path] } } }
+}
+
+// Which scopes the path was pinned in is returned with the new ledger; scope null clears both.
+export function unpinPath(base: Ledger, path: string, scope: PinScope | null, root: string): { ledger: Ledger; was: PinScope[] } {
+  const was: PinScope[] = []
+  let global = base.pins.global
+  const projects: Record<string, string[]> = { ...base.pins.projects }
+  if (scope !== 'project' && global.includes(path)) {
+    was.push('global')
+    global = global.filter(p => p !== path)
+  }
+  if (scope !== 'global') {
+    for (const [key, list] of Object.entries(projects)) {
+      if (within(key, root) && list.includes(path)) {
+        if (!was.includes('project')) was.push('project')
+        projects[key] = list.filter(p => p !== path)
+      }
+    }
+  }
+  return { ledger: { ...base, pins: { global, projects } }, was }
+}
+
+// A link in a reply that is a file: its absolute path, or null for anything else.
+export function pathOfHref(href: string): string | null {
+  if (!href.startsWith('file://')) return null
+  try {
+    const path = decodeURI(href.slice('file://'.length))
+    return path.startsWith('/') ? path : null
+  } catch {
+    return null
+  }
+}
+
+export const viewUrl = (hub: string, route: string, path: string) => hub + route + '?p=' + encodeURIComponent(path)
+
+// The desk tab. GET /api/waiting holds answered cards (replies), questions asked
+// of the owner, cards no project claims, and cards an agent says wait on the owner.
+// Times from the desk are in seconds.
+
+type RawCard = { id?: unknown; ref?: unknown; state?: unknown; project?: unknown; text?: unknown; updated?: unknown; created?: unknown }
+
+const deskCard = (c: RawCard | undefined, state: string, head: unknown, at: unknown, fallbackId: string): DeskCard => ({
+  id: typeof c?.id === 'string' ? c.id : fallbackId,
+  ref: typeof c?.ref === 'number' ? c.ref : null,
+  state,
+  project: typeof c?.project === 'string' ? c.project : '',
+  head: headOf(typeof head === 'string' ? head : '', 90),
+  at: typeof at === 'number' ? (at > 1e12 ? at : at * 1000) : 0,
+})
+
+export function waitingCards(body: string): DeskCard[] {
+  const j = jsonOr<{ replies?: { card?: RawCard; last?: { body?: unknown } | null }[]; asks?: { msgId?: unknown; from?: unknown; body?: unknown; ts?: unknown }[]; unsorted?: RawCard[]; gates?: RawCard[] }>(body, {})
+  return [
+    ...(j.replies ?? []).filter(r => r?.card?.state === 'answered').map(r => deskCard(r.card, 'answered', r.last?.body ?? r.card?.text, r.card?.updated, 'reply')),
+    ...(j.asks ?? []).map(a => ({ ...deskCard(undefined, 'asked', a?.body, a?.ts, String(a?.msgId ?? 'ask')), project: typeof a?.from === 'string' ? a.from : '' })),
+    ...(j.unsorted ?? []).map(c => deskCard(c, 'unsorted', c?.text, c?.updated, 'unsorted')),
+    ...(j.gates ?? []).map(c => deskCard(c, 'gate', c?.text, c?.updated, 'gate')),
+  ]
+}
+
+// GET /api/recent: the desk's newest events, each named by what happened.
+export function recentCards(body: string, cap = 12): DeskCard[] {
+  const j = jsonOr<{ recent?: { card?: RawCard; kind?: unknown; body?: unknown; ts?: unknown }[] }>(body, {})
+  return (j.recent ?? []).slice(0, cap).map(r => deskCard(r.card, typeof r.kind === 'string' ? r.kind : 'event', r.body ?? r.card?.text, r.ts, 'recent'))
+}
+
+// The inbox tab: the mail this session can see, unread first and newest first,
+// then what it already saw, then what it sent.
+export type MailRow = { state: 'new' | 'seen' | 'sent'; from: string; kind: string; at: number; head: string }
+export function mailRows(mail: Mail): MailRow[] {
+  const rows = mail.messages.map((m): MailRow => ({ state: m.isRead ? 'sent' : isNewMail(m, mail.enabledAt) ? 'new' : 'seen', from: m.from, kind: m.kind, at: m.at, head: m.head ?? '' }))
+  const rank = { new: 0, seen: 1, sent: 2 }
+  return rows.sort((a, b) => rank[a.state] - rank[b.state] || b.at - a.at)
 }

@@ -1,7 +1,8 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface } from 'claude-code'
 
-import type { Desk, DeskState } from '../types'
+import type { Desk, DeskCards, DeskState } from '../types'
+import { emptyDeskCards, recentCards, waitingCards } from './lib'
 
 // How many frontdesk cards have an answer waiting on the owner, read from the
 // desk's own HTTP API. The count feeds the mod's status line; every poll also
@@ -28,6 +29,9 @@ type DeskRow = { at: number; n: number | null; state: DeskState }
 export const emptyDesk: Desk = { state: 'reading', count: 0, at: 0, good: null }
 
 export const deskAtom = atom({ plugin: 'gcc-mods', key: 'desk' } as const, emptyDesk)
+// The cards behind the count, for the desk tab: the same /api/waiting answer the
+// poll reads, kept as lines, and the desk's recent events asked for on demand.
+export const deskCardsAtom = atom({ plugin: 'gcc-mods', key: 'deskCards' } as const, emptyDeskCards)
 
 // Only cards in the answered state count; a card the owner closed leaves the
 // desk's open list, and any other state is not waiting on an answer to read.
@@ -79,6 +83,11 @@ export async function deskLine($: $T): Promise<string> {
   return deskSegment(await read($, deskAtom), await $.clock.now())
 }
 
+// The desk's state and cards, for the desk tab.
+export async function deskView($: $T): Promise<{ desk: Desk; cards: DeskCards }> {
+  return { desk: await read($, deskAtom), cards: await read($, deskCardsAtom) }
+}
+
 async function readPort($: $T): Promise<string | null> {
   try {
     const port = (await $.fs.read(PORT_FILE)).trim()
@@ -86,6 +95,30 @@ async function readPort($: $T): Promise<string | null> {
   } catch {
     return null
   }
+}
+
+// One plain GET to the desk, or null when it is not running or does not answer.
+export async function deskGet($: $T, path: string): Promise<string | null> {
+  const port = await readPort($)
+  if (!port) return null
+  try {
+    const res = await $.http.fetch('http://127.0.0.1:' + port + path, { timeoutMs: TIMEOUT_MS })
+    return res.ok ? res.text : null
+  } catch {
+    return null
+  }
+}
+
+// The desk's recent events for the desk tab: asked when the tab is read, never on
+// a timer, and not again within FRESH_MS.
+export async function refreshDeskRecent($: $T) {
+  const now = await $.clock.now()
+  const have = await read($, deskCardsAtom)
+  if (now - have.recentAt < FRESH_MS) return
+  await update($, deskCardsAtom, c => ({ ...c, recentAt: now }))
+  const text = await deskGet($, '/api/recent')
+  if (text === null) return
+  await update($, deskCardsAtom, c => ({ ...c, recent: recentCards(text) }))
 }
 
 async function recordRow($: $T, row: DeskRow) {
@@ -117,6 +150,7 @@ async function poll($: $T, force: boolean) {
   const prev = await read($, deskAtom)
   if (!force && prev.state !== 'reading' && now - prev.at < FRESH_MS) return
   let next: Desk = { ...prev, at: now }
+  let answer: string | null = null
   const port = await readPort($)
   if (!port) {
     next = { ...next, state: 'no-port', count: 0 }
@@ -125,11 +159,13 @@ async function poll($: $T, force: boolean) {
       const res = await $.http.fetch('http://127.0.0.1:' + port + '/api/waiting', { timeoutMs: TIMEOUT_MS })
       const n = res.ok ? countAnswered(res.text) : null
       next = n === null ? { ...next, state: 'bad-reply' } : { ...next, state: n > 0 ? 'waiting' : 'none', count: n, good: { count: n, at: now } }
+      if (n !== null) answer = res.text
     } catch {
       next = { ...next, state: 'timeout' }
     }
   }
   await update($, deskAtom, () => next)
+  if (answer !== null) await update($, deskCardsAtom, (c: DeskCards) => ({ ...c, waiting: waitingCards(answer!), at: now }))
   // The status line is drawn by the caller, so tell it when the words changed.
   if (redraw && (prev.state !== next.state || prev.count !== next.count)) await redraw().catch(() => {})
   await recordRow($, { at: now, n: next.state === 'waiting' || next.state === 'none' ? next.count : null, state: next.state })

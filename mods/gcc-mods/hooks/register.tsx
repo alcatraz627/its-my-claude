@@ -9,13 +9,13 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, UiPressArgument } from 'claude-code'
 
-import type { Catchup, Decide, DecideSet, SidePage, GoalView, GoalsSnap, Images, McpRow, Meter, ModRow, Msg, Preset, Seat, Side, SideTab, SideTask, TaskRow } from '../types'
+import type { Catchup, Decide, DecideSet, Desk, DeskCard, DeskCards, FileRow, FileSrc, SidePage, GoalView, GoalsSnap, Images, Mail, McpRow, Meter, ModRow, Msg, Place, Preset, Seat, Side, SideTab, SideTask, TaskRow } from '../types'
 import {
-  CLAUDE_BIN, DP_REG, DP_URL, GCC, HOME, IMAGE_ID, LOGS, PATH_RE, SIDE_ID, SIDE_TABS, TRAIL_RE, VIEWS,
-  BAR_COLS, abs, ago, agoPhrase, appendWire, resumeLines, alignRows, blockBar, clip, contextCategoryRows, topMemoryFiles, costFrom, cut, deliveryStateOf, dur, emptyDecide, emptyIdle, emptyImages, emptyMail, emptyMeter, emptySide, estTokens, fileSize, firstLine, goalCounts, headOf, hookScripts, human, imageNumsOf, initialView, isNewMail, isSideTab, isoWeek, jsonOr, linkFor, mcpFileMap, mergeFires, modNameOf, modRows, outputPathIn, overviewItems, parseMcpList, plural, pluginCost, pluginRows, serverCost, sharePct, sid8, summarizeFires, switchesOf, taskView, tilde,
+  CLAUDE_BIN, DP_REG, DP_URL, FILES_LEDGER, GCC, HOME, IMAGE_ID, LOGS, PATH_RE, SIDE_ID, SIDE_TABS, TRAIL_RE, VIEWS,
+  BAR_COLS, abs, absPathOf, ago, agoPhrase, appendWire, betterSrc, emptyDeskCards, fileRows, filesView, mailRows, mergeFiles, normalizeLedger, parsePinArgs, pathOfHref, pathsIn, pinPath, placesFrom, projectName, rootOf, unpinPath, viewUrl, resumeLines, alignRows, blockBar, clip, contextCategoryRows, topMemoryFiles, costFrom, cut, deliveryStateOf, dur, emptyDecide, emptyIdle, emptyImages, emptyMail, emptyMeter, emptySide, estTokens, fileSize, firstLine, goalCounts, headOf, hookScripts, human, imageNumsOf, initialView, isNewMail, isSideTab, isoWeek, jsonOr, linkFor, mcpFileMap, mergeFires, modNameOf, modRows, outputPathIn, overviewItems, parseMcpList, plural, pluginCost, pluginRows, serverCost, sharePct, sid8, summarizeFires, switchesOf, taskView, tilde,
 } from './lib'
-import type { El, Switches, WireRow } from './lib'
-import { deskLine, deskTurnEnded, deskTurnStarted, startDeskPoll } from './desk'
+import type { El, FoundFile, Ledger, MailRow, PinScope, Switches, WireRow } from './lib'
+import { deskGet, deskLine, deskView, emptyDesk, deskTurnEnded, deskTurnStarted, refreshDesk, refreshDeskRecent, startDeskPoll } from './desk'
 
 type $T = EngineInterface
 
@@ -151,6 +151,139 @@ async function listDir($: $T, dir: string) {
 }
 
 const cwdOf = ($: $T) => $.session.cwd().catch(() => HOME)
+
+// Files: what Claude wrote, edited or named, kept per project.
+
+// The hub page that shows a file. The first route in the list the hub answers is
+// the one opened; flip the order, or drop '/md', if the hub changes. With the hub
+// down the file opens natively.
+const HUB = 'http://127.0.0.1:5400'
+const HUB_VIEW_ROUTES = ['/md', '/f']
+
+// A file found, held in memory until the minute timer verifies it and writes the
+// ledger, so a handler never touches a file. `soft` is a re-sighting (a message
+// drawn again): it adds nothing to a file the ledger already has.
+type Pending = { path: string; cwd: string; sid: string; at: number; src: FileSrc; soft: boolean }
+const pendingFiles = new Map<string, Pending>()
+// Names in replies that turned out not to be files (a URL path, a folder).
+const notFiles = new Set<string>()
+const PENDING_MAX = 400
+
+function noteFile(p: Pending) {
+  const key = p.cwd + '\0' + p.path
+  const had = pendingFiles.get(key)
+  pendingFiles.set(key, had ? { ...p, src: betterSrc(had.src, p.src), soft: had.soft && p.soft } : p)
+  if (pendingFiles.size > PENDING_MAX) pendingFiles.delete(pendingFiles.keys().next().value!)
+}
+
+async function harvestFiles($: $T, paths: string[], src: FileSrc, soft = false) {
+  const fresh = src === 'text' ? paths.filter(p => !notFiles.has(p)) : paths
+  if (!fresh.length) return
+  const cwd = await cwdOf($)
+  const sid = sid8(await $.session.id().catch(() => ''))
+  const at = await $.clock.now()
+  for (const path of fresh) noteFile({ path, cwd, sid, at, src, soft })
+}
+
+const filesOf = (side: Side) => side.files ?? emptySide.files
+
+async function isFile($: $T, path: string): Promise<boolean> {
+  if (!(await fileExists($, path))) return false
+  try {
+    return (await $.fs.stat(path)).kind === 'file'
+  } catch {
+    return false
+  }
+}
+
+// The frontdesk places, so a folder inside one is filed under it. Asked on first
+// need and every ten minutes after (a minute after an empty answer).
+const PLACES_TTL_MS = 10 * 60_000
+async function refreshPlaces($: $T) {
+  const now = await $.clock.now()
+  const { places, placesAt } = filesOf(await read($, sideAtom))
+  if (placesAt && now - placesAt < (places.length ? PLACES_TTL_MS : 60_000)) return
+  await update($, sideAtom, x => ({ ...x, files: { ...filesOf(x), placesAt: now } }))
+  const text = await deskGet($, '/api/projects')
+  if (text !== null) await update($, sideAtom, x => ({ ...x, files: { ...filesOf(x), places: placesFrom(text) } }))
+}
+
+// Every change to the ledger goes through here: read what is on file, change it,
+// write it back, one at a time. An unreadable file is left alone (false).
+let ledgerChain: Promise<unknown> = Promise.resolve()
+function updateLedger($: $T, change: (l: Ledger) => Ledger): Promise<boolean> {
+  const step = async () => {
+    const base = await readLog($, FILES_LEDGER)
+    if (base === null) return false
+    await $.fs.write(FILES_LEDGER, JSON.stringify(change(normalizeLedger(base)), null, 2) + '\n')
+    return true
+  }
+  const done = ledgerChain.then(step, step)
+  ledgerChain = done.catch(() => false)
+  return done
+}
+
+// Write what the handlers found. A name taken from a reply counts only when it is
+// a file on disk; what a tool wrote is taken as it is. The buffer is emptied only
+// after the write, so a failed write keeps it for the next minute.
+async function flushFiles($: $T) {
+  if (!pendingFiles.size) return
+  const batch = [...pendingFiles.entries()].slice(0, 80)
+  try {
+    await refreshPlaces($)
+    const places = filesOf(await read($, sideAtom)).places
+    const found: FoundFile[] = []
+    for (const [, p] of batch) {
+      if (p.src === 'text' && !(await isFile($, p.path))) {
+        notFiles.add(p.path)
+        if (notFiles.size > 500) notFiles.delete(notFiles.values().next().value!)
+        continue
+      }
+      found.push({ path: p.path, root: rootOf(p.cwd, places), at: p.at, sid: p.sid, src: p.src, soft: p.soft })
+    }
+    if (found.length && !(await updateLedger($, l => mergeFiles(l, found)))) return
+    for (const [key] of batch) pendingFiles.delete(key)
+  } catch {
+    // The buffer stays for the next flush.
+  }
+}
+
+// The file links of a reply, as the markdown writes them (at most 256, the most
+// one Markdown may claim).
+const fileHrefsIn = (text: string): string[] => [...new Set([...text.matchAll(/\]\((file:\/\/[^)\s]+)\)/g)].map(m => m[1]!))].slice(0, 256)
+
+// A Write, Edit or NotebookEdit went through: its file goes on the files tab. A
+// refused or failed call made no file, and with the mod off nothing is kept.
+async function fileFromTool($: $T, ran: { deny?: string; isError?: boolean }, filePath: unknown, src: FileSrc) {
+  try {
+    if (ran.deny !== undefined || ran.isError === true || !(await isOn($))) return
+    const path = absPathOf(String(filePath ?? ''))
+    if (path) await harvestFiles($, [path], src)
+  } catch {
+    // The files tab never gets in the way of a tool.
+  }
+}
+
+// A link in a reply was clicked: show the file on the hub, else open it natively.
+async function openFileLink($: $T, href: string) {
+  const path = pathOfHref(href)
+  if (!path) return
+  let target = path
+  for (const route of HUB_VIEW_ROUTES) {
+    const url = viewUrl(HUB, route, path)
+    try {
+      if ((await $.http.fetch(url, { timeoutMs: 1_500 })).ok) {
+        target = url
+        break
+      }
+    } catch {
+      // The hub is down: no route will answer.
+      break
+    }
+  }
+  const r = await run($, ['open', target], { timeoutMs: 8_000 })
+  if (!r.ok) $.ui.toast('Could not open ' + path + ': ' + clip(r.err || 'open failed', 80))
+}
 
 // Put text in the prompt box at the cursor. Never `replace`, and never routed
 // around the draft: the owner's words stay where they were.
@@ -448,10 +581,11 @@ async function wakeForUnreadSeats($: $T) {
 
 // Wakes: the ipc inbox and decision pages.
 
-type RawMsg = { id?: string; kind?: string; fromAlias?: string; from?: string; ts?: number; deliveryState?: string }
+type RawMsg = { id?: string; kind?: string; fromAlias?: string; from?: string; ts?: number; deliveryState?: string; body?: string }
 
 // What waits for this session in ipc: the project mailbox plus this session's
-// own inboxes, peeked and never consumed. Bodies are never read into the mod.
+// own inboxes, peeked and never consumed. Only the first words of a body are kept
+// (for the inbox tab); the wake never carries them.
 async function refreshMail($: $T) {
   const now = await $.clock.now()
   const project = await run($, ['claude-ipc', 'inbox', '--project'], { timeoutMs: 8_000 })
@@ -470,7 +604,7 @@ async function refreshMail($: $T) {
     if (!m.id || byId.has(String(m.id))) continue
     const from = String(m.fromAlias ?? m.from ?? '?')
     const at = typeof m.ts === 'number' ? (m.ts > 1e12 ? m.ts : m.ts * 1000) : now
-    byId.set(String(m.id), { id: String(m.id), from, kind: String(m.kind ?? 'inform'), at, isRead: aliases.includes(from), deliveryState: deliveryStateOf(m.deliveryState) })
+    byId.set(String(m.id), { id: String(m.id), from, kind: String(m.kind ?? 'inform'), at, isRead: aliases.includes(from), deliveryState: deliveryStateOf(m.deliveryState), head: headOf(String(m.body ?? '')) })
   }
   await update($, mailAtom, m => ({ ...m, messages: [...byId.values()], at: now, enabledAt: m.enabledAt || now, error: null }))
 }
@@ -993,6 +1127,39 @@ async function refreshModsPane($: $T) {
   }
 }
 
+// The files tab: this project's rows from the ledger, after whatever the handlers
+// found is written. The project is the frontdesk place holding the folder, else
+// the folder itself.
+async function refreshFilesPane($: $T) {
+  const now = await $.clock.now()
+  try {
+    await refreshPlaces($)
+    await flushFiles($)
+    const places = filesOf(await read($, sideAtom)).places
+    const root = rootOf(await cwdOf($), places)
+    const base = await readLog($, FILES_LEDGER)
+    if (base === null) throw new Error('ledger unreadable')
+    const rows = fileRows(normalizeLedger(base), root)
+    await update($, sideAtom, x => ({ ...x, files: { ...filesOf(x), root, name: projectName(root, places), rows, at: now, error: null } }))
+  } catch {
+    await update($, sideAtom, x => ({ ...x, files: { ...filesOf(x), at: now, error: 'unreadable' } }))
+  }
+}
+
+// The desk tab reads what the desk poll already holds, and asks the desk for its
+// recent events (a plain GET, at most every twenty seconds). Nothing is written.
+async function refreshDeskPane($: $T) {
+  await refreshDesk($)
+  await refreshDeskRecent($)
+}
+
+// The inbox tab reads the mail the minute timer keeps, refreshed here when it is
+// older than twenty seconds. A peek: the mail is never consumed.
+async function refreshInboxPane($: $T) {
+  const now = await $.clock.now()
+  if (now - (await read($, mailAtom)).at > 20_000) await refreshMail($)
+}
+
 async function refreshPluginsPane($: $T) {
   const now = await $.clock.now()
   try {
@@ -1080,6 +1247,9 @@ async function refreshSide($: $T) {
     await refreshTaskPane($)
     await refreshPluginsPane($)
     await refreshModsPane($)
+    await refreshFilesPane($)
+    await refreshDeskPane($)
+    await refreshInboxPane($)
     await refreshFiresPane($)
     await refreshCostPane($)
     await refreshMcpPane($)
@@ -1095,6 +1265,9 @@ async function openSide($: $T) {
   await refreshTaskPane($)
   await refreshPluginsPane($)
   await refreshModsPane($)
+  await refreshFilesPane($)
+  await refreshDeskPane($)
+  await refreshInboxPane($)
   await refreshFiresPane($)
   await refreshCostPane($)
   // The health check takes seconds; the pane fills in when it lands.
@@ -1116,7 +1289,11 @@ const MCP_STATE: Record<McpRow['state'], { glyph: string; word: string; color: s
 // Text and Box only: no Button, no Input. The API has no call that hands the
 // keyboard back to the prompt, and a pressed Button would keep it, so tabs
 // switch by `/hub side <tab>` and the strip below only names them.
-function sidePane(el: El, side: Side, meter: Meter, now: number, cols: number, pages: SidePage[] = []) {
+// The desk and the mail come from their own atoms, so they ride in beside the pane's own state.
+type PaneExtra = { mail: Mail; desk: Desk; cards: DeskCards }
+const noExtra: PaneExtra = { mail: emptyMail, desk: emptyDesk, cards: emptyDeskCards }
+
+function sidePane(el: El, side: Side, meter: Meter, now: number, cols: number, pages: SidePage[] = [], extra: PaneExtra = noExtra) {
   const { Box, Text } = el
   const width = Math.max(30, cols - 2)
   // State saved before tabs existed has no tab; it opens on the overview.
@@ -1144,7 +1321,7 @@ function sidePane(el: El, side: Side, meter: Meter, now: number, cols: number, p
           </Text>
         ))}
       </Box>
-      <Text dimColor>{cut('switch with /hub side <' + SIDE_TABS.join('|') + '>', width)}</Text>
+      <Text dimColor>{cut('/hub side <' + SIDE_TABS.join('|') + '>', width)}</Text>
     </Box>
   )
 
@@ -1168,6 +1345,50 @@ function sidePane(el: El, side: Side, meter: Meter, now: number, cols: number, p
   const modFires = (m: ModRow) => (m.fires === null ? 'n/a' : human(m.fires))
   // Only gcc-mods has a switch, and /hub on is how it comes back.
   const modState = (m: ModRow) => (m.state === 'OFF' ? 'OFF (/hub on)' : m.state)
+
+  const files = filesOf(side)
+  const fShown = filesView(files.rows, files.filter)
+  const fPinned = files.rows.filter(r => r.pin).length
+  const filesDetail =
+    files.error ??
+    (files.at
+      ? (files.name || 'project') + ' · ' + (files.filter ? fShown.length + ' of ' + files.rows.length : plural(files.rows.length, 'file')) + (fPinned ? ' · ' + fPinned + ' pinned' : '')
+      : 'reading')
+  const fNum = String(fShown.length).length
+  const FILE_CHIP = 9
+  const fileHead = (
+    <Box key="fl-h" flexDirection="row" columnGap={1}>
+      <Text dimColor>{'#'.padStart(fNum)}</Text>
+      <Text dimColor>{'age '}</Text>
+      <Text dimColor>{'how  '}</Text>
+      <Text dimColor>{'scope'.padEnd(FILE_CHIP)}</Text>
+      <Text dimColor>path</Text>
+    </Box>
+  )
+  // The path is never cut: it is the last cell of its row and wraps if it must.
+  const fileRow = (r: FileRow, i: number) => (
+    <Box key={'fl' + i} flexDirection="row" columnGap={1}>
+      <Text dimColor>{String(i + 1).padStart(fNum)}</Text>
+      <Text dimColor>{(r.at ? ago(now, r.at) : '-').padEnd(4)}</Text>
+      <Text dimColor>{r.src.padEnd(5)}</Text>
+      {r.pin ? <Text backgroundColor={CHIP_BG} color={HEAD}>{(' ' + r.pin + ' ').padEnd(FILE_CHIP)}</Text> : <Text>{' '.repeat(FILE_CHIP)}</Text>}
+      <Text color={r.pin ? HEAD : undefined}>{r.path}</Text>
+    </Box>
+  )
+
+  const waiting = extra.cards.waiting
+  const recent = extra.cards.recent
+  const deskDown = ({ 'no-port': 'not running', timeout: 'not answering', 'bad-reply': 'not answering' } as Record<string, string>)[extra.desk.state]
+  const deskDetail = deskDown ?? (extra.desk.state === 'reading' ? 'reading' : waiting.length + ' waiting · ' + recent.length + ' recent')
+  const folder = (p: string) => p.replace(/\/+$/, '').split('/').pop() || '-'
+  const cardAge = (c: DeskCard) => (c.at ? ago(now, c.at) : 'n/a')
+  const cardRow = (c: DeskCard) => [c.state, c.ref === null ? '-' : '#' + c.ref, folder(c.project), cardAge(c), c.head || '-']
+  const CARD_COLOR: Record<string, string | undefined> = { answered: OK, asked: HEAD, unsorted: WARN, gate: BAD }
+
+  const mail = mailRows(extra.mail)
+  const mailNew = mail.filter(m => m.state === 'new').length
+  const mailSent = mail.filter(m => m.state === 'sent').length
+  const inboxDetail = extra.mail.error ?? (!extra.mail.at ? 'reading' : mail.length ? [mailNew && mailNew + ' new', mail.length - mailNew - mailSent && mail.length - mailNew - mailSent + ' seen', mailSent && mailSent + ' sent'].filter(Boolean).join(' · ') : 'none')
 
   const fired = side.fires.rows.reduce((n, r) => n + r.fired, 0)
   const chars = side.fires.rows.reduce((n, r) => n + r.chars, 0)
@@ -1224,6 +1445,21 @@ function sidePane(el: El, side: Side, meter: Meter, now: number, cols: number, p
       ...mo.shown.map(m => line('mo' + m.name, m.name + '  ' + modState(m) + ' · ' + modFires(m), m.state === 'OFF' ? WARN : undefined, m.state === 'ON')),
       ...(mo.fold ? [line('mo-fold', mo.fold, undefined, true)] : []),
     ]
+    const fo = overviewItems(files.rows, rest => '+' + rest.length + ' more files')
+    const fileLines = [
+      ...fo.shown.map((r, i) => line('fo' + i, (r.pin ? r.pin + '  ' : '') + r.path, r.pin ? HEAD : undefined, !r.pin)),
+      ...(fo.fold ? [line('fo-fold', fo.fold, undefined, true)] : []),
+    ]
+    const dk = overviewItems(waiting, rest => '+' + rest.length + ' more waiting')
+    const deskLines = [
+      ...dk.shown.map((c, i) => line('dk' + i, c.state + '  ' + (c.ref === null ? '-' : '#' + c.ref) + '  ' + c.head, CARD_COLOR[c.state], false)),
+      ...(dk.fold ? [line('dk-fold', dk.fold, undefined, true)] : []),
+    ]
+    const ib = overviewItems(mail, rest => '+' + rest.length + ' more')
+    const inboxLines = [
+      ...ib.shown.map((m, i) => line('ib' + i, m.state + '  ' + m.from + '  ' + (m.head || '-'), m.state === 'new' ? HEAD : undefined, m.state !== 'new')),
+      ...(ib.fold ? [line('ib-fold', ib.fold, undefined, true)] : []),
+    ]
     const f = overviewItems(side.fires.rows, rest => '+' + rest.length + ' more hooks')
     const fireLines = [
       ...f.shown.map(r => line('f' + r.plug, r.plug + '  ' + r.fired + '× · ' + human(r.chars) + ' chars', undefined, true)),
@@ -1239,7 +1475,7 @@ function sidePane(el: El, side: Side, meter: Meter, now: number, cols: number, p
       ...dp.shown.map(p => line('d' + p.slug, '⚖ ' + p.title + '  ' + pageWhere(p), p.isHere && !p.isDismissed ? HEAD : undefined, !p.isHere || p.isDismissed)),
       ...(dp.fold ? [line('d-fold', dp.fold, undefined, true)] : []),
     ]
-    return [section('tasks', 'Tasks', tasksDetail, taskLines), section('decisions', 'Decision pages', pagesDetail, pageLines), section('mcp', 'MCP servers', mcpDetail, mcpLines), section('plugins', 'Plugins', plugDetail, plugLines), section('mods', 'Mods', modsDetail, modLines), section('injections', 'Injections', fireDetail, fireLines), section('context', 'Context', ctxDetail, ctxLines)]
+    return [section('tasks', 'Tasks', tasksDetail, taskLines), section('decisions', 'Decision pages', pagesDetail, pageLines), section('files', 'Files', filesDetail, fileLines), section('desk', 'Desk', deskDetail, deskLines), section('inbox', 'Inbox', inboxDetail, inboxLines), section('mcp', 'MCP servers', mcpDetail, mcpLines), section('plugins', 'Plugins', plugDetail, plugLines), section('mods', 'Mods', modsDetail, modLines), section('injections', 'Injections', fireDetail, fireLines), section('context', 'Context', ctxDetail, ctxLines)]
   }
 
   const back = <Text key="back" dimColor>→ /hub side overview</Text>
@@ -1262,6 +1498,41 @@ function sidePane(el: El, side: Side, meter: Meter, now: number, cols: number, p
           : line('dp-none', 'no decision page is waiting on you', undefined, true),
         line('dp-note', 'the bar shows only pages for this folder or session · /hub dismiss [slug] hides one there · /hub restore <slug> brings it back', undefined, true),
       ]
+    }
+    if (tab === 'files') {
+      const out = [head('Files', filesDetail)]
+      if (files.filter) {
+        out.push(
+          <Box key="fl-filter" flexDirection="row" columnGap={1}>
+            <Text dimColor>filter</Text>
+            <Text backgroundColor={CHIP_BG} color={HEAD}>{' ' + files.filter + ' '}</Text>
+          </Box>,
+        )
+      }
+      if (fShown.length) out.push(fileHead, ...fShown.map(fileRow))
+      else out.push(line('fl-none', files.error ?? (files.filter ? 'no match' : files.at ? 'none yet' : 'reading'), undefined, true))
+      out.push(line('fl-note', '/hub files <text> filters · /hub pin <n|path> [project|global] · /hub unpin <n|path> [project|global]', undefined, true))
+      return out
+    }
+    if (tab === 'desk') {
+      const out = [head('Desk', deskDetail)]
+      out.push(
+        ...(waiting.length
+          ? table('dw', ['state', 'card', 'project', 'age', 'text'], waiting.map(cardRow), waiting.map(c => CARD_COLOR[c.state]))
+          : [line('dw-none', deskDown ?? (extra.desk.state === 'reading' ? 'reading' : 'none waiting'), undefined, true)]),
+      )
+      out.push(<Text key="dk-gap"> </Text>, head('Recent', recent.length ? String(recent.length) : 'none'))
+      if (recent.length) out.push(...table('dr', ['event', 'card', 'project', 'age', 'text'], recent.map(cardRow)))
+      return out
+    }
+    if (tab === 'inbox') {
+      const out = [head('Inbox', inboxDetail)]
+      out.push(
+        ...(mail.length
+          ? table('ib', ['state', 'from', 'kind', 'age', 'text'], mail.map(m => [m.state, m.from, m.kind, ago(now, m.at), m.head || '-']), mail.map(m => (m.state === 'new' ? HEAD : undefined)))
+          : [line('ib-none', extra.mail.error ?? (extra.mail.at ? 'none' : 'reading'), undefined, true)]),
+      )
+      return out
     }
     if (tab === 'mcp') {
       const cost = (name: string) => {
@@ -1379,10 +1650,11 @@ export const register: Register = (on, options) => {
   // nothing while the mod is off, so /hub on can turn it on at any point.
   on('session.start', async ($, e, next) => {
     fire('session.start')
+    pendingFiles.clear()
     await $.command.register({
       name: 'hub',
-      description: 'gcc-mods switch for this session: on, off, band (show or hide the row above the prompt), side (open the display-only side pane, or switch its tab: overview, tasks, decisions, mcp, plugins, mods, injections, context; side off closes it), dismiss [slug] (take a decision page off the bar, the side pane keeps it), restore <slug>, preset (band look S1, S2 or S3).',
-      argumentHint: '[on|off|band|side [overview|tasks|decisions|mcp|plugins|mods|injections|context|off]|dismiss [slug]|restore <slug>|preset S1|S2|S3]',
+      description: 'gcc-mods switch for this session: on, off, band (show or hide the row above the prompt), side (open the display-only side pane, or switch its tab: overview, tasks, decisions, files, desk, inbox, mcp, plugins, mods, injections, context; side off closes it), dismiss [slug] (take a decision page off the bar, the side pane keeps it), restore <slug>, preset (band look S1, S2 or S3), files [text] (the files tab, filtered by words), pin or unpin <n|path> [project|global] (keep a file on top of the files tab).',
+      argumentHint: '[on|off|band|side [overview|tasks|decisions|files|desk|inbox|mcp|plugins|mods|injections|context|off]|dismiss [slug]|restore <slug>|preset S1|S2|S3|files [text]|pin <n|path> [project|global]|unpin <n|path> [project|global]]',
       immediate: true,
     })
     // The frontdesk poll lives in desk.ts (hooks.json allows one module per plugin).
@@ -1395,6 +1667,7 @@ export const register: Register = (on, options) => {
     $.clock.every(60_000, async () => {
       // Counts and wire rows are written whether the mod is on or off.
       await flushLogs($)
+      await flushFiles($)
       if (!(await isOn($))) return
       if (sw.wake) {
         await refreshMail($)
@@ -1437,6 +1710,7 @@ export const register: Register = (on, options) => {
   on('session.end', async ($, e, next) => {
     fire('session.end')
     await flushLogs($)
+    await flushFiles($)
     if (e.reason === 'clear' && (await read($, enabledAtom)) === true) await leaveCarry($)
     return next(e)
   })
@@ -1532,6 +1806,37 @@ export const register: Register = (on, options) => {
       await update($, viewAtom, x => ({ ...x, preset: preset as Preset }))
       return { text: 'band look: ' + preset + '.' }
     }
+    if (verb === 'files') {
+      // The search is the rest of the line; none clears it. The pane opens on the tab, never with focus.
+      const filter = want.slice(verb.length).trim()
+      const tab: SideTab = 'files'
+      await update($, sideAtom, x => ({ ...x, tab, files: { ...filesOf(x), filter } }))
+      const placed = (await read($, sideAtom)).isOpen ? null : await openSide($)
+      await refreshFilesPane($)
+      const f = filesOf(await read($, sideAtom))
+      if (placed && !placed.isPlaced) return { text: 'side pane waits: ' + placed.reason }
+      return { text: 'files · ' + filesView(f.rows, filter).length + ' of ' + f.rows.length + (filter ? ' · filter ' + filter : '') }
+    }
+    if (verb === 'pin' || verb === 'unpin') {
+      const { target, scope } = parsePinArgs(want.slice(verb.length))
+      if (!target) return { text: '/hub ' + verb + ' <n|path> [project|global] · /hub files lists the rows' }
+      await refreshFilesPane($)
+      const f = filesOf(await read($, sideAtom))
+      const shown = filesView(f.rows, f.filter)
+      const path = /^\d+$/.test(target) ? shown[Number(target) - 1]?.path : absPathOf(target)
+      if (!path) return { text: /^\d+$/.test(target) ? 'no row ' + target + ' · /hub files lists the rows' : 'a path starts with / or ~/' }
+      let was: PinScope[] = []
+      const saved = await updateLedger($, l => {
+        if (verb === 'pin') return pinPath(l, path, scope ?? 'project', f.root)
+        const r = unpinPath(l, path, scope, f.root)
+        was = r.was
+        return r.ledger
+      })
+      if (!saved) return { text: 'files ledger unreadable · nothing changed' }
+      await refreshFilesPane($)
+      if (verb === 'unpin') return { text: was.length ? 'unpinned ' + path + ' · ' + was.join(' + ') : 'not pinned ' + path }
+      return { text: 'pinned ' + path + ' · ' + (scope ?? 'project') + ' ' + (scope === 'global' ? 'all projects' : f.name) }
+    }
     if (verb === 'side') {
       if (arg === 'off') {
         await update($, sideAtom, x => ({ ...x, isOpen: false }))
@@ -1542,7 +1847,12 @@ export const register: Register = (on, options) => {
       if (want && !isSideTab(want)) return { text: 'side tabs: ' + SIDE_TABS.join(', ') + '. /hub side <tab> switches, /hub side off closes.' }
       const open = (await read($, sideAtom)).isOpen
       if (want) await update($, sideAtom, x => ({ ...x, tab: want as SideTab }))
-      if (open && want) return { text: 'side pane tab: ' + want + '.' }
+      if (open && want) {
+        if (want === 'files') await refreshFilesPane($)
+        if (want === 'desk') await refreshDeskPane($)
+        if (want === 'inbox') await refreshInboxPane($)
+        return { text: 'side pane tab: ' + want + '.' }
+      }
       const placed = await openSide($)
       return { text: placed.isPlaced ? 'side pane open on ' + (want || ((t => (isSideTab(t) ? t : 'overview'))((await read($, sideAtom)).tab))) + ' (display only, it never takes the keyboard). /hub side <tab> switches, /hub side off closes it.' : 'side pane waits: ' + placed.reason }
     }
@@ -1555,9 +1865,27 @@ export const register: Register = (on, options) => {
       fire('ui.render.AssistantMessage')
       const text = e.props.text
       if (!text || !/[~/]/.test(text) || !(await isOn($))) return next(e)
+      try {
+        // Paths a reply names go to the files tab. A block drawn again adds nothing new.
+        await harvestFiles($, pathsIn(text), 'text', true)
+      } catch {
+        // The files tab never gets in the way of a reply.
+      }
       const rewritten = await rewritePaths($, text, await cwdOf($))
-      if (rewritten === text) return next(e)
-      return next({ ...e, props: { ...e.props, text: rewritten } })
+      const hrefs = fileHrefsIn(rewritten)
+      if (!hrefs.length) return rewritten === text ? next(e) : next({ ...e, props: { ...e.props, text: rewritten } })
+      // A reply with file links is drawn here so a plain click on one is ours: the
+      // hub shows the file. The links are the only ones claimed; web links stay the
+      // engine's, and so does a ctrl, alt or cmd click.
+      const { Box, Text, Markdown } = $.ui.resolve(e) as El
+      return (
+        <Box key={'am-' + e.requestId} flexDirection="row" columnGap={1}>
+          <Text>{e.props.isFirstOfReply ? '⏺' : ' '}</Text>
+          <Box flexDirection="column" flexGrow={1} flexShrink={1}>
+            <Markdown key={'am-md-' + e.requestId} text={rewritten} pressableLinks={hrefs} onLinkPress={(link: { href: string }) => openFileLink($, link.href)} />
+          </Box>
+        </Box>
+      )
     })
 
     on('ui.render', { component: 'UserMessage' }, async ($, e, next) => {
@@ -1659,6 +1987,26 @@ export const register: Register = (on, options) => {
     })
   }
 
+  // Files Claude wrote or edited go on the files tab, once the tool call went through.
+  on('tool.call', { tool: 'Write' }, async ($, e, next) => {
+    fire('tool.call.Write')
+    const ran = await next(e)
+    await fileFromTool($, ran, e.file_path, 'write')
+    return ran
+  })
+  on('tool.call', { tool: 'Edit' }, async ($, e, next) => {
+    fire('tool.call.Edit')
+    const ran = await next(e)
+    await fileFromTool($, ran, e.file_path, 'edit')
+    return ran
+  })
+  on('tool.call', { tool: 'NotebookEdit' }, async ($, e, next) => {
+    fire('tool.call.NotebookEdit')
+    const ran = await next(e)
+    await fileFromTool($, ran, e.notebook_path, 'edit')
+    return ran
+  })
+
   // The side pane's task rows follow the Task tool.
   on('tool.call', { tool: 'TaskCreate' }, async ($, e, next) => {
     fire('tool.call.TaskCreate')
@@ -1690,7 +2038,14 @@ export const register: Register = (on, options) => {
 
   on('turn.complete', async ($, e, next) => {
     fire('turn.complete')
-    if (!e.agentId) await deskTurnEnded($)
+    if (!e.agentId) {
+      await deskTurnEnded($)
+      try {
+        if (await isOn($)) await harvestFiles($, pathsIn(e.answer ?? ''), 'text')
+      } catch {
+        // The files tab never gets in the way of a turn.
+      }
+    }
     const r = await next(e)
     if (!(await isOn($))) return r
     if (e.agentId) {
@@ -1717,7 +2072,7 @@ export const register: Register = (on, options) => {
 
   on('ui.render', { component: 'Pane', requestId: 'gcc-side' }, async ($, e) => {
     fire('ui.render.Pane.gcc-side')
-    return sidePane($.ui.resolve(e) as El, await read($, sideAtom), await read($, meterAtom), await $.clock.now(), e.props.bodyColumns, await sidePages($))
+    return sidePane($.ui.resolve(e) as El, await read($, sideAtom), await read($, meterAtom), await $.clock.now(), e.props.bodyColumns, await sidePages($), { mail: await read($, mailAtom), ...(await deskView($)) })
   })
 
   on('ui.render', { component: 'Pane', requestId: 'gcc-image' }, async ($, e) => {

@@ -6,7 +6,7 @@ import type { On } from 'claude-code'
 import { describe, expect, mock, test } from 'claude-code/testing'
 
 import { deskWords } from './desk'
-import { isoWeek, modRows, outputPathIn } from './lib'
+import { FILES_LEDGER, fileRows, filesView, isoWeek, modRows, normalizeLedger, outputPathIn, pathOfHref, pathsIn, viewUrl } from './lib'
 
 const NOW = 1_790_000_000_000
 // The mod starts off by default; most tests drive it on.
@@ -76,9 +76,16 @@ type World = {
   statFail: string | null
   envFail: boolean
   agents: number
+  // What GET /api/recent and /api/projects answer, and the hub: its status per route, whether it is down, what was asked.
+  recentBody: () => string
+  projectsBody: () => string
+  hub: Record<string, number>
+  hubDown: boolean
+  hubAsks: string[]
 }
 
 const DESK_PORT_FILE = '/Users/alcatraz627/.frontdesk/port'
+const HUB = 'http://127.0.0.1:5400'
 const HOME_LOGS = '/Users/alcatraz627/.claude/logs/mods'
 const deskCard = (state: string, ref = 1) => ({ card: { id: 'c' + ref, ref, state }, last: null, thread: [] })
 const deskBody = (...states: string[]) => JSON.stringify({ replies: states.map((s, i) => deskCard(s, i + 1)), asks: [], unsorted: [], gates: [], hints: {} })
@@ -94,13 +101,24 @@ function world(on: On) {
     taskStore: null, mcp: '', ledger: '', plugins: {}, hooks: {}, usage: undefined, usageAsks: [], focuses: [],
     deskBody: () => deskBody(), deskFail: null, deskAsks: [], writes: {},
     env: {}, sizes: {}, statFail: null, envFail: false, agents: 0,
+    recentBody: () => JSON.stringify({ recent: [] }), projectsBody: () => JSON.stringify({ projects: [] }),
+    hub: { '/md': 200, '/f': 200 }, hubDown: false, hubAsks: [],
   }
   // A desk that is running and has nothing waiting, unless a test says otherwise.
   w.files[DESK_PORT_FILE] = '5127\n'
   on('http.fetch', ($, e) => {
+    // The hub that shows a file: answered by route, apart from the desk.
+    if (e.url.startsWith(HUB)) {
+      w.hubAsks.push(e.url)
+      if (w.hubDown) throw new Error('hub down')
+      const status = w.hub[e.url.slice(HUB.length).split('?')[0]!] ?? 404
+      return { value: { status, ok: status === 200, headers: {}, text: '' } }
+    }
     w.deskAsks.push({ url: e.url, method: e.init?.method, body: e.init?.body })
     if (w.deskFail) throw new Error(w.deskFail)
-    return { value: { status: 200, ok: true, headers: {}, text: w.deskBody() } }
+    const route = e.url.replace(/^http:\/\/127\.0\.0\.1:\d+/, '')
+    const text = route === '/api/recent' ? w.recentBody() : route === '/api/projects' ? w.projectsBody() : w.deskBody()
+    return { value: { status: 200, ok: true, headers: {}, text } }
   })
   on('fs.write', ($, e) => {
     const path = String((e as { path?: string }).path ?? '')
@@ -513,21 +531,19 @@ describe('paths', () => {
   test('a home path in a reply becomes a clickable absolute link with the period outside it', ON, async ($, on) => {
     const w = world(on)
     await $.classic.SessionStart({ source: 'startup' })
-    await $.ui.mount({ plugin: 'gcc-mods', surface: 'terminal', component: 'AssistantMessage', props: { text: 'Wrote ~/.claude/notes/x.md.' } as any })
-    expect(w.rendered.at(-1)).toBe('Wrote [~/.claude/notes/x.md](file:///Users/alcatraz627/.claude/notes/x.md).')
+    const m = await $.ui.mount({ plugin: 'gcc-mods', surface: 'terminal', component: 'AssistantMessage', props: { text: 'Wrote ~/.claude/notes/x.md.' } as any })
+    expect((await m.find({ type: 'Markdown' }))?.props.text).toBe('Wrote [~/.claude/notes/x.md](file:///Users/alcatraz627/.claude/notes/x.md).')
   })
 
   test('a markdown or text path opens natively as a file, like any other file', ON, async ($, on) => {
     const w = world(on)
     await $.classic.SessionStart({ source: 'startup' })
-    const mount = (text: string) => $.ui.mount({ plugin: 'gcc-mods', surface: 'terminal', component: 'AssistantMessage', props: { text } as any })
-    await mount('See `~/.claude/notes/plan.txt` and ~/.claude/out/data.json.')
-    const out = w.rendered.at(-1)!
+    const drawn = async (text: string) => ((await (await $.ui.mount({ plugin: 'gcc-mods', surface: 'terminal', component: 'AssistantMessage', props: { text } as any })).find({ type: 'Markdown' }))?.props.text ?? '') as string
+    const out = await drawn('See `~/.claude/notes/plan.txt` and ~/.claude/out/data.json.')
     expect(out).toContain('(file:///Users/alcatraz627/.claude/notes/plan.txt)')
     expect(out).toContain('(file:///Users/alcatraz627/.claude/out/data.json)')
     expect(out).not.toContain('localhost:5106/doc')
-    await mount('Open ~/.claude/docs/GUIDE.markdown.')
-    expect(w.rendered.at(-1)).toContain('(file:///Users/alcatraz627/.claude/docs/GUIDE.markdown).')
+    expect(await drawn('Open ~/.claude/docs/GUIDE.markdown.')).toContain('(file:///Users/alcatraz627/.claude/docs/GUIDE.markdown).')
   })
 })
 
@@ -964,7 +980,7 @@ describe('the side pane', () => {
     const w = world(on)
     seed(w)
     await start($, w)
-    for (const tab of ['overview', 'tasks', 'mcp', 'plugins', 'mods', 'injections', 'context']) {
+    for (const tab of ['overview', 'tasks', 'files', 'desk', 'inbox', 'mcp', 'plugins', 'mods', 'injections', 'context']) {
       await $.command.run({ command: 'hub', args: 'side ' + tab } as any)
       const pane = await mountSide($, 200)
       expect(await pane.findAll({ type: 'Button' })).toEqual([])
@@ -984,7 +1000,7 @@ describe('the side pane', () => {
     await start($, w)
     const first = await texts(await mountSide($, 200))
     expect(first).toContain('[overview]')
-    expect(first).toContain('/hub side <overview|tasks|decisions|mcp|plugins|mods|injections|context>')
+    expect(first).toContain('/hub side <overview|tasks|decisions|files|desk|inbox|mcp|plugins|mods|injections|context>')
     await $.command.run({ command: 'hub', args: 'side tasks' } as any)
     const tasks = await texts(await mountSide($, 200))
     expect(tasks).toContain('[tasks]')
@@ -992,7 +1008,7 @@ describe('the side pane', () => {
     expect(tasks).not.toContain('MCP servers')
     expect(w.opens.length).toBe(1)
     const bad = await $.command.run({ command: 'hub', args: 'side nonsense' } as any)
-    expect(JSON.stringify(bad)).toContain('side tabs: overview, tasks, decisions, mcp, plugins, mods, injections, context')
+    expect(JSON.stringify(bad)).toContain('side tabs: overview, tasks, decisions, files, desk, inbox, mcp, plugins, mods, injections, context')
     expect(await texts(await mountSide($, 200))).toContain('[tasks]')
     await $.command.run({ command: 'hub', args: 'side overview' } as any)
     expect(await texts(await mountSide($, 200))).toContain('MCP servers')
@@ -1379,6 +1395,333 @@ describe('the side pane', () => {
     test('a mod with no log reads n/a and only gcc-mods can read OFF', () => {
       const rows = modRows([{ dir: '/m/a', manifest: JSON.stringify({ name: 'a' }), log: null }, { dir: '/m/gcc-mods', manifest: null, log: '{}' }], week, false)
       expect(rows.map(r => [r.name, r.state, r.fires])).toEqual([['a', 'ON', null], ['gcc-mods', 'OFF', null]])
+    })
+  })
+
+  describe('the files tab', () => {
+    const FILES = HOME_LOGS + '/gcc-mods-files.json'
+    const SRC = '/Users/alcatraz627/Code/gccfiles'
+    const ELSE = '/Users/alcatraz627/Code/elsewhere'
+    const stamp = (src = 'text', ago = 3_600_000, sid = 'oldsess1') => ({ at: NOW - ago, n: 1, src, sid })
+    // The tools sit beneath the mod; one path says "denied" and is refused.
+    const under = (_$: unknown, e: unknown) => (JSON.stringify(e).includes('denied') ? { deny: 'refused' } : { result: { ok: true } }) as any
+    const tools = (on: On) => {
+      on('tool.call', { tool: 'Write' }, under)
+      on('tool.call', { tool: 'Edit' }, under)
+      on('tool.call', { tool: 'NotebookEdit' }, under)
+    }
+    const write = ($: any, path: string, tool = 'Write') => $.tool.call({ tool, ...(tool === 'NotebookEdit' ? { notebook_path: path, new_source: 'x' } : { file_path: path, content: 'x', old_string: 'a', new_string: 'b' }) } as any)
+    const reply = ($: any, text: string, requestId?: string) => $.ui.mount({ plugin: 'gcc-mods', surface: 'terminal', component: 'AssistantMessage', requestId, props: { text, isFirstOfReply: true } as any })
+    const answer = ($: any, text: string) => $.turn.complete({ answer: text, durationMs: 1, isAborted: false, turnId: 't1', reason: 'end_turn' } as any)
+    const fresh = ($: any) => $.session.start({ cwd: CWD, surface: 'terminal', isInteractive: true })
+    const seedLedger = (w: World, projects: Record<string, Record<string, ReturnType<typeof stamp>>>, pins: unknown = { global: [], projects: {} }) => {
+      w.files[FILES] = JSON.stringify({ projects: Object.fromEntries(Object.entries(projects).map(([k, files]) => [k, { files }])), pins })
+    }
+    const written = (w: World) => JSON.parse(w.writes[FILES]!)
+    const pathLines = (t: string) => t.split('\n').filter(l => l.startsWith('/Users/'))
+    const run = ($: any, args: string) => $.command.run({ command: 'hub', args } as any)
+
+    test('harvest: what a tool wrote, a reply named and a turn answered, once each and always absolute', ON, async ($, on) => {
+      const w = world(on)
+      tools(on)
+      await fresh($)
+      for (const f of ['/b.md', '/c.md']) w.exists.add(SRC + f)
+      await start($, w, 'files')
+      await write($, SRC + '/a.md')
+      await write($, SRC + '/denied.md')
+      await write($, SRC + '/nb.ipynb', 'NotebookEdit')
+      await reply($, 'Wrote ~/Code/gccfiles/a.md and ' + SRC + '/b.md, not /api/waiting or https://example.com/x/y.md or /tmp or ../up/a.md.')
+      await answer($, 'See ~/Code/gccfiles/c.md.')
+      await run($, 'files')
+      const t = await texts(await mountSide($, 200))
+      // Each file once, as an absolute path; a name that is no file, a URL, a denied call and a relative path never appear.
+      for (const f of ['/a.md', '/b.md', '/c.md', '/nb.ipynb']) expect(pathLines(t).filter(l => l === SRC + f)).toHaveLength(1)
+      expect(pathLines(t)).toHaveLength(4)
+      for (const bad of ['~/', 'denied', '/api/waiting', 'example.com', '/tmp', 'up/a.md']) expect(t).not.toContain(bad)
+      // On file under the project, a write outranking a mention, with the session that saw it.
+      const files = written(w).projects[CWD].files
+      expect(Object.keys(files).sort()).toEqual([SRC + '/a.md', SRC + '/b.md', SRC + '/c.md', SRC + '/nb.ipynb'])
+      expect(files[SRC + '/a.md']).toMatchObject({ src: 'write', sid: 'test-ses' })
+      expect(files[SRC + '/b.md'].src).toBe('text')
+    })
+
+    test('a message drawn again adds nothing to a file already on file', ON, async ($, on) => {
+      const w = world(on)
+      await fresh($)
+      w.exists.add(SRC + '/again.md')
+      seedLedger(w, { [CWD]: { [SRC + '/again.md']: stamp('write', 3 * 3_600_000) } })
+      await start($, w, 'files')
+      await reply($, 'Still ' + SRC + '/again.md')
+      await run($, 'files')
+      expect(written(w).projects[CWD].files[SRC + '/again.md']).toEqual(stamp('write', 3 * 3_600_000))
+    })
+
+    test('with the mod off a tool write is not recorded and no ledger is written', async ($, on) => {
+      const w = world(on)
+      tools(on)
+      await fresh($)
+      await $.classic.SessionStart({ source: 'startup' })
+      await write($, SRC + '/quiet.md')
+      await w.clock.advance(61_000)
+      expect(w.writes[FILES]).toBeUndefined()
+    })
+
+    test('rows belong to the project, not the session: a clear keeps them, another project never shows', ON, async ($, on) => {
+      const w = world(on)
+      await fresh($)
+      seedLedger(w, { [CWD]: { [SRC + '/old.md']: stamp('write') }, [ELSE]: { [SRC + '/theirs.md']: stamp('write') } })
+      await start($, w, 'files')
+      await $.classic.SessionStart({ source: 'clear' })
+      const t = await texts(await mountSide($, 200))
+      expect(pathLines(t)).toEqual([SRC + '/old.md'])
+      // No frontdesk place holds the folder: the folder's name is the project.
+      expect(t).toContain('.claude · 1 file')
+    })
+
+    test('a frontdesk place names the project and gathers the folders inside it', ON, async ($, on) => {
+      const w = world(on)
+      w.projectsBody = () => JSON.stringify({ projects: [{ slug: 'home', path: '/Users/alcatraz627' }, { slug: 'other', path: '/Users/alcatraz627/Code' }] })
+      await fresh($)
+      seedLedger(w, { [CWD]: { [SRC + '/old.md']: stamp('write') }, [ELSE]: { [SRC + '/theirs.md']: stamp('edit') }, '/var/else': { '/var/else/x.md': stamp() } })
+      await start($, w, 'files')
+      const t = await texts(await mountSide($, 200))
+      expect(t).toContain('home · 2 files')
+      expect(pathLines(t).sort()).toEqual([SRC + '/old.md', SRC + '/theirs.md'])
+      expect(w.deskAsks.filter(a => a.url.endsWith('/api/projects')).every(a => a.method === undefined)).toBe(true)
+    })
+
+    test('pins: project or global, shown as a chip, listed first, written to the ledger, and undone', ON, async ($, on) => {
+      const w = world(on)
+      await fresh($)
+      const P = (n: string) => SRC + '/' + n + '.md'
+      seedLedger(w, { [CWD]: { [P('a')]: stamp('write', 1_000), [P('b')]: stamp('edit', 2_000), [P('c')]: stamp('text', 3_000) } }, { global: [P('g')], projects: { [ELSE]: [P('x')] } })
+      await start($, w, 'files')
+      // Global pins reach every project; another project's pin stays there.
+      let t = await texts(await mountSide($, 200))
+      expect(pathLines(t)).toEqual([P('g'), P('a'), P('b'), P('c')])
+      expect(t).not.toContain(P('x'))
+      expect(JSON.stringify(await run($, 'pin 4'))).toContain('pinned ' + P('c'))
+      await run($, 'pin ' + P('b') + ' global')
+      t = await texts(await mountSide($, 200))
+      expect(pathLines(t)).toEqual([P('c'), P('b'), P('g'), P('a')])
+      expect(t.split('\n').filter(l => l === ' project ')).toHaveLength(1)
+      expect(t.split('\n').filter(l => l === ' global  ')).toHaveLength(2)
+      expect(written(w).pins).toEqual({ global: [P('g'), P('b')], projects: { [ELSE]: [P('x')], [CWD]: [P('c')] } })
+      // Unpin by row or path, from one scope or both.
+      expect(JSON.stringify(await run($, 'unpin 1'))).toContain('unpinned ' + P('c') + ' · project')
+      await run($, 'unpin ' + P('b'))
+      expect(written(w).pins.global).toEqual([P('g')])
+      expect(pathLines(await texts(await mountSide($, 200)))).toEqual([P('g'), P('a'), P('b'), P('c')])
+      expect(JSON.stringify(await run($, 'pin 9'))).toContain('no row 9')
+      expect(JSON.stringify(await run($, 'pin relative/x.md'))).toContain('a path starts with /')
+    })
+
+    test('/hub files <words> keeps the rows holding every word, numbers them as shown, and no words clears it', ON, async ($, on) => {
+      const w = world(on)
+      await fresh($)
+      const P = (n: string) => SRC + '/' + n + '.md'
+      seedLedger(w, { [CWD]: { [P('alpha-report')]: stamp('write', 1_000), [P('beta-report')]: stamp('write', 2_000), [P('alpha-notes')]: stamp('write', 3_000) } })
+      await start($, w, 'files')
+      expect(JSON.stringify(await run($, 'files report'))).toContain('files · 2 of 3 · filter report')
+      let t = await texts(await mountSide($, 200))
+      expect(pathLines(t)).toEqual([P('alpha-report'), P('beta-report')])
+      expect(t).toContain(' report ')
+      await run($, 'files ALPHA report')
+      expect(pathLines(await texts(await mountSide($, 200)))).toEqual([P('alpha-report')])
+      // A row number counts the rows shown.
+      await run($, 'files notes')
+      await run($, 'pin 1')
+      expect(written(w).pins.projects[CWD]).toEqual([P('alpha-notes')])
+      await run($, 'files nothing-like-it')
+      expect(await texts(await mountSide($, 200))).toContain('no match')
+      await run($, 'files')
+      expect(pathLines(await texts(await mountSide($, 200)))).toHaveLength(3)
+    })
+
+    test('the pane stays display only, and the overview points at the tab in at most six lines', ON, async ($, on) => {
+      const w = world(on)
+      await fresh($)
+      seedLedger(w, { [CWD]: Object.fromEntries(['a', 'b', 'c', 'd', 'e', 'f'].map((n, i) => [SRC + '/' + n + '.md', stamp('write', i * 1_000)])) }, { global: [SRC + '/g.md'], projects: {} })
+      await start($, w, 'overview')
+      const pane = await mountSide($, 200)
+      const sec = (await pane.find({ key: 'ov-files' })) as { children: unknown[] } | undefined
+      const lines = (sec!.children as unknown[]).flat()
+      expect(lines.length).toBeLessThanOrEqual(6)
+      expect(JSON.stringify(lines.at(-1))).toContain('/hub side files')
+      const t = await texts(pane)
+      expect(t).toContain('+4 more files')
+      expect(t).not.toContain(',')
+      await run($, 'side files')
+      const tab = await mountSide($, 200)
+      expect(await tab.findAll({ type: 'Button' })).toEqual([])
+      expect(await tab.findAll({ type: 'Input' })).toEqual([])
+      expect(w.focuses).toEqual([])
+    })
+
+    test('the ledger is plain text a human can read: pure pieces', () => {
+      expect(pathsIn('See ~/a/b.md, `/Users/x/y.ts`. And (/opt/z/q.json) /hub /tmp https://e.com/a/b.md ../r/s.md /a/../b/c.md')).toEqual(['/Users/alcatraz627/a/b.md', '/Users/x/y.ts', '/opt/z/q.json'])
+      expect(pathOfHref('file:///a/b%20c.md')).toBe('/a/b c.md')
+      expect(pathOfHref('https://x.dev/a.md')).toBeNull()
+      expect(viewUrl(HUB, '/md', '/a/b c.md')).toBe(HUB + '/md?p=%2Fa%2Fb%20c.md')
+      const ledger = normalizeLedger({ projects: { '/p': { files: { '/p/a': { at: 5, src: 'edit', n: 2, sid: 's' }, '/p/bad': { src: 'edit' } } }, '/q': 7 }, pins: { global: ['/p/a', 3] } })
+      expect(Object.keys(ledger.projects['/p']!.files)).toEqual(['/p/a'])
+      expect(fileRows(ledger, '/p').map(r => [r.path, r.pin])).toEqual([['/p/a', 'global']])
+      expect(filesView(fileRows(ledger, '/p'), 'P/A')).toHaveLength(1)
+      expect(filesView(fileRows(ledger, '/p'), 'p a zzz')).toHaveLength(0)
+    })
+  })
+
+  describe('a plain click on a file link in a reply', () => {
+    // Each reply is its own instance, so a test can draw several.
+    let seq = 0
+    let lastId = ''
+    const reply = ($: any, text: string) => $.ui.mount({ plugin: 'gcc-mods', surface: 'terminal', component: 'AssistantMessage', requestId: (lastId = 'am' + ++seq), props: { text, isFirstOfReply: true } as any })
+    const FILE = '/Users/alcatraz627/.claude/notes/x.md'
+    const HREF = 'file://' + FILE
+    const opened = (w: World) => w.runs.filter(a => a[0] === 'open')
+    const press = async ($: any, w: World) => {
+      const m = await reply($, 'Wrote ~/.claude/notes/x.md and [the site](https://example.com/a).')
+      await m.press({ key: 'am-md-' + lastId, link: { href: HREF } })
+      return m
+    }
+
+    test('claims only the file links, and opens the file on the hub', ON, async ($, on) => {
+      const w = world(on)
+      await $.classic.SessionStart({ source: 'startup' })
+      const m = await press($, w)
+      expect((await m.find({ type: 'Markdown' }))?.props.pressableLinks).toEqual([HREF])
+      expect(opened(w)).toEqual([['open', viewUrl(HUB, '/md', FILE)]])
+      expect(w.hubAsks).toEqual([viewUrl(HUB, '/md', FILE)])
+    })
+
+    test('falls back to the next hub route, then to the native app, and never throws', ON, async ($, on) => {
+      const w = world(on)
+      await $.classic.SessionStart({ source: 'startup' })
+      w.hub['/md'] = 404
+      await press($, w)
+      w.hub['/f'] = 404
+      await press($, w)
+      w.hubDown = true
+      await press($, w)
+      expect(opened(w)).toEqual([['open', viewUrl(HUB, '/f', FILE)], ['open', FILE], ['open', FILE]])
+    })
+
+    test('a reply with no file link, or with the mod off, is left to the engine', async ($, on) => {
+      const w = world(on)
+      await $.classic.SessionStart({ source: 'startup' })
+      expect(await (await reply($, 'Wrote ~/.claude/notes/x.md.')).find({ type: 'Markdown' })).toBeUndefined()
+      await $.command.run({ command: 'hub', args: 'on' } as any)
+      expect(await (await reply($, 'Plain words and https://example.com/a only.')).find({ type: 'Markdown' })).toBeUndefined()
+      await $.command.run({ command: 'hub', args: 'off' } as any)
+      expect(await (await reply($, 'Wrote ~/.claude/notes/x.md.')).find({ type: 'Markdown' })).toBeUndefined()
+    })
+  })
+
+  describe('the desk and inbox tabs', () => {
+    const waiting = JSON.stringify({
+      replies: [{ card: { id: 'c1', ref: 12, state: 'answered', project: '/Users/alcatraz627/Code/Claude/frontdesk', text: 'the ask', updated: NOW / 1000 - 300 }, last: { kind: 'reply', body: 'the answer words' }, thread: [] }],
+      asks: [{ msgId: 'm1', from: 'sb', kind: 'query', body: 'can I restart pm2?', ts: NOW / 1000 - 3600, answered: false }],
+      unsorted: [{ id: 'c2', ref: 13, state: 'held', project: null, text: 'loose card', updated: NOW / 1000 - 7200 }],
+      gates: [{ id: 'c3', ref: 14, state: 'draft', project: '/x/y/zed', text: 'needs you', updated: NOW / 1000 - 86_400, needsOwner: { since: 1 } }],
+      hints: {},
+    })
+    const recent = JSON.stringify({ recent: [{ card: { id: 'c9', ref: 7, state: 'delivered', project: '/a/b/slack-automation', text: 'card text' }, kind: 'sent', from: 'user', body: 'sent body words', ts: NOW / 1000 - 120 }] })
+    const rowOf = (t: string, start: string) => t.split('\n').find(l => l.startsWith(start))!
+    const fresh = ($: any) => $.session.start({ cwd: CWD, surface: 'terminal', isInteractive: true })
+    const allowed = (w: World) => Object.keys(w.writes).filter(k => !k.endsWith('gcc-desk-probe.json') && !k.endsWith('gcc-mods.json'))
+
+    test('desk tab: a line per waiting card and per recent event, in state words, from what the desk poll already read', ON, async ($, on) => {
+      const w = world(on)
+      w.deskBody = () => waiting
+      w.recentBody = () => recent
+      await fresh($)
+      await start($, w, 'desk')
+      const t = await texts(await mountSide($, 200))
+      expect(t).toContain('[desk]')
+      expect(t).toContain('4 waiting · 1 recent')
+      expect(rowOf(t, 'answered')).toMatch(/^answered\s+#12\s+frontdesk\s+5m\s+the answer words$/)
+      expect(rowOf(t, 'asked')).toMatch(/^asked\s+-\s+sb\s+1h\s+can I restart pm2\?$/)
+      expect(rowOf(t, 'unsorted')).toMatch(/^unsorted\s+#13\s+-\s+2h\s+loose card$/)
+      expect(rowOf(t, 'gate')).toMatch(/^gate\s+#14\s+zed\s+24h\s+needs you$/)
+      expect(rowOf(t, 'sent')).toMatch(/^sent\s+#7\s+slack-automation\s+2m\s+sent body words$/)
+      // Reuse, no second poller: the poll's own answer, and the recent events asked for once.
+      expect(w.deskAsks.filter(a => a.url.endsWith('/api/waiting'))).toHaveLength(1)
+      expect(w.deskAsks.filter(a => a.url.endsWith('/api/recent'))).toHaveLength(1)
+    })
+
+    test('desk tab says not answering when the desk is down, and reads without writing anything', ON, async ($, on) => {
+      const w = world(on)
+      w.deskFail = 'timeout'
+      await fresh($)
+      await start($, w, 'desk')
+      await w.clock.advance(61_000)
+      expect(await texts(await mountSide($, 200))).toContain('not answering')
+      w.deskFail = null
+      w.deskBody = () => waiting
+      await $.command.run({ command: 'hub', args: 'side overview' } as any)
+      await w.clock.advance(61_000)
+      expect(await texts(await mountSide($, 200))).toContain('answered  #12  the answer words')
+      expect(w.deskAsks.every(a => (a.method ?? 'GET') === 'GET' && a.body === undefined && /\/api\/(waiting|recent|projects)$/.test(a.url))).toBe(true)
+      expect(allowed(w)).toEqual([])
+      expect(w.submitted).toEqual([])
+      expect(w.fills).toEqual([])
+    })
+
+    const MAIL = { options: { startOn: true, wake: true } }
+    const inboxOf = (w: World) => {
+      const m = (id: string, from: string, state: string | undefined, ts: number, body: string, kind = 'inform') => ({ id, kind, fromAlias: from, ts, body, ...(state ? { deliveryState: state } : {}) })
+      w.inbox = () => JSON.stringify({ messages: [m('s1', 'old', 'surfaced', NOW / 1000 + 1, 'already seen words'), m('n1', 'peer-a', 'queued', NOW / 1000 + 5, 'ping about the build', 'query'), m('o1', 'test-ses', 'delivered', NOW / 1000 + 9, 'what I sent'), m('n2', 'peer-b', 'delivered', NOW / 1000 + 8, 'x'.repeat(200))] })
+    }
+
+    test('inbox tab: one line a message, new first and newest first, then seen, then sent', MAIL, async ($, on) => {
+      const w = world(on)
+      inboxOf(w)
+      await fresh($)
+      await start($, w, 'inbox')
+      await w.clock.advance(30_000)
+      const t = await texts(await mountSide($, 200))
+      expect(t).toContain('[inbox]')
+      expect(t).toContain('2 new · 1 seen · 1 sent')
+      const order = ['peer-b', 'peer-a', 'old', 'test-ses'].map(n => t.indexOf(n + ' '))
+      expect(order.every(i => i > 0)).toBe(true)
+      expect([...order].sort((a, b) => a - b)).toEqual(order)
+      expect(rowOf(t, 'new  ')).toMatch(/^new\s+peer-b\s+inform\s+now\s+x+$/)
+      expect(rowOf(t, 'new  ')).not.toContain('x'.repeat(81))
+      expect(rowOf(t, 'seen')).toMatch(/^seen\s+old\s+inform\s+\S+\s+already seen words$/)
+      expect(rowOf(t, 'sent')).toMatch(/^sent\s+test-ses\s+inform\s+\S+\s+what I sent$/)
+    })
+
+    test('inbox tab only peeks: no consume, no write, no wake, no reply', MAIL, async ($, on) => {
+      const w = world(on)
+      inboxOf(w)
+      await fresh($)
+      await start($, w, 'inbox')
+      await w.clock.advance(61_000)
+      const ipc = w.runs.filter(a => a[0] === 'claude-ipc')
+      expect(ipc.some(a => a[1] === 'inbox')).toBe(true)
+      expect(ipc.every(a => ['inbox', 'peers'].includes(a[1]!) && !a.includes('--consume'))).toBe(true)
+      expect(allowed(w)).toEqual([])
+      expect(w.submitted).toEqual([])
+    })
+
+    test('overview: each of the three has a section of at most six lines that points at its tab', MAIL, async ($, on) => {
+      const w = world(on)
+      inboxOf(w)
+      w.deskBody = () => waiting
+      await fresh($)
+      await start($, w, 'overview')
+      await w.clock.advance(61_000)
+      const pane = await mountSide($, 200)
+      for (const name of ['files', 'desk', 'inbox']) {
+        const sec = (await pane.find({ key: 'ov-' + name })) as { children: unknown[] } | undefined
+        const lines = (sec!.children as unknown[]).flat()
+        expect(lines.length).toBeLessThanOrEqual(6)
+        expect(JSON.stringify(lines.at(-1))).toContain('/hub side ' + name)
+      }
+      const t = await texts(pane)
+      expect(t).toContain('answered  #12  the answer words')
+      expect(t).toContain('new  peer-b  ')
+      expect(t).not.toContain(',')
     })
   })
 

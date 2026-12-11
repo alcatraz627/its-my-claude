@@ -22,7 +22,8 @@ Everything the mod draws reads files the shell tools already write. The one pane
 - The mod starts off in every session and draws nothing. `/hub on` turns it on for this session; `/hub off` silences it again. `startOn` in `/config` makes it start on everywhere.
 - `/hub on` carries over a `/clear`: the session that follows starts on, once, in the same terminal. A session you turned off, or one that ended any other way, is not carried.
 - `/hub band` hides or shows the band. The `✕` at the end of every band row does the same.
-- `/hub side` opens the side pane, `/hub side <tab>` switches it (overview, tasks, decisions, mcp, plugins, mods, injections, context), and `/hub side off` closes it.
+- `/hub side` opens the side pane, `/hub side <tab>` switches it (overview, tasks, decisions, files, desk, inbox, mcp, plugins, mods, injections, context), and `/hub side off` closes it.
+- `/hub files <words>` shows the Files tab filtered to the paths holding every word (any case); `/hub files` alone clears the filter. `/hub pin <n|path> [project|global]` pins a row, by its number in the list as shown or by an absolute or `~/` path, for this project (default) or for every project. `/hub unpin <n|path> [project|global]` takes it off, from one scope or both.
 - `/hub preset S1|S2|S3` changes the band look (below).
 
 ## The band
@@ -50,7 +51,7 @@ The look is preset S1 by default. S2 puts an accent bar on the left with the lin
 
 ## The side pane
 
-`/hub side` opens a pane that only shows things. It has no button and no input, so it does nothing even if you click into it, and it never takes the keyboard when it opens. It docks beside the transcript in fullscreen at 110 columns or more, and sits above the prompt otherwise. A dim strip at the top names the six tabs and marks the current one; switch with `/hub side <tab>`.
+`/hub side` opens a pane that only shows things. It has no button and no input, so it does nothing even if you click into it, and it never takes the keyboard when it opens. It docks beside the transcript in fullscreen at 110 columns or more, and sits above the prompt otherwise. A dim strip at the top names the tabs and marks the current one; switch with `/hub side <tab>`.
 
 The tab strip is not a row of buttons because the mods API has no way to give the keyboard back to the prompt after a press, and a pane that kept the keyboard is how a long prompt gets eaten. The command always works.
 
@@ -58,12 +59,19 @@ The tab strip is not a row of buttons because the mods API has no way to give th
 - Tasks: id, status, blocked-by and subject for every task of this session, running first, finished last. It refreshes when the agent creates or updates a task and once a minute.
 - MCP: name, state, tool-schema tokens (in the window now / all), transport, command or URL, and the config file that declares the server. From `claude mcp list` (on open, at most every ten minutes) plus the server names in the config files. Env values, headers and key-like arguments are never shown; a hidden word reads `<hidden>`.
 - Plugins: name, enabled or off, version, an estimate of context tokens (skill listings plus MCP schemas the plugin ships; its agents, commands and hooks are not itemized), marketplace and install path.
+- Files: every file Claude wrote, edited or named in this project, one row each: number, age, how (write, edit, text or pin), a scope chip (`project` or `global`) on pinned rows, and the absolute path, never cut. Pinned rows come first, then the newest. A project is the frontdesk place that holds the session's folder (its name heads the tab), or the folder when frontdesk has none, so rows survive `/clear` and new sessions in the same place. Collected while the mod is on: from Write, Edit and NotebookEdit calls that went through, and from absolute or `~/` paths in replies that are files on disk. Search and pins are commands (`/hub files`, `/hub pin`) because the pane takes no keyboard.
+- Desk: the frontdesk cards waiting on you, one line each, led by a state word (`answered`, `asked`, `unsorted`, `gate`) with the card number, project, age and first words, then its recent events (`sent`, `reply`, `created`...). It reads the poll the status line already runs, plus one `GET /api/recent` when the tab is read; it writes nothing to the desk.
+- Inbox: this session's ipc mail, one line each: `new`, `seen` or `sent`, from, kind, age and first words, unread first. It only peeks (`claude-ipc inbox`, never `--consume`).
 - Injections: for this session, per hook: event, count, characters, `~tok` (characters / 4), when it last fired, and the script file (marked `(guess)` when matched from the name only).
 - Context: what is taking up the window. A `real` line (the last response's input tokens against the model's window, from the status data) and an `estimate` line (the engine's own count against the compaction window, with where autocompact starts), then one row per category (system prompt, tools, MCP tools, memory files, skills, messages, free space, buffer) with tokens, share of the compaction window and a block bar, then the five memory files that weigh most. Every engine figure carries a `~` because it is an estimate and need not match the real total. It reads `n/a` when the engine gives no breakdown. Counting is local; the tab never asks for the full count.
 
 Rows are one item each and are cut at the pane width, never shortened with an ellipsis; a wider pane shows more columns. A token column reads `n/a` when the engine gives no context breakdown.
 
 The pane is not read while it is closed. The Context tab refreshes with the other tabs (on open and each minute while the pane is open), with no timer of its own.
+
+## Clicking a file link
+
+With the mod on, a reply that holds file links is drawn by the mod, so a plain click on one of those links opens the file on the hub (`http://127.0.0.1:5400/md?p=<absolute path>`). If the hub does not serve `/md` yet it tries `/f?p=...`, and if the hub is down the file opens in its own app. The list of routes is `HUB_VIEW_ROUTES` in `hooks/register.tsx`. Web links stay the engine's, and a ctrl, alt or cmd click still goes to the engine's own viewer, which the mods API cannot turn off.
 
 ## Keys and the prompt box
 
