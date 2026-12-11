@@ -1,9 +1,9 @@
 ---
 name: gdoc
-description: Publishes markdown files as one Google Doc, a tab per file, in a named Drive folder; re-runs rewrite the tabs in place so the link never changes. Confirms the gcloud account and folder every run. Use when the owner wants a doc set in Google Docs for people who do not read markdown.
+description: Publishes markdown (a set of files, or one long file split at its # headings) as one Google Doc, a tab per part, in a named Drive folder. Plans locally, writes only the tabs that changed, keeps internal links working across tabs, refuses to overwrite edits made in the Doc, and reads the result back. Use when the owner wants a doc set in Google Docs for people who do not read markdown.
 allowed-tools: Read, Write, Edit, Bash, Glob, Grep, mcp__claude-in-chrome__*
 user-invocable: true
-argument-hint: "<config.json> [--dry-run | --status]"
+argument-hint: "<config.json> [--plan | --status | --diff | --verify | --confirm]"
 ---
 
 ## Brief
@@ -11,8 +11,9 @@ argument-hint: "<config.json> [--dry-run | --status]"
 `/gdoc` turns a markdown set into a Google Doc that people can open, comment on and
 share. `~/.claude/scripts/gdoc/gdoc.py` creates the Doc once, then builds each tab
 through the Docs API in the look of `~/.claude/scripts/shared/doc-style.json` (section
-`gdoc`). Later runs rewrite each tab in place, so the URL is stable and edits made in
-the Doc are overwritten; the markdown stays the source of truth. A run is done when
+`gdoc`). Later runs rewrite only the tabs whose markdown changed, so the URL is stable;
+the markdown stays the source of truth, and a tab edited in the Doc stops the run until
+those edits are carried back or deliberately overwritten. A run is done when
 the pageless view, read in a browser at the reader's default width, looks right.
 
 ## How it is built
@@ -122,21 +123,45 @@ check is fixed in the markdown before calling the run done.
 spec, never the document. A PDF export
 (`https://docs.google.com/document/d/<id>/export?format=pdf&tab=<tabId>` with the
 gcloud bearer token) is a paged Letter render with 1 in margins, so it checks content
-and blocks but not the pageless layout readers see. The config's `cover` file (the README) becomes the Cover
-tab. Links work across the whole Doc: `[text](other.md)` becomes a link to that file's tab,
-and `[text](other.md#anchor)` or `[text](#anchor)` a link to the heading, opening in
-place. The anchor is the heading text lowercased, punctuation dropped, spaces as hyphens
-(`## 2.12 What must be confirmed` is `#212-what-must-be-confirmed`). The script writes
-them with a placeholder address, then points each at its heading once every tab exists,
-and prints `links N internal links point at their tab or heading` with a WARNING for any
-anchor no heading matches (that link is removed). The script writes no generated-on
-line or any other text that is not in the markdown.
-`--diff` reads every tab back and prints, per tab, how the Doc's text differs from the
-markdown (a unified diff; chips and images read as `[obj]`, formatting is ignored), and
-changes nothing. Run it before a publish when people may have edited the Doc, so their
-edits can be carried back into the markdown instead of being overwritten.
-`"groups": {"Deep-Dive": [files]}` in the config puts those files' tabs under one parent
-tab, whose page is a generated list of links to them.
+and blocks but not the pageless layout readers see. The script writes no generated-on line or any other text that is not in the markdown.
+
+### Inputs
+
+- **Files**: `cover` (it becomes the first tab) and `docs`, paths relative to the config.
+- **One source**: `"source": "path/to/doc.md"` instead. The file is split at its `# `
+  headings, one tab each, named `01-<slug>.md`, `02-<slug>.md` and so on (a leading
+  number like `3.` is dropped from the name). `[x](#anchor)` links whose heading lands in
+  another tab are rewritten to point there. No split script is needed.
+- **Groups**: `"groups": {"deep": {"title": "Deep-Dive", "docs": [files]}}` puts those
+  tabs under one parent tab, whose page is a generated list of links to them. The key
+  (`deep`) is what the Doc remembers, so the title can change without making the tabs
+  again. The older form `{"Deep-Dive": [files]}` still works, with the title as the key.
+- **Profile**: `"profile": "house"` (the default) runs the title block and `## Notes`
+  checks below. Any other value, such as `"design"`, is a doc with its own deliberate
+  schema: only the table-width check runs.
+
+### Links
+
+`[text](other.md)` links to that file's tab, and `[text](other.md#anchor)` or
+`[text](#anchor)` to a heading, opening in place. The anchor is the heading text
+lowercased, punctuation dropped, spaces as hyphens (`## 2.12 What must be confirmed` is
+`#212-what-must-be-confirmed`); a repeat heading gets `-1`, `-2`. Every link is checked
+before anything is written: a missing anchor, or one two headings share, stops the run
+and names the tab and link. Links are written pointing at their tab, so they work from
+the first write, then moved to their heading once every tab exists. Each run re-checks
+links in every tab, so a link into a rewritten tab is never left stale.
+
+### What a run writes
+
+Each tab has a fingerprint of its markdown, title, parent, the style spec and the
+script's revision, stored in the config under `state` with a fingerprint of the tab's
+text as the Doc then held it. A run writes only tabs whose fingerprint changed (all of
+them with `--force`). Each tab is cleared and rewritten in one batch, which Docs applies
+whole or not at all, so a failure never leaves a tab empty; tables and images follow in
+later batches. Reads and style-only batches are retried on a dropped connection or a
+429/5xx; inserts and deletes are never sent twice. Before writing, a tab whose Doc text
+changed since the last publish stops the run (`--force` writes over it).
+
 `--samples "<tab>"` writes one sample of every block the skills produce at the end of
 a tab the owner keeps as a style guide, replacing the previous samples (from the
 "Blocks the document skills produce" heading down); the owner's own samples above it stay.
@@ -149,32 +174,40 @@ After a change to the script, run `uv run --with markdown --with pygments python
 
 ## The run
 
-1. **Config.** A `gdoc.json` next to the docs: `account`, `folder` (the Drive folder
-   id from its URL), `title`, `docs` (paths relative to the config, in reading
-   order), and optionally `quota_project`. After the first run the script writes
-   `doc_id` and `html_sha256` back into it; commit that file so the next session
-   updates the same Doc.
-2. **Status first.** `uv run --with markdown --with pygments python3 ~/.claude/scripts/gdoc/gdoc.py <config> --status`
-   prints the active gcloud account, the folder, the doc id, and the token's scopes.
-   The token must carry a Drive scope. `gcloud auth login` does not grant one; the
-   owner runs `gcloud auth login --enable-gdrive-access` once, in a browser, and the
-   script names that command when the scope is missing. Never mint, store, or edit a
-   credential yourself.
-3. **Confirm with the owner, every run.** Show the account, the folder link, and the
-   title in one line and ask for a yes. Silence is not a yes. The default account is
-   `aakarsh@versable.ai`; a different active account is a stop, not a substitution.
-4. **Publish.** `uv run --with markdown --with pygments python3 ~/.claude/scripts/gdoc/gdoc.py <config> --confirm`.
-   Unchanged content uploads nothing. The script prints the Doc URL; put it in the
-   reply as an absolute link.
-5. **Read it back in the browser.** Open the Doc in the owner's Chrome (the
+Every command is `uv run --with markdown --with pygments python3 ~/.claude/scripts/gdoc/gdoc.py <config> <flag>`.
+
+1. **Config.** A `gdoc.json` next to the docs: `account`, `folder` (the Drive folder id
+   from its URL), `title`, and the inputs above. The script writes `doc_id`, `tabs` (tab
+   id per file) and `state` back into it; keep that file so the next session updates
+   the same Doc.
+2. **Plan.** `--plan` runs locally, with no Google call: it prints how many tabs would
+   be written, a count of content checks (`--verbose` lists them), and stops on any
+   broken internal link. Fix what it names before anything else.
+3. **Status, when the account or scope is in doubt.** `--status` prints the active
+   gcloud account and the token's scopes. The token needs a Drive scope; the owner runs
+   `gcloud auth login --enable-gdrive-access` once, in a browser, and the script names
+   that command when it is missing. Never mint, store, or edit a credential yourself.
+4. **Confirm with the owner.** The account, the folder link and the title, in one line.
+   A go the owner already gave in this conversation for this Doc and account covers
+   later publishes of it; a new Doc, a new folder or a different account needs a fresh
+   yes. The default account is `aakarsh@versable.ai`; a different active account is a
+   stop, not a substitution.
+5. **If people may have edited the Doc, `--diff` first.** It prints, per tab, how the
+   Doc's text differs from the markdown (formatting ignored, code indentation kept,
+   chips and images read as `[obj]`) and changes nothing. Carry the edits worth keeping
+   into the markdown. A publish refuses edited tabs anyway, naming them.
+6. **Publish.** `--confirm`. It prints each tab it wrote, the link pass, and a closing
+   `verify` line read back from the Doc: links to headings, links to tabs, links that
+   point at something gone, leftover placeholders. Any `PROBLEM` line is a defect to fix
+   before calling the run done. Put the Doc URL in the reply as an absolute link.
+7. **Read it back.** `--verify` repeats that read-back on its own, with the tab tree,
+   and exits non-zero on a problem. Then open the Doc in the owner's Chrome (the
    claude-in-chrome tools; it is signed in), leave View > Text width at Narrow, and
    screenshot the top of a changed tab and a stretch with tables. Say what is on screen
    before judging it: tables flush with the text edges, no blank bands around tables,
    short columns on one line, a gap between a list and the next paragraph. Never change
-   the owner's Text width and leave it changed; it is their setting for every Doc. When
-   no browser is available, fall back to the PDF export and say the pageless layout
-   was not checked. A block that renders wrong is a defect to fix in the spec or the
-   script, not a caveat.
+   the owner's Text width and leave it changed; it is their setting for every Doc. A
+   block that renders wrong is a defect to fix in the spec or the script, not a caveat.
 
 To try a change to the script or spec without touching a shared Doc, publish a copy of
 a real markdown file to My Drive: a scratch config with `"folder": "root"` and a
@@ -190,9 +223,9 @@ the Doc the config publishes to and any Doc outside the config's folder; without
 ## Boundaries
 
 - No Slack, no bot, no cron. The Doc is published when the owner asks, by this skill.
-- The Doc is never edited through the Docs API by this skill; content flows one way,
-  markdown to Doc. If someone edits the Doc, their edit is lost on the next run and
-  the cover says so.
+- Content flows one way, markdown to Doc. Edits made in the Doc are never merged by the
+  script: a publish stops on an edited tab, `--diff` shows the edit, and a person or
+  agent carries it into the markdown. `--force` is the only way to write over one.
 - Index arithmetic is the whole risk in the Docs API: text is appended with a running
   cursor, bullets consume the leading tabs used for nesting, and table cells are
   filled last-cell-first across the whole tab so no insert shifts an index still to
@@ -204,7 +237,7 @@ the Doc the config publishes to and any Doc outside the config's folder; without
 Efficacy dimension: a published Doc reads well to someone who never sees the markdown,
 with no hand-fixing by the owner. Checks:
 
-1. **Rendered read-back.** The step 5 screenshot exists for the run and shows tables
+1. **Rendered read-back.** The step 7 screenshot exists for the run and shows tables
    flush with the text at Narrow, no blank bands around tables, short columns on one
    line. Pass: the reply names the screenshot path and what it showed.
 2. **Hand edits after publish.** A Doc the owner resized or restyled by hand (a `locked`

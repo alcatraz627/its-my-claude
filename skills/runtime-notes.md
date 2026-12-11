@@ -16,6 +16,17 @@
 
 ---
 
+## gdoc: formalised to plan, publish, verify, diff [v-auth]: 2026-12-11
+Purpose: fix the 12 findings of a Codex sol adversarial review (assets/reports/20261211-2250-adversarial-review) and make runs fast and safe for agents.
+- Publish now writes only tabs whose fingerprint changed; a no-change publish of the 13-tab sign-in Doc went from about 7 minutes to seconds.
+- A tab's clear and rewrite go in one batchUpdate, which Docs applies whole or not at all, so a failure never leaves a tab empty.
+- Links are written as tab links first and upgraded to heading links by order-matching every tab each run, so skipping a tab never leaves its links stale. No placeholder addresses.
+- A fingerprint of each tab's Doc text stops a publish over reviewer edits; version that fingerprint (TEXT_REV) or a change to the reading raises false edit alarms, as it did once here.
+- `"source"` splits one long markdown at `# ` headings, replacing ad hoc split scripts; `"profile"` other than house silences the title/Notes checks.
+---
+
+---
+
 ## gdoc: sign-in design, cross-tab links and Deep-Dive child tabs [v-auth]: 2026-12-11
 Purpose: publish a 14-tab design Doc with working internal links and nested tabs.
 - Docs API links to another tab's heading use `{"heading": {"id", "tabId"}}`; heading ids exist only after the tab is written, so links go in with a placeholder URL and a final pass resolves them (228 heading + 12 tab links, 0 left).

@@ -56,7 +56,8 @@ class DiagramImages(unittest.TestCase):
     def test_both_kinds_become_image_paragraphs_and_other_blocks_stay(self):
         fake_png = mock.Mock(stem="abc")
         with mock.patch.dict(gdoc.DIAGRAM_RENDERERS, {"mermaid": lambda s: fake_png, "drawio": lambda s: fake_png}), \
-             mock.patch.object(gdoc, "drive_upload_shared", return_value=("fid", "https://x/uc?id=fid")), \
+             mock.patch.object(gdoc, "drive_upload_shared",
+                               side_effect=lambda tok, folder, png, name, up: up.append("fid") or "https://x/uc?id=fid"), \
              mock.patch.object(gdoc, "png_width_pt", return_value=300):
             uploaded = []
             out = gdoc.diagrams_to_images("tok", "folder", [("mermaid", "graph TD"), ("drawio", "<x/>"), ("rule",)], uploaded)
@@ -279,8 +280,7 @@ class Rhythm(unittest.TestCase):
         blocks = gdoc.md_blocks("[a](03-arch.md#3-1-diagram) [b](#local) [c](https://x.io) [d](other.md)\n")
         runs = gdoc.relink(blocks, {"03-arch.md"}, "02-prop.md")[0][1]
         links = [s[5:] for _, st in runs for s in st if s.startswith("link:")]
-        self.assertEqual(links, [gdoc.INTERNAL + "03-arch.md#3-1-diagram", gdoc.INTERNAL + "02-prop.md#local",
-                                 "https://x.io", "other.md"])
+        self.assertEqual(links, ["@03-arch.md#3-1-diagram", "@02-prop.md#local", "https://x.io", "other.md"])
 
     def test_appended_blocks_keep_their_first_heading_space(self):
         reqs, _ = gdoc.tab_requests(gdoc.md_blocks("# Samples\n"), "t.0", opening=False)
@@ -370,6 +370,57 @@ class ContentChecks(unittest.TestCase):
         self.assertTrue(gdoc.doc_name(cfg).startswith("Ops review | Jul 14, 2026 | "))
 
 
+class PublishSafety(unittest.TestCase):
+    """The review's defects: each test fails on the code before its fix."""
+
+    def test_a_tab_is_cleared_and_rewritten_in_one_batch(self):
+        body = {"content": [{"endIndex": 1}, {"endIndex": 40}]}
+        with mock.patch.object(gdoc, "get_doc", return_value={}), mock.patch.object(gdoc, "tab_body", return_value=body), \
+             mock.patch.object(gdoc, "batch") as sent, mock.patch.object(gdoc, "place_objects"):
+            gdoc.write_tab("tok", "doc", "t.1", gdoc.md_blocks("# Title\n\nText.\n"))
+        first = [list(r)[0] for r in sent.call_args_list[0].args[2]]
+        self.assertEqual(first[0], "deleteContentRange")
+        self.assertIn("insertText", first)
+
+    def test_a_transient_error_on_a_read_is_retried(self):
+        import urllib.error, io
+        fail = urllib.error.HTTPError("u", 503, "busy", {}, io.BytesIO(b"busy"))
+        ok = mock.MagicMock(); ok.__enter__.return_value = io.BytesIO(b'{"ok": 1}')
+        with mock.patch.object(gdoc.urllib.request, "urlopen", side_effect=[fail, ok]), mock.patch.object(gdoc.time, "sleep"):
+            self.assertEqual(gdoc.gapi("tok", "https://docs/x"), {"ok": 1})
+
+    def test_cleanup_tries_every_upload_and_names_the_ones_left(self):
+        with mock.patch.object(gdoc, "gapi", side_effect=[SystemExit("403"), {}]):
+            self.assertEqual(gdoc.drive_cleanup("tok", ["a", "b"]), ["a"])
+
+    def test_an_anchor_two_headings_share_is_refused(self):
+        blocks = gdoc.relink(gdoc.md_blocks("# T\n\n## Shared\n\n## Shared\n\n## Shared-1\n\nSee [x](#shared-1).\n"), {"a.md"}, "a.md")
+        self.assertTrue(any("share that anchor" in p for p in gdoc.check_links([("a.md", None, blocks)])))
+
+    def test_links_become_heading_links_matched_by_order(self):
+        blocks = gdoc.relink(gdoc.md_blocks("# T\n\n## Next\n\nGo [there](#next).\n"), {"a.md"}, "a.md")
+        para = lambda style, els: {"paragraph": {"paragraphStyle": style, "elements": els}}
+        content = [para({"namedStyleType": "TITLE"}, [{"textRun": {"content": "T\n"}}]),
+                   para({"namedStyleType": "HEADING_2", "headingId": "h.n"}, [{"textRun": {"content": "Next\n"}}]),
+                   para({}, [{"textRun": {"content": "Go "}}, {"startIndex": 10, "endIndex": 15,
+                             "textRun": {"content": "there", "textStyle": {"link": {"tabId": "t.a"}}}}])]
+        with mock.patch.object(gdoc, "tab_body", return_value={"content": content}):
+            reqs, placed, notes = gdoc.link_pass({}, [("a.md", "t.a", blocks)])
+        self.assertEqual((placed, notes), (1, []))
+        self.assertEqual(reqs[0]["updateTextStyle"]["textStyle"]["link"], {"heading": {"id": "h.n", "tabId": "t.a"}})
+
+    def test_a_split_source_keeps_links_to_headings_in_other_tabs(self):
+        parts = dict(gdoc.split_source("# 1. Cover\n\nSee [deep](#21-detail).\n\n# 2. Proposal\n\n## 2.1 Detail\n"))
+        self.assertIn("[deep](02-proposal.md#21-detail)", parts["01-cover.md"])
+
+    def test_renaming_a_group_keeps_its_key(self):
+        parsed = [("a.md", "A", []), ("b.md", "B", [])]
+        old = gdoc.build_order(parsed, {"groups": {"deep": {"title": "Deep-Dive", "docs": ["b.md"]}}})
+        new = gdoc.build_order(parsed, {"groups": {"deep": {"title": "Reference", "docs": ["b.md"]}}})
+        self.assertEqual([o[0] for o in old], [o[0] for o in new])
+        self.assertEqual(new[1][1], "Reference")
+
+
 class DocDiff(unittest.TestCase):
     MD = "# Title\n\nIntro with `code`.\n\n- one\n- two\n\n| A | B |\n|---|---|\n| x | y |\n"
 
@@ -384,6 +435,29 @@ class DocDiff(unittest.TestCase):
     def test_a_doc_that_matches_its_markdown_reads_the_same(self):
         doc = self.body("Title", "Intro with  code .", "one", "\ttwo", table=[["A", "B"], ["x", "y"]])
         self.assertEqual(gdoc.markdown_lines(gdoc.md_blocks(self.MD)), gdoc.doc_lines(doc))
+
+    def test_a_code_indent_edit_shows_up(self):
+        md = gdoc.markdown_lines(gdoc.md_blocks("```py\nif x:\n    y()\n```\n"))
+        mono = {"weightedFontFamily": {"fontFamily": gdoc.G["fonts"]["mono"]}}
+        doc = [{"paragraph": {"elements": [{"textRun": {"content": "if x:\u000by()\n", "textStyle": mono}}]}}]
+        self.assertNotEqual(md, gdoc.doc_lines(doc))
+
+    def test_a_footnote_reads_the_same_on_both_sides(self):
+        doc = [{"paragraph": {"elements": [{"textRun": {"content": "Word"}}, {"footnoteReference": {}}, {"textRun": {"content": "\n"}}]}}]
+        self.assertEqual(gdoc.doc_lines(doc), ["Word[obj]"])
+
+    def test_verify_names_a_link_to_a_tab_that_is_gone(self):
+        link = {"textRun": {"content": "x", "textStyle": {"link": {"tabId": "t.gone"}}}}
+        doc = {"tabs": [{"tabProperties": {"tabId": "t.a", "title": "A"},
+                         "documentTab": {"body": {"content": [{"paragraph": {"elements": [link]}}]}}}]}
+        _, problems = gdoc.verify_doc(doc, {"a.md": "t.a"}, {})
+        self.assertTrue(any("gone" in p for p in problems))
+
+    def test_a_fingerprint_from_an_older_reading_is_not_an_edit(self):
+        body = {"content": [{"paragraph": {"elements": [{"textRun": {"content": "Text\n"}}]}}]}
+        self.assertFalse(gdoc.edited_in_doc(body, {"doc": "0123456789abcdef"}))
+        self.assertTrue(gdoc.edited_in_doc(body, {"doc": gdoc.TEXT_REV + ":0123456789abcdef"}))
+        self.assertFalse(gdoc.edited_in_doc(body, {"doc": gdoc.text_hash(body)}))
 
     def test_an_edit_in_the_doc_shows_up(self):
         doc = self.body("Title", "Intro with code, edited.", "one", table=[["A", "B"], ["x", "z"]])
