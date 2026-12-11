@@ -5,7 +5,7 @@
 
 import type { PluginOptions } from 'claude-code'
 
-import type { CtxBreakdown, Decide, DeliveryState, GoalView, GoalsSnap, Idle, Images, Mail, McpRow, Meter, Msg, PlugFire, PluginRow, Side, SideCost, SideTab, SideTask, TaskRow, View } from '../types'
+import type { CtxBreakdown, Decide, DeliveryState, GoalView, GoalsSnap, Idle, Images, Mail, McpRow, Meter, ModRow, Msg, PlugFire, PluginRow, Side, SideCost, SideTab, SideTask, TaskRow, View } from '../types'
 
 export type El = Record<string, any>
 
@@ -27,6 +27,7 @@ export const emptySide: Side = {
   tasks: { store: null, rows: [], at: 0, triedAt: 0, error: null },
   mcp: { rows: [], at: 0, error: null },
   plugins: { rows: [], at: 0 },
+  mods: { rows: [], at: 0, error: null },
   fires: { rows: [], at: 0, error: null },
   cost: { servers: {}, skills: {}, at: 0, ok: false },
   context: { breakdown: null, at: 0 },
@@ -157,7 +158,7 @@ export function human(n: number): string {
 
 // Side pane sources.
 
-export const SIDE_TABS: SideTab[] = ['overview', 'tasks', 'decisions', 'mcp', 'plugins', 'injections', 'context']
+export const SIDE_TABS: SideTab[] = ['overview', 'tasks', 'decisions', 'mcp', 'plugins', 'mods', 'injections', 'context']
 export const isSideTab = (word: string): word is SideTab => (SIDE_TABS as string[]).includes(word)
 
 // Hard-cut a row at the pane width. No ellipsis: a row is one item, and it
@@ -432,4 +433,107 @@ export function taskView(rows: SideTask[]) {
   const ordered = [...live].sort((a, b) => rank(a) - rank(b) || Number(a.id) - Number(b.id)).map(t => ({ ...t, blocked: isBlocked(t) }))
   const finished = rows.filter(t => t.status === 'completed').sort((a, b) => Number(a.id) - Number(b.id)).map(t => ({ ...t, blocked: false }))
   return { done: finished.length, open: live.length, ordered, finished }
+}
+
+// Fire counts, one row per week: the same shape no-attribution and owner-rules
+// keep in logs/mods/<mod>.json, so one reader serves every mod.
+
+export const LOGS = GCC + '/logs/mods'
+export const WEEK_RE = /^\d{4}-W\d{2}$/
+export type FireWeeks = Record<string, Record<string, number>>
+
+// The ISO week a moment falls in, such as 2026-W50.
+export function isoWeek(ms: number): string {
+  const when = new Date(ms)
+  const d = new Date(Date.UTC(when.getUTCFullYear(), when.getUTCMonth(), when.getUTCDate()))
+  d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7))
+  const week = Math.ceil(((d.getTime() - Date.UTC(d.getUTCFullYear(), 0, 1)) / 86_400_000 + 1) / 7)
+  return d.getUTCFullYear() + '-W' + String(week).padStart(2, '0')
+}
+
+// What is on file plus what this process counted since its last flush, kept to
+// the newest `keep` weeks.
+export function mergeFires(base: unknown, deltas: Map<string, number>, week: string, keep = 12): FireWeeks {
+  const all: FireWeeks = {}
+  if (base && typeof base === 'object') {
+    for (const [w, row] of Object.entries(base)) if (row && typeof row === 'object' && !Array.isArray(row)) all[w] = { ...(row as Record<string, number>) }
+  }
+  const row = (all[week] ??= {})
+  for (const [k, n] of deltas) row[k] = (typeof row[k] === 'number' ? row[k]! : 0) + n
+  return Object.fromEntries(Object.keys(all).sort().slice(-keep).map(w => [w, all[w]!]))
+}
+
+// Peer mail seen on the wire: one row per delivery or send, never its whole text.
+export type WireRow = { at: string; dir: 'receive' | 'send'; kind: string; agent: string | null; to?: string; head: string }
+export const headOf = (text: string, n = 80) => text.replace(/\s+/g, ' ').trim().slice(0, n)
+
+// Rows added under the week each happened in, a week capped at `cap` rows, and
+// the newest `keep` weeks kept.
+export function appendWire(base: unknown, rows: WireRow[], cap = 500, keep = 8): Record<string, WireRow[]> {
+  const all: Record<string, WireRow[]> = {}
+  if (base && typeof base === 'object') {
+    for (const [w, list] of Object.entries(base)) if (Array.isArray(list)) all[w] = list as WireRow[]
+  }
+  for (const r of rows) {
+    const w = isoWeek(Date.parse(r.at))
+    all[w] = [...(all[w] ?? []), r].slice(-cap)
+  }
+  return Object.fromEntries(Object.keys(all).sort().slice(-keep).map(w => [w, all[w]!]))
+}
+
+// Seat output files, for the parent's report.
+
+// The file a dispatch prompt says the agent writes: the first absolute path
+// with an extension within 200 characters after "write" or "output". A URL or
+// a bare file name is not one.
+const ABS_FILE = /(?<![\w:./~-])(?:~|\/)[\w.@+%\-/]+\.[A-Za-z0-9]{1,8}\b/
+export function outputPathIn(prompt: string): string | null {
+  for (const k of prompt.matchAll(/\b(?:write|writes|written|output)\b/gi)) {
+    const from = k.index! + k[0].length
+    const hit = prompt.slice(from, from + 200).match(ABS_FILE)
+    if (hit) return abs(hit[0])
+  }
+  return null
+}
+
+export function fileSize(n: number): string {
+  if (n < 1024) return n + ' B'
+  if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB'
+  return (n / 1024 / 1024).toFixed(1) + ' MB'
+}
+
+// The mods tab.
+
+const MOD_DOES: Record<string, string> = {
+  'gcc-mods': 'band, side pane, paths, wakes',
+  'no-attribution': 'blanks commit/PR link text',
+  'owner-rules': 'rewrites Artifact tool advice',
+  'mod-probe': 'records injected text, no change',
+}
+
+// A mod's name: its manifest's, else its folder's.
+export function modNameOf(dir: string, manifest: string | null): string {
+  return jsonOr<{ name?: string }>(manifest, {}).name || dir.replace(/\/+$/, '').split('/').pop() || dir
+}
+
+// One row per loaded mod. Only gcc-mods has an off switch; every other loaded
+// mod is on. A log with no week-keyed counts reads n/a, never zero.
+export function modRows(inputs: { dir: string; manifest: string | null; log: string | null }[], week: string, selfOn: boolean, self = 'gcc-mods'): ModRow[] {
+  return inputs.map(({ dir, manifest, log }): ModRow => {
+    const name = modNameOf(dir, manifest)
+    const desc = jsonOr<{ description?: string }>(manifest, {}).description ?? ''
+    const logged = jsonOr<Record<string, unknown>>(log, {})
+    const isWeekly = Object.keys(logged).some(k => WEEK_RE.test(k))
+    const now = logged[week]
+    const handlers = isWeekly && now && typeof now === 'object'
+      ? Object.entries(now as Record<string, unknown>).filter((e): e is [string, number] => typeof e[1] === 'number').map(([k, n]) => ({ name: k, n })).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name))
+      : []
+    return {
+      name,
+      state: name === self && !selfOn ? 'OFF' : 'ON',
+      does: MOD_DOES[name] ?? (clip(desc.split(/[.,;:]/)[0]!.trim(), 40) || 'n/a'),
+      fires: isWeekly ? handlers.reduce((s, h) => s + h.n, 0) : null,
+      handlers,
+    }
+  })
 }

@@ -60,13 +60,17 @@ export type View = { isBandHidden: boolean; preset: Preset }
 // so a slow source (the MCP health check) is not re-run on every tick. Nothing
 // here ever holds an env value, a header or a token: the MCP rows carry only a
 // name, a state, a transport and a command or URL already stripped of secrets.
-export type SideTab = 'overview' | 'tasks' | 'decisions' | 'mcp' | 'plugins' | 'injections' | 'context'
+export type SideTab = 'overview' | 'tasks' | 'decisions' | 'mcp' | 'plugins' | 'mods' | 'injections' | 'context'
 // One decision page as the side pane lists it: every project's, marked here or not.
 export type SidePage = { slug: string; title: string; project: string; calls: number; isHere: boolean; isDismissed: boolean }
 export type SideTask = { id: string; subject: string; status: string; blockedBy: string[] }
 export type McpRow = { name: string; state: 'ok' | 'auth' | 'failed'; transport: string; target: string; file: string }
 export type PluginRow = { id: string; name: string; marketplace: string; enabled: boolean; version: string; path: string }
-export type PlugFire = { plug: string; fired: number; chars: number; last: number; event: string; script: string }
+// One loaded mod: its state, a few words on what it does, and this week's fire
+// counts from logs/mods/<name>.json. `fires` is null when the mod keeps no
+// week-keyed counts.
+export type ModRow = { name: string; state: 'ON' | 'OFF'; does: string; fires: number | null; handlers: { name: string; n: number }[] }
+export type PlugFire ={ plug: string; fired: number; chars: number; last: number; event: string; script: string }
 // Token estimates from $.session.usage({ breakdown }): MCP tool schemas by server,
 // and skill listings by plugin. `ok` is false when the engine gave no breakdown.
 export type SideCost = { servers: Record<string, { total: number; loaded: number }>; skills: Record<string, number>; at: number; ok: boolean }
@@ -87,6 +91,7 @@ export type Side = {
   tasks: { store: string | null; rows: SideTask[]; at: number; triedAt: number; error: string | null }
   mcp: { rows: McpRow[]; at: number; error: string | null }
   plugins: { rows: PluginRow[]; at: number }
+  mods: { rows: ModRow[]; at: number; error: string | null }
   fires: { rows: PlugFire[]; at: number; error: string | null }
   cost: SideCost
   context: SideContext

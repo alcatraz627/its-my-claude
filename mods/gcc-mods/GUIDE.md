@@ -22,7 +22,7 @@ Everything the mod draws reads files the shell tools already write. The one pane
 - The mod starts off in every session and draws nothing. `/hub on` turns it on for this session; `/hub off` silences it again. `startOn` in `/config` makes it start on everywhere.
 - `/hub on` carries over a `/clear`: the session that follows starts on, once, in the same terminal. A session you turned off, or one that ended any other way, is not carried.
 - `/hub band` hides or shows the band. The `✕` at the end of every band row does the same.
-- `/hub side` opens the side pane, `/hub side <tab>` switches it (overview, tasks, mcp, plugins, injections, context), and `/hub side off` closes it.
+- `/hub side` opens the side pane, `/hub side <tab>` switches it (overview, tasks, decisions, mcp, plugins, mods, injections, context), and `/hub side off` closes it.
 - `/hub preset S1|S2|S3` changes the band look (below).
 
 ## The band

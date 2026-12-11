@@ -6,6 +6,7 @@ import type { On } from 'claude-code'
 import { describe, expect, mock, test } from 'claude-code/testing'
 
 import { deskWords } from './desk'
+import { isoWeek, modRows, outputPathIn } from './lib'
 
 const NOW = 1_790_000_000_000
 // The mod starts off by default; most tests drive it on.
@@ -69,6 +70,12 @@ type World = {
   deskFail: string | null
   deskAsks: { url: string; method?: string; body?: unknown }[]
   writes: Record<string, string>
+  // The mods this session loads (CLAUDE_CODE_PLUGIN_DIRS), the byte size of a file stat answers, and how stat fails.
+  env: Record<string, string>
+  sizes: Record<string, number>
+  statFail: string | null
+  envFail: boolean
+  agents: number
 }
 
 const DESK_PORT_FILE = '/Users/alcatraz627/.frontdesk/port'
@@ -86,6 +93,7 @@ function world(on: On) {
     store: {}, storeSets: [], storeDeletes: [], dirs: {}, opens: [], listed: [], closes: [],
     taskStore: null, mcp: '', ledger: '', plugins: {}, hooks: {}, usage: undefined, usageAsks: [], focuses: [],
     deskBody: () => deskBody(), deskFail: null, deskAsks: [], writes: {},
+    env: {}, sizes: {}, statFail: null, envFail: false, agents: 0,
   }
   // A desk that is running and has nothing waiting, unless a test says otherwise.
   w.files[DESK_PORT_FILE] = '5127\n'
@@ -95,9 +103,26 @@ function world(on: On) {
     return { value: { status: 200, ok: true, headers: {}, text: w.deskBody() } }
   })
   on('fs.write', ($, e) => {
-    w.writes[String((e as { path?: string }).path ?? '')] = String((e as { text?: string }).text ?? '')
+    const path = String((e as { path?: string }).path ?? '')
+    w.writes[path] = String((e as { text?: string }).text ?? '')
+    // A file written is a file read back, so a log merges with what an earlier flush left.
+    w.files[path] = w.writes[path]
     return { value: undefined }
   })
+  on('env.get', ($, e) => {
+    if (w.envFail) throw new Error('env unavailable')
+    return { value: w.env[e.name] }
+  })
+  on('fs.stat', ($, e) => {
+    const path = String((e as { path?: string }).path ?? '')
+    if (w.statFail) throw new Error('stat failed: ' + w.statFail)
+    return { value: { kind: 'file' as const, size: w.sizes[path] ?? 0, mtimeMs: NOW, isLink: false } }
+  })
+  // The engine beneath a seat's spawn and report, and beneath peer mail.
+  on('agent.spawn', () => ({ model: 'sonnet', agentId: 'ag-' + ++w.agents }))
+  on('agent.report', ($, e) => ({ text: e.text }))
+  on('session.receive', ($, e) => ({ text: e.text }))
+  on('session.send', () => ({ isDelivered: true as const }))
   on('turn.complete', () => ({ text: '' }))
   const clock = mock.clock(on, { now: NOW })
   on('session.start', ($, e) => ({ cwd: e.cwd }))
@@ -939,7 +964,7 @@ describe('the side pane', () => {
     const w = world(on)
     seed(w)
     await start($, w)
-    for (const tab of ['overview', 'tasks', 'mcp', 'plugins', 'injections', 'context']) {
+    for (const tab of ['overview', 'tasks', 'mcp', 'plugins', 'mods', 'injections', 'context']) {
       await $.command.run({ command: 'hub', args: 'side ' + tab } as any)
       const pane = await mountSide($, 200)
       expect(await pane.findAll({ type: 'Button' })).toEqual([])
@@ -959,7 +984,7 @@ describe('the side pane', () => {
     await start($, w)
     const first = await texts(await mountSide($, 200))
     expect(first).toContain('[overview]')
-    expect(first).toContain('/hub side <overview|tasks|decisions|mcp|plugins|injections|context>')
+    expect(first).toContain('/hub side <overview|tasks|decisions|mcp|plugins|mods|injections|context>')
     await $.command.run({ command: 'hub', args: 'side tasks' } as any)
     const tasks = await texts(await mountSide($, 200))
     expect(tasks).toContain('[tasks]')
@@ -967,7 +992,7 @@ describe('the side pane', () => {
     expect(tasks).not.toContain('MCP servers')
     expect(w.opens.length).toBe(1)
     const bad = await $.command.run({ command: 'hub', args: 'side nonsense' } as any)
-    expect(JSON.stringify(bad)).toContain('side tabs: overview, tasks, decisions, mcp, plugins, injections, context')
+    expect(JSON.stringify(bad)).toContain('side tabs: overview, tasks, decisions, mcp, plugins, mods, injections, context')
     expect(await texts(await mountSide($, 200))).toContain('[tasks]')
     await $.command.run({ command: 'hub', args: 'side overview' } as any)
     expect(await texts(await mountSide($, 200))).toContain('MCP servers')
@@ -1287,6 +1312,76 @@ describe('the side pane', () => {
     expect(w.usageAsks.every(b => b === 'summary')).toBe(true)
   })
 
+  describe('the mods tab', () => {
+    const MODS = '/mods'
+    const week = isoWeek(NOW)
+    const loaded = (w: World) => {
+      w.env.CLAUDE_CODE_PLUGIN_DIRS = ['gcc-mods', 'no-attribution', 'owner-rules', 'quiet'].map(n => MODS + '/' + n).join(':')
+      for (const n of ['gcc-mods', 'no-attribution', 'owner-rules']) w.files[MODS + '/' + n + '/.claude-plugin/plugin.json'] = JSON.stringify({ name: n })
+      // A mod this tab has no wording for, and no log: its words come from its manifest, its fires read n/a.
+      w.files[MODS + '/quiet/.claude-plugin/plugin.json'] = JSON.stringify({ name: 'quiet', description: 'Watches the clock. Does little else.' })
+      w.files[HOME_LOGS + '/no-attribution.json'] = JSON.stringify({ '2026-W01': { 'blanked-commit': 999 }, [week]: { 'blanked-commit': 30, 'blanked-pr': 12 } })
+      w.files[HOME_LOGS + '/owner-rules.json'] = JSON.stringify({ [week]: { 'artifact-rewritten': 113 } })
+    }
+    const rowOf = (t: string, name: string) => t.split('\n').find(l => l.startsWith(name + ' '))!
+
+    test('one row per loaded mod: state, what it does, this week\'s fires, and its handlers beneath', ON, async ($, on) => {
+      const w = world(on)
+      loaded(w)
+      await start($, w, 'mods')
+      const t = await texts(await mountSide($, 200))
+      expect(t).toContain('[mods]')
+      expect(t).toContain('4 loaded')
+      expect(t).toContain('fires ' + week.slice(5))
+      expect(rowOf(t, 'no-attribution')).toMatch(/^no-attribution\s+ON\s+blanks commit\/PR link text\s+42$/)
+      expect(rowOf(t, 'owner-rules')).toMatch(/^owner-rules\s+ON\s+rewrites Artifact tool advice\s+113$/)
+      expect(rowOf(t, 'quiet')).toMatch(/^quiet\s+ON\s+Watches the clock\s+n\/a$/)
+      // The mod's own counts are flushed before the read, so its row carries them.
+      expect(rowOf(t, 'gcc-mods')).toMatch(/^gcc-mods\s+ON\s+band, side pane, paths, wakes\s+\d+$/)
+      // Handlers sit under their own mod, biggest first; last week's rows are not this week's.
+      const at = (needle: string) => t.indexOf(needle)
+      expect(at('  blanked-commit')).toBeGreaterThan(at('no-attribution  '))
+      expect(at('  blanked-commit')).toBeLessThan(at('owner-rules  '))
+      expect(at('  blanked-commit')).toBeLessThan(at('  blanked-pr'))
+      expect(at('  artifact-rewritten')).toBeGreaterThan(at('owner-rules  '))
+      expect(t).not.toContain('999')
+      expect(t.split('\n').filter(l => l.includes('command.run.hub') || l.includes('classic.SessionStart')).length).toBe(2)
+      expect(t).toContain('no counts kept')
+    })
+
+    test('the overview names each mod with its state and fires, and points at the tab', ON, async ($, on) => {
+      const w = world(on)
+      loaded(w)
+      await start($, w, 'overview')
+      const pane = await mountSide($, 200)
+      const sec = (await pane.find({ key: 'ov-mods' })) as { children: unknown[] } | undefined
+      expect(sec).toBeDefined()
+      const lines = (sec!.children as unknown[]).flat()
+      expect(lines.length).toBeLessThanOrEqual(6)
+      expect(JSON.stringify(lines.at(-1))).toContain('/hub side mods')
+      const t = await texts(pane)
+      expect(t).toContain('no-attribution  ON · 42')
+      expect(t).toContain('quiet  ON · n/a')
+      expect(t).not.toContain(',')
+    })
+
+    test('with no mod list the tab says none loaded, and a failed read says unreadable', ON, async ($, on) => {
+      const w = world(on)
+      await start($, w, 'mods')
+      expect(await texts(await mountSide($, 200))).toContain('none loaded')
+      w.env.CLAUDE_CODE_PLUGIN_DIRS = MODS + '/x'
+      w.envFail = true
+      await $.command.run({ command: 'hub', args: 'side off' } as any)
+      await $.command.run({ command: 'hub', args: 'side mods' } as any)
+      expect(await texts(await mountSide($, 200))).toContain('unreadable')
+    })
+
+    test('a mod with no log reads n/a and only gcc-mods can read OFF', () => {
+      const rows = modRows([{ dir: '/m/a', manifest: JSON.stringify({ name: 'a' }), log: null }, { dir: '/m/gcc-mods', manifest: null, log: '{}' }], week, false)
+      expect(rows.map(r => [r.name, r.state, r.fires])).toEqual([['a', 'ON', null], ['gcc-mods', 'OFF', null]])
+    })
+  })
+
   test('the pane is not read while it is closed', ON, async ($, on) => {
     const w = world(on)
     seed(w)
@@ -1420,5 +1515,93 @@ describe('the image opener', () => {
     expect(w.fills).toEqual([])
     await band.press({ key: 'img-hide' })
     expect(await (await mountBand($)).find({ key: 'row-images' })).toBeUndefined()
+  })
+})
+
+describe('counts, seat output and the wire log (the mod is off in all of these)', () => {
+  const COUNTS = HOME_LOGS + '/gcc-mods.json'
+  const WIRE = HOME_LOGS + '/gcc-mods-wire.json'
+  const boot = async ($: any, w: W) => {
+    await $.session.start({ cwd: CWD, surface: 'terminal', isInteractive: true })
+    await w.clock.advance(61_000)
+  }
+  const spawn = ($: any, prompt: string) => $.agent.spawn({ prompt, description: 'seat', subagentType: 'general-purpose' } as any)
+  const report = ($: any, agentId: string, text = 'findings', status = 'completed') => $.agent.report({ agentId, subagentType: 'general-purpose', provider: { plugin: 'engine', tier: 'core' }, status, text } as any)
+
+  test('every handler counts itself in memory, and the minute timer writes the week-keyed shape the other mods use', async ($, on) => {
+    const w = world(on)
+    await boot($, w)
+    // Counts other tests left are written by now; start the log clean.
+    delete w.files[COUNTS]
+    delete w.writes[COUNTS]
+    for (let i = 0; i < 3; i++) await $.classic.Stop({ last_assistant_message: 'x' } as any)
+    for (let i = 0; i < 2; i++) await $.prompt.submit({ text: 'go' } as any)
+    await $.session.measure({ context: { percent: 10 }, rateLimits: [], cost: {} } as any)
+    // No file is touched per call.
+    expect(w.writes[COUNTS]).toBeUndefined()
+    await w.clock.advance(61_000)
+    expect(JSON.parse(w.writes[COUNTS]!)).toEqual({ [isoWeek(NOW + 61_000)]: { 'classic.Stop': 3, 'prompt.submit': 2, 'session.measure': 1 } })
+    // A second flush adds to the file, not over it, and a quiet minute writes nothing.
+    await $.classic.Stop({ last_assistant_message: 'x' } as any)
+    await w.clock.advance(61_000)
+    expect(Object.values(JSON.parse(w.writes[COUNTS]!)).map((row: any) => row['classic.Stop'])).toEqual([4])
+    delete w.writes[COUNTS]
+    await w.clock.advance(61_000)
+    expect(w.writes[COUNTS]).toBeUndefined()
+  })
+
+  test('the report of a seat gets a line naming the file it was told to write: its size, or MISSING', async ($, on) => {
+    const w = world(on)
+    w.exists.add('/out/a.md')
+    w.sizes['/out/a.md'] = 8396
+    const a = await spawn($, 'Research X. Output path: /out/a.md. Write before returning.')
+    const b = await spawn($, 'Research Y and write your findings to /out/b.md when done.')
+    const c = await spawn($, 'Say hello.')
+    expect(await report($, a.agentId)).toEqual({ text: '[output file: /out/a.md, 8.2 KB]\nfindings' })
+    expect(await report($, b.agentId)).toEqual({ text: '[output file MISSING: /out/b.md]\nfindings' })
+    // No path in the prompt, an empty report, and a report nobody spawned here all pass untouched.
+    expect(await report($, c.agentId)).toEqual({ text: 'findings' })
+    expect(await report($, a.agentId, '')).toEqual({ text: '' })
+    expect(await report($, 'someone-else')).toEqual({ text: 'findings' })
+  })
+
+  test('a check that errors delivers the report as it was, and a report is never consumed', async ($, on) => {
+    const w = world(on)
+    w.exists.add('/out/a.md')
+    const a = await spawn($, 'Write to /out/a.md.')
+    w.statFail = 'EACCES'
+    expect(await report($, a.agentId)).toEqual({ text: 'findings' })
+    w.statFail = null
+    const r = await report($, a.agentId, 'failed halfway', 'failed')
+    expect(r.consumed).toBeUndefined()
+    expect(r.text).toBe('[output file: /out/a.md, 0 B]\nfailed halfway')
+  })
+
+  test('the output path is the first absolute file after "write" or "output", never an input, a URL or a bare name', () => {
+    expect(outputPathIn('Read /in/spec.md then write the audit to ~/out/audit.md.')).toBe('/Users/alcatraz627/out/audit.md')
+    expect(outputPathIn('Output path (write before returning): /out/x.json')).toBe('/out/x.json')
+    expect(outputPathIn('Output notes: https://example.com/page.html and a bare report.md')).toBeNull()
+    expect(outputPathIn('Fix the bug in /src/a.ts')).toBeNull()
+  })
+
+  test('peer mail in and out is logged by kind, agent, first 80 characters and time, and always passed on', async ($, on) => {
+    const w = world(on)
+    await boot($, w)
+    delete w.files[WIRE]
+    delete w.writes[WIRE]
+    const long = 'from a PEER agent:\n' + 'word '.repeat(40)
+    const got = await $.session.receive({ origin: { kind: 'peer' }, text: long, agentId: 'a1' } as any)
+    const sent = await $.session.send({ to: 'peer-x', text: 'ping', origin: { kind: 'model' } } as any)
+    // Passed on untouched, never consumed.
+    expect(got).toEqual({ text: long })
+    expect(sent).toEqual({ isDelivered: true })
+    await w.clock.advance(61_000)
+    const rows = (Object.values(JSON.parse(w.writes[WIRE]!)) as any[][]).flat()
+    expect(rows.length).toBe(2)
+    expect(rows[0]).toMatchObject({ dir: 'receive', kind: 'peer', agent: 'a1' })
+    expect(rows[0].head).toBe(long.replace(/\s+/g, ' ').trim().slice(0, 80))
+    expect(rows[0].head.length).toBe(80)
+    expect(new Date(rows[0].at).getTime()).toBeGreaterThanOrEqual(NOW)
+    expect(rows[1]).toMatchObject({ dir: 'send', kind: 'model', agent: null, to: 'peer-x', head: 'ping' })
   })
 })

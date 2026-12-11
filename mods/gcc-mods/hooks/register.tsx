@@ -9,12 +9,12 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, UiPressArgument } from 'claude-code'
 
-import type { Catchup, Decide, DecideSet, SidePage, GoalView, GoalsSnap, Images, McpRow, Meter, Msg, Preset, Seat, Side, SideTab, SideTask, TaskRow } from '../types'
+import type { Catchup, Decide, DecideSet, SidePage, GoalView, GoalsSnap, Images, McpRow, Meter, ModRow, Msg, Preset, Seat, Side, SideTab, SideTask, TaskRow } from '../types'
 import {
-  CLAUDE_BIN, DP_REG, DP_URL, GCC, HOME, IMAGE_ID, PATH_RE, SIDE_ID, SIDE_TABS, TRAIL_RE, VIEWS,
-  BAR_COLS, abs, ago, agoPhrase, resumeLines, alignRows, blockBar, clip, contextCategoryRows, topMemoryFiles, costFrom, cut, deliveryStateOf, dur, emptyDecide, emptyIdle, emptyImages, emptyMail, emptyMeter, emptySide, estTokens, firstLine, goalCounts, hookScripts, human, imageNumsOf, initialView, isNewMail, isSideTab, jsonOr, linkFor, mcpFileMap, overviewItems, parseMcpList, plural, pluginCost, pluginRows, serverCost, sharePct, sid8, summarizeFires, switchesOf, taskView, tilde,
+  CLAUDE_BIN, DP_REG, DP_URL, GCC, HOME, IMAGE_ID, LOGS, PATH_RE, SIDE_ID, SIDE_TABS, TRAIL_RE, VIEWS,
+  BAR_COLS, abs, ago, agoPhrase, appendWire, resumeLines, alignRows, blockBar, clip, contextCategoryRows, topMemoryFiles, costFrom, cut, deliveryStateOf, dur, emptyDecide, emptyIdle, emptyImages, emptyMail, emptyMeter, emptySide, estTokens, fileSize, firstLine, goalCounts, headOf, hookScripts, human, imageNumsOf, initialView, isNewMail, isSideTab, isoWeek, jsonOr, linkFor, mcpFileMap, mergeFires, modNameOf, modRows, outputPathIn, overviewItems, parseMcpList, plural, pluginCost, pluginRows, serverCost, sharePct, sid8, summarizeFires, switchesOf, taskView, tilde,
 } from './lib'
-import type { El, Switches } from './lib'
+import type { El, Switches, WireRow } from './lib'
 import { deskLine, deskTurnEnded, deskTurnStarted, startDeskPoll } from './desk'
 
 type $T = EngineInterface
@@ -47,6 +47,70 @@ const isOn = async ($: $T) => (await read($, enabledAtom)) ?? startOn
 
 const WAKE_GAP_MS = 10 * 60_000
 const OUTPUT_RE = /(?:~|\/)[\w.@+%\-\/]+\.(?:md|json|txt|html)\b/
+
+// Fire counts and wire rows, held in memory and written out by flushLogs on the
+// minute timer, so a handler never touches a file. A crash loses what was not yet
+// flushed, so the counts are a floor.
+const fires = new Map<string, number>()
+let wireRows: WireRow[] = []
+let flushing = false
+
+// Every handler's first line is fire('<event>[.<matcher>]'), so it counts its own
+// calls. The validator needs `on` spelled out at each call, so the count cannot
+// be added by wrapping `on`.
+const fire = (name: string) => void fires.set(name, (fires.get(name) ?? 0) + 1)
+
+// Read a log file as an object. null means it exists but could not be read, so
+// the flush leaves it alone; a file that is not there yet starts empty.
+async function readLog($: $T, file: string): Promise<unknown | null> {
+  try {
+    return jsonOr<unknown>(await $.fs.read(file), {})
+  } catch {
+    return (await fileExists($, file)) ? null : {}
+  }
+}
+
+// Merge what this process counted into logs/mods/gcc-mods.json (week to handler to
+// count, the shape the other mods keep) and append its wire rows to
+// gcc-mods-wire.json. What was written leaves the buffers; a failed write keeps
+// them for the next flush. Two sessions flushing in the same instant can lose
+// one update: the counts are a floor.
+async function flushLogs($: $T) {
+  if (flushing || (!fires.size && !wireRows.length)) return
+  flushing = true
+  try {
+    const now = await $.clock.now()
+    if (fires.size) {
+      const sent = new Map(fires)
+      const file = LOGS + '/gcc-mods.json'
+      const base = await readLog($, file)
+      if (base !== null) {
+        await $.fs.write(file, JSON.stringify(mergeFires(base, sent, isoWeek(now)), null, 2) + '\n')
+        for (const [k, n] of sent) {
+          const left = (fires.get(k) ?? 0) - n
+          if (left > 0) fires.set(k, left)
+          else fires.delete(k)
+        }
+      }
+    }
+    if (wireRows.length) {
+      const sent = wireRows.slice()
+      const file = LOGS + '/gcc-mods-wire.json'
+      const base = await readLog($, file)
+      if (base !== null) {
+        await $.fs.write(file, JSON.stringify(appendWire(base, sent), null, 2) + '\n')
+        wireRows = wireRows.slice(sent.length)
+      }
+    }
+  } catch {
+    // The buffers stay for the next flush.
+  } finally {
+    flushing = false
+  }
+}
+
+// What the seats were told to write, by agent id, for the report that follows.
+const seatOutputs = new Map<string, string>()
 
 type Ran = { ok: boolean; out: string; err: string; code: number }
 
@@ -905,6 +969,30 @@ async function followTasks($: $T, isCreate: boolean) {
   await refreshTaskPane($)
 }
 
+// One row per mod in CLAUDE_CODE_PLUGIN_DIRS, with this week's fire counts from
+// logs/mods/<mod>.json. This process's own counts are flushed first so the tab
+// is current.
+async function refreshModsPane($: $T) {
+  const now = await $.clock.now()
+  try {
+    await flushLogs($)
+    const dirs = ((await $.env.get('CLAUDE_CODE_PLUGIN_DIRS')) ?? '').split(':').map(d => d.trim()).filter(Boolean)
+    if (!dirs.length) {
+      await update($, sideAtom, x => ({ ...x, mods: { rows: [], at: now, error: 'none loaded' } }))
+      return
+    }
+    const inputs: { dir: string; manifest: string | null; log: string | null }[] = []
+    for (const dir of dirs) {
+      const manifest = await readText($, dir + '/.claude-plugin/plugin.json')
+      inputs.push({ dir, manifest, log: await readText($, LOGS + '/' + modNameOf(dir, manifest) + '.json') })
+    }
+    const rows = modRows(inputs, isoWeek(now), await isOn($))
+    await update($, sideAtom, x => ({ ...x, mods: { rows, at: now, error: null } }))
+  } catch {
+    await update($, sideAtom, x => ({ ...x, mods: { ...x.mods, at: now, error: 'unreadable' } }))
+  }
+}
+
 async function refreshPluginsPane($: $T) {
   const now = await $.clock.now()
   try {
@@ -991,6 +1079,7 @@ async function refreshSide($: $T) {
   try {
     await refreshTaskPane($)
     await refreshPluginsPane($)
+    await refreshModsPane($)
     await refreshFiresPane($)
     await refreshCostPane($)
     await refreshMcpPane($)
@@ -1005,6 +1094,7 @@ async function openSide($: $T) {
   const placed = await $.ui.open({ id: SIDE_ID, title: 'gcc', columns: 100 })
   await refreshTaskPane($)
   await refreshPluginsPane($)
+  await refreshModsPane($)
   await refreshFiresPane($)
   await refreshCostPane($)
   // The health check takes seconds; the pane fills in when it lands.
@@ -1072,6 +1162,13 @@ function sidePane(el: El, side: Side, meter: Meter, now: number, cols: number, p
   const plugTok = (name: string) => pluginCost(side.cost, name)
   const plugDetail = plugEnabled.length + ' enabled' + (plugOff ? ' · ' + plugOff + ' off' : '')
 
+  const modAll = side.mods.rows
+  const modOff = modAll.filter(m => m.state === 'OFF').length
+  const modsDetail = side.mods.error ?? (modAll.length ? modAll.length + ' loaded' + (modOff ? ' · ' + modOff + ' off' : '') : 'reading')
+  const modFires = (m: ModRow) => (m.fires === null ? 'n/a' : human(m.fires))
+  // Only gcc-mods has a switch, and /hub on is how it comes back.
+  const modState = (m: ModRow) => (m.state === 'OFF' ? 'OFF (/hub on)' : m.state)
+
   const fired = side.fires.rows.reduce((n, r) => n + r.fired, 0)
   const chars = side.fires.rows.reduce((n, r) => n + r.chars, 0)
   const fireDetail = side.fires.error ?? (fired ? fired + ' fired · ' + human(chars) + ' chars' : 'nothing yet')
@@ -1122,6 +1219,11 @@ function sidePane(el: El, side: Side, meter: Meter, now: number, cols: number, p
       ...p.shown.map(x => line('p' + x.id, x.name + (plugTok(x.name) !== null ? '  ~' + human(plugTok(x.name)!) + ' tok' : ''), undefined, true)),
       ...(p.fold ? [line('p-fold', p.fold, undefined, true)] : []),
     ]
+    const mo = overviewItems(modAll, rest => '+' + rest.length + ' more loaded')
+    const modLines = [
+      ...mo.shown.map(m => line('mo' + m.name, m.name + '  ' + modState(m) + ' · ' + modFires(m), m.state === 'OFF' ? WARN : undefined, m.state === 'ON')),
+      ...(mo.fold ? [line('mo-fold', mo.fold, undefined, true)] : []),
+    ]
     const f = overviewItems(side.fires.rows, rest => '+' + rest.length + ' more hooks')
     const fireLines = [
       ...f.shown.map(r => line('f' + r.plug, r.plug + '  ' + r.fired + '× · ' + human(r.chars) + ' chars', undefined, true)),
@@ -1137,7 +1239,7 @@ function sidePane(el: El, side: Side, meter: Meter, now: number, cols: number, p
       ...dp.shown.map(p => line('d' + p.slug, '⚖ ' + p.title + '  ' + pageWhere(p), p.isHere && !p.isDismissed ? HEAD : undefined, !p.isHere || p.isDismissed)),
       ...(dp.fold ? [line('d-fold', dp.fold, undefined, true)] : []),
     ]
-    return [section('tasks', 'Tasks', tasksDetail, taskLines), section('decisions', 'Decision pages', pagesDetail, pageLines), section('mcp', 'MCP servers', mcpDetail, mcpLines), section('plugins', 'Plugins', plugDetail, plugLines), section('injections', 'Injections', fireDetail, fireLines), section('context', 'Context', ctxDetail, ctxLines)]
+    return [section('tasks', 'Tasks', tasksDetail, taskLines), section('decisions', 'Decision pages', pagesDetail, pageLines), section('mcp', 'MCP servers', mcpDetail, mcpLines), section('plugins', 'Plugins', plugDetail, plugLines), section('mods', 'Mods', modsDetail, modLines), section('injections', 'Injections', fireDetail, fireLines), section('context', 'Context', ctxDetail, ctxLines)]
   }
 
   const back = <Text key="back" dimColor>→ /hub side overview</Text>
@@ -1184,6 +1286,20 @@ function sidePane(el: El, side: Side, meter: Meter, now: number, cols: number, p
           : line('pl-none', 'no plugins found', undefined, true),
         line('pl-note', side.cost.ok ? '~tok = skill listings plus MCP tool schemas the plugin ships; its agents, commands and hooks are not itemized' : '~tok n/a: the engine gave no context breakdown', undefined, true),
       ]
+    }
+    if (tab === 'mods') {
+      if (!modAll.length) return [head('Mods', modsDetail), line('mo-none', side.mods.error ?? 'none loaded', undefined, true)]
+      const wk = isoWeek(now).slice(5)
+      const aligned = alignRows(['mod', 'state', 'does', 'fires ' + wk], modAll.map(m => [m.name, modState(m), m.does, modFires(m)]), width)
+      const out = [head('Mods', modsDetail), line('mo-h', aligned[0]!, undefined, true)]
+      modAll.forEach((m, i) => {
+        out.push(line('mo' + i, aligned[i + 1]!, m.state === 'OFF' ? WARN : undefined))
+        const w = Math.max(0, ...m.handlers.map(h => h.name.length))
+        for (const h of m.handlers) out.push(line('mo' + i + '-' + h.name, '  ' + h.name.padEnd(w) + '  ' + h.n, undefined, true))
+        if (m.fires === null) out.push(line('mo' + i + '-n', '  no counts kept', undefined, true))
+      })
+      out.push(line('mo-note', 'fires = handler calls this week · logs/mods/<mod>.json', undefined, true))
+      return out
     }
     if (tab === 'injections') {
       const rows = side.fires.rows
@@ -1262,10 +1378,11 @@ export const register: Register = (on, options) => {
   // /hub and the timers exist in every session, on or off; the timers do
   // nothing while the mod is off, so /hub on can turn it on at any point.
   on('session.start', async ($, e, next) => {
+    fire('session.start')
     await $.command.register({
       name: 'hub',
-      description: 'gcc-mods switch for this session: on, off, band (show or hide the row above the prompt), side (open the display-only side pane, or switch its tab: overview, tasks, decisions, mcp, plugins, injections, context; side off closes it), dismiss [slug] (take a decision page off the bar, the side pane keeps it), restore <slug>, preset (band look S1, S2 or S3).',
-      argumentHint: '[on|off|band|side [overview|tasks|decisions|mcp|plugins|injections|context|off]|dismiss [slug]|restore <slug>|preset S1|S2|S3]',
+      description: 'gcc-mods switch for this session: on, off, band (show or hide the row above the prompt), side (open the display-only side pane, or switch its tab: overview, tasks, decisions, mcp, plugins, mods, injections, context; side off closes it), dismiss [slug] (take a decision page off the bar, the side pane keeps it), restore <slug>, preset (band look S1, S2 or S3).',
+      argumentHint: '[on|off|band|side [overview|tasks|decisions|mcp|plugins|mods|injections|context|off]|dismiss [slug]|restore <slug>|preset S1|S2|S3]',
       immediate: true,
     })
     // The frontdesk poll lives in desk.ts (hooks.json allows one module per plugin).
@@ -1276,6 +1393,8 @@ export const register: Register = (on, options) => {
 
     // Slow timers: the stores other sessions and the owner write to.
     $.clock.every(60_000, async () => {
+      // Counts and wire rows are written whether the mod is on or off.
+      await flushLogs($)
       if (!(await isOn($))) return
       if (sw.wake) {
         await refreshMail($)
@@ -1300,6 +1419,7 @@ export const register: Register = (on, options) => {
   // /clear, /resume, /compact and /fork raise no session.start, and the
   // checkpoint offer is the whole point of this moment.
   on('classic.SessionStart', { source: ['clear', 'resume', 'compact', 'fork', 'startup'] }, async ($, e, next) => {
+    fire('classic.SessionStart')
     // A /clear in a session that was on starts the next one on, once.
     if (e.source === 'clear' && (await read($, enabledAtom)) === null && (await takeCarry($))) await update($, enabledAtom, () => true)
     // The task list belongs to a session: look the store up again after a clear or resume.
@@ -1315,11 +1435,72 @@ export const register: Register = (on, options) => {
   })
 
   on('session.end', async ($, e, next) => {
+    fire('session.end')
+    await flushLogs($)
     if (e.reason === 'clear' && (await read($, enabledAtom)) === true) await leaveCarry($)
     return next(e)
   })
 
+  // ── always on, like /hub and the desk poll: neither looks at the /hub switch ──
+
+  // A seat's report arrives with a line saying whether the file it was told to
+  // write is there. The report is never taken, and any error delivers it as it was.
+  on('agent.spawn', async ($, e, next) => {
+    fire('agent.spawn')
+    let path: string | null = null
+    try {
+      path = e.workflow || e.isTeammate || e.resume ? null : outputPathIn(e.prompt ?? '')
+    } catch {
+      // No path found: the report goes through as it is.
+    }
+    const started = await next(e)
+    if (path && started.agentId) {
+      seatOutputs.set(started.agentId, path)
+      if (seatOutputs.size > 200) seatOutputs.delete(seatOutputs.keys().next().value!)
+    }
+    return started
+  })
+
+  on('agent.report', async ($, e, next) => {
+    fire('agent.report')
+    const report = await next(e)
+    try {
+      const path = seatOutputs.get(e.agentId)
+      if (!path || report.consumed !== undefined || !report.text) return report
+      if (!(await $.fs.exists(path))) return { ...report, text: '[output file MISSING: ' + path + ']\n' + report.text }
+      const { size } = await $.fs.stat(path)
+      return { ...report, text: '[output file: ' + path + ', ' + fileSize(size) + ']\n' + report.text }
+    } catch {
+      return report
+    }
+  })
+
+  // Peer mail and sends, observed only: kind, agent, the first words, and when.
+  // The rows are written with the counts, so a halted session still logs them.
+  on('session.receive', async ($, e, next) => {
+    fire('session.receive')
+    try {
+      wireRows.push({ at: new Date(await $.clock.now()).toISOString(), dir: 'receive', kind: e.origin.kind, agent: e.agentId ?? null, head: headOf(e.text) })
+      if (wireRows.length > 1000) wireRows.shift()
+    } catch {
+      // A log line never gets in the way of a delivery.
+    }
+    return next(e)
+  })
+
+  on('session.send', async ($, e, next) => {
+    fire('session.send')
+    try {
+      wireRows.push({ at: new Date(await $.clock.now()).toISOString(), dir: 'send', kind: e.origin.kind, agent: e.agentId ?? null, to: e.to, head: headOf(e.text) })
+      if (wireRows.length > 1000) wireRows.shift()
+    } catch {
+      // A log line never gets in the way of a send.
+    }
+    return next(e)
+  })
+
   on('command.run', { command: 'hub' }, async ($, e) => {
+    fire('command.run.hub')
     const want = e.args.trim()
     const [verb = '', arg = ''] = want.split(/\s+/)
     if (verb === 'off') {
@@ -1371,6 +1552,7 @@ export const register: Register = (on, options) => {
   // ── hygiene ──
   if (sw.hygiene) {
     on('ui.render', { component: 'AssistantMessage' }, async ($, e, next) => {
+      fire('ui.render.AssistantMessage')
       const text = e.props.text
       if (!text || !/[~/]/.test(text) || !(await isOn($))) return next(e)
       const rewritten = await rewritePaths($, text, await cwdOf($))
@@ -1379,6 +1561,7 @@ export const register: Register = (on, options) => {
     })
 
     on('ui.render', { component: 'UserMessage' }, async ($, e, next) => {
+      fire('ui.render.UserMessage')
       const kind = (e.props.origin as { kind?: string } | undefined)?.kind
       if (e.props.isExpanded || !(await isOn($))) return next(e)
       const { Box, Text } = $.ui.resolve(e) as El
@@ -1420,6 +1603,7 @@ export const register: Register = (on, options) => {
   // ── continuity: the gauge ──
   if (sw.continuity) {
     on('session.measure', async ($, e, next) => {
+      fire('session.measure')
       if (!(await isOn($))) return next(e)
       const now = await $.clock.now()
       const week = e.rateLimits.find(r => r.kind === 'seven_day')?.percentUsed ?? null
@@ -1431,6 +1615,7 @@ export const register: Register = (on, options) => {
   // ── fleet: seats tracked for the landing toast and the unread-report wake ──
   if (sw.fleet) {
     on('tool.call', { tool: 'Agent' }, async ($, e, next) => {
+      fire('tool.call.Agent')
       if (!(await isOn($))) return next(e)
       const now = await $.clock.now()
       const seat: Seat = {
@@ -1461,10 +1646,12 @@ export const register: Register = (on, options) => {
       return ran
     })
     on('classic.SubagentStop', async ($, e, next) => {
+      fire('classic.SubagentStop')
       if (await isOn($)) await landSeat($, s => s.agentId === e.agent_id)
       return next(e)
     })
     on('ui.render', { component: 'Spinner' }, async ($, e, next) => {
+      fire('ui.render.Spinner')
       if (!(await isOn($))) return next(e)
       const n = runningSeats(await read($, seatsAtom)).length
       if (!n) return next(e)
@@ -1474,11 +1661,13 @@ export const register: Register = (on, options) => {
 
   // The side pane's task rows follow the Task tool.
   on('tool.call', { tool: 'TaskCreate' }, async ($, e, next) => {
+    fire('tool.call.TaskCreate')
     const ran = await next(e)
     await followTasks($, true)
     return ran
   })
   on('tool.call', { tool: 'TaskUpdate' }, async ($, e, next) => {
+    fire('tool.call.TaskUpdate')
     const ran = await next(e)
     await followTasks($, false)
     return ran
@@ -1486,18 +1675,21 @@ export const register: Register = (on, options) => {
 
   // The validator reads matcher values only when they are spelled out: 'gcc-side' is SIDE_ID.
   on('ui.close', { id: 'gcc-side' }, async ($, e, next) => {
+    fire('ui.close.gcc-side')
     await update($, sideAtom, x => ({ ...x, isOpen: false }))
     return next(e)
   })
 
   // A typed prompt ends the idle stretch and retires the continue offer.
   on('prompt.submit', async ($, e, next) => {
+    fire('prompt.submit')
     await deskTurnStarted($)
     if (await isOn($)) await update($, idleAtom, i => ({ ...i, since: null, continueOfferedAt: null }))
     return next(e)
   })
 
   on('turn.complete', async ($, e, next) => {
+    fire('turn.complete')
     if (!e.agentId) await deskTurnEnded($)
     const r = await next(e)
     if (!(await isOn($))) return r
@@ -1511,6 +1703,7 @@ export const register: Register = (on, options) => {
   })
 
   on('classic.Stop', async ($, e, next) => {
+    fire('classic.Stop')
     const r = await next(e)
     if (e.agent_id || !(await isOn($))) return r
     // A blocked stop is not a finished turn: the same turn carries on.
@@ -1523,14 +1716,17 @@ export const register: Register = (on, options) => {
   })
 
   on('ui.render', { component: 'Pane', requestId: 'gcc-side' }, async ($, e) => {
+    fire('ui.render.Pane.gcc-side')
     return sidePane($.ui.resolve(e) as El, await read($, sideAtom), await read($, meterAtom), await $.clock.now(), e.props.bodyColumns, await sidePages($))
   })
 
   on('ui.render', { component: 'Pane', requestId: 'gcc-image' }, async ($, e) => {
+    fire('ui.render.Pane.gcc-image')
     return imagePane($.ui.resolve(e) as El, await read($, imagesAtom), e.props.bodyColumns)
   })
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
+    fire('ui.render.AbovePrompt')
     const v = await read($, viewAtom)
     if (e.props.hasSurvey || v.isBandHidden || !(await isOn($))) return next(e)
     const drawn = await band($, $.ui.resolve(e) as El, await $.clock.now(), sw, await cwdOf($))
