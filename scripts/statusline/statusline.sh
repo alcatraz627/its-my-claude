@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
-# Claude Code statusline v5: five category rows (who, spend, code, work, system)
+# Claude Code statusline v6: three rows (who, spend, owner) plus an overflow row when needed
 # Config: ~/.claude/statusline.conf  |  Detail hint: /tmp/claude-detail-$PPID
 # Daemon: ~/.claude/scripts/process-stats-daemon.sh (collects slow data every 4s)
 # Layout and visual rules: ~/.claude/conventions/mods-handbook.md
 #
-# Flow: JSON stdin → parse → daemon read → conditions → five rows → print
-# Each row starts with its category glyph. Optional segments appear only when
-# they apply. Width: segments are dropped from the right end of a row as the
-# terminal narrows, and low-value ones go first (see the show_* thresholds).
+# Flow: JSON stdin → parse → daemon read → conditions → segments → rows → print
+# Each row starts with its glyph. Optional segments appear only when they apply.
+# Width: when a row is too wide it gives up segments in the order of its drop list
+# (ROW*_DROP, near the end of this file); they move to a fourth, overflow row, and what
+# does not fit there is dropped. Never more than 4 rows.
+# The show_* thresholds still decide which optional segments exist at a width.
 
 set -uo pipefail
 # Note: set -e intentionally omitted: (( expr )) returns exit 1 when false,
@@ -841,12 +843,13 @@ TPATH_FWD="/tmp/claude-tpath-${PPID}"
 [[ -n "${transcript:-}" ]] && echo "$transcript" > "$TPATH_FWD" 2>/dev/null || true
 
 # ══════════════════════════════════════════════════════════════════════
-# RENDERING: five rows, each led by its category glyph.
-#   who    dir, ide, model + effort, ipc, sid, up, idle
+# SEGMENTS, then ROWS. The segment sections below build each piece of text and
+# store it under a key. The composer at the end lays them out:
+#   who    dir + branch, ide, model + effort, agent, ipc alias · sid, up, idle
 #   spend  context, cache, 5h/wk limits, cost, ping + hit, out share
-#   code   branch, changed, lines, conflicts, stash, notes, tests, PR, runtimes
-#   work   agents, tools, focus, decisions, checkpoint drift, exit, eff, speed
-#   system cpu, mem, net, disk, ports, pm2, mcp, cloud, sudo, tmux, docker, act
+#   owner  what needs the owner first (desk, decisions, catchup, checkpoint drift,
+#          exit, edited), then changes, services, notes · files, net, cpu, mem, cc
+#   more   only when something did not fit: the spilled segments, as many as fit
 # Visual rules: conventions/mods-handbook.md (chips, colour, glyphs, links).
 # Escapes are real ESC bytes so _vlen can measure them.
 # ══════════════════════════════════════════════════════════════════════
@@ -864,11 +867,13 @@ _SEP="${C_FAINT} │ ${rst}"
 
 # Category glyphs (Nerd Font when icons=1, plain otherwise)
 if (( use_icons )); then
-  G_WHO=$'\xef\x80\x87'; G_SPEND='$'; G_CODE=$'\xee\x82\xa0'; G_WORK=$'\xef\x82\xad'; G_SYS=$'\xef\x8b\x9b'
-  G_MAIL=$'\xef\x83\xa0'; G_CKPT=$'\xef\x83\x87'; G_DEC=$'\xef\x83\xa3'
+  G_WHO=$'\xef\x80\x87'; G_SPEND=$'\xef\x85\x95'; G_CODE=$'\xee\x82\xa0'; G_WORK=$'\xef\x82\xad'; G_SYS=$'\xef\x8b\x9b'
+  G_MAIL=$'\xef\x83\xa0'; G_CKPT=$'\xef\x83\x87'; G_DEC=$'\xef\x83\xa3'; G_MORE=$'\xef\x85\x81'
+  G_RESET=$'\xef\x80\xa1'; G_OKI=$'\xef\x80\x8c'; G_XI=$'\xef\x80\x8d'
 else
   G_WHO='@'; G_SPEND='$'; G_CODE='⎇'; G_WORK='⚒'; G_SYS='▣'
-  G_MAIL='✉'; G_CKPT='↻'; G_DEC='◆'
+  G_MAIL='✉'; G_CKPT='↻'; G_DEC='◆'; G_MORE='…'
+  G_RESET='↻'; G_OKI='✓'; G_XI='✗'
 fi
 
 # Width thresholds for optional segments. Dropped in this order as the
@@ -939,32 +944,35 @@ _docurl() { # file path -> file:// link; the OS default app opens it (markdown g
   _URL="file://${1// /%20}"
 }
 
-# Row builder: segments are appended left to right; a segment that no longer
-# fits ends the row there, so a row is never wider than the terminal.
-_R_OUT=""; _R_LEN=0; _R_N=0; _R_FULL=0
-_row_start() { _R_OUT="$2$1${rst} "; _R_LEN=2; _R_N=0; _R_FULL=0; }
+# Segments are built first, each under a key (_sg), and laid out into rows at the end.
+# _add appends one to the row being built and refuses it when it does not fit.
+_R_OUT=""; _R_LEN=0; _R_N=0
+SGK=(); SGT=()
+_sg() { SGK+=("$1"); SGT+=("$2"); return 0; }
+_find() { # text of the segment stored under key $1 -> _FOUND
+  local _fi
+  for ((_fi=0; _fi<${#SGK[@]}; _fi++)); do
+    if [[ "${SGK[_fi]}" == "$1" ]]; then _FOUND="${SGT[_fi]}"; return 0; fi
+  done
+  _FOUND=""; return 1
+}
 _add() {
-  (( _R_FULL )) && return 1
   [[ -z "$1" ]] && return 1
   _vlen "$1"
   local need=$(( _R_LEN + _VLEN + (_R_N > 0 ? 3 : 0) ))
-  if (( need > cols )); then _R_FULL=1; return 1; fi
+  if (( need > cols )); then return 1; fi
   if (( _R_N > 0 )); then _R_OUT+="$_SEP"; _R_LEN=$(( _R_LEN + 3 )); fi
   _R_OUT+="$1${rst}"; _R_LEN=$(( _R_LEN + _VLEN )); _R_N=$(( _R_N + 1 ))
   return 0
 }
-# %s, not %b: every escape here is a real byte, and %b would read the backslash
-# of an OSC 8 terminator as the start of an octal escape ("ESC\" + "6 decisions").
-_row_print() { if (( _R_N > 0 )); then printf '%s\n' "$_R_OUT"; fi; }
 
-# ── ROW 1: who ─────────────────────────────────────────────────────
-_row_start "$G_WHO" "$C_WHO"
+# ── segments: who ────────────────────────────────────────
 
-if seg_on dir 1; then _add "${C_WHO}${bld}${shortdir}"; fi
+if seg_on dir 1; then _sg dir "${C_WHO}${bld}${shortdir}"; fi
 
 if [[ -n "${ide_name:-}" ]]; then
   case "$ide_name" in *Visual*|*VS*Code*) _is="vsc";; *Cursor*) _is="cur";; *) _is="ide";; esac
-  _add "${C_LBL}${_is}"
+  _sg ide "${C_LBL}${_is}"
 fi
 
 # Model plus effort meter (▮▮▮▯ from effort.level)
@@ -988,11 +996,11 @@ if seg_on model 1 && [[ -n "${model_name:-}" ]]; then
     (( cols >= 90 )) && _et+=" ${_te_lvl}"
     if (( ${_te_faded:-0} )); then _mseg+=" ${C_LBL}${_et}"; else _mseg+=" ${_ec}${_et}${rst}"; fi
   fi
-  _add "$_mseg"
+  _sg model "$_mseg"
 fi
 
 if seg_on agent "$has_agent" && (( has_agent )); then
-  _add "${C_WARN}[${agent_name}] ${_spin}"
+  _sg agent "${C_WARN}[${agent_name}] ${_spin}"
 fi
 
 # ipc alias in purple; the mail icon is blue with unseen mail (or unknown), grey with none
@@ -1007,28 +1015,32 @@ if seg_on ipc 1 && [[ -n "${session_id:-}" ]]; then
     [[ "${ipc_unseen:-}" == "0" && ( "${ipc_unseen_for:-}" == "$_ipc_alias" || "${ipc_unseen_for:-}" == "?" ) ]] && _mc="$C_LBL"
     # Click opens the session hub, where the mail is listed
     _link "http://127.0.0.1:${CLAUDE_HUB_PORT:-5400}/" "${_mc}${G_MAIL} ${C_CODE}${_ipc_alias}"
-    _add "$_LNK"
+    _sg ipc "$_LNK"
   fi
 fi
 
 # sid: click opens the raw session transcript
+# _SID_FOLD is the bare id the ipc alias carries when the two share a slot (alias · id)
+_SID_FOLD=""
 if seg_on session_id 1 && [[ -n "${sid_short:-}" ]]; then
+  _SID_FOLD="${C_STRONG}${sid_short}"
   if [[ -n "${transcript:-}" && "$transcript" == /* ]]; then
-    _docurl "$transcript"; _link "$_URL" "${C_LBL}sid ${C_STRONG}${sid_short}"; _add "$_LNK"
-  else _add "${C_LBL}sid ${C_STRONG}${sid_short}"; fi
+    _docurl "$transcript"; _link "$_URL" "${C_LBL}sid ${C_STRONG}${sid_short}"; _sg sid "$_LNK"
+    _link "$_URL" "$_SID_FOLD"; _SID_FOLD="$_LNK"
+  else _sg sid "${C_LBL}sid ${C_STRONG}${sid_short}"; fi
 fi
 
 # Session age: white under 2 min, green under 1 h, yellow under 4 h, red after; a WTF chip past 2 days
 if (( show_up )) && seg_on uptime "$has_uptime" && (( has_uptime )); then
   _up_sec=$(( ${duration_ms%.*} / 1000 ))
   _dur "$_up_sec"
-  if (( _up_sec > 172800 )); then _chip "${C_BAD}${bld}up ${_D} WTF"; _add "$_CHIP"
+  if (( _up_sec > 172800 )); then _chip "${C_BAD}${bld}up ${_D} WTF"; _sg up "$_CHIP"
   else
     if   (( _up_sec < 120 ));   then _uc="$C_WHITE"
     elif (( _up_sec < 3600 ));  then _uc="$C_OK"
     elif (( _up_sec < 14400 )); then _uc="$C_WARN"
     else                             _uc="$C_BAD"; fi
-    _add "${C_LBL}up ${_uc}${_D}"
+    _sg up "${C_LBL}up ${_uc}${_D}"
   fi
 fi
 
@@ -1036,12 +1048,10 @@ fi
 if (( show_idle )) && seg_on latency "$has_latency" && (( has_latency )); then
   _dur "$render_lat_s"
   if (( render_lat_s >= 1800 )); then _ic="$C_WARN"; else _ic="$C_FG"; fi
-  _add "${C_LBL}idle ${_ic}${_D}"
+  _sg idle "${C_LBL}idle ${_ic}${_D}"
 fi
-_row_print
 
-# ── ROW 2: spend ───────────────────────────────────────────────────
-_row_start "$G_SPEND" "$C_SPEND"
+# ── segments: spend ────────────────────────────────────────
 
 # Context: used percent and tokens, two-tone gauge with a tick at the 70% auto-compact line
 _used=""
@@ -1066,7 +1076,7 @@ if seg_on context 1 && [[ -n "$_used" ]]; then
   _cseg+="$_gauge"
   if (( _used >= 70 )) && [[ ! -f "/tmp/claude-compact-through/${session_id}" ]]; then _cseg+=" ${C_BAD}gate"; fi
   if (( _used >= 60 )); then _cseg+=" ${C_WARN}dump?"; fi
-  _add "$_cseg"
+  _sg ctx "$_cseg"
 
   # Context history sparkline and turns-to-full estimate
   SPARK_FILE="/tmp/claude-sparkline-${PPID}"
@@ -1108,7 +1118,7 @@ if seg_on context 1 && [[ -n "$_used" ]]; then
           fi
         fi
       fi
-      _add "$_l2_spark"
+      _sg spark "$_l2_spark"
     fi
   fi
 fi
@@ -1120,7 +1130,7 @@ if [[ "${pc_state:-}" == "warm" || "${pc_state:-}" == "cold" ]]; then
     _left=$(( _pc_exp - _NOW )); _dur "$_left"
     if (( _left < 600 )); then _wc="$C_WARN"; else _wc="$C_FG"; fi
     _chip "${C_OK}●${C_FG} warm${C_LBL} · ${_wc}cold in ${_D}"
-    _add "$_CHIP"
+    _sg cache "$_CHIP"
   else
     # Price: tokens x 2 (1 h cache write) x the model's input rate, from model-rates.tsv
     _price=""
@@ -1139,7 +1149,7 @@ if [[ "${pc_state:-}" == "warm" || "${pc_state:-}" == "cold" ]]; then
     fi
     if [[ -n "$_price" ]]; then _chip "${C_WARN}○ cold${C_LBL} · ${C_WARN}re-cache ${_price}"
     else _chip "${C_WARN}○ cold"; fi
-    _add "$_CHIP"
+    _sg cache "$_CHIP"
   fi
 fi
 
@@ -1151,12 +1161,12 @@ if seg_on rate "$_has_any_rate" && (( _has_any_rate )); then
     _rp="${r5}%"; (( r5 >= 90 )) && _rp="${_ESC}[5m${_rp}${_ESC}[25m"
     _rseg="${C_LBL}5h ${_rc}${_rp}"
     if seg_on countdown "$has_countdown" && (( has_countdown )) && (( _r5_ep > _NOW )); then
-      _dur "$(( _r5_ep - _NOW ))"; _rseg+=" ${C_LBL}↻${_D}"
+      _dur "$(( _r5_ep - _NOW ))"; _rseg+=" ${C_LBL}${G_RESET}${_D}"
       if (( cols >= 140 )); then
         _clock '%-I:%M%p' "$_r5_ep" r5; [[ -n "$_CLK" ]] && _rseg+=" ${C_LBL}${_CLK}"
       fi
     fi
-    _chip "$_rseg"; _add "$_CHIP"
+    _chip "$_rseg"; _sg r5 "$_CHIP"
   fi
   if (( has_week )); then
     _r7=$(printf "%.0f" "$rate_7d" 2>/dev/null || echo 0)
@@ -1166,9 +1176,9 @@ if seg_on rate "$_has_any_rate" && (( _has_any_rate )); then
       _wseg="${C_LBL}wk ${C_BAD}${_r7}%~"
     else
       _wseg="${C_LBL}wk ${_rc}${_r7}%"
-      if (( _r7_ep > _NOW )); then _dur "$(( _r7_ep - _NOW ))"; _wseg+=" ${C_LBL}↻${_D}"; fi
+      if (( _r7_ep > _NOW )); then _dur "$(( _r7_ep - _NOW ))"; _wseg+=" ${C_LBL}${G_RESET}${_D}"; fi
     fi
-    _chip "$_wseg"; _add "$_CHIP"
+    _chip "$_wseg"; _sg wk "$_CHIP"
   fi
 fi
 
@@ -1190,9 +1200,9 @@ if seg_on cost "$has_cost" && (( has_cost )); then
   if (( cols >= 140 )) && seg_on cost_vel "$has_cost_vel" && (( cost_vel_cpm > 0 )); then
     _cstr+="${C_LBL} · ${C_FG}$(printf '$%d.%02d/min' "$(( cost_vel_cpm / 100 ))" "$(( cost_vel_cpm % 100 ))")"
   fi
-  _chip "$_cstr"; _add "$_CHIP"
+  _chip "$_cstr"; _sg cost "$_CHIP"
 elif (( has_200k )); then
-  _chip "${C_BAD}${bld}200K+"; _add "$_CHIP"
+  _chip "${C_LBL}${ic_cost}${C_BAD}${bld}200K+"; _sg cost "$_CHIP"
 fi
 
 # ping (next keep-warm wake) and cache hit ratio
@@ -1217,42 +1227,40 @@ if (( show_hit )) && seg_on cache_write "$has_cache_write" && (( has_cache_write
   [[ -n "$_ph" ]] && _ph+="${C_LBL} · "
   _ph+="${C_LBL}cw ${C_FG}${cache_write_pct}%"
 fi
-[[ -n "$_ph" ]] && _add "$_ph"
+[[ -n "$_ph" ]] && _sg ph "$_ph"
 
 # Output share of all tokens (end of the row)
 if (( cols >= 140 )) && seg_on out_ratio "$has_out_ratio" && (( has_out_ratio )); then
   if (( out_ratio_pct >= 30 )); then _oc="$C_WARN"; else _oc="$C_FG"; fi
-  _add "${C_LBL}out ${_oc}${out_ratio_pct}%"
+  _sg out "${C_LBL}out ${_oc}${out_ratio_pct}%"
 fi
-_row_print
 
-# ── ROW 3: code ────────────────────────────────────────────────────
-_row_start "$G_CODE" "$C_CODE"
+# ── segments: code ────────────────────────────────────────
 
 if seg_on git 1 && [[ -n "$git_branch" ]]; then
   _gb="${C_CODE}${git_branch}"; [[ "$git_dirty" != "0" ]] && _gb+="*"   # the row glyph already is the branch icon
   (( git_ahead > 0 )) && _gb+=" ${C_OK}↑${git_ahead}"
   (( git_behind > 0 )) && _gb+=" ${C_WARN}↓${git_behind}"
-  _add "$_gb"
+  _sg git "$_gb"
 fi
 
 if seg_on uncommitted "$has_uncommitted" && (( git_uncommitted > 2 )); then
   if (( git_uncommitted > 5 )); then _uc="$C_BAD"; else _uc="$C_WARN"; fi
-  if (( git_uncommitted > 20 )); then _chip "${_uc}${git_uncommitted} changed"; _add "$_CHIP"
-  else _add "${_uc}${git_uncommitted} changed"; fi
+  if (( git_uncommitted > 20 )); then _chip "${_uc}${git_uncommitted} changed"; _sg changed "$_CHIP"
+  else _sg changed "${_uc}${git_uncommitted} changed"; fi
 fi
 
 if seg_on lines "$has_lines" && (( has_lines )); then
-  _add "${C_OK}+${lines_add:-0}${C_BAD}-${lines_rm:-0}"
+  _sg lines "${C_OK}+${lines_add:-0}${C_BAD}-${lines_rm:-0}"
 fi
 
 if seg_on merge_conflicts "$has_conflicts" && (( has_conflicts )); then
-  _chip "${C_BAD}${bld}${git_conflicts} conflicts"; _add "$_CHIP"
+  _chip "${C_BAD}${bld}${git_conflicts} conflicts"; _sg conflicts "$_CHIP"
 fi
 
 if seg_on git_stash "$has_stash" && (( git_stash > 0 )); then
   if (( git_stash > 5 )); then _stc="$C_WARN"; else _stc="$C_FG"; fi
-  _add "${C_LBL}stash ${_stc}${git_stash}"
+  _sg stash "${C_LBL}stash ${_stc}${git_stash}"
 fi
 
 # notes: scratchpad entries as dots
@@ -1268,13 +1276,13 @@ if (( show_notes )) && seg_on scratchpad "$has_scratchpad" && [[ "$detail" != "m
   _sp_dir=""
   if [[ -d "$cwd/.claude/scratchpad" ]]; then _sp_dir="$cwd/.claude/scratchpad"
   elif [[ -d "$HOME/.claude/scratchpad" ]]; then _sp_dir="$HOME/.claude/scratchpad"; fi
-  if [[ -n "$_sp_dir" ]]; then _docurl "$_sp_dir"; _link "$_URL" "$_sp_txt"; _add "$_LNK"
-  else _add "$_sp_txt"; fi
+  if [[ -n "$_sp_dir" ]]; then _docurl "$_sp_dir"; _link "$_URL" "$_sp_txt"; _sg notes "$_LNK"
+  else _sg notes "$_sp_txt"; fi
 fi
 
 if seg_on test_status "$has_test" && (( has_test )); then
-  if [[ "$test_status" == "pass" ]]; then _add "${C_OK}✓ ${test_total} tests"
-  else _chip "${C_BAD}${bld}✗ ${test_failed}/${test_total} tests"; _add "$_CHIP"; fi
+  if [[ "$test_status" == "pass" ]]; then _sg tests "${C_OK}${G_OKI} ${test_total} tests"
+  else _chip "${C_BAD}${bld}${G_XI} ${test_failed}/${test_total} tests"; _sg tests "$_CHIP"; fi
 fi
 
 if seg_on pr "$has_pr" && [[ -n "$git_pr" ]]; then
@@ -1282,7 +1290,7 @@ if seg_on pr "$has_pr" && [[ -n "$git_pr" ]]; then
     _link "https://${repo_host}/${repo_owner}/${repo_name}/pull/${git_pr}" "PR #${git_pr}"
     _prs="${C_INFO}${_LNK}"; _vlen "$_prs"
   else _prs="${C_INFO}PR #${git_pr}"; fi
-  _add "$_prs"
+  _sg pr "$_prs"
 fi
 
 if seg_on runtime_ver 1 && (( has_node_ver || has_python_ver )); then
@@ -1293,21 +1301,21 @@ if seg_on runtime_ver 1 && (( has_node_ver || has_python_ver )); then
     [[ -n "$_rv" ]] && _rv+="${C_LBL} · "
     _rv+="${C_LBL}py ${C_FG}${_pv}"
   fi
-  _add "$_rv"
+  _sg runtime "$_rv"
 fi
 
 _ft_thresh=5; (( cols >= 140 )) && _ft_thresh=2
 if seg_on files_touched 1 && (( files_touched > _ft_thresh )); then
   if (( files_touched > 50 )); then _ftc="$C_WARN"; else _ftc="$C_FG"; fi
-  _add "${C_LBL}files ${_ftc}${files_touched}"
+  _sg files "${C_LBL}files ${_ftc}${files_touched}"
 fi
 
 # Claude Code version, from stdin
 # Click opens that version's release notes (the tag page exists for every build checked)
 if [[ -n "${cc_version:-}" && "$cc_version" != "null" ]]; then
   if [[ "$cc_version" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then
-    _link "https://github.com/anthropics/claude-code/releases/tag/v${cc_version}" "${C_LBL}cc ${C_FG}${cc_version}"; _add "$_LNK"
-  else _add "${C_LBL}cc ${C_FG}${cc_version}"; fi
+    _link "https://github.com/anthropics/claude-code/releases/tag/v${cc_version}" "${C_LBL}cc ${C_FG}${cc_version}"; _sg cc "$_LNK"
+  else _sg cc "${C_LBL}cc ${C_FG}${cc_version}"; fi
 fi
 
 if seg_on branch_age "$has_branch_age" && (( has_branch_age )); then
@@ -1315,14 +1323,12 @@ if seg_on branch_age "$has_branch_age" && (( has_branch_age )); then
   if (( branch_age_days > 7 || branch_behind > 20 )); then _bac="$C_BAD"
   elif (( branch_age_days > 3 || branch_behind > 10 )); then _bac="$C_WARN"
   else _bac="$C_FG"; fi
-  _add "${C_LBL}br ${_bac}${_ba}"
+  _sg branchage "${C_LBL}br ${_bac}${_ba}"
 fi
 
-if seg_on ext_changes 1 && (( ${ext_changes:-0} > 5 )); then _add "${C_LBL}ext ${C_WARN}${ext_changes}"; fi
-_row_print
+if seg_on ext_changes 1 && (( ${ext_changes:-0} > 5 )); then _sg ext "${C_LBL}ext ${C_WARN}${ext_changes}"; fi
 
-# ── ROW 4: work ────────────────────────────────────────────────────
-_row_start "$G_WORK" "$C_WORK"
+# ── segments: work ────────────────────────────────────────
 
 # Agents running: a state dot, a count, and what kind
 if seg_on subagents "$has_subagents" && (( subagent_count > 0 )); then
@@ -1340,17 +1346,17 @@ if seg_on subagents "$has_subagents" && (( subagent_count > 0 )); then
   done
   (( ${#_ag_u[@]} > 3 )) && _ag_txt+=", +$(( ${#_ag_u[@]} - 3 ))"
   _agw="agents"; (( subagent_count == 1 )) && _agw="agent"
-  _chip "${C_INFO}◐${C_FG} ${subagent_count} ${_agw} ${C_LBL}(${_ag_txt})"; _add "$_CHIP"
+  _chip "${C_INFO}◐${C_FG} ${subagent_count} ${_agw} ${C_LBL}(${_ag_txt})"; _sg agents "$_CHIP"
 fi
 
 if seg_on turns 1 && (( turn_count > 10 )); then
   if (( turn_count > 30 )); then _tc="$C_WARN"; else _tc="$C_FG"; fi
-  _add "${C_LBL}turns ${_tc}${turn_count}"
+  _sg turns "${C_LBL}turns ${_tc}${turn_count}"
 fi
 
 # Tool counts keep their per-tool colours
 if (( cols >= 100 )) && seg_on tools 1 && [[ -n "${tool_summary_wide:-}" ]]; then
-  _add "${tool_summary_wide% }"
+  _sg tools "${tool_summary_wide% }"
 fi
 
 # Focus file: opens in the doc viewer (md, txt) or as a file link
@@ -1358,14 +1364,14 @@ if seg_on focus_file "$has_focus" && (( has_focus )); then
   _ff="${focus_file##*/}"; (( ${#_ff} > 20 )) && _ff="${_ff:0:18}.."
   if (( focus_count >= 11 )); then _fc="$C_BAD"; elif (( focus_count >= 6 )); then _fc="$C_WARN"; else _fc="$C_FG"; fi
   _docurl "$focus_file"; _link "$_URL" "$_ff"
-  _add "${C_LBL}focus ${_fc}${_LNK}${_fc} (${focus_count})"
+  _sg focus "${C_LBL}focus ${_fc}${_LNK}${_fc} (${focus_count})"
 fi
 
 # Decision pages waiting for the owner (this project only)
 if seg_on decwait "$has_decwait" && (( has_decwait )); then
   _dw="decisions"; (( decwait_n == 1 )) && _dw="decision"
   _link "http://localhost:5106/?view=decisions" "${decwait_n} ${_dw}"
-  _chip "${C_INFO}${G_DEC} ${_LNK}"; _add "$_CHIP"
+  _chip "${C_INFO}${G_DEC} ${_LNK}"; _sg dec "$_CHIP"
 fi
 
 # Frontdesk replies waiting on the owner, whatever the project: desk:N, and desk:? (dim
@@ -1374,7 +1380,7 @@ if seg_on desk "$has_desk" && (( has_desk )); then
   if [[ "$desk_count" == "unknown" ]]; then _dk="desk:?"; _dc="$C_WARN"; else _dk="desk:${desk_count}"; _dc="$C_INFO"; fi
   _dp=""; read -r _dp < "${FRONTDESK_HOME:-$HOME/.frontdesk}/port" 2>/dev/null || true
   _link "http://127.0.0.1:${_dp}/" "$_dk"
-  _chip "${_dc}${_LNK}"; _add "$_CHIP"
+  _chip "${_dc}${_LNK}"; _sg desk "$_CHIP"
 fi
 
 # The checkpoint the last session here left, until this session's first turn.
@@ -1382,40 +1388,38 @@ fi
 if seg_on catchup 1 && (( turn_count == 0 )) && [[ -n "${catchup_path:-}" && -f "$catchup_path" ]]; then
   _cu="${catchup_path##*/}"; _cu="${_cu#_}"; _cu="${_cu%.claude.md}"; (( ${#_cu} > 28 )) && _cu="${_cu:0:26}.."
   _docurl "$catchup_path"; _link "$_URL" "$_cu"
-  _chip "${C_INFO}↻ catchup ${_LNK}"; _add "$_CHIP"
+  _chip "${C_INFO}${G_RESET} catchup ${_LNK}"; _sg catchup "$_CHIP"
 fi
 
 # Checkpoint drift: log entries since the last checkpoint
 if seg_on wal "$has_wal" && (( wal_since_checkpoint > 8 )); then
   if (( wal_since_checkpoint > 15 )); then _wc="$C_BAD"; else _wc="$C_WARN"; fi
-  _chip "${_wc}${G_CKPT} ${wal_since_checkpoint} since checkpoint"; _add "$_CHIP"
+  _chip "${_wc}${G_CKPT} ${wal_since_checkpoint} since checkpoint"; _sg wal "$_CHIP"
 fi
 
 if seg_on exit_code "$has_exit_code" && (( has_exit_code && last_exit_code != 0 )); then
-  _chip "${C_BAD}✗ exit ${last_exit_code}"; _add "$_CHIP"
+  _chip "${C_BAD}${G_XI} exit ${last_exit_code}"; _sg exit "$_CHIP"
 fi
 
 if (( show_eff )) && seg_on edit_ratio "$has_edit_ratio" && (( has_edit_ratio )); then
   _rx10=$(( total_lines_changed * 10000 / total_tok )); _ri=$(( _rx10 / 10 )); _rd=$(( _rx10 % 10 ))
   if (( _ri >= 5 )); then _erc="$C_OK"; elif (( _ri >= 1 )); then _erc="$C_FG"; else _erc="$C_WARN"; fi
-  _add "${C_LBL}eff ${_erc}${_ri}.${_rd} lines/Kt"
+  _sg eff "${C_LBL}eff ${_erc}${_ri}.${_rd} lines/Kt"
 fi
 
 if seg_on tok_speed "$has_tok_speed" && (( tok_speed > 50 )); then
   if (( tok_speed > 500 )); then _tsc="$C_OK"; elif (( tok_speed > 200 )); then _tsc="$C_FG"; else _tsc="$C_WARN"; fi
-  _add "${C_LBL}speed ${_tsc}${tok_speed} tok/s"
+  _sg speed "${C_LBL}speed ${_tsc}${tok_speed} tok/s"
 fi
-_row_print
 
-# ── ROW 5: system ──────────────────────────────────────────────────
-_row_start "$G_SYS" "$C_SYS"
+# ── segments: system ────────────────────────────────────────
 
 if seg_on cpu "$has_cpu" && (( has_cpu )); then
   if (( proc_cpu > 50 )); then _cpc="$C_BAD"; elif (( proc_cpu > 20 )); then _cpc="$C_WARN"; else _cpc="$C_FG"; fi
-  _add "${C_LBL}cpu ${_cpc}${proc_cpu}%"
+  _sg cpu "${C_LBL}cpu ${_cpc}${proc_cpu}%"
   if (( proc_rss > 0 )); then
     if (( proc_rss > 1000 )); then _mc="$C_BAD"; elif (( proc_rss > 500 )); then _mc="$C_WARN"; else _mc="$C_FG"; fi
-    _add "${C_LBL}mem ${_mc}${proc_rss}MB"
+    _sg mem "${C_LBL}mem ${_mc}${proc_rss}MB"
   fi
 fi
 
@@ -1432,20 +1436,20 @@ if (( show_net )) && seg_on network 1; then
     [[ -n "$_nseg" ]] && _nseg+="${C_LBL} · "
     _nseg+="${C_LBL}api ${_nl_c}${net_latency}ms"
   fi
-  [[ -n "$_nseg" ]] && _add "$_nseg"
+  [[ -n "$_nseg" ]] && _sg net "$_nseg"
 fi
 if seg_on network "$has_net" && [[ "$net_latency" == "offline" ]]; then
-  _chip "${C_BAD}${bld}${ic_net}OFFLINE"; _add "$_CHIP"
+  _chip "${C_BAD}${bld}net OFFLINE"; _sg net "$_CHIP"
 fi
 
 if seg_on mem "$has_mem" && (( has_mem )); then
   if (( sys_free_mb < 2048 )); then _fmc="$C_BAD"; elif (( sys_free_mb < 4096 )); then _fmc="$C_WARN"; else _fmc="$C_FG"; fi
-  _add "${C_LBL}free ${_fmc}$(( sys_free_mb / 1024 )).$(( (sys_free_mb % 1024) * 10 / 1024 ))G"
+  _sg free "${C_LBL}free ${_fmc}$(( sys_free_mb / 1024 )).$(( (sys_free_mb % 1024) * 10 / 1024 ))G"
 fi
 
 if seg_on disk "$has_disk" && (( has_disk )); then
   if (( disk_free_gb < 5 )); then _dkc="$C_BAD"; elif (( disk_free_gb < 10 )); then _dkc="$C_WARN"; else _dkc="$C_FG"; fi
-  _add "${C_LBL}disk ${_dkc}${disk_free_gb}G"
+  _sg disk "${C_LBL}disk ${_dkc}${disk_free_gb}G"
 fi
 
 # ports: each number is a link to that dev server
@@ -1456,12 +1460,12 @@ if seg_on ports 1 && [[ -n "${ports_up:-}" ]]; then
     [[ "$_pn" =~ ^[0-9]+$ ]] || continue
     _link "http://localhost:${_pn}" "$_pn"; _pl+="${_pl:+,}${_LNK}"
   done
-  _add "${C_LBL}ports ${C_OK}${_pl}"
+  _sg ports "${C_LBL}ports ${C_OK}${_pl}"
 fi
 
 if seg_on pm2 "$has_pm2" && (( has_pm2 )); then
-  if (( pm2_errored > 0 )); then _chip "${C_BAD}pm2 ${pm2_online}up/${pm2_errored}err"; _add "$_CHIP"
-  elif (( cols >= 100 )); then _add "${C_LBL}pm2 ${C_FG}${pm2_online} up"; fi
+  if (( pm2_errored > 0 )); then _chip "${C_BAD}pm2 ${pm2_online}up/${pm2_errored}err"; _sg pm2 "$_CHIP"
+  elif (( cols >= 100 )); then _sg pm2 "${C_LBL}pm2 ${C_FG}${pm2_online} up"; fi
 fi
 
 # mcp: click opens the config file that lists the servers (the one the daemon read first)
@@ -1475,26 +1479,26 @@ if seg_on mcp 1 && [[ -n "$mcp_down" ]]; then
   else _mcp_t="${mcp_down:0:10}"; fi
   _mcp_txt="${C_BAD}mcp ↓ ${_mcp_t}"
   if [[ -n "$_mcp_file" ]]; then _docurl "$_mcp_file"; _link "$_URL" "$_mcp_txt"; _mcp_txt="$_LNK"; fi
-  _chip "$_mcp_txt"; _add "$_CHIP"
+  _chip "$_mcp_txt"; _sg mcp "$_CHIP"
 elif seg_on mcp 1 && [[ -n "$mcp_healthy" ]] && [[ "$detail" == "full" ]]; then
   _mt="${mcp_healthy//[^,]/}"; _mcp_txt="${C_LBL}mcp ${C_FG}$(( ${#_mt} + 1 )) ok"
   if [[ -n "$_mcp_file" ]]; then _docurl "$_mcp_file"; _link "$_URL" "$_mcp_txt"; _mcp_txt="$_LNK"; fi
-  _add "$_mcp_txt"
+  _sg mcp "$_mcp_txt"
 fi
 
 if seg_on cloud "$has_cloud" && (( has_cloud )); then
   _cp="${cloud_profile}"; [[ ${#_cp} -gt 16 ]] && _cp="${_cp:0:14}.."
-  _add "${C_LBL}${cloud_provider} ${C_FG}${_cp}"
+  _sg cloud "${C_LBL}${cloud_provider} ${C_FG}${_cp}"
 fi
 
-if (( cols >= 100 )) && seg_on sudo "$has_sudo" && (( has_sudo )); then _add "${C_WARN}sudo"; fi
-if seg_on tmux "$has_tmux" && (( has_tmux )); then _add "${C_LBL}tmux ${C_FG}${tmux_count}"; fi
+if (( cols >= 100 )) && seg_on sudo "$has_sudo" && (( has_sudo )); then _sg sudo "${C_WARN}sudo"; fi
+if seg_on tmux "$has_tmux" && (( has_tmux )); then _sg tmux "${C_LBL}tmux ${C_FG}${tmux_count}"; fi
 if seg_on docker "$has_docker" && (( has_docker )); then
   if (( docker_count > 0 )); then _dk_c="$C_OK"; else _dk_c="$C_FG"; fi
-  _add "${C_LBL}docker ${_dk_c}${docker_count}"
+  _sg docker "${C_LBL}docker ${_dk_c}${docker_count}"
 fi
 
-(( has_script_changed )) && _add "${C_WARN}${ic_warn}statusline edited"
+(( has_script_changed )) && _sg scriptchanged "${C_WARN}statusline edited"
 
 # act: tool calls per recent turn as a sparkline
 if (( show_act )) && seg_on timeline 0; then
@@ -1513,6 +1517,107 @@ if (( show_act )) && seg_on timeline 0; then
   done
   _ltv=${_tl_data[9]}; [[ "$_ltv" =~ ^[0-9]+$ ]] || _ltv=0
   if (( _ltv > _tl_max / 2 )); then _tlc="$C_WARN"; elif (( _ltv > 0 )); then _tlc="$C_FG"; else _tlc="$C_FAINT"; fi
-  _add "${C_LBL}act ${_tlc}${_tl_str}"
+  _sg act "${C_LBL}act ${_tlc}${_tl_str}"
 fi
-_row_print
+
+# ── rows ────────────────────────────────────────────────────────────────
+# ROW LAYOUT AND DROP ORDER. Edit these lists to change either one.
+#   *_ORDER  what the row shows, left to right.
+#   *_DROP   what the row gives up when it is too wide, FIRST TO GO FIRST (top of the
+#            list leaves first). The first line of each list is the owner's order; the
+#            line after it is a default for the rest, to be reordered freely. Anything
+#            in neither goes last, rightmost first.
+# A segment that leaves rows 1 to 3 moves to the overflow row (row 4). Row 4 is the last
+# row: what does not fit there is dropped, so the statusline is never taller than 4 rows.
+# ipc+sid and notes+files are one slot while both exist; a name matches either half.
+ROW1_ORDER=(dir git ide model agent ipc+sid up idle)
+ROW1_DROP=(
+  up idle
+  ide agent git
+)
+ROW2_ORDER=(ctx spark cache r5 wk cost ph out)
+ROW2_DROP=(
+  ph
+  out spark r5 cost
+)
+ROW3_ORDER=(desk dec catchup exit changed lines conflicts stash tests pr runtime agents mcp pm2 ports notes+files net free disk cpu mem cloud sudo tmux docker act cc branchage ext turns eff speed focus tools wal scriptchanged)
+ROW3_DROP=(
+  scriptchanged wal
+  cc turns eff speed focus tools act branchage ext
+  notes files cpu mem net
+)
+ROW4_DROP=(
+  cc turns eff speed focus
+  scriptchanged wal act tools branchage ext
+)
+
+_cand_k=(); _cand_t=(); _spill_k=(); _spill_t=()
+_want() { # keys in row order; ipc+sid and notes+files share one slot when both exist
+  local k _n
+  for k in "$@"; do
+    case "$k" in
+      ipc+sid)
+        if _find ipc; then
+          _n="$_FOUND"
+          if [[ -n "$_SID_FOLD" ]]; then _cand_k+=("ipc+sid"); _cand_t+=("${_n}${C_LBL} · ${_SID_FOLD}")
+          else _cand_k+=("ipc"); _cand_t+=("$_n"); fi
+        elif _find sid; then _cand_k+=("sid"); _cand_t+=("$_FOUND"); fi ;;
+      notes+files)
+        if _find notes; then
+          _n="$_FOUND"
+          if _find files; then _cand_k+=("notes+files"); _cand_t+=("${_n}${C_LBL} · ${_FOUND}")
+          else _cand_k+=("notes"); _cand_t+=("$_n"); fi
+        elif _find files; then _cand_k+=("files"); _cand_t+=("$_FOUND"); fi ;;
+      *) if _find "$k"; then _cand_k+=("$k"); _cand_t+=("$_FOUND"); fi ;;
+    esac
+  done
+}
+_log_keys() { # $1=file, $2=key or a+b key: one line per segment, for the test hook
+  local _p="$2"; printf '%s\n' "${_p//+/$'\n'}" >> "$1"
+}
+_fit_row() { # glyph colour mode drop...: drop by priority until the row fits, then print it
+  local _g="$1" _c="$2" _mode="$3" _n=${#_cand_k[@]} _i _tok _victim _total=0 _live=0
+  local _w=() _dead=()
+  shift 3
+  for ((_i=0; _i<_n; _i++)); do
+    _vlen "${_cand_t[_i]}"; _w+=("$_VLEN"); _dead+=(0); _total=$(( _total + _VLEN )); _live=$(( _live + 1 ))
+  done
+  if (( _live > 0 )); then _total=$(( _total + 2 + 3 * (_live - 1) )); fi
+  while (( _live > 0 && _total > cols )); do
+    _victim=-1
+    for _tok in "$@"; do
+      for ((_i=0; _i<_n; _i++)); do
+        if (( ! _dead[_i] )) && [[ "+${_cand_k[_i]}+" == *"+${_tok}+"* ]]; then _victim=$_i; break; fi
+      done
+      if (( _victim >= 0 )); then break; fi
+    done
+    if (( _victim < 0 )); then
+      for ((_i=_n-1; _i>=0; _i--)); do
+        if (( ! _dead[_i] )); then _victim=$_i; break; fi
+      done
+    fi
+    _dead[_victim]=1
+    _total=$(( _total - _w[_victim] - (_live > 1 ? 3 : 0) )); _live=$(( _live - 1 ))
+  done
+  _R_OUT="$_c$_g${rst} "; _R_LEN=2; _R_N=0
+  for ((_i=0; _i<_n; _i++)); do
+    if (( ! _dead[_i] )) && _add "${_cand_t[_i]}"; then
+      if [[ -n "${SL_KEYS_OUT:-}" ]]; then _log_keys "$SL_KEYS_OUT" "${_cand_k[_i]}"; fi
+    else
+      if [[ "$_mode" == spill ]]; then _spill_k+=("${_cand_k[_i]}"); _spill_t+=("${_cand_t[_i]}")
+      elif [[ -n "${SL_DROP_OUT:-}" ]]; then _log_keys "$SL_DROP_OUT" "${_cand_k[_i]}"; fi
+    fi
+  done
+  _cand_k=(); _cand_t=()
+  # %s, not %b: every escape here is a real byte, and %b would read the backslash
+  # of an OSC 8 terminator as the start of an octal escape ("ESC\" + "6 decisions").
+  if (( _R_N > 0 )); then printf '%s\n' "$_R_OUT"; fi
+}
+
+_want "${ROW1_ORDER[@]}"; _fit_row "$G_WHO" "$C_WHO" spill "${ROW1_DROP[@]}"
+_want "${ROW2_ORDER[@]}"; _fit_row "$G_SPEND" "$C_SPEND" spill "${ROW2_DROP[@]}"
+_want "${ROW3_ORDER[@]}"; _fit_row "$G_WORK" "$C_WORK" spill "${ROW3_DROP[@]}"
+if (( ${#_spill_k[@]} > 0 )); then
+  _cand_k=("${_spill_k[@]}"); _cand_t=("${_spill_t[@]}")
+  _fit_row "$G_MORE" "$C_SYS" drop "${ROW4_DROP[@]}"
+fi
