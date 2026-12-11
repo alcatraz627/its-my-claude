@@ -118,15 +118,20 @@ The menu-bar height budget is ~22pt; auto-fit row height to the row count.
 
 ## 4. Hover popover on the status item
 
-Two things that DON'T work, verified: an `NSTrackingArea` added to
-`statusItem.button` does **not** deliver `mouseEntered/Exited` to a non-view owner
-(the delegate); and a global `.mouseMoved` monitor is flaky over the menu bar. The
-reliable pattern is a lightweight **poll** (a ~0.2s `Timer`) testing the cursor
-against the button's live screen frame:
+Add an `NSTrackingArea` to `statusItem.button` with
+`[.mouseEnteredAndExited, .activeAlways, .inVisibleRect]` and implement
+`@objc func mouseEntered(with:)` / `mouseExited(with:)` on the owner, which may be
+a plain `NSObject` controller. audio-doctor, ntfsutil and switchboard-mac all do
+this. A second tracking area on the card's own view keeps it open while the pointer
+is on it; close after a short linger so crossing the gap between icon and card does
+not close it.
+
+Do not poll the pointer on a timer. Switchboard polled at 16 Hz until 2026-12-11;
+dropping the poll took its idle wakeups from about 9 a second to under 1.
 
 ```swift
-let rect = win.convertToScreen(btn.convert(btn.bounds, to: nil))
-let inside = rect.contains(NSEvent.mouseLocation)   // enter → show NSPopover, exit → hide after grace
+button.addTrackingArea(NSTrackingArea(rect: .zero,
+    options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self, userInfo: nil))
 ```
 
 Match the dropdown's material with an `NSVisualEffectView(material: .menu)` as the
@@ -332,7 +337,7 @@ and list it in the app's `AGENTS.md` constraints so the next agent keeps it too.
 | App menu | Install `AppMenu` at launch: Quit Cmd-Q, Hide Cmd-H, Close Cmd-W, Minimize Cmd-M, and the Edit keys | Open a window, then `osascript … get name of menu bar items` | ntfsutil `app/Sources/AppMenu.swift` |
 | App switcher | Join the Dock, Cmd-Tab and AltTab while a window is open; leave when it closes; reopen from a Dock click | `lsappinfo info -only applicationtype <App>`: `Foreground` while open, `UIElement` after | `DockPresence` in the same file |
 | Menu bar item | A template icon that changes with state, plus a hover card for the glance | Read every state's icon in `--snapshot` | audio-doctor `UI/StatusController.swift` |
-| Panel | Hang flush under the icon (no popover arrow); close on Esc and on a click outside | Click the icon on the real screen | ntfsutil `AnchoredPanel` |
+| Panel | Hang flush under the icon (no popover arrow); close on Esc and on a click outside | Click the icon on the real screen | ntfsutil `AnchoredPanel`; switchboard-mac `Sources/AnchoredPanel.swift` keeps NSPopover's calls, for an app moving off a popover |
 | Main window | One window for everything the panel cannot hold, with tabs or a sidebar; open on the screen under the pointer | `--snapshot … --view <tab>` for each tab | switchboard, i-dream-bar |
 | Translucency | Layered per §14, with `state = .active` | The real screen; a snapshot cannot show blur | ntfsutil `StatusPanel.swift` |
 | Settings window | The System Settings layout: a translucent sidebar of pages, each with a coloured icon tile, under a see-through title bar, and the page's grouped `Form` beside it. Never one long form | Screenshot the real window | sys-monitor `Settings/SettingsView.swift` |
