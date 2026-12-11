@@ -841,7 +841,11 @@ function bandRow(el: El, spec: RowSpec, preset: Preset = 'S1') {
   }
   return (
     <Box key={key} flexDirection="row" columnGap={1}>
-      <Box flexDirection="row" columnGap={1} flexGrow={1} flexShrink={1}>{chip}{title}{detail}{link}</Box>
+      {/* The chip and link keep their width; only the title and detail give way, so a
+          narrow window truncates text instead of breaking "resume" or "view" mid-word. */}
+      <Box flexDirection="row" columnGap={1} flexGrow={1} flexShrink={1}>
+        <Box flexShrink={0}>{chip}</Box>{title}{detail}{link ? <Box flexShrink={0}>{link}</Box> : null}
+      </Box>
       <Box flexDirection="row" columnGap={1} flexShrink={0}>{buttons}{hide}</Box>
     </Box>
   )
@@ -1511,7 +1515,8 @@ function sidePane(el: El, side: Side, meter: Meter, now: number, cols: number, p
       }
       if (fShown.length) out.push(fileHead, ...fShown.map(fileRow))
       else out.push(line('fl-none', files.error ?? (files.filter ? 'no match' : files.at ? 'none yet' : 'reading'), undefined, true))
-      out.push(line('fl-note', '/hub files <text> filters · /hub pin <n|path> [project|global] · /hub unpin <n|path> [project|global]', undefined, true))
+      out.push(line('fl-note', '/hub files <text> filters', undefined, true))
+      out.push(line('fl-pin', '/hub pin | unpin <n|path> [project|global]', undefined, true))
       return out
     }
     if (tab === 'desk') {
