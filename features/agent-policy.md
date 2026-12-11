@@ -9,7 +9,7 @@ triggers:
   - phrase:"agent policy"
   - phrase:"allowed to push"
   - phrase:"allowed to comment"
-related: [features/macos-menubar-widget.md, rules/git.md, rules/model-tier-routing.md]
+related: [features/mac-apps/README.md, rules/git.md, rules/model-tier-routing.md]
 tier: 2
 category: features
 updated: 2026-09-25

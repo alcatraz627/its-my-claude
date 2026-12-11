@@ -134,7 +134,7 @@
     },
     "mac-menubar": {
       "title": "Mac menu bar app",
-      "doc": "features/macos-menubar-widget.md (sections 14 to 16)",
+      "doc": "features/mac-apps/README.md (floor checklist in features/mac-apps/verify.md)",
       "detect": {
         "grep": "(NSStatusBar|MenuBarExtra|NSStatusItem)",
         "in": "**/*.swift"
@@ -351,7 +351,7 @@
         },
         {
           "id": "android.loading",
-          "says": "Each wait follows the loading ladder in features/macos-menubar-widget.md section 16 (it is not Mac-specific)",
+          "says": "Each wait follows the loading ladder in features/mac-apps/copy.md (it is not Mac-specific)",
           "check": {
             "manual": "Induce each wait and read a frame"
           }

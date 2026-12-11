@@ -5,7 +5,8 @@ triggers:
   - tool:i-dream-bar
   - phrase:"i-dream"
 related:
-  - features/macos-menubar-widget.md
+  - features/mac-apps/README.md
+  - features/mac-apps/viz.md
 tier: 3
 category: features
 updated: 2026-12-03
@@ -14,7 +15,17 @@ stale_after_days: 180
 
 # i-dream
 
-Reader: an agent about to work on i-dream or its widget.
+Reader: an agent about to work on i-dream or its widget. Read
+`features/mac-apps/README.md` first.
+
+**Intent.** Owner, 2026-12-11: "i-dream is meant to let me deep dive into the
+librarium of dreams and see how is the self-dream and self-heal working, and
+also get those interactive visuals to show clustering and associations (which
+are very crude and incomplete and hard-to-peruse today) and the i-dream window
+has gotten better since we did the first standard audit but it still very
+cluttered instead of rich". Spacious; visuals first, lists second
+(`features/mac-apps/viz.md`, `features/mac-apps/design.md` "Rich, not
+cluttered").
 
 i-dream runs in the background. Since its 2.0 rebuild, the part you read is the
 reader:

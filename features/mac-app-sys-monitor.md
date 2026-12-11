@@ -5,7 +5,7 @@ triggers:
   - phrase:"system monitor"
   - topic:macos-process-sampling
 related:
-  - features/macos-menubar-widget.md
+  - features/mac-apps/README.md
 tier: 3
 category: features
 updated: 2026-12-03
@@ -43,10 +43,10 @@ quarantine cleared once.
   The expensive tick runs only while the panel is open.
 - **A closed panel costs nothing.** `Shell/PanelController.swift` uses a
   panel-only store that is fed only while open. It took idle use from about 13%
-  of a core to 0.4% (`macos-menubar-widget.md` §9).
+  of a core to 0.4% (`features/mac-apps/perf.md`).
 - **Reading other processes without entitlements.**
   `Sampling/RestrictedProcessReader.swift` reads `ps` and `top`.
-- **A WidgetKit widget built without Xcode.** `Widget/`, see §12 of the guide.
+- **A WidgetKit widget built without Xcode.** `Widget/`, see `features/mac-apps/recipes.md` R6.
 
 ## Read first
 

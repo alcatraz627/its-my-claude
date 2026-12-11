@@ -13,7 +13,7 @@ related:
   - conventions/tui-handbook.md
   - conventions/cli-help-design.md
   - conventions/tui-design.md
-  - features/macos-menubar-widget.md
+  - features/mac-apps/README.md
 tier: 2
 category: conventions
 updated: 2026-12-03
@@ -27,8 +27,9 @@ or terminal-UI tools, mostly the z- family kept in
 `~/Code/Claude/its-my-config/shell/zcmd/tools` (zterminal, ztrash, zfind,
 zconvert, zap, zreclaim, zrecover, download, memhog, vg).
 
-This is the CLI and TUI sibling of the Mac app checklist (`features/macos-menubar-widget.md`
-sections 14 and 15, and the `features/mac-app-*.md` pages). It does not repeat the
+This is the CLI and TUI sibling of the Mac app checklist (`features/mac-apps/verify.md`
+"The floor checklist", `features/mac-apps/design.md` "Translucency", and the
+`features/mac-app-*.md` pages). It does not repeat the
 other three documents. It links to them and fills the gaps between them. Where
 this page and `STANDARD.md` or `cli-help-design.md` disagree, they win. The two
 places this page adds to them are named where they occur (the colour gate in

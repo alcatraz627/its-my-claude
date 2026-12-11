@@ -5,7 +5,7 @@ triggers:
   - phrase:"ntfs"
   - phrase:"NTFSUtil"
 related:
-  - features/macos-menubar-widget.md
+  - features/mac-apps/README.md
 tier: 3
 category: features
 updated: 2026-12-03
@@ -47,7 +47,7 @@ and `NTFSUtil --probe-engine` (the decision table).
 
 - **Anchored translucent panel.** `StatusPanel.swift` has `AnchoredPanel` (flush
   under the icon, no popover arrow), `VisualEffect` with `state = .active`, and
-  the hover card. See `macos-menubar-widget.md` §14.
+  the hover card. See `features/mac-apps/design.md`, "Translucency".
 - **Root work behind one sudoers line.** A root-owned script with a fixed verb
   list, run through `sudo -n`, and a receipt bound to the driver's hash.
 - **A picture of every state.** `Fixtures.swift` plus

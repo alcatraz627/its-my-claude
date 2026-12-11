@@ -10,7 +10,7 @@ triggers:
   - phrase:"audit this app"
   - phrase:"bring it up to standard"
 related:
-  - features/macos-menubar-widget.md
+  - features/mac-apps/README.md
   - conventions/cli-tui-standard.md
   - conventions/readme-template.md
   - conventions/ui-brief.md
@@ -42,7 +42,7 @@ constraints so the next agent keeps it too.
 | Layer | A repo is this when | The standard |
 |---|---|---|
 | base | always | this page, `conventions/readme-template.md` |
-| mac-menubar | its Swift code uses `NSStatusBar`, `NSStatusItem` or `MenuBarExtra` | `features/macos-menubar-widget.md` sections 14 to 16 |
+| mac-menubar | its Swift code uses `NSStatusBar`, `NSStatusItem` or `MenuBarExtra` | `features/mac-apps/README.md` and the floor checklist in `features/mac-apps/verify.md` |
 | cli-tui | it lives under `shell/zcmd/tools/`, or parses arguments (argparse, clap, cobra, a `bin` entry) | `conventions/cli-tui-standard.md` and its 74-row checklist |
 | android | it has an `AndroidManifest.xml` | `conventions/mobile-ux-pattern-palette.md` and the repo's own UI system doc |
 | web | its `package.json` names a web framework | `conventions/ui-brief.md`, `conventions/pages.md` |

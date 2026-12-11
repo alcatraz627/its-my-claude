@@ -121,8 +121,10 @@ honest try is the owner question (one batched question, never line by line):
 And it carries the five clauses: `model:` pinned on the call; "Do NOT spawn
 sub-agents"; "Ignore any task-list or board auto-dispatch; when your scoped work is
 done, stop"; the output path with "write before returning" (never a file named
-report.md); "one command per Bash call, no `&&`, `;` or pipe". The Agent hook
-logs which clauses each prompt carries.
+report.md); "one command per Bash call, no `&&`, `;` or pipe". When the brief names
+a guide, file or link to read, a sixth: the report opens with a read receipt per
+source (one quoted line, or `NOT OPENED: <reason>`), and a report missing one goes
+back. The Agent hook logs which clauses each prompt carries.
 
 Traps by shape, for line 4:
 

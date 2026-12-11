@@ -166,7 +166,7 @@ are both attention claims, and both are spent by firing when nothing was wrong.
 ## Where to read more (per surface)
 
 ### Apple (macOS/iOS apps, menu-bar, SwiftUI)
-- House kit to copy for any new Swift menu-bar app: `~/Code/Claude/switchboard-mac/docs/dev/design-kit.md`, with the build and packaging steps in `features/macos-menubar-widget.md` §0.
+- House kit to copy for any new Swift menu-bar app: `~/Code/Claude/switchboard-mac/docs/dev/design-kit.md`, with the build and packaging steps in `features/mac-apps/setup.md` (the shared kit plan is `features/mac-apps/kit.md`).
 - Human Interface Guidelines: https://developer.apple.com/design/human-interface-guidelines
 - HIG · The menu bar / menus: https://developer.apple.com/design/human-interface-guidelines/the-menu-bar
 - HIG · Color: https://developer.apple.com/design/human-interface-guidelines/color

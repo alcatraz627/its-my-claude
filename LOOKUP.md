@@ -72,7 +72,8 @@
 | `features/plugins.md` | Disabled plugins registry + plugin-vs-skill | `topic:plugins`, `topic:skill-selection` |
 | `features/desktop-automation.md` | macOS GUI: screencapture/osascript/cliclick | `tool:desktop.sh`, `topic:macos-windows` |
 | `features/agent-policy.md` | The owner's agent policy: allow/block switches, choices and thresholds for what agents may do as the owner, global with per-repo overrides and timed flips; menu bar panel plus `pol.sh`, read live by hooks | `topic:agent-policy`, `tool:pol.sh`, `phrase:"agent policy"` |
-| `features/macos-menubar-widget.md` | AppKit menu-bar widget patterns: settings window, live-propagation, composited badge, hover popover, layered translucency | `topic:macos-menubar`, `topic:appkit`, `tool:claude-instances` |
+| `features/mac-apps/README.md` | Mac menu bar app guide set: start here. Index of setup, kit (ClaudeMacKit, being built), windows, design, keyboard, motion, flair, perf, viz, copy, verify and recipes; per-app intent; the read-receipt rule | `topic:macos-menubar`, `topic:appkit`, `topic:swift-app`, `tool:claude-instances` |
+| `features/macos-menubar-widget.md` | Moved: stub mapping the old section numbers to `features/mac-apps/` | `topic:macos-menubar` |
 | `features/mac-app-ntfsutil.md` | NTFSUtil: NTFS read-write mounting app and CLI; anchored translucent panel, root helper | `tool:ntfsutil` |
 | `features/mac-app-audio-doctor.md` | Audio Doctor: keeps sound on preferred devices; AnchoredPanel, hover card, Theme | `tool:audio-doctor` |
 | `features/mac-app-xenon-doctor.md` | Xenon Doctor: gamepad chain with one-click repairs; self-update from releases | `tool:xenon-doctor` |

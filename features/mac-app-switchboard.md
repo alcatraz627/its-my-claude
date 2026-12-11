@@ -5,7 +5,7 @@ triggers:
   - tool:switchboard-mac
   - phrase:"switchboard"
 related:
-  - features/macos-menubar-widget.md
+  - features/mac-apps/README.md
   - features/agent-policy.md
 tier: 3
 category: features
@@ -16,6 +16,12 @@ stale_after_days: 180
 # Switchboard
 
 Reader: an agent about to work on Switchboard, or starting a new Mac app from it.
+Read `features/mac-apps/README.md` first.
+
+**Intent.** Owner, 2026-12-11: "switchboard is how it is because it is meant to
+be quickly used keyboard-only if need be and let me peek into the system and
+everything around". A compact cockpit: every tab and row reachable by key,
+every state glanceable. Keep its density; do not make it roomier.
 
 Switchboard puts the switches the owner would otherwise hunt for in five places
 behind one menu bar icon:
@@ -63,7 +69,7 @@ scripts/build.sh              # build and launch from build/ without installing
 
 - **The starting kit for a new Mac app.** Copy the design kit, `build.sh`, the
   `--dump` and `--snapshot` flags, and the test runner shape
-  (`macos-menubar-widget.md` §0).
+  (`features/mac-apps/setup.md`, `features/mac-apps/kit.md`).
 - **A hover card that launches.** Resting on the icon opens a card with the most
   used tabs and a badge for each thing that needs the owner. Scrolling over the
   icon pages through limits, approvals, bulbs and pinned notes.

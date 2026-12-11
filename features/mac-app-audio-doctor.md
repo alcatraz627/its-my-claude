@@ -5,7 +5,7 @@ triggers:
   - phrase:"audio doctor"
   - topic:coreaudio
 related:
-  - features/macos-menubar-widget.md
+  - features/mac-apps/README.md
 tier: 3
 category: features
 updated: 2026-12-03

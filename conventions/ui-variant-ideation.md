@@ -19,7 +19,7 @@ related:
   - conventions/visual-design.md
   - conventions/pages.md
   - conventions/animation-guide.md
-  - features/macos-menubar-widget.md
+  - features/mac-apps/design.md
   - rules/ui-visual-verification.md
 tier: 2
 category: conventions
@@ -135,4 +135,4 @@ The mock proves a look. These steps carry it into the product without losing it 
 ## Type-specific notes
 
 - HTML pages: frame commands, the phone-width wrapper and the screenshot traps are in `conventions/pages.md`, "Variant rounds".
-- macOS apps: where the metaphor can live inside the platform's own chrome, and how to frame variants cheaply, is in `features/macos-menubar-widget.md`, §17.
+- macOS apps: where the metaphor can live inside the platform's own chrome, and how to frame variants cheaply, is in `features/mac-apps/design.md`, "When the look is unsettled: variant rounds".
