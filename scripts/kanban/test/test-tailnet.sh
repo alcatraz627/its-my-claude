@@ -42,7 +42,7 @@ eq "tailnet: a refused submit is 403"             "$(code -X POST -H 'Origin: ht
 eq "tailnet: POST from the page's own origin works" "$(code -X POST -H "Origin: $T" "$T/api/dp-seen/$SLUG")" 200
 eq "tailnet: compose from the page's own origin works" "$(code -X POST -H "Origin: $T" -H 'content-type: application/json' -d '{}' "$T/api/dp-compose/$SLUG")" 200
 
-eq "loopback: / is still served"                  "$(code "$L/")" 200
+eq "loopback: / opens on the Waiting view"         "$(code "$L/?view=waiting")" 200
 eq "loopback: /dp/ still goes to the decisions view" "$(code "$L/dp/")" 302
 eq "loopback: /api/surfaces still answers"        "$(code "$L/api/surfaces?previews=0")" 200
 

@@ -99,7 +99,9 @@ The kanban server (`scripts/kanban/server.ts`, pm2 app `kanban` on :5106) serves
 every page at `/dp/<slug>/` and takes `POST /api/dp-submit/<slug>`. The page's
 **Submit to Claude** button posts the answer string there. The server writes
 `<slug>/.answer.json` and clears the pending marker. (The old `server.py` on :5197
-is retired.) After handoff the authoring agent watches for that file (the
+is retired.) Since 2026-12-11 the server holds decision pages only: the kanban
+board was retired (owner: "its only the dp stuff now that is well and widely
+used"), its routes answer 410, and the hub opens on its Waiting view. After handoff the authoring agent watches for that file (the
 **Monitor** tool, or polling `decision-page.sh answer <slug>`) and wakes when the
 human clicks Submit, so there is no copy-paste round trip. **Arm the watcher in
 the same turn as the handoff, before the turn ends.** A turn that ends with no

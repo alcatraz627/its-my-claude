@@ -15,7 +15,7 @@ ok(){ echo "  PASS  $1"; pass=$((pass+1)); }
 no(){ echo "  FAIL  $1"; echo "     $2"; fail=$((fail+1)); }
 # Presence before absence: every "must not contain" below is vacuously true on an
 # empty response, so a dead server would otherwise read as a clean run.
-alive(){ curl -s -o /dev/null -w '%{http_code}' "$S/" | grep -q 200; }
+alive(){ curl -s -o /dev/null -w '%{http_code}' "$S/?view=waiting" | grep -q 200; }
 
 alive || { echo "no server on :$PORT: start it (pm2 restart kanban) and re-run"; exit 2; }
 echo "server on :$PORT is up"
@@ -87,46 +87,13 @@ else
   done
 fi
 
-echo; echo "-- milestones as a registry kind (owner ruled 2026-08-26) --"
-j=$(body "$S/api/milestones")
-python3 - "$j" <<'PY' && ok "/api/milestones answers with counts and progress" || no "/api/milestones" "see above"
-import sys, json
-d = json.loads(sys.argv[1])
-assert d.get("error") is None, d["error"]
-assert "counts" in d and "milestones" in d, f"keys: {list(d)}"
-for m in d["milestones"]:
-    for k in ("name", "board", "cards", "done", "order"):
-        assert k in m, f"milestone missing {k}: {m}"
-    assert m["done"] <= m["cards"], f"{m['name']}: {m['done']} done of {m['cards']} cards"
-PY
-grep -q '"milestones"' "$(dirname "$0")/../kinds.js" && ok "milestones is in the kind registry" \
-  || no "milestones is in the kind registry" "kinds.js has no milestones entry"
-# The myopia check the owner asked for: no literal kind array outside the
-# registry. Comments are stripped first: the fix for this very bug QUOTES the
-# array it removed, so a naive grep matches the explanation and reports the bug
-# as still present. A checker that reads its own prose as evidence is the
-# wrong-moment failure this whole round was about.
-hits=$(sed 's://.*::' "$(dirname "$0")/.."/*.html | rg -n '\["boards",\s*"' || true)
-[ -z "$hits" ] && ok "no page hardcodes a kind list (owner, 2026-08-24)" \
-               || no "no page hardcodes a kind list" "$hits"
-
-echo; echo "-- the plan-change object (owner ruled 2026-08-26) --"
-slug=$(body "$S/api/boards" | python3 -c "
-import sys,json
-bs=json.load(sys.stdin)['boards']
-print(bs[0]['slug'] if bs else '')")
-if [ -n "$slug" ]; then
-  j=$(body "$S/api/changes?slug=$slug&since=30d")
-  python3 - "$j" <<'PY' && ok "/api/changes answers for a real board" || no "/api/changes" "see above"
-import sys, json
-d = json.loads(sys.argv[1])
-assert d.get("error") is None, d["error"]
-assert "changes" in d and "count" in d, f"keys: {list(d)}"
-PY
-  got=$(code "$S/api/changes?slug=no-such-board")
-  [ "$got" = "404" ] && ok "an unknown board is refused, not answered with an empty list" \
-                     || no "an unknown board is refused" "got $got"
-fi
+echo; echo "-- the retired board answers 410, decision pages stay (owner, 2026-12-11) --"
+for r in /api/boards /api/items /api/milestones /api/changes /drafts /b/x; do
+  got=$(code "$S$r")
+  [ "$got" = "410" ] && ok "$r is retired (410)" || no "$r is retired" "got $got"
+done
+got=$(code "$S/")
+[ "$got" = "302" ] && ok "the bare hub opens on the Waiting view" || no "the bare hub opens on the Waiting view" "got $got"
 
 echo; echo "-- the board tells the truth about dragging (F1) --"
 # Two traps in one line, both found by mutation-testing this very check.
@@ -155,13 +122,6 @@ lad=$(rg 'getElementById\("colcard"\)\) closeColCard' "$(dirname "$0")/../board.
 echo; echo "-- a ~ path opens in the doc viewer (automation, cost a real decision) --"
 got=$(code -G --data-urlencode "path=~/.claude/scripts/kanban/docs/UI-CHARTER.md" "$S/doc")
 [ "$got" = "200" ] && ok "a ~ path resolves" || no "a ~ path resolves" "got $got"
-
-echo; echo "-- the board honours a ?q= deep link --"
-page=$(body "$S/b/-claude-244ec6?q=is%3Ablocked")
-case "$page" in
-  *'deepLink.get("q")'*) ok "the board reads ?q= on load" ;;
-  *) no "the board reads ?q= on load" "no q handler in the served page" ;;
-esac
 
 echo; echo "-- linkify is inert on markup, live on links --"
 lk=$(sed 's://.*::' "$(dirname "$0")/../board.html" | rg -c 'function linkify' || true)
@@ -233,86 +193,6 @@ case "$pg" in
   *) no "the page asserts the config shape" "a valid-but-empty config would render a live Submit" ;;
 esac
 trash "$dpdir" 2>/dev/null || true
-
-echo; echo "-- the board arrives on its decisions (owner ruling 4a, 2026-08-26) --"
-page=$(body "$S/b/-claude-244ec6")
-# The count rides the tab title so a backgrounded board still says how many wait.
-case "$page" in
-  *'owed ? `(${owed}) `'*) ok "the tab title leads with the pending count" ;;
-  *) no "the tab title leads with the pending count" "no count in the title expression" ;;
-esac
-# Forced for the page load only. Persisting it would take the fold away for good.
-case "$page" in
-  *"sideForced"*) ok "the Decisions group can be forced open on arrival" ;;
-  *) no "the Decisions group can be forced open on arrival" "sideForced is gone" ;;
-esac
-case "$page" in
-  *"if (!on) sideForced.delete(label)"*) ok "folding it by hand releases the force" ;;
-  *) no "folding it by hand releases the force" "the owner's gesture would be overridden every render" ;;
-esac
-# The ruling was explicit that the CARDS are left alone: filtering 259 cards down
-# on arrival is a surface that lies about what is there.
-blk=$(printf '%s' "$page" | sed -n '/arrivedOnDecisions = true;/,/^    }$/p')
-if [ -n "$blk" ] && ! printf '%s' "$blk" | grep -q 'setFilter'; then
-  ok "arrival does not filter the cards"
-else
-  no "arrival does not filter the cards" "${blk:+setFilter inside the arrival block}${blk:-arrival block not found}"
-fi
-
-echo; echo "-- goals and milestones are pressable in the board (owner callout, 2026-08-26) --"
-# "Instead of actually letting me see the goals and milestones in a board via
-# click, you just lied ... you pretended the goals and milestones are just tags."
-K="$(cd "$(dirname "$0")/.." && pwd)"
-# A goal is a sentence, not a tag, so it needed a clause. Exercised on the shared
-# matcher, because that file exists so the board and the CLI cannot disagree.
-gout=$(node -e '
-const m = require(process.argv[1] + "/match.js");
-const ctx = { goalOf: (id) => ({a:"1 Fix now", b:"4 Polish"}[id] ?? ""),
-              tagsOf:()=>[], noteOf:()=>"", reviewOf:()=>false, since:()=>false };
-const c = (id) => ({id, title:"", subs:[]});
-const want = [
-  ["exact goal matches",            m.matchClause(c("a"), "goal:1%20Fix%20now", ctx), true],
-  ["other card does not match",     m.matchClause(c("b"), "goal:1%20Fix%20now", ctx), false],
-  ["a goal nobody has matches none",m.matchClause(c("a"), "goal:nope", ctx), false],
-  ["a prefix is not a match",       m.matchClause(c("a"), "goal:1%20Fix", ctx), false],
-  // A half-typed filter must not throw: the board re-matches on every keystroke.
-  ["malformed encoding is inert",   m.matchClause(c("a"), "goal:%", ctx), false],
-  ["goal: is named in the grammar", m.CLAUSE_GRAMMAR.includes("goal:<text>"), true],
-];
-for (const [n, got, exp] of want) if (got !== exp) { console.log("BAD " + n); process.exit(1); }
-console.log("OK");
-' "$K" 2>&1 | tail -1)
-[ "$gout" = "OK" ] && ok "the goal: clause matches exactly and survives a half-typed filter" \
-                   || no "the goal: clause matches exactly and survives a half-typed filter" "$gout"
-
-# BOTH sides, never one side against a literal: a clause the board can answer and
-# the CLI cannot is a silent disagreement, and this one measured 19 cards against
-# 0 when the CLI's goalOf was missing.
-bg=$(rg -c 'goalOf' "$K/board.html" || echo 0)
-cg=$(rg -c 'goalOf' "$K/cli.ts" || echo 0)
-if [ "$bg" != "0" ] && [ "$cg" != "0" ]; then
-  ok "board and CLI both give the matcher a goalOf"
-else
-  no "board and CLI both give the matcher a goalOf" "board=$bg cli=$cg; the surfaces would disagree"
-fi
-
-# The sidebar rows themselves. Milestones is the UNION of the registry and the
-# milestone tags: this board has 1 registry entry with 0 cards and 4 tag-only
-# milestones with cards, so either side alone renders a part as the whole.
-page=$(body "$S/b/-claude-244ec6")
-for probe in 'group("Milestones"::a Milestones group exists' \
-             'group("Goals"::a Goals group exists' \
-             'kind === "milestone"::Milestones unions the tags, not the registry alone' \
-             'goal:${encodeURIComponent::a goal row presses a goal: query'; do
-  needle="${probe%%::*}"; label="${probe##*::}"
-  case "$page" in *"$needle"*) ok "$label" ;; *) no "$label" "not in the served board" ;; esac
-done
-# A milestone's doc rows must not be .srow: group() counts .srow for the header,
-# so a doc counted as a milestone made 1 milestone + 1 doc report "2".
-case "$page" in
-  *'a.className = "msdoc"'*) ok "a milestone doc row is not counted as a milestone" ;;
-  *) no "a milestone doc row is not counted as a milestone" "msdoc still carries srow" ;;
-esac
 
 echo
 echo "======== pass=$pass fail=$fail ========"

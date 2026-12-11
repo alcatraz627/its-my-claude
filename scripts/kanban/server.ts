@@ -540,12 +540,31 @@ if(want){const els=[...document.querySelectorAll("[id^=L]")].filter(e=>/^L\\d+$/
   );
 }
 
+/** The retired board's routes. /api/decide stays: the Decisions view rules recorded decisions through it. */
+const RETIRED_BOARD_ROUTES = new Set([
+  "/drafts", "/api/notes", "/api/owed", "/api/boards", "/api/board", "/api/items", "/api/drafts",
+  "/api/milestones", "/api/changes", "/api/charter", "/api/note", "/api/note-order", "/api/item", "/api/draft",
+  "/api/draft-send", "/api/mdpreview", "/api/tag", "/api/tag-colour", "/api/goal", "/api/view", "/api/milestone",
+  "/api/board-cols", "/api/answer", "/api/after", "/api/select", "/api/nudge", "/api/send", "/api/pin",
+]);
+/** Hub views that showed the board; "" is the bare front page, which opened on Boards. */
+const RETIRED_HUB_VIEWS = new Set(["", "boards", "asks", "milestones", "drafts"]);
+
 const server = Bun.serve({
   hostname: "127.0.0.1",
   port: PORT,
   async fetch(req) {
     const url = new URL(req.url);
     const p = url.pathname;
+
+    // The board was retired on 2026-12-11 (owner: "it's only the dp stuff now that is
+    // well and widely used"). Its pages and routes answer 410 so a stale link says what
+    // happened; decision pages, their routes, the Decisions and Waiting views and the
+    // doc viewer stay. The board's code stays in git history.
+    if (RETIRED_BOARD_ROUTES.has(p) || p.startsWith("/b/"))
+      return json({ error: "The kanban board was retired on 2026-12-11. Decision pages are at /?view=decisions." }, 410);
+    if (p === "/" && RETIRED_HUB_VIEWS.has(url.searchParams.get("view") ?? ""))
+      return new Response(null, { status: 302, headers: { location: "/?view=waiting" } });
 
     if (req.method === "GET" || req.method === "HEAD") {
       // a favicon 404 on every page is noise in every console, and the mark is

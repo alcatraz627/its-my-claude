@@ -307,7 +307,7 @@ function kindIndex({ fresh = false } = {}) {
     return byApi.get(api);
   };
   kindIndexP = Promise.all(KINDS.map(async (k) => {
-    if (!k.api || !k.listOf) return [k.id, null];
+    if (!k.api || !k.listOf || k.retired) return [k.id, null];
     try { return [k.id, k.listOf(await apiJson(k.api))]; }
     catch { return [k.id, null]; }
   })).then(Object.fromEntries);

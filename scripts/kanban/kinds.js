@@ -25,7 +25,7 @@ const KINDS = [
   },
   {
     id: "boards",
-    nav: false,                      // mothballed 2026-10-14: reachable, not on the tab bar
+    nav: false, retired: true,       // the board was retired 2026-12-11; its routes answer 410
     label: "Boards",                 // the human word (charter §2), on the tab
     // What the crumb calls the kind's index: "All <indexLabel>". Separate from
     // label because the tab wants the owner's word and the crumb wants a
@@ -53,7 +53,7 @@ const KINDS = [
   },
   {
     id: "asks",
-    nav: false,                      // mothballed 2026-10-14: reachable, not on the tab bar
+    nav: false, retired: true,       // the board was retired 2026-12-11; its routes answer 410
     label: "Your asks",
     indexLabel: "asks",
     href: "/?view=asks",
@@ -70,7 +70,7 @@ const KINDS = [
   },
   {
     id: "drafts",
-    nav: false,                      // mothballed 2026-10-14: reachable, not on the tab bar
+    nav: false, retired: true,       // the board was retired 2026-12-11; its routes answer 410
     label: "Drafts",
     indexLabel: "drafts",
     href: "/drafts",
@@ -115,7 +115,7 @@ const KINDS = [
   },
   {
     id: "milestones",
-    nav: false,                      // mothballed 2026-10-14: reachable, not on the tab bar
+    nav: false, retired: true,       // the board was retired 2026-12-11; its routes answer 410
     label: "Milestones",
     indexLabel: "milestones",
     href: "/?view=milestones",

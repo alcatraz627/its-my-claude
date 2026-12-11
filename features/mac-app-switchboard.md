@@ -9,7 +9,7 @@ related:
   - features/agent-policy.md
 tier: 3
 category: features
-updated: 2026-12-03
+updated: 2026-12-11
 stale_after_days: 180
 ---
 
@@ -27,7 +27,23 @@ behind one menu bar icon:
 - what AI agents may do on the owner's behalf
 
 Tabs sit in five spaces (Claude, Records, Desk, Mac, Around), and any tab can be
-hidden in Settings. It has no server, no account and no cloud.
+hidden in Settings. It has no account and no cloud. Its repo also holds the
+session hub (`hub/`, port 5400), and the csync phone app reads it headless
+through the csync agent (`--json`, `--act`).
+
+## Four surfaces that wait on the owner, kept apart on purpose
+
+Owner ruling, 2026-12-11: these stay separate because each serves its own use
+case, time horizon and context. Do not propose merging them into one inbox.
+
+| Surface | Its job |
+|---|---|
+| Decision page (dp) | One batch of decisions. The agent picks what to show and asks |
+| bfb comments | Iterating on one document. The owner picks where to say what, the inverse of a dp |
+| Switchboard | The general policy tool, and the only one wired to Claude's hooks |
+| frontdesk | The work queue |
+
+Each can link to another. None absorbs another's job.
 
 | What | Where |
 |---|---|

@@ -787,8 +787,7 @@ async function loadWaiting() {
   }
   const foot = document.createElement("div");
   foot.className = "mothballed";
-  foot.innerHTML = `Mothballed, kept readable: <a href="/?view=boards">Boards</a> · `
-    + `<a href="/?view=asks">Asks</a> · <a href="/drafts">Drafts</a> · <a href="/?view=milestones">Milestones</a>`;
+  foot.textContent = "The board was retired on 2026-12-11.";
   frag.push(foot);
   const sig = frag.map((f) => f.outerHTML).join("");
   if (list.dataset.sig === sig) return;

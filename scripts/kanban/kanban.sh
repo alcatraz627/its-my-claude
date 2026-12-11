@@ -6,7 +6,16 @@
 # good visually and functionally it was the usage where it dropped"): while
 # ~/.claude/kanban/.mothballed exists, only read verbs run. The freeze used to be
 # text only, and an agent created a board through it on 2026-10-06.
+#
+# Retired (owner, 2026-12-11: "get rid of the kanban server altogether, its only the
+# dp stuff now"): the server answers 410 on every board route, so the verbs that read
+# it (owed, check, open) say so instead of failing on a bad response.
 KROOT="${KANBAN_ROOT:-$HOME/.claude/kanban}"
+case "${1:-}" in
+  owed|check|open)
+    echo "kanban: the board was retired on 2026-12-11, so '$1' has nothing to read. Decision pages: bash ~/.claude/scripts/decision-page/decision-page.sh list" >&2
+    exit 3 ;;
+esac
 if [ -f "$KROOT/.mothballed" ] && [ "${KANBAN_UNFREEZE:-0}" != "1" ]; then
   case "${1:-help}" in
     help|--help|-h|status|show|owed|selected|changed|brief|check|open|view) ;;
