@@ -736,10 +736,26 @@ def named_style_requests(tab):
     return reqs
 
 
-def tab_requests(blocks, tab, opening=True):
+RESET_TEXT = "bold,italic,underline,strikethrough,smallCaps,backgroundColor,foregroundColor,fontSize,weightedFontFamily,baselineOffset,link"
+RESET_PARA = ("shading,borderTop,borderBottom,borderLeft,borderRight,indentStart,indentFirstLine,indentEnd,"
+              "spaceAbove,spaceBelow,lineSpacing,keepLinesTogether")
+
+
+def reset_requests(start, end, tab):
+    """Plain text with no bullet over a range, so new paragraphs carry nothing from the text they were inserted beside."""
+    rng = lambda: {"startIndex": start, "endIndex": end, "tabId": tab}  # one dict each, so shifting one moves only it
+    # Bullets go first: removing one adds an indent, which the paragraph reset then clears.
+    return [{"deleteParagraphBullets": {"range": rng()}},
+            {"updateTextStyle": {"range": rng(), "textStyle": {}, "fields": RESET_TEXT}},
+            {"updateParagraphStyle": {"range": rng(), "paragraphStyle": {"namedStyleType": "NORMAL_TEXT"}, "fields": "namedStyleType," + RESET_PARA}}]
+
+
+def tab_requests(blocks, tab, opening=True, marker_base=0, reset=False, want_end=False):
     """Text pass: everything but tables, appended in order; a table leaves a marker paragraph.
 
     `opening` False means the blocks are appended after existing text, so the first heading keeps its space above.
+    `reset` clears the style each new paragraph picks up from the text it is inserted beside, for writing
+    into the middle of a tab.
     """
     reqs, cursor, markers = [], 1, []
     def para(text, pstyle):
@@ -747,6 +763,8 @@ def tab_requests(blocks, tab, opening=True):
         t = text + "\n"
         reqs.append({"insertText": {"location": {"index": cursor, "tabId": tab}, "text": t}})
         start = cursor; cursor += u16(t)
+        if reset:
+            reqs.extend(reset_requests(start, cursor, tab))
         reqs.append({"updateParagraphStyle": {"range": {"startIndex": start, "endIndex": cursor, "tabId": tab},
                                               "paragraphStyle": pstyle, "fields": ",".join(pstyle)}})
         return start
@@ -855,10 +873,12 @@ def tab_requests(blocks, tab, opening=True):
             para("", {"namedStyleType": "NORMAL_TEXT", "borderBottom": edge(R["color"], R["pt"], 0),
                       "spaceAbove": pt(R["space_pt"]), "spaceBelow": pt(R["space_pt"])})
         elif kind == "table":
-            marker = f"⁣TABLE{len(markers)}⁣"
+            marker = f"⁣TABLE{marker_base + len(markers)}⁣"
             para(marker, {"namedStyleType": "NORMAL_TEXT"})
             markers.append((b[1], b[2]))
     end_list()
+    if want_end:
+        return reqs, markers, cursor
     return reqs, markers
 
 
@@ -941,10 +961,14 @@ def cell_style(rng, style):
     return {"updateTableCellStyle": {"tableRange": rng, "tableCellStyle": style, "fields": ",".join(style)}}
 
 
-def table_style_requests(tab_body, tables_in_order, tab):
-    """Column widths, borders, padding, fills for each table's variant, then the cell text, last cell first."""
+def table_style_requests(tab_body, tables_in_order, tab, els=None):
+    """Column widths, borders, padding, fills for each table's variant, then the cell text, last cell first.
+
+    `els` names the table elements to fill; by default the tab's last tables, which a whole-tab write has just made.
+    """
     T, TL = G["table"], G["table_light"]
-    reqs, tables = [], [el for el in tab_body.get("content", []) if "table" in el][-len(tables_in_order):]
+    reqs = []
+    tables = els if els is not None else [el for el in tab_body.get("content", []) if "table" in el][-len(tables_in_order):]
     def line(color, width, dash=T["dash"]):
         return {"color": rgb(color), "width": pt(width), "dashStyle": dash}
     pad = pt(T["padding_pt"])
@@ -1578,6 +1602,180 @@ def edited_in_doc(body, entry, blocks=None):
     return blocks is None or doc_lines((body or {}).get("content", [])) != markdown_lines(blocks)
 
 
+# Section patching. A tab is a run of sections, each a heading and what follows it up to the next heading.
+# A publish rewrites only the sections whose markdown changed, so the rest of the Doc (its comments, heading
+# links and anyone's edits) stays as it is. Which side changed a section is decided against the section
+# fingerprints recorded at the last publish: "md_secs" (markdown sections then) and "doc_secs" (Doc sections
+# known to match what was published).
+
+def sec_hash(lines):
+    return hashlib.sha256("\n".join(lines).encode()).hexdigest()[:16]
+
+
+def md_sections(blocks):
+    """The markdown's sections: [{"blocks", "lines", "hash", "render"}], split before every heading."""
+    secs = []
+    for b in blocks:
+        if b[0] == "h" or not secs:
+            secs.append([])
+        secs[-1].append(b)
+    out = []
+    for s in secs:
+        lines = markdown_lines(s)
+        out.append({"blocks": s, "lines": lines, "hash": sec_hash(lines), "render": tab_hash("", None, s)})
+    return out
+
+
+def doc_sections(content):
+    """The Doc tab's sections: [{"start", "end", "lines", "hash", "title"}], split before every title or heading paragraph.
+
+    `end` of the last section stops before the tab's final newline, which the Docs API never deletes.
+    """
+    secs = []
+    for el in content:
+        if "paragraph" not in el and "table" not in el:
+            continue
+        style = el.get("paragraph", {}).get("paragraphStyle", {}).get("namedStyleType", "")
+        if style == "TITLE" or style.startswith("HEADING_") or not secs:
+            secs.append({"start": el["startIndex"], "els": []})
+        secs[-1]["els"].append(el)
+    tab_end = content[-1]["endIndex"] - 1 if content else 1
+    last = content[-1].get("paragraph") if content else None
+    tail_empty = not last or "".join(x.get("textRun", {}).get("content", "") for x in last["elements"]) == "\n"
+    for i, s in enumerate(secs):
+        s["tail_empty"] = tail_empty
+        s["end"] = secs[i + 1]["start"] if i + 1 < len(secs) else tab_end
+        s["lines"] = doc_lines(s.pop("els"))
+        s["hash"] = sec_hash(s["lines"])
+        s["title"] = (s["lines"] or ["(empty)"])[0][:50]
+    return secs
+
+
+def section_plan(md, doc, entry, force=False, keep_doc=False):
+    """Which sections to rewrite, which to leave, and which both sides changed.
+
+    Returns (ops, kept, conflicts). Each op is (i1, i2, j1, j2): markdown sections md[i1:i2] replace Doc
+    sections doc[j1:j2]. A range only the Doc changed is kept, so edits made in the Doc survive. A range
+    both changed is a conflict: markdown wins with `force`, the Doc with `keep_doc`, otherwise the run stops.
+    """
+    entry = entry or {}
+    pub_md, pub_doc, rend = set(entry.get("md_secs", [])), set(entry.get("doc_secs", [])), entry.get("render", {})
+    codes = difflib.SequenceMatcher(None, [m["hash"] for m in md], [d["hash"] for d in doc], autojunk=False).get_opcodes()
+    # A section whose text appears on both sides of the diff in different places was moved; who moved it is unknown.
+    loose_md = {m["hash"] for t, i1, i2, _, _ in codes if t != "equal" for m in md[i1:i2]}
+    loose_doc = {d["hash"] for t, _, _, j1, j2 in codes if t != "equal" for d in doc[j1:j2]}
+    moved = loose_md & loose_doc
+    ops, kept, conflicts = [], [], []
+    # Neighbouring changed sections land in one run; pairing them by heading lets each be decided alone.
+    runs = []
+    for tag, i1, i2, j1, j2 in codes:
+        if tag != "replace":
+            runs.append((tag, i1, i2, j1, j2)); continue
+        heads = lambda xs: [(x["lines"] or [""])[0] for x in xs]
+        for t, a1, a2, b1, b2 in difflib.SequenceMatcher(None, heads(md[i1:i2]), heads(doc[j1:j2]), autojunk=False).get_opcodes():
+            if t == "equal":
+                runs += [("pair", i1 + a1 + n, i1 + a1 + n + 1, j1 + b1 + n, j1 + b1 + n + 1) for n in range(a2 - a1)]
+            else:
+                runs.append((t, i1 + a1, i1 + a2, j1 + b1, j1 + b2))
+    for tag, i1, i2, j1, j2 in runs:
+        if tag == "equal":
+            # Same text, but the style or this script changed how it renders.
+            ops += [(i, i + 1, j, j + 1) for i, j in zip(range(i1, i2), range(j1, j2))
+                    if rend.get(md[i]["hash"]) not in (None, md[i]["render"])]
+            continue
+        M, D = md[i1:i2], [d for d in doc[j1:j2] if d["lines"]]  # an empty section holds nothing to keep
+        md_changed = any(m["hash"] not in pub_md for m in M) or any(d["hash"] in pub_doc for d in D)
+        doc_changed = any(d["hash"] not in pub_doc for d in D) or any(m["hash"] in pub_md for m in M)
+        label = ", ".join(x["title"] for x in D) or "(new) " + ", ".join((m["lines"] or [""])[0][:40] for m in M)
+        if any(x["hash"] in moved for x in M + D):
+            md_changed = doc_changed = True
+        if md_changed and doc_changed and not force:
+            (kept if keep_doc else conflicts).append(label)
+        elif md_changed or (force and doc_changed):
+            ops.append((i1, i2, j1, j2))
+        else:
+            kept.append(label)
+    return sorted(ops, key=lambda o: o[2]), kept, conflicts
+
+
+def shift_requests(reqs, by):
+    """Move requests written for the start of a tab to an index further in."""
+    for r in reqs:
+        if "insertText" in r:
+            r["insertText"]["location"]["index"] += by
+        for k in ("updateParagraphStyle", "updateTextStyle", "createParagraphBullets", "deleteParagraphBullets"):
+            if k in r:
+                r[k]["range"]["startIndex"] += by; r[k]["range"]["endIndex"] += by
+    return reqs
+
+
+def patch_requests(md, doc, ops, tid):
+    """The text pass for a section patch: one list of requests, the lowest op in the tab applied last.
+
+    Returns (requests, tables in reading order). Table markers are numbered across all ops.
+    """
+    tab_end = doc[-1]["end"] if doc else 1
+    per_op, tables = [], []
+    for i1, i2, j1, j2 in sorted(ops, key=lambda o: o[2]):
+        a = doc[j1]["start"] if j1 < len(doc) else tab_end
+        b = doc[j2 - 1]["end"] if j2 > j1 else a
+        head = [{"deleteContentRange": {"range": {"startIndex": a, "endIndex": b, "tabId": tid}}}] if b > a else []
+        if j1 == j2 == len(doc) and doc and not doc[-1]["tail_empty"]:
+            # Appending after a last line that holds text: break that line first, then write into the new empty one.
+            head = [{"insertText": {"location": {"index": a, "tabId": tid}, "text": "\n"}}]
+            a += 1; b = a
+        blocks = [x for m in md[i1:i2] for x in m["blocks"]]
+        reqs, markers, cursor = tab_requests(blocks, tid, opening=(a == 1), marker_base=len(tables), reset=True, want_end=True)
+        shift_requests(reqs, a - 1)
+        tables += markers
+        tail = []
+        if j2 == len(doc) and cursor > 1:
+            # The tab's final empty line keeps the style of whatever was deleted above it; make it plain.
+            end = a - 1 + cursor
+            tail = reset_requests(end, end + 1, tid)
+        per_op.append((a, head + reqs + tail))
+    out = []
+    for _, reqs in sorted(per_op, key=lambda x: -x[0]):
+        out += reqs
+    return out, tables
+
+
+def empty_table(el):
+    return all("".join(x.get("textRun", {}).get("content", "") for p in walk_paragraphs(c["content"]) for x in p["elements"]).strip() == ""
+               for row in el["table"]["tableRows"] for c in row["tableCells"])
+
+
+def patch_tab(tok, doc_id, tid, md, doc, ops):
+    """Rewrite only the sections in `ops`; returns (requests, tables)."""
+    reqs, tables = patch_requests(md, doc, ops, tid)
+    # One batchUpdate is applied whole or not at all, so a failure leaves the tab as it was.
+    batch(tok, doc_id, named_style_requests(tid) + reqs, chunk=100000)
+    if tables:
+        body = tab_body(get_doc(tok, doc_id), tid)
+        batch(tok, doc_id, table_insert_requests(find_markers(body), tables, tid))
+        body = tab_body(get_doc(tok, doc_id), tid)
+        new = [el for el in body.get("content", []) if "table" in el and empty_table(el)]
+        if len(new) != len(tables):
+            raise SystemExit(f"STOP: expected {len(tables)} new tables in tab {tid}, found {len(new)} empty ones; run --diff")
+        batch(tok, doc_id, table_style_requests(body, tables, tid, els=new))
+    place_objects(tok, doc_id, tid)
+    return len(reqs), len(tables)
+
+
+def record_sections(entry, md, doc_after, md_published):
+    """Remember this publish's section fingerprints, so the next run can tell a Doc edit from a markdown edit.
+
+    A Doc section counts as published when it reads the same as a published markdown section, or was published
+    before and is still there. A Doc section that differs stays unpublished, so it is kept until the markdown
+    changes it too, and then the run stops.
+    """
+    if md_published:
+        entry["md_secs"] = [m["hash"] for m in md]
+        entry["render"] = {m["hash"]: m["render"] for m in md}
+    pub_md, old = set(entry.get("md_secs", [])), set(entry.get("doc_secs", []))
+    entry["doc_secs"] = sorted({d["hash"] for d in doc_after if d["hash"] in pub_md or d["hash"] in old})
+
+
 def load_tabs(cfg, base):
     """The tabs to publish as [(file key, title, blocks)]: the cover first, from files or from one split source."""
     if cfg.get("source"):
@@ -1628,7 +1826,9 @@ def main():
     ap.add_argument("--dry-run", "--plan", dest="dry_run", action="store_true",
                     help="show which tabs would be written and check every internal link; local only, no Google calls")
     ap.add_argument("--status", action="store_true", help="check the gcloud account, folder and Drive scope")
-    ap.add_argument("--force", action="store_true", help="write every tab, and write over edits made in the Doc")
+    ap.add_argument("--force", action="store_true", help="consider every tab, and let the markdown win where both it and the Doc changed a section")
+    ap.add_argument("--keep-doc", action="store_true", help="where both the markdown and the Doc changed a section, keep the Doc's version this run")
+    ap.add_argument("--full", action="store_true", help="rewrite whole tabs instead of only their changed sections (loses comments and edits in them)")
     ap.add_argument("--verbose", action="store_true", help="list every content check, not just their count")
     ap.add_argument("--only", metavar="TABS",
                     help="write only these tabs (comma-separated file names or tab titles); other tabs and their titles are left as they are")
@@ -1790,13 +1990,32 @@ def main():
     tabs.clear(); tabs.update({key: tid for key, tid, _ in plan})
     cfg_path.write_text(json.dumps(cfg, indent=2) + "\n")
 
-    # A tab whose Doc text changed since this script last wrote it holds someone's edits: stop, unless forced.
     doc = get_doc(tok, doc_id)
-    edited = [k for k, tid, b in plan if k in chosen and k not in made and edited_in_doc(tab_body(doc, tid), state.get(k), b)]
+    writes = [k for k, _, _ in plan if k in chosen and (a.force or k in made or state.get(k, {}).get("hash") != hashes[k])]
+    # A tab is patched section by section unless it is new or --full asks for whole tabs. A whole-tab write
+    # still stops on a tab whose Doc text changed since the last publish.
+    patches, conflicts, kept_all = {}, [], []
+    for k, tid, b in plan:
+        if k not in writes or k in made or a.full:
+            continue
+        md, dc = md_sections(b), doc_sections(tab_body(doc, tid).get("content", []))
+        ops, kept, clash = section_plan(md, dc, state.get(k), a.force, a.keep_doc)
+        if "md_secs" not in state.get(k, {}) and not ops and not clash and not kept:
+            continue  # first patch of a tab whose text already matches: its style changed, so write it whole
+        patches[k] = (md, dc, ops)
+        conflicts += [f"{k}: {x}" for x in clash]; kept_all += [f"{k}: {x}" for x in kept]
+    whole = [k for k in writes if k not in patches]
+    edited = [k for k, tid, b in plan if k in whole and k not in made and edited_in_doc(tab_body(doc, tid), state.get(k), b)]
+    if conflicts:
+        print("STOP: both the markdown and the Doc changed these sections since the last publish:")
+        for c in conflicts: print(f"  both    {c}")
+        print("Run --diff and carry the Doc's edits into the markdown; or --force (markdown wins) or --keep-doc (Doc wins). Nothing was written.")
+        return 2
     if edited and not a.force:
         print(f"STOP: the Doc was edited in {', '.join(edited)} since the last publish. Run --diff, carry the edits "
               "into the markdown, then publish; or --force to write over them."); return 2
-    writes = [k for k, _, _ in plan if k in chosen and (a.force or k in made or k in edited or state.get(k, {}).get("hash") != hashes[k])]
+    for x in kept_all: print(f"  kept    {x} (changed only in the Doc; --diff shows it)")
+    writes = [k for k in writes if k in whole or patches[k][2]]
     pageless = cfg.get("pageless", True)
     if writes:
         missed = set_document_mode(tok, doc_id, [ids[k] for k in writes], pageless)
@@ -1806,14 +2025,23 @@ def main():
     uploaded = []
     try:
         for name, tid, blocks in plan:
-            if name not in writes: continue
-            blocks = diagrams_to_images(tok, cfg["folder"], blocks, uploaded)
-            n, t = write_tab(tok, doc_id, tid, relink(blocks, files, name))
-            if cfg.get("tight_tables", G["table"].get("tight_gaps", True)):
+            if name not in writes and name not in patches: continue
+            if name in patches:
+                md, dc, ops = patches[name]
+                for i1, i2, _, _ in ops:
+                    for m in md[i1:i2]:
+                        m["blocks"] = relink(diagrams_to_images(tok, cfg["folder"], m["blocks"], uploaded), files, name)
+                n, t = patch_tab(tok, doc_id, tid, md, dc, ops) if ops else (0, 0)
+                what = f"{sum(i2 - i1 for i1, i2, _, _ in ops)} of {len(md)} sections"
+            else:
+                blocks = diagrams_to_images(tok, cfg["folder"], blocks, uploaded)
+                n, t = write_tab(tok, doc_id, tid, relink(blocks, files, name))
+                what = "whole tab"
+            if n and cfg.get("tight_tables", G["table"].get("tight_gaps", True)):
                 tighten_table_gaps(tok, doc_id, tid)
             state.setdefault(name, {})["hash"] = hashes[name]
             cfg["state"] = state; cfg_path.write_text(json.dumps(cfg, indent=2) + "\n")
-            print(f"  wrote   {name:28} {n:5} requests, {t} tables")
+            if n: print(f"  wrote   {name:28} {what}, {n} requests, {t} tables")
     finally:
         left = drive_cleanup(tok, uploaded)
         if uploaded: print(f"  images  {len(uploaded)} diagrams inserted; {len(uploaded) - len(left)} upload copies trashed")
@@ -1823,8 +2051,13 @@ def main():
     if reqs:
         batch(tok, doc_id, reqs)
         doc = get_doc(tok, doc_id)
-    for k, tid, _ in plan:
-        state.setdefault(k, {})["doc"] = text_hash(tab_body(doc, tid))
+    for k, tid, b in plan:
+        body = tab_body(doc, tid)
+        entry = state.setdefault(k, {})
+        entry["doc"] = text_hash(body)
+        # The markdown counts as published when this run wrote the tab, or nothing in it changed since the last write.
+        record_sections(entry, md_sections(b), doc_sections((body or {}).get("content", [])),
+                        k in writes or k in patches or entry.get("hash") == hashes[k])
     cfg["state"] = state; cfg_path.write_text(json.dumps(cfg, indent=2) + "\n")
     print(f"links    {placed} internal links matched, {len(reqs)} retargeted this run")
     for n in notes: print(f"  WARNING: {n}")

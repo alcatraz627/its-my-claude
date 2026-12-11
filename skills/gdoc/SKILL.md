@@ -1,6 +1,6 @@
 ---
 name: gdoc
-description: Publishes markdown (a set of files, or one long file split at its # headings) as one Google Doc, a tab per part, in a named Drive folder. Plans locally, writes only the tabs that changed, keeps internal links working across tabs, refuses to overwrite edits made in the Doc, and reads the result back. Use when the owner wants a doc set in Google Docs for people who do not read markdown.
+description: Publishes markdown (a set of files, or one long file split at its # headings) as one Google Doc, a tab per part, in a named Drive folder. Plans locally, rewrites only the sections that changed, keeps internal links working across tabs, keeps edits made in the Doc, and reads the result back. Use when the owner wants a doc set in Google Docs for people who do not read markdown.
 allowed-tools: Read, Write, Edit, Bash, Glob, Grep, mcp__claude-in-chrome__*
 user-invocable: true
 argument-hint: "<config.json> [--plan | --status | --diff | --verify | --confirm]"
@@ -11,9 +11,10 @@ argument-hint: "<config.json> [--plan | --status | --diff | --verify | --confirm
 `/gdoc` turns a markdown set into a Google Doc that people can open, comment on and
 share. `~/.claude/scripts/gdoc/gdoc.py` creates the Doc once, then builds each tab
 through the Docs API in the look of `~/.claude/scripts/shared/doc-style.json` (section
-`gdoc`). Later runs rewrite only the tabs whose markdown changed, so the URL is stable;
-the markdown stays the source of truth, and a tab edited in the Doc stops the run until
-those edits are carried back or deliberately overwritten. A run is done when
+`gdoc`). Later runs rewrite only the sections whose markdown changed, so the URL, heading
+links, comments and edits made in the Doc elsewhere all survive. A section changed only in
+the Doc is kept; one changed on both sides stops the run until the edit is carried back or
+a side is picked. A run is done when
 the pageless view, read in a browser at the reader's default width, looks right.
 
 ## How it is built
@@ -156,11 +157,26 @@ links in every tab, so a link into a rewritten tab is never left stale.
 Each tab has a fingerprint of its markdown, title, parent, the style spec and the
 script's revision, stored in the config under `state` with a fingerprint of the tab's
 text as the Doc then held it. A run writes only tabs whose fingerprint changed (all of
-them with `--force`). Each tab is cleared and rewritten in one batch, which Docs applies
-whole or not at all, so a failure never leaves a tab empty; tables and images follow in
-later batches. Reads and style-only batches are retried on a dropped connection or a
-429/5xx; inserts and deletes are never sent twice. Before writing, a tab whose Doc text
-changed since the last publish stops the run (`--force` writes over it).
+them with `--force`).
+
+Inside a tab, the unit is the section: a heading and everything up to the next heading.
+The run lines up the markdown's sections with the Doc's and, against the section
+fingerprints recorded at the last publish, decides each one:
+
+| Markdown | Doc | What happens |
+|---|---|---|
+| changed | unchanged | rewritten |
+| unchanged | changed | kept, printed as `kept`; `--diff` shows it |
+| changed | changed | the run stops and names it; `--force` (markdown wins) or `--keep-doc` (Doc wins) |
+| same text, style or script changed | unchanged | rewritten |
+
+Added, removed and moved sections follow the same table; a move counts as changed on both
+sides. The first run on a Doc with no section record treats every difference as both-changed,
+so read `--diff` and pick a side once. `--full` rewrites whole tabs the old way, which drops
+comments and heading ids in them. All changed sections of a tab go in one batch, which
+Docs applies whole or not at all; tables and images follow in later batches. Reads and
+style-only batches are retried on a dropped connection or a 429/5xx; inserts and deletes
+are never sent twice.
 
 `--samples "<tab>"` writes one sample of every block the skills produce at the end of
 a tab the owner keeps as a style guide, replacing the previous samples (from the
@@ -195,7 +211,7 @@ Every command is `uv run --with markdown --with pygments python3 ~/.claude/scrip
 5. **If people may have edited the Doc, `--diff` first.** It prints, per tab, how the
    Doc's text differs from the markdown (formatting ignored, code indentation kept,
    chips and images read as `[obj]`) and changes nothing. Carry the edits worth keeping
-   into the markdown. A publish refuses edited tabs anyway, naming them.
+   into the markdown. A publish keeps Doc-only edits and stops on sections both sides changed.
 6. **Publish.** `--confirm`. It prints each tab it wrote, the link pass, and a closing
    `verify` line read back from the Doc: links to headings, links to tabs, links that
    point at something gone, leftover placeholders. Any `PROBLEM` line is a defect to fix
@@ -223,9 +239,10 @@ the Doc the config publishes to and any Doc outside the config's folder; without
 ## Boundaries
 
 - No Slack, no bot, no cron. The Doc is published when the owner asks, by this skill.
-- Content flows one way, markdown to Doc. Edits made in the Doc are never merged by the
-  script: a publish stops on an edited tab, `--diff` shows the edit, and a person or
-  agent carries it into the markdown. `--force` is the only way to write over one.
+- Content flows one way, markdown to Doc. Edits made in the Doc are never merged into the
+  markdown by the script: a section changed only in the Doc is left alone, `--diff` shows
+  it, and a person or agent carries it into the markdown. `--force` is the only way to
+  write over a section the Doc changed.
 - Index arithmetic is the whole risk in the Docs API: text is appended with a running
   cursor, bullets consume the leading tabs used for nesting, and table cells are
   filled last-cell-first across the whole tab so no insert shifts an index still to

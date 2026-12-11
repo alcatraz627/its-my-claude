@@ -473,6 +473,93 @@ class DocDiff(unittest.TestCase):
         self.assertNotEqual(gdoc.markdown_lines(gdoc.md_blocks(self.MD)), gdoc.doc_lines(doc))
 
 
+class SectionPatch(unittest.TestCase):
+    """A publish rewrites only changed sections and keeps what only the Doc changed."""
+
+    @staticmethod
+    def doc(*sections, tail="\n"):
+        """Doc sections from (heading, body) pairs, laid out from index 1 like a real tab."""
+        content, i = [{"sectionBreak": {}, "endIndex": 1}], 1
+        def par(text, style="NORMAL_TEXT"):
+            nonlocal i
+            el = {"startIndex": i, "endIndex": i + len(text) + 1,
+                  "paragraph": {"paragraphStyle": {"namedStyleType": style}, "elements": [{"textRun": {"content": text + "\n"}}]}}
+            i += len(text) + 1; return el
+        for h, body in sections:
+            content.append(par(h, "HEADING_2")); content.append(par(body))
+        content.append(par(tail.rstrip("\n")))
+        return gdoc.doc_sections(content)
+
+    MD = "## A\n\nalpha\n\n## B\n\nbeta\n\n## C\n\ngamma\n"
+
+    def published(self, md_text=MD):
+        md = gdoc.md_sections(gdoc.md_blocks(md_text))
+        entry = {}
+        gdoc.record_sections(entry, md, self.doc(("A", "alpha"), ("B", "beta"), ("C", "gamma")), True)
+        return entry
+
+    def plan(self, md_text, doc, entry, **kw):
+        return gdoc.section_plan(gdoc.md_sections(gdoc.md_blocks(md_text)), doc, entry, **kw)
+
+    def test_three_way_decisions(self):
+        e = self.published()
+        same = self.doc(("A", "alpha"), ("B", "beta"), ("C", "gamma"))
+        self.assertEqual(self.plan(self.MD, same, e), ([], [], []))
+        # Markdown changed B: only B is rewritten.
+        self.assertEqual(self.plan(self.MD.replace("beta", "BETA"), same, e)[0], [(1, 2, 1, 2)])
+        # The Doc changed B: kept.
+        doc_b = self.doc(("A", "alpha"), ("B", "beta, edited in the Doc"), ("C", "gamma"))
+        ops, kept, clash = self.plan(self.MD, doc_b, e)
+        self.assertEqual((ops, kept, clash), ([], ["B"], []))
+        # Both changed B: a conflict, which --force or --keep-doc settles.
+        both = self.MD.replace("beta", "BETA")
+        self.assertEqual(self.plan(both, doc_b, e)[2], ["B"])
+        self.assertEqual(self.plan(both, doc_b, e, force=True)[0], [(1, 2, 1, 2)])
+        self.assertEqual(self.plan(both, doc_b, e, keep_doc=True)[1:], (["B"], []))
+        # The Doc changed B and the markdown changed its neighbour C: each is decided alone.
+        self.assertEqual(self.plan(self.MD.replace("gamma", "GAMMA"), doc_b, e), ([(2, 3, 2, 3)], ["B"], []))
+
+    def test_added_removed_and_moved_sections(self):
+        e = self.published()
+        same = self.doc(("A", "alpha"), ("B", "beta"), ("C", "gamma"))
+        self.assertEqual(self.plan(self.MD.replace("## B\n\nbeta\n\n", ""), same, e)[0], [(1, 1, 1, 2)])
+        self.assertEqual(self.plan(self.MD + "\n## D\n\ndelta\n", same, e)[0], [(3, 4, 3, 3)])
+        owner_added = self.doc(("A", "alpha"), ("Z", "zed"), ("B", "beta"), ("C", "gamma"))
+        self.assertEqual(self.plan(self.MD, owner_added, e)[:2], ([], ["Z"]))
+        moved = "## A\n\nalpha\n\n## C\n\ngamma\n\n## B\n\nbeta\n"
+        self.assertTrue(self.plan(moved, same, e)[2])
+
+    def test_without_recorded_sections_a_difference_is_a_conflict(self):
+        doc = self.doc(("A", "alpha"), ("B", "beta, edited"), ("C", "gamma"))
+        self.assertEqual(self.plan(self.MD.replace("beta", "BETA"), doc, {})[2], ["B"])
+        # A new Doc's empty first tab is not an edit.
+        self.assertEqual(self.plan(self.MD, self.doc(), {})[0], [(0, 3, 0, 1)])
+
+    def test_a_style_change_rewrites_sections_whose_text_is_the_same(self):
+        e = self.published(); e["render"] = {h: "old" for h in e["render"]}
+        same = self.doc(("A", "alpha"), ("B", "beta"), ("C", "gamma"))
+        self.assertEqual(len(self.plan(self.MD, same, e)[0]), 3)
+
+    def test_patch_deletes_then_writes_each_range_lowest_last(self):
+        md = gdoc.md_sections(gdoc.md_blocks(self.MD.replace("alpha", "ALPHA").replace("gamma", "GAMMA")))
+        doc = self.doc(("A", "alpha"), ("B", "beta"), ("C", "gamma"))
+        reqs, _ = gdoc.patch_requests(md, doc, [(0, 1, 0, 1), (2, 3, 2, 3)], "t.1")
+        deletes = [r["deleteContentRange"]["range"]["startIndex"] for r in reqs if "deleteContentRange" in r]
+        self.assertEqual(deletes, [doc[2]["start"], doc[0]["start"]])
+        first_insert = next(r for r in reqs if "insertText" in r)["insertText"]
+        self.assertEqual((first_insert["location"]["index"], first_insert["text"]), (doc[2]["start"], "C\n"))
+        # Every range moves once: each request of C's first paragraph covers exactly that paragraph.
+        heading = [r for r in reqs[1:5] if "range" in list(r.values())[0]]
+        self.assertTrue(all(list(r.values())[0]["range"]["startIndex"] == doc[2]["start"] for r in heading))
+
+    def test_appending_after_a_last_line_with_text_breaks_it_first(self):
+        doc = self.doc(("A", "alpha"), tail="last words\n")
+        md = gdoc.md_sections(gdoc.md_blocks("## A\n\nalpha\n\n## D\n\ndelta\n"))
+        reqs, _ = gdoc.patch_requests(md, doc, [(1, 2, 1, 1)], "t.1")
+        self.assertEqual(reqs[0]["insertText"], {"location": {"index": doc[-1]["end"], "tabId": "t.1"}, "text": "\n"})
+        self.assertEqual(reqs[1]["insertText"]["location"]["index"], doc[-1]["end"] + 1)
+
+
 class MermaidTheme(unittest.TestCase):
     def test_spec_colours_reach_mermaid_with_a_hash(self):
         conf = gdoc.mermaid_config()
