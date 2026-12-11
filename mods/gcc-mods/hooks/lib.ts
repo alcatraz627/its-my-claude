@@ -490,7 +490,9 @@ export function appendWire(base: unknown, rows: WireRow[], cap = 500, keep = 8):
 // a bare file name is not one.
 const ABS_FILE = /(?<![\w:./~-])(?:~|\/)[\w.@+%\-/]+\.[A-Za-z0-9]{1,8}\b/
 export function outputPathIn(prompt: string): string | null {
-  for (const k of prompt.matchAll(/\b(?:write|writes|written|output)\b/gi)) {
+  // The word must stand alone: "output" inside a path such as .claude/output/x is not
+  // an instruction, and reading on from it returned a cut-off path (11 Dec 2026).
+  for (const k of prompt.matchAll(/(?<![\w./~-])(?:write|writes|written|output)\b(?![/.\w-])/gi)) {
     const from = k.index! + k[0].length
     const hit = prompt.slice(from, from + 200).match(ABS_FILE)
     if (hit) return abs(hit[0])

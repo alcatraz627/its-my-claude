@@ -1925,6 +1925,9 @@ describe('counts, seat output and the wire log (the mod is off in all of these)'
     expect(outputPathIn('Output path (write before returning): /out/x.json')).toBe('/out/x.json')
     expect(outputPathIn('Output notes: https://example.com/page.html and a bare report.md')).toBeNull()
     expect(outputPathIn('Fix the bug in /src/a.ts')).toBeNull()
+    // "output" inside a path is not the instruction word (it read a cut-off path, 11 Dec).
+    expect(outputPathIn('Follow /Users/me/.claude/output/run/brief.md. Report: fix.md, written before returning.')).toBeNull()
+    expect(outputPathIn('Brief: /a/.claude/output/b.md. Write it to /a/.claude/output/report.md')).toBe('/a/.claude/output/report.md')
   })
 
   test('peer mail in and out is logged by kind, agent, first 80 characters and time, and always passed on', async ($, on) => {
