@@ -1,5 +1,5 @@
 ---
-brief: ClaudeMacKit, the shared Swift package every Claude-made Mac app will import (app menu, Dock presence, keys, tokens, motion, search, palette, window scaffolds, graph, headless flags). The target API, marked as being built, and which files to copy until it lands.
+brief: ClaudeMacKit, the shared Swift package for Claude-made Mac apps. Slice 1 is built (AppMenu with DockPresence, VisualEffect); every other module is a target not built yet. How an app takes the kit, and which files to copy for the modules still missing.
 triggers:
   - tool:ClaudeMacKit
   - topic:swift-app
@@ -16,12 +16,52 @@ stale_after_days: 60
 
 # ClaudeMacKit
 
-**Status: being built.** No package exists yet (checked 2026-12-11:
-`fd -t d ClaudeMacKit ~/Code` finds nothing). Everything below is the target
-API from the approved proposal
+**Status: slice 1 built.** The package is a local git repo at
+`/Users/alcatraz627/Code/Claude/claude-mac-kit` (first commit `b1966be`). It has
+no GitHub remote yet (`git -C <repo> remote -v` prints nothing, checked
+2026-12-11), so the local repo is the only copy. The target API below comes from the
+approved proposal
 (`~/Code/Claude/i-dream/.claude/output/20261211-keepwarm-check/mac-apps-guidance-proposal.md`).
-Before writing code against a name here, check it exists in the package. If it
-does not, copy the source file listed under "Until it lands".
+
+| Built | What it holds |
+|---|---|
+| `AppMenu` | The app menu: About, Settings ⌘, , Hide ⌘H, Quit ⌘Q, Edit keys, Close ⌘W, Minimize ⌘M |
+| `DockPresence` (in `AppMenu.swift`) | The Dock and ⌘Tab rule, with one default: `DockPresence.switcherKey` and `DockPresence.switcherDefault = false`. Also `decorate`, `apply`, `windowOpened`, `windowClosed` |
+| `VisualEffect` | The translucent backdrop (`NSVisualEffectView`, behind-window, `state = .active`) |
+
+Before writing code against any other name below, check it exists in
+`Sources/ClaudeMacKit/`. If it does not, it is not built yet: copy the source
+file listed under "Modules not built yet".
+
+## How an app takes the kit
+
+sys-monitor and audio-doctor use it. The kit stays the one source, and each app
+keeps a vendored copy, so every app repo builds on its own.
+
+- `scripts/kit-sync.sh [app-root...]` copies `Sources/ClaudeMacKit` into
+  `<app>/Vendor/ClaudeMacKit/` and writes a `VENDORED.md` with the kit commit.
+  With no argument it reads the app roots from the kit's `apps.txt`.
+- `scripts/kit-sync.sh --check` lists apps whose copy differs from the kit.
+- The app compiles that folder as a local SwiftPM target (sys-monitor and
+  audio-doctor `Package.swift`) or adds it to its `swiftc` file glob.
+- Never edit the vendored copy. Edit the kit, run the sync.
+- `scripts/test.sh` runs the kit's tests. Plain `swift test` fails with "no such
+  module 'Testing'" under the Command Line Tools, and the script adds the two
+  paths that fix it.
+
+## Decision: one source, vendored copies (owner, 2026-12-11)
+
+Chosen because the same agents on the same Mac do all the work, and every app
+repo must still build alone and stay easy to fork. Revisit if the sync step
+hurts. Considered and set aside:
+
+- **Plain copies, no kit.** Cheapest, but the copies drift (the Dock default
+  above).
+- **Apps depend on a GitHub-hosted kit.** No drift, but a fresh clone needs the
+  network and swiftc apps need a linked library; forks depend on this repo.
+- **Build from the kit when it is on disk, fall back to the copy.** The first
+  thing to try if syncing by hand hurts. Its cost: what runs here can differ
+  from what is committed, so the build must refuse when kit and copy differ.
 
 ## Why a package
 
@@ -32,44 +72,46 @@ copying was fine and drift acceptable.
 
 ## Target API
 
-| Module | Gives the app | Guide |
-|---|---|---|
-| `AppMenu` | The app menu: Quit ⌘Q, Hide ⌘H, Close ⌘W, Minimize ⌘M, Edit keys, Settings ⌘, | `windows.md` |
-| `DockPresence` | Joins the Dock and ⌘Tab while a window is open, per the setting, default OFF; `decorate(window)` for the title-bar icon | `windows.md` |
-| `SingleInstance` | A second launch shows the first and exits; spares headless runs | `windows.md` |
-| `KeyMap` | The shared key set, rebinding, the Settings key list, hold-⌘ hints | `keyboard.md` |
-| `Tokens` | Colour roles, type scale, spacing, radii, materials, three densities | `design.md` |
-| `Motion` | Named durations, the default spring, reduced-motion gate | `motion.md` |
-| `Search`, `CommandPalette` | ⌘F find with match stepping; ⌘K palette of every action and place | `keyboard.md` |
-| `SettingsWindow`, `Dashboard`, `Panel` | The window kinds as scaffolds | `windows.md` |
-| `LoadingLadder`, `HintLine`, `Tooltip` | Waits, the panel hint line, tooltip shape | `copy.md` |
-| `Graph` | Force layout, cluster hulls, zoom and pan, drawn with Canvas | `viz.md` |
-| `Headless` | `--dump`, `--snapshot`, `--self-test` wiring | `verify.md` |
+| Module | Gives the app | Guide | State |
+|---|---|---|---|
+| `AppMenu` | The app menu: Quit ⌘Q, Hide ⌘H, Close ⌘W, Minimize ⌘M, Edit keys, Settings ⌘, | `windows.md` | built |
+| `DockPresence` | Joins the Dock and ⌘Tab while a window is open, per the setting, default OFF; `decorate(window)` for the title-bar icon | `windows.md` | built |
+| `VisualEffect` | The translucent backdrop | `design.md` | built |
+| `SingleInstance` | A second launch shows the first and exits; spares headless runs | `windows.md` | not built yet |
+| `KeyMap` | The shared key set, rebinding, the Settings key list, hold-⌘ hints, one registry the router also reads | `keyboard.md` | not built yet |
+| `Tokens` | Colour roles, type scale, spacing, radii, materials, three densities | `design.md` | not built yet |
+| `Motion` | Named durations, the default spring, reduced-motion gate | `motion.md` | not built yet |
+| `Search`, `CommandPalette` | ⌘F find with match stepping; ⌘K palette of every action and place | `keyboard.md` | not built yet |
+| `SettingsWindow`, `Dashboard`, `Panel` | The window kinds as scaffolds | `windows.md` | not built yet |
+| `LoadingLadder`, `HintLine`, `Tooltip` | Waits, the panel hint line, tooltip shape | `copy.md` | not built yet |
+| `Graph` | Force layout, cluster hulls, zoom and pan, drawn with Canvas | `viz.md` | not built yet |
+| `Headless` | `--dump`, `--snapshot`, `--self-test` wiring | `verify.md` | not built yet |
 
-Also planned since the 2026-12-03 round: a text editor, card, sidebar list,
-logging view, and start-up and crash recovery.
+Also planned since the 2026-12-03 round, none built yet: a text editor, card,
+sidebar list, logging view, and start-up and crash recovery.
 
 Rules for the package itself:
 
 - One default per setting, defined once in the package. A view's
-  `@AppStorage` reads the same constant, never its own literal.
+  `@AppStorage` reads the same constant, never its own literal:
+  `@AppStorage(DockPresence.switcherKey) var on = DockPresence.switcherDefault`.
 - No dependency outside AppKit, SwiftUI and Combine.
 - Each app moves onto it one at a time; a moved app deletes its copies.
 
-## Until it lands: copy these
+## Modules not built yet: copy these
 
 | Need | Copy from |
 |---|---|
 | Design tokens | `~/Code/Claude/switchboard-mac/Sources/DesignKit.swift`, `Sources/Palette.swift`, `PT` in `Sources/PolicyPanel.swift`. Rules: `docs/dev/design-kit.md` (read before adding a colour or size) |
 | Theme file shape | `~/Code/Claude/audio-doctor/Sources/audio-doctor/UI/Theme.swift` |
-| App menu and Dock | `~/Code/Personal/ntfsutil/app/Sources/AppMenu.swift`, as is |
-| Anchored panel, translucency | ntfsutil `app/Sources/StatusPanel.swift` (`VisualEffect`, `PanelSurface`, `AnchoredPanel`); switchboard-mac `Sources/AnchoredPanel.swift` |
-| Key routing and palette | switchboard-mac `Sources/Keys.swift`, `Sources/Actions.swift` |
+| Anchored panel | ntfsutil `app/Sources/StatusPanel.swift` (`PanelSurface`, `AnchoredPanel`); switchboard-mac `Sources/AnchoredPanel.swift` (`VisualEffect` is in the kit) |
+| Key routing and palette | switchboard-mac `Sources/Keys.swift`, `Sources/Actions.swift` (their router and tables are separate, see `keyboard.md`) |
 | Menu rows | `MenuRowView`, `ClosureMenuItem` in switchboard's DesignKit |
 | Hint line | xenon-doctor `UI/Panel.swift` (`hoverHint`); i-dream `HoverHelp` |
 | Updater | xenon-doctor `Updater.swift` |
 
-When copying `AppMenu.swift`, check both defaults: the `?? false` fallback in
+An app that has not moved onto the kit yet still carries its own copy of
+`AppMenu.swift`. Check both defaults there: the `?? false` fallback in
 `DockPresence` and the `@AppStorage` default on the Settings switch
 (`windows.md`). Check: `rg -n "switcherKey|showsInSwitcher" Sources` and read
 every hit for the literal `false`.

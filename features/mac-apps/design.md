@@ -80,8 +80,10 @@ A whole window on `.underWindowBackground` is only for small single-purpose
 windows of a few cards (ntfsutil's manager). A window with a sidebar or a long
 list goes layered.
 
-- Set `state = .active`. An `.accessory` app is never frontmost, so the default
-  follows the window's active state and turns the material flat grey.
+- Set `state = .active`. An `.accessory` app is usually inactive (it can become
+  active when code activates it or a click lands on one of its windows), so the
+  default follows the window's active state and turns the material flat grey
+  whenever the window is not key. `.active` keeps the blur on in both cases.
 - A `--snapshot` cannot render behind-window blur. Snapshot on a coloured
   backdrop for layout; check the blur on the real screen (`verify.md`).
 

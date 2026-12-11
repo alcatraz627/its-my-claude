@@ -19,8 +19,10 @@ stale_after_days: 120
 
 ## Order for a new app
 
-1. **The kit.** Import ClaudeMacKit once it lands (`kit.md`). Until then copy
-   the files `kit.md` lists from switchboard-mac and ntfsutil.
+1. **The kit.** Take ClaudeMacKit's built modules (app menu, Dock presence,
+   `VisualEffect`) through the vendored copy `kit.md` describes. For the
+   modules `kit.md` marks not built yet, copy the files it lists from
+   switchboard-mac and ntfsutil.
 2. **Packaging.** Copy `switchboard-mac/scripts/build.sh`. It globs
    `Sources/*.swift` (no hand-kept source list), builds a real `.app`, ad-hoc
    signs it, installs to `~/Applications` and registers a LaunchAgent.

@@ -61,7 +61,7 @@ The files:
 | File | Holds |
 |---|---|
 | `setup.md` | Starting a repo, bundle layout, repo files, releases |
-| `kit.md` | ClaudeMacKit, the shared Swift package (being built), and what to copy until it lands |
+| `kit.md` | ClaudeMacKit, the shared Swift package (first slice built), what it holds now, and what to copy for the modules not built yet |
 | `windows.md` | Window kinds, Settings window, app menu, Dock and switcher, one copy, quitting |
 | `design.md` | Tokens, density, rich without clutter, translucency, variant rounds |
 | `keyboard.md` | The shared key set, lists, tabs, selection, search, palette |
@@ -100,7 +100,7 @@ What to borrow from each:
 
 | App | Borrow it for |
 |---|---|
-| Switchboard | Design kit, packaging, headless flags, key routing and the palette (`docs/architecture.md`, `docs/dev/design-kit.md`) |
+| Switchboard | Design kit, packaging, headless flags, key routing and the palette (`docs/dev/architecture.md`, `docs/dev/design-kit.md`) |
 | Audio Doctor | The panel hanging from the icon, the hover card, one Theme file |
 | NTFSUtil | Translucent panel and window, root work behind one sudoers line, a snapshot per state |
 | sys-monitor | Near-zero idle cost, process reading, a WidgetKit widget |

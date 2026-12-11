@@ -28,6 +28,9 @@ rulings: `~/Code/Claude/switchboard-mac/docs/plans/20261010-keyboard-convention.
 
 ## The shared key set
 
+These are the defaults every app starts from. An app may override one for a
+reason it records; Switchboard's overrides are listed after the table.
+
 | Group | Keys |
 |---|---|
 | App | ⌘Q quit, ⌘W close window, ⌘, settings, ⌘R refresh, ⌘H hide, ⌘M minimize |
@@ -48,8 +51,18 @@ Rules from the owner's Switchboard rulings (2026-10-10), applied to every app:
   sub-tab and row.
 
 Each app also gets one global "open me" chord, rebindable, accepted with and
-without ⇧ (so a Caps Lock Hyper user hits it). Switchboard's is ⌘⌘ and ⌃⌥⌘
-letters.
+without ⇧ (so a Caps Lock Hyper user hits it).
+
+Switchboard's overrides of the defaults (source: `Sources/Keys.swift`,
+`Sources/Hover.swift`, and the owner's rulings in the convention file):
+
+| Default | Switchboard |
+|---|---|
+| ⌘1 to ⌘9 top-level page | ⌘1 to ⌘5 pick a space, in the panel and in the focused hover card. Tabs walk with ⌘⌥← and ⌘⌥→ and the palette (`Hover.swift:127` for the card) |
+| Global "open me" chord | ⌥Space (`HotKeys.chords`, `Keys.swift:744`). ⌘⌘ still opens it where Accessibility permission is granted. The ⌃⌥⌘ letter chords were rejected by the owner on 2026-10-10 ("4 keys my fingers can't reach normally") |
+| ⇧⌘P opens the palette | ⇧⌘P is the full palette; ⌘J is "go to a tab, note or timer", because 1Piece holds ⇧⌘A system-wide (`Keys.swift:923`). The October convention names ⇧⌘A for places and is out of date there |
+| ⌘F find | ⌘L and ⌘F both open search (`Keys.swift:929`) |
+| Return the row's main action | On an approval, Return opens it and ⌘Return confirms; ⌫ denies. Escape closes the panel and gives the keyboard back to the previous app |
 
 Check: drive each row of the table with synthetic keys in the app's key probe
 (Switchboard `Sources/KeyDrive.swift`), or by hand on the real screen.
@@ -58,10 +71,18 @@ Check: drive each row of the table with synthetic keys in the app's key probe
 
 Every key is registered once with its title, key, surface and depth. The
 palette, the hold-⌘ hints and the Settings key list all read that table, so a
-key cannot be bound without being findable. Source: switchboard-mac
-`Sources/Actions.swift`.
+key cannot be bound without being findable. This is the ClaudeMacKit `KeyMap`
+requirement (`kit.md`), not something Switchboard already does. In Switchboard
+today the palette and hints read `KeyTable` (`Sources/Actions.swift`), Settings
+renders its own `keyGroups` (`Sources/Settings.swift:192`), and the router
+(`Sources/Keys.swift`) branches on its own. The router answers both ⌘L and ⌘F
+for search while the action table's search row lists only ⌘L, and the probe
+checks a hard-coded subset of keys (`Actions.swift:375`).
 
-Check: a test walks the table and fails if any bound key has no row.
+Check: a test drives the router's real bindings (synthetic key events) and
+fails when a bound key is missing from the palette, the hints or the Settings
+list, or when a listed key does nothing. A test that walks only the table
+cannot see a binding the router added on its own.
 
 ## Lists, tabs and selection
 
@@ -81,12 +102,14 @@ mouse.
 A window with more than a handful of pages or entries gets search on ⌘F. It
 searches everything: pages, sections, each setting, created entries. It shows
 what matched and where, keeps the last query until cleared, and steps through
-matches with Return and ⇧Return (or ⌘G and ⇧⌘G). Required for sys-monitor
+matches with Return and ⇧Return, ⌘G and ⇧⌘G, or visible next and previous arrow
+buttons. Required for sys-monitor
 Settings and the i-dream dashboard; not needed for small windows (Audio Doctor,
 Xenon Doctor).
 
-Check: ⌘F, type a setting's name, see it highlighted; close and reopen, the
-query is still there.
+Check: ⌘F, type a term that matches several entries, see one highlighted; step
+forward and back through all of them with the keys and, where the window shows
+them, the arrow buttons; close and reopen, the query is still there.
 
 ## Listed and rebindable
 

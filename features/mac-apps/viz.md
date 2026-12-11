@@ -21,18 +21,21 @@ stale_after_days: 120
 Owner, 2026-12-11, on i-dream: "get those interactive visuals to show
 clustering and associations (which are very crude and incomplete and
 hard-to-peruse today)". The general chart method (form, colour, marks) is the
-`dataviz` skill; load it before the first chart.
+`dataviz` skill. It is a skill of the Claude Code harness, so it is not a file
+under `~/.claude/skills/`: load it with the Skill tool (`dataviz`) before the
+first chart. If the session's skill list does not offer it, say so in the
+report and use the colour and type rules in `conventions/visual-design.md`.
 
 ## Cluster and association graphs
 
 | The graph must | Check |
 |---|---|
 | Lay out with a force layout, each cluster wrapped in a soft hull in its colour | Screenshot: clusters read as groups at a glance |
-| Zoom and pan by trackpad and by keys (⌘+ ⌘− ⌘0, arrows pan) | Drive it with keys only |
+| Zoom and pan by trackpad and by keys: ⌘+ ⌘− ⌘0 zoom, ⌥ with an arrow pans (plain arrows select, below; ⌘⌥ arrows are the tab keys and ⌃ arrows belong to macOS Spaces) | Drive it with keys only: pan with ⌥ arrows, then select with plain arrows, on one focused canvas |
 | Keep the selection in focus, its neighbours lit, the rest dimmed | Select a node; screenshot |
 | Show on selection what links each neighbour and why (the shared signal, the count) | Select a node; read the side panel |
 | Highlight search matches in place, not in a separate list | ⌘F a term; matches glow on the graph |
-| Step through nodes by keyboard: arrows to the nearest neighbour, Return opens the source | Keyboard-only walk |
+| Step through nodes by keyboard: plain arrows move the selection to the nearest neighbour in that direction, Return opens the source | Keyboard-only walk |
 | Label clusters by name, nodes only on zoom or hover | Screenshot at two zoom levels |
 | Show an empty or thin state that says what is missing | Run with an empty store |
 

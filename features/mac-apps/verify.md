@@ -59,16 +59,20 @@ From the 2026-12-11 comparison of headless renders against real captures
 | Rows, strings, wrapping | Translucency and blur (draws nothing offscreen) |
 | Text colours | Title bar, title text and icon |
 | Layout and sidebar | Corners and shadow |
-| | Switch tint (On reads close to Off in an inactive window) |
+| | Switch tint (On reads close to Off headless; the cause is unconfirmed) |
 | | Tooltips and hover cards |
 | | Menu bar, Dock, ⌘Tab, ⌘Q |
 | | Real window size, motion |
 
 Lessons from that round:
 
-- Title text and switch tint show correctly only in an **active** window.
-  Capture with the window frontmost. Title text was missing in both real
-  captures; cause unknown.
+- Capture with the window frontmost, as a test condition. The comparison found
+  no live capture of a Settings page: the switch tint explanation (an inactive
+  window shows On close to Off) is an inference, still untested. Title text was
+  missing in both real captures and the cause is unknown. Inspect title
+  visibility and toolbar layout separately: Switchboard's Settings sets
+  `titleVisibility = .hidden` (`Sources/SettingsWindow.swift:31`), which
+  activating the window cannot change.
 - A running app with no window reads UIElement in `lsappinfo`; that proves
   nothing about the Dock switch.
 - A second default can hide in the Settings switch's `@AppStorage`
@@ -81,9 +85,7 @@ read `lsappinfo`, restore settings, and never type. It does not exist yet.
 Until it does:
 
 1. `pgrep -lf <App>.app/Contents/MacOS` (which copy is running).
-2. Open the main window, frontmost. With the Dock switch on:
-   `lsappinfo info -only applicationtype <App>` reads Foreground; close the
-   window, it reads UIElement. Restore the owner's stored setting after.
+2. The live Dock check, below.
 3. Close by script needs the app frontmost first:
 
 ```bash
@@ -94,6 +96,41 @@ osascript -e 'tell application "System Events" to tell process "<App>" to set fr
 
 Desktop automation rules apply: confirm before stealing focus, stop on any
 failure (`features/desktop-automation.md`).
+
+### The live Dock check
+
+An app that always turns `.regular` when a window opens and `.accessory` when it
+closes passes a check that only tests On. This check passes only when the
+policy follows the setting. The owner declined an outside `defaults write` on
+2026-12-11, so every change of the setting goes through the app's own Settings
+switch, and `defaults read` is only a read.
+
+Let `<id>` be the app's bundle id and `<key>` its switcher key (`appSwitcher`
+with ClaudeMacKit). `type` below is the `lsappinfo` reading:
+`lsappinfo info -only applicationtype <App>` gives `Foreground` for `.regular`
+and `UIElement` for `.accessory`.
+
+1. Record the starting state: `defaults read <id> <key>` prints `1`, `0`, or
+   "does not exist" (unset). Keep it for the restore step.
+2. Unset case: only if the key does not exist at the start. Open the Settings
+   window. The switch must show Off and `type` must read `UIElement`. Close it;
+   `type` reads `UIElement`. If the key already exists, there is no outside way
+   to unset it: write `UNCONFIRMED: unset case not run, key already stored`.
+3. Stored On: with the window open, flip the switch to On. `type` reads
+   `Foreground` at once, with the window still open. Close the window: `type`
+   reads `UIElement`. Reopen it: `Foreground`.
+4. Toggle with the window open: flip On to Off. `type` reads `UIElement` while
+   the window is still open. Flip Off to On: `Foreground`.
+5. Stored Off: close, reopen with the switch Off. `type` reads `UIElement`. A
+   `.regular` reading here means the app ignores the setting.
+6. Restore: flip the switch back to the starting value and check
+   `defaults read <id> <key>` against step 1. If the key started unset, the
+   switch cannot remove it; report the stored value and the owner command
+   `defaults delete <id> <key>` marked `UNCONFIRMED: not run`.
+
+Each step's reading goes in the report, one line per step with the `type` it
+saw. The counts of `false` literals in the source (`windows.md`) support this
+check and cannot replace it.
 
 **Done means used** (owner, 2026-12-03, after an i-dream-bar showing "status
 exited 9" was reported done): open the main surface on the real screen and read
@@ -136,13 +173,14 @@ Every app meets every row. The audit behind it, with a file:line per verdict:
 | Panel | Flush under the icon, closes on Esc and outside click | `windows.md` |
 | Main window | One window, tabs or sidebar, opens under the pointer | `windows.md` |
 | Settings window | System Settings layout, appearance options, update row | `windows.md`, `setup.md` |
+| Sidebar header card | Every sidebar of pages opens with a non-clickable card: app icon, name, one-line subtitle | `windows.md` |
 | Translucency | Layered, `state = .active` | `design.md` |
 | Rich, not cluttered | One focal element, three emphasis levels at most | `design.md` |
 | Flair | Three pieces of three kinds, listed in AGENTS.md | `flair.md` |
 | Keyboard | The shared key set; every key listed and rebindable | `keyboard.md` |
 | Search | ⌘F on any window with more than a handful of entries | `keyboard.md` |
 | Motion | Named durations, reduced motion, nothing moves while hidden | `motion.md` |
-| Perf | Meets the budget, figures in the report | `perf.md` |
+| Perf | Idle CPU, open CPU, wakeups and memory measured as `perf.md` says and put in the report; each figure meets the target or the app's recorded baseline | `perf.md` |
 | Words | State lines short, one idea, no codes; tooltips owed and shaped | `copy.md` |
 | Times | Relative, absolute in a tooltip | `design.md` |
 | Loading | The ladder; refreshes keep rows | `copy.md` |

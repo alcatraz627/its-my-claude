@@ -34,6 +34,7 @@ Rules, each with its check:
 | Panel hangs flush under the icon (no popover arrow) and closes on Esc and an outside click | Click the icon on the real screen |
 | One main window for what the panel cannot hold, with tabs or a sidebar, opened on the screen under the pointer | `--snapshot … --view <tab>` per tab |
 | Settings window in the System Settings layout: translucent sidebar of pages, each with a coloured icon tile, a see-through title bar, the page's grouped `Form` beside it. Never one long form | Screenshot the real window |
+| Every sidebar of pages (Settings window or Dashboard) opens with a non-clickable header card: app icon, app name, one-line subtitle (version or state) | Screenshot; the card is the first thing in the sidebar |
 | Every main window shows the app icon beside its title: `DockPresence.decorate(window)` | Screenshot the real, active window |
 | Settings offers appearance (System, Light, Dark), text size, and other common visual options | Flip each and screenshot |
 
@@ -46,14 +47,27 @@ xenon-doctor `SettingsWindow.swift`).
 An `.accessory` app has no Dock icon and no key window, so a window needs an
 explicit activation. Use a plain owner class that hosts the existing
 SwiftUI view, so a dashboard tab and the window render one implementation.
-Skip `NSWindowController` subclasses, and mark the class `@MainActor` only when
-the codebase already does.
+Skip `NSWindowController` subclasses.
+
+Mark the owner `@MainActor`. `NSWindow`, `NSHostingController` and `NSApp` are
+main-actor isolated through `NSResponder`. Checked 2026-12-11 with Swift 6.3.3
+and `swiftc -swift-version 6 -typecheck`: an unmarked `show()` draws seven
+`ActorIsolatedCall` and main-actor mutation warnings (warnings, not errors, at
+this compiler version), and the same method under `@MainActor` typechecks
+clean. A menu callback running on the main thread does not make a plain method
+main-actor isolated to the compiler, so a plain caller enters the actor with
+`MainActor.assumeIsolated`.
+
+One complete example: the window, the Dock lifecycle and the Settings switch.
+`DockPresence` comes from ClaudeMacKit (`kit.md`).
 
 ```swift
-final class SettingsWindowController {
+@MainActor
+final class SettingsWindowController: NSObject, NSWindowDelegate {
     private var window: NSWindow?
     private let onWillOpen: () -> Void          // owner closes any open menu or popover
-    init(onWillOpen: @escaping () -> Void) { self.onWillOpen = onWillOpen }
+    init(onWillOpen: @escaping () -> Void) { self.onWillOpen = onWillOpen; super.init() }
+
     func show() {
         onWillOpen()
         if window == nil {
@@ -61,6 +75,8 @@ final class SettingsWindowController {
             w.styleMask = [.titled, .closable]
             w.isReleasedWhenClosed = false      // keep and reuse
             w.setContentSize(NSSize(width: 600, height: 680))
+            w.delegate = self                   // reports the close
+            DockPresence.decorate(w)            // app icon beside the title
             window = w
         }
         // The screen under the cursor, not NSScreen.main: main can be an asleep display.
@@ -70,11 +86,45 @@ final class SettingsWindowController {
                 w.setFrameOrigin(NSPoint(x: vf.midX - w.frame.width/2, y: vf.midY - w.frame.height/2))
             } else { w.center() }
         }
-        NSApp.activate(ignoringOtherApps: true)
+        DockPresence.windowOpened()             // .regular if the setting is on, then activates
         window?.makeKeyAndOrderFront(nil)
     }
+
+    func windowWillClose(_ n: Notification) { DockPresence.windowClosed() }
+}
+
+struct SettingsView: View {
+    // Same key and same default as DockPresence reads: one literal, in the kit.
+    @AppStorage(DockPresence.switcherKey) private var inSwitcher = DockPresence.switcherDefault
+    var body: some View {
+        Form {
+            Toggle("Show in Dock and app switcher while a window is open", isOn: $inSwitcher)
+        }
+        // @AppStorage writes UserDefaults directly, so apply the policy here, while this window is open.
+        .onChange(of: inSwitcher) { _ in DockPresence.apply() }
+    }
+}
+
+// A plain NSObject (an app delegate, a menu target) enters the actor to use it:
+final class Launcher: NSObject {
+    private lazy var settings = MainActor.assumeIsolated { SettingsWindowController(onWillOpen: { /* close menu */ }) }
+    @objc func openSettings() { MainActor.assumeIsolated { settings.show() } }
 }
 ```
+
+The kit targets macOS 13, where `onChange(of:perform:)` is the form that
+compiles; on a macOS 14 or later target it is deprecated, so write
+`.onChange(of: inSwitcher) { DockPresence.apply() }` there. Without the
+`onChange`, flipping the switch leaves the Dock icon as it was until the next
+open or close. Without `decorate`, `windowOpened` and the delegate, the window
+never joins the switcher and the Dock icon never leaves.
+
+Activation. `DockPresence.windowOpened()` activates the app with
+`NSApp.activate(ignoringOtherApps: true)`, the form that works on macOS 13. From
+macOS 14 `NSApp.activate()` is the newer form; the old one still compiles with no
+deprecation warning on Swift 6.3.3. An `.accessory` app can be active, because
+code can activate it and a click on one of its windows does too; it just has no
+Dock icon.
 
 The hosted view is self-contained: it reads UserDefaults or its own stores, not
 the dashboard's live data object. Source:
@@ -84,7 +134,9 @@ the dashboard's live data object. Source:
 
 A menu bar app has no visible menu bar, but macOS still routes ⌘Q, ⌘W and the
 editing keys through `NSApp.mainMenu`. Without one those keys do nothing in its
-windows and text fields. Use `AppMenu` (`kit.md`) and wire three places:
+windows and text fields. Use `AppMenu` (`kit.md`) and wire three places. The
+Settings window above carries its own open and close calls; this is the same
+wiring for a main window:
 
 ```swift
 // At launch, once:
@@ -102,8 +154,10 @@ func applicationShouldHandleReopen(_ s: NSApplication, hasVisibleWindows: Bool) 
 }
 ```
 
-`AppMenu` and `DockPresence` are `@MainActor`. Delegate methods already are; a
-plain class or static helper is not, and Swift refuses the call. Wrap it:
+`AppMenu.install` and the `DockPresence` methods that touch windows
+(`decorate`, `apply`, `windowOpened`, `windowClosed`) are `@MainActor`.
+Delegate methods already are; a plain class or static helper is not, and Swift
+refuses the call. Wrap it:
 `MainActor.assumeIsolated { DockPresence.windowOpened() }` (Switchboard
 `Transcript.swift`, Xenon Doctor `DoctorWindow.swift`). A probe that compiles a
 hand-picked source list needs `AppMenu.swift` added (Switchboard
@@ -131,10 +185,11 @@ while a window is open". macOS ties the Dock icon and ⌘Tab together
   reopen from a Dock click.
 
 Check: `rg -n "switcherKey|showsInSwitcher" Sources` shows `false` in both
-places. Live: with the switch on, open the window and run
-`lsappinfo info -only applicationtype <App>`; it reads `Foreground`, and
-`UIElement` after closing. A running app with no window open always reads
-UIElement, which proves nothing about the switch.
+places (or both read `DockPresence.switcherDefault`). The source check does not
+show which store or setter the policy follows, so the live check in
+`verify.md` ("The live Dock check") runs unset, stored On and stored Off, with
+a toggle in both directions while the window is open. A running app with no
+window open always reads UIElement, which proves nothing about the switch.
 
 Set `.accessory` in `main.swift` before `app.run()`, and leave `LSUIElement`
 out of `Info.plist`. NTFSUtil dropped the plist flag so app switchers that read

@@ -36,7 +36,7 @@ with its kind, and a screenshot shows each one.
 
 | Kind | Piece | Cost |
 |---|---|---|
-| Identity | Header card at the top of a sidebar: app icon, name, one-line subtitle (version or state), not clickable | none |
+| Identity | Header card at the top of a sidebar: app icon, name, one-line subtitle (version or state), not clickable. Required on every sidebar of pages (`verify.md`) | none |
 | Identity | One accent colour carried through icon tiles, section tints and focus ring | none |
 | Identity | Menu bar icon that changes with state (template image per state) | none, drawn on change |
 | Identity | Illustrated empty states (an SF Symbol composition or a small drawing) | none |

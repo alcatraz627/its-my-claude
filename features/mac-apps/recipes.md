@@ -20,7 +20,9 @@ stale_after_days: 180
 # Recipes
 
 Each recipe solves one AppKit problem that cost real debugging time. Sources:
-`~/.claude/widgets/claude-instances/native/` (`Bar.swift`, `Dashboard.swift`),
+`~/.claude/widgets/claude-instances/native/` (`Bar.swift`, `Settings.swift`,
+`SettingsWindowController.swift`; its Dashboard window was removed on
+2026-09-30),
 `~/Code/Claude/sys-monitor/Sources/sys-monitor/`, research notes in
 `~/.claude/widgets/claude-instances/.claude/output/20260704-widget/`.
 
@@ -56,14 +58,19 @@ Check: read every state's icon in `--snapshot`.
 
 ## R3. Hover card on the status item
 
-Add an `NSTrackingArea` to `statusItem.button` and implement
-`mouseEntered(with:)` and `mouseExited(with:)` on the owner (a plain `NSObject`
-controller works). audio-doctor, ntfsutil and switchboard-mac do this.
+Add an `NSTrackingArea` to `statusItem.button` and implement the two callbacks
+on the owner (a plain `NSObject` controller works, and the callbacks must be
+exposed to Objective-C). audio-doctor, ntfsutil and switchboard-mac do this.
 
 ```swift
 button.addTrackingArea(NSTrackingArea(rect: .zero,
     options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self, userInfo: nil))
+
+@objc func mouseEntered(with e: NSEvent) { /* open the card after the delay */ }
+@objc func mouseExited(with e: NSEvent) { /* start the linger timer */ }
 ```
+
+Switchboard declares both the same way (`Sources/Hover.swift:175`).
 
 - A second tracking area on the card keeps it open while the pointer is on it;
   close after a short linger so crossing the gap does not close it. Audio
@@ -74,13 +81,19 @@ button.addTrackingArea(NSTrackingArea(rect: .zero,
 
 Check: rest on the icon on the real screen; move onto the card; it stays.
 
-## R4. View-based menu items never send their action
+## R4. View-based menu items do not send their action on a click
 
-An `NSMenuItem` with a custom `view` gets no action and no highlight: the view
-owns the mouse. Use `MenuRowView` from the design kit (handles `mouseUp`, draws
-its own hover) and `ClosureMenuItem` for plain closure items.
+An `NSMenuItem` with a custom `view` gets no click action and no standard
+highlight: the view owns the pointer and draws the row. Use `MenuRowView` from
+the design kit (handles `mouseUp`, draws its own hover) and `ClosureMenuItem`
+for plain closure items. The item's keyboard equivalent and type-select still
+work, because they belong to the item and the menu, not to the view (Apple,
+"Using Views in Menu Items").
 
-Check: click the row; its action runs.
+Check: two separate runs. Click the row: its action runs. Then use the
+keyboard: open the menu, arrow to the row and press Return, and press the
+item's key equivalent if it has one. The click test covers only the pointer
+path, so the keyboard run is required.
 
 ## R5. Reading other processes without an entitlement
 
@@ -124,11 +137,17 @@ The command line tools include the WidgetKit SDK. Working recipe:
 - Compile the app's sampler sources into the extension so both share one
   formula.
 - macOS refreshes a widget every few minutes at best; show only figures that
-  stay true that long. A sandboxed widget cannot list processes.
+  stay true that long.
+- A sandboxed widget cannot list processes. Figures derived from processes
+  (a "top process" row) have to come from the app, which writes them where the
+  extension reads them.
 
-Check: `pluginkit -m -v -i <extension bundle id>`. Open as of 2026-11-12: with
-an ad-hoc signature `chronod` registers the extension, then logs "purging
-instead because we shouldn't cache it". Read
+Check: `pluginkit -m -v -i <extension bundle id>`. Registration does not prove
+the widget appears: gallery visibility is a separate check, open the widget
+gallery on the real screen and look for it. Open as of 2026-11-12: with an
+ad-hoc signature `chronod` registers the extension, then logs "purging instead
+because we shouldn't cache it", and whether the widget still shows in the
+gallery was not confirmed (UNCONFIRMED). Read
 `/usr/bin/log show --last 3m --predicate 'process == "chronod"'` after an
 install before believing a widget shipped.
 
