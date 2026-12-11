@@ -459,6 +459,15 @@ class DocDiff(unittest.TestCase):
         self.assertTrue(gdoc.edited_in_doc(body, {"doc": gdoc.TEXT_REV + ":0123456789abcdef"}))
         self.assertFalse(gdoc.edited_in_doc(body, {"doc": gdoc.text_hash(body)}))
 
+    def test_an_edit_already_carried_into_the_markdown_is_not_a_conflict(self):
+        body = {"content": [{"paragraph": {"elements": [{"textRun": {"content": "New text\n"}}]}}]}
+        entry = {"doc": gdoc.TEXT_REV + ":0123456789abcdef"}
+        self.assertFalse(gdoc.edited_in_doc(body, entry, gdoc.md_blocks("New text\n")))
+        self.assertTrue(gdoc.edited_in_doc(body, entry, gdoc.md_blocks("Old text\n")))
+
+    def test_jsonc_blocks_are_coloured(self):
+        self.assertTrue(gdoc.highlight_requests('{"a": 1} // note', "jsonc", 1, "t.0"))
+
     def test_an_edit_in_the_doc_shows_up(self):
         doc = self.body("Title", "Intro with code, edited.", "one", table=[["A", "B"], ["x", "z"]])
         self.assertNotEqual(gdoc.markdown_lines(gdoc.md_blocks(self.MD)), gdoc.doc_lines(doc))

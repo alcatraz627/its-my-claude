@@ -158,6 +158,10 @@ def stroke_spans(text):
     return spans
 
 
+# Fence languages pygments does not know, mapped to one that reads the same syntax.
+LEXER_ALIASES = {"jsonc": "json5"}
+
+
 def highlight_requests(text, lang, start, tab):
     """Token colours from pygments (the same tango palette pandoc uses in Word), merged into runs."""
     try:
@@ -167,7 +171,7 @@ def highlight_requests(text, lang, start, tab):
     except ImportError:
         print("  note: pygments missing, code left uncoloured (run with --with pygments)"); return []
     try:
-        lexer = get_lexer_by_name(lang, stripnl=False, ensurenl=False)
+        lexer = get_lexer_by_name(LEXER_ALIASES.get(lang, lang), stripnl=False, ensurenl=False)
     except ClassNotFound:
         return []
     colors = G["code"].get("colors")
@@ -1562,10 +1566,16 @@ def text_hash(body):
     return TEXT_REV + ":" + hashlib.sha256("\n".join(doc_lines((body or {}).get("content", []))).encode()).hexdigest()[:16]
 
 
-def edited_in_doc(body, entry):
-    """True when the Doc's text changed since the last publish; a fingerprint from an older reading never counts."""
+def edited_in_doc(body, entry, blocks=None):
+    """True when the Doc's text changed since the last publish and the markdown does not already say the same.
+
+    A fingerprint from an older reading never counts. Once an edit made in the Doc has been carried into the
+    markdown, the two read the same and the tab is no longer in conflict.
+    """
     old = (entry or {}).get("doc", "")
-    return old.startswith(TEXT_REV + ":") and text_hash(body) != old
+    if not (old.startswith(TEXT_REV + ":") and text_hash(body) != old):
+        return False
+    return blocks is None or doc_lines((body or {}).get("content", [])) != markdown_lines(blocks)
 
 
 def load_tabs(cfg, base):
@@ -1620,6 +1630,8 @@ def main():
     ap.add_argument("--status", action="store_true", help="check the gcloud account, folder and Drive scope")
     ap.add_argument("--force", action="store_true", help="write every tab, and write over edits made in the Doc")
     ap.add_argument("--verbose", action="store_true", help="list every content check, not just their count")
+    ap.add_argument("--only", metavar="TABS",
+                    help="write only these tabs (comma-separated file names or tab titles); other tabs and their titles are left as they are")
     ap.add_argument("--verify", action="store_true",
                     help="read the Doc back: its tabs, where every internal link points, and edits since the last publish; changes nothing")
     ap.add_argument("--samples", metavar="TAB", help="append one sample of every block to the named tab")
@@ -1765,9 +1777,14 @@ def main():
                 ids[key] = next(t for t, (ti, pa) in existing.items() if ti == title and pa == parent_tid and t not in ids.values())
                 made.add(key)
     plan = [(key, ids[key], blocks) for key, _, blocks, _ in order]
-    stale = [{"deleteTab": {"tabId": tid}} for tid in old_ids if tid not in ids.values() and tid in existing]
+    # --only touches the named tabs alone: no other tab is written, renamed or removed.
+    only = {x.strip() for x in (a.only or "").split(",") if x.strip()}
+    chosen = {k for k, t, _, _ in order if k in only or t in only} if only else {k for k, _, _ in plan}
+    if only and not chosen:
+        print(f"STOP: --only matched no tab; tabs are {[t for _, t, _, _ in order]}"); return 2
+    stale = [] if only else [{"deleteTab": {"tabId": tid}} for tid in old_ids if tid not in ids.values() and tid in existing]
     renames = [{"updateDocumentTabProperties": {"tabProperties": {"tabId": ids[k], "title": t[:50]}, "fields": "title"}}
-               for k, t, _, _ in order if existing.get(ids[k], ("",))[0] != t[:50]]
+               for k, t, _, _ in order if k in chosen and existing.get(ids[k], ("",))[0] != t[:50]]
     if stale or renames:
         batch(tok, doc_id, stale + renames)
     tabs.clear(); tabs.update({key: tid for key, tid, _ in plan})
@@ -1775,11 +1792,11 @@ def main():
 
     # A tab whose Doc text changed since this script last wrote it holds someone's edits: stop, unless forced.
     doc = get_doc(tok, doc_id)
-    edited = [k for k, tid, _ in plan if k not in made and edited_in_doc(tab_body(doc, tid), state.get(k))]
+    edited = [k for k, tid, b in plan if k in chosen and k not in made and edited_in_doc(tab_body(doc, tid), state.get(k), b)]
     if edited and not a.force:
         print(f"STOP: the Doc was edited in {', '.join(edited)} since the last publish. Run --diff, carry the edits "
               "into the markdown, then publish; or --force to write over them."); return 2
-    writes = [k for k, _, _ in plan if a.force or k in made or k in edited or state.get(k, {}).get("hash") != hashes[k]]
+    writes = [k for k, _, _ in plan if k in chosen and (a.force or k in made or k in edited or state.get(k, {}).get("hash") != hashes[k])]
     pageless = cfg.get("pageless", True)
     if writes:
         missed = set_document_mode(tok, doc_id, [ids[k] for k in writes], pageless)
