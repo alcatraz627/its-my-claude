@@ -163,20 +163,25 @@ while ps -p "$TARGET_PID" -o command= 2>/dev/null | grep -q claude; do
     # ── ipc mail not yet seen by this session's alias (every 30 s) ──
     # `claude-ipc count <alias> --unseen` may not exist yet; any failure leaves the value
     # empty, which the statusline reads as "unknown".
+    # The cache holds "alias count" so a session that re-registers under a new alias is
+    # re-counted on the next loop pass instead of showing the old alias's count for up to 30 s.
     ipc_cache="/tmp/claude-ipcun-${TARGET_PID}"
-    if [[ ! -f "$ipc_cache" ]] || (( _NOW - $(_stat_mtime "$ipc_cache") > 30 )); then
+    sid_fwd=""; [[ -f "/tmp/claude-sidfwd-${TARGET_PID}" ]] && { read -r sid_fwd < "/tmp/claude-sidfwd-${TARGET_PID}" 2>/dev/null || true; }
+    ipc_alias=""; ipc_af="${CLAUDE_IPC_HOME:-$HOME/.claude-ipc}/alias-by-sid/${sid_fwd}"
+    [[ -n "$sid_fwd" && -f "$ipc_af" ]] && { read -r ipc_alias < "$ipc_af" 2>/dev/null || true; }
+    ipc_cached_alias=""; ipc_unseen_val=""
+    [[ -f "$ipc_cache" ]] && { read -r ipc_cached_alias ipc_unseen_val < "$ipc_cache" 2>/dev/null || true; }
+    if [[ ! -f "$ipc_cache" ]] || [[ "$ipc_cached_alias" != "${ipc_alias:--}" ]] || (( _NOW - $(_stat_mtime "$ipc_cache") > 30 )); then
       ipc_val=""
-      sid_fwd=""; [[ -f "/tmp/claude-sidfwd-${TARGET_PID}" ]] && { read -r sid_fwd < "/tmp/claude-sidfwd-${TARGET_PID}" 2>/dev/null || true; }
-      ipc_alias=""; ipc_af="${CLAUDE_IPC_HOME:-$HOME/.claude-ipc}/alias-by-sid/${sid_fwd}"
-      [[ -n "$sid_fwd" && -f "$ipc_af" ]] && { read -r ipc_alias < "$ipc_af" 2>/dev/null || true; }
       if [[ -n "$ipc_alias" ]] && command -v claude-ipc &>/dev/null; then
         ipc_val=$(timeout 3 claude-ipc count "$ipc_alias" --unseen 2>/dev/null </dev/null) || ipc_val=""
         [[ "$ipc_val" =~ ^[0-9]+$ ]] || ipc_val=""
       fi
-      printf '%s\n' "$ipc_val" > "$ipc_cache"
+      printf '%s %s\n' "${ipc_alias:--}" "$ipc_val" > "$ipc_cache"
+      ipc_unseen_val="$ipc_val"
     fi
-    ipc_unseen_val=""; read -r ipc_unseen_val < "$ipc_cache" 2>/dev/null || true
     printf 'ipc_unseen=%s\n' "$ipc_unseen_val"
+    printf 'ipc_unseen_for=%s\n' "$ipc_alias"
 
     # ── Decision pages waiting on the owner in this folder (every 30 s) ──
     # Scoped like the checkpoint offer (owner, 2026-10-19): a page counts when it

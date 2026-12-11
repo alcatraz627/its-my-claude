@@ -333,7 +333,7 @@ sys_free_mb=0; sys_total_mb=0; disk_free_gb=0; git_stash=0; tok_speed=0
 branch_age_days=0; branch_behind=0; cost_vel_cpm=0; focus_file=""; focus_count=0
 test_status=""; test_total=0; test_failed=0
 net_rx_kbps=0; net_tx_kbps=0
-sudo_active=0; tmux_sessions=0; ipc_unseen=""; dec_count=0; desk_count=""; catchup_path=""
+sudo_active=0; tmux_sessions=0; ipc_unseen=""; ipc_unseen_for="?"; dec_count=0; desk_count=""; catchup_path=""
 if [[ -f "$STATS_FILE" ]]; then
   # Only accept lines matching a safe key=value pattern (alphanumeric keys, no
   # shell metacharacters in values). Pure bash: no grep or eval fork.
@@ -678,30 +678,35 @@ if (( has_rate || has_week )); then
     | if (.seven_day | type) == "object" and $n7 != null then .seven_day.used_percentage = $n7 else . end
   ' > "$HOME/.claude/widgets/.rate-limits-raw.json" 2>/dev/null || true
 fi
-# Thinking effort → percentage for visual bar
-# Persist last seen non-zero effort for 10 minutes so the bar stays visible
-# between requests even when thinking_effort field is absent from the hook JSON.
-TE_PERSIST="/tmp/statusline-think-${PPID}"  # format: "pct timestamp"
-_te_pct=0
+# Effort level word (low, medium, high, xhigh, max) from stdin effort.level.
+# Persist the last seen level for 10 minutes so the marker stays visible between
+# requests even when the field is absent from the hook JSON.
+TE_PERSIST="/tmp/statusline-think-${PPID}"  # format: "level timestamp"
+_te_lvl=""
 case "${thinking_effort:-}" in
-  low|Low|1)                       _te_pct=25 ;;
-  medium|Medium|2)                 _te_pct=50 ;;
-  high|High|3)                     _te_pct=75 ;;
-  extended|Extended|xhigh|XHigh|turbo|max|Max|4|5) _te_pct=100 ;;
+  low|Low|1)                    _te_lvl=low ;;
+  medium|Medium|2)              _te_lvl=medium ;;
+  high|High|3)                  _te_lvl=high ;;
+  xhigh|XHigh|extended|Extended|4) _te_lvl=xhigh ;;
+  max|Max|turbo|5)              _te_lvl=max ;;
 esac
-if (( _te_pct > 0 )); then
-  printf '%d %d\n' "$_te_pct" "$_NOW" > "$TE_PERSIST" 2>/dev/null || true
+if [[ -n "$_te_lvl" ]]; then
+  printf '%s %d\n' "$_te_lvl" "$_NOW" > "$TE_PERSIST" 2>/dev/null || true
 elif [[ -f "$TE_PERSIST" ]]; then
   # Read persisted value; use it if <10 min old
-  read -r _te_pct_saved _te_ts_saved < "$TE_PERSIST" 2>/dev/null || true
+  read -r _te_saved _te_ts_saved < "$TE_PERSIST" 2>/dev/null || true
   _te_age=$(( _NOW - ${_te_ts_saved:-0} ))
-  if (( _te_age < 600 )); then
-    _te_pct=${_te_pct_saved:-0}
-    # Fade: dim the bar color based on age (fresh=bright, old=very dim)
-    _te_faded=$(( _te_age > 300 ? 1 : 0 ))  # >5 min = faded
-  fi
+  # Older files stored a percentage (25, 50, 75, 100) instead of the level word
+  case "${_te_saved:-}" in 25) _te_saved=low;; 50) _te_saved=medium;; 75) _te_saved=high;; 100) _te_saved=xhigh;; esac
+  case "${_te_saved:-}" in low|medium|high|xhigh|max)
+    if (( _te_age < 600 )); then
+      _te_lvl="$_te_saved"
+      # Fade: dim the marker once the reading is more than 5 minutes old
+      _te_faded=$(( _te_age > 300 ? 1 : 0 ))
+    fi ;;
+  esac
 fi
-has_thinking=0; (( _te_pct > 0 )) && has_thinking=1
+has_thinking=0; [[ -n "$_te_lvl" ]] && has_thinking=1
 has_200k=0; [[ "${exceeds_200k:-}" == "true" ]] && has_200k=1
 has_cpu=0; [[ $proc_cpu -gt 10 || $proc_rss -gt 500 ]] && has_cpu=1
 has_agent=0; [[ -n "${agent_name:-}" ]] && has_agent=1
@@ -970,10 +975,18 @@ if seg_on model 1 && [[ -n "${model_name:-}" ]]; then
     [[ "$model_name" == *"1M"* ]] && _mn+=" 1M"
   fi
   _mseg="${C_INFO}${ic_model}${_mn}"
+  # Effort: a symbol that grows with the level, an icon, the level word, all in the level's colour
   if seg_on thinking_effort "$has_thinking" && (( has_thinking )); then
-    _pips=$(( _te_pct / 25 )); _pf=""; _pe=""
-    for ((i=0; i<4; i++)); do if (( i < _pips )); then _pf+="▮"; else _pe+="▯"; fi; done
-    if (( ${_te_faded:-0} )); then _mseg+=" ${C_LBL}${_pf}${_pe}"; else _mseg+=" ${C_FG}${_pf}${C_FAINT}${_pe}"; fi
+    case "$_te_lvl" in
+      low)    _es="▁"; _ei=$'\xef\x8b\x9c'; _ec="${_ESC}[38;2;115;218;202m" ;;           # snowflake, teal
+      medium) _es="▃"; _ei=$'\xef\x86\x85'; _ec="$C_OK" ;;                                 # sun, green
+      high)   _es="▅"; _ei=$'\xef\x83\xa7'; _ec="$C_WARN" ;;                               # bolt, amber
+      xhigh)  _es="▇"; _ei=$'\xef\x81\xad'; _ec="${_ESC}[38;2;255;140;70m" ;;              # fire, orange
+      *)      _es="█"; _ei=$'\xef\x84\xb5'; _ec="${C_BAD}${bld}" ;;                        # rocket, red, bold
+    esac
+    _et="${_es}"; (( use_icons )) && _et+=" ${_ei}"
+    (( cols >= 90 )) && _et+=" ${_te_lvl}"
+    if (( ${_te_faded:-0} )); then _mseg+=" ${C_LBL}${_et}"; else _mseg+=" ${_ec}${_et}${rst}"; fi
   fi
   _add "$_mseg"
 fi
@@ -987,12 +1000,23 @@ if seg_on ipc 1 && [[ -n "${session_id:-}" ]]; then
   _ipc_alias=""; _ipc_f="${CLAUDE_IPC_HOME:-$HOME/.claude-ipc}/alias-by-sid/${session_id}"
   [[ -f "$_ipc_f" ]] && { read -r _ipc_alias < "$_ipc_f" 2>/dev/null || true; }
   if [[ -n "${_ipc_alias:-}" ]]; then
-    _mc="$C_INFO"; [[ "${ipc_unseen:-}" == "0" ]] && _mc="$C_LBL"
-    _add "${_mc}${G_MAIL} ${C_CODE}${_ipc_alias}"
+    # The unseen count counts only when the daemon measured it for the alias shown now;
+    # a session that re-registered under a new name reads as unknown until the daemon catches up.
+    # "?" means an older daemon that does not say which alias it counted: trust it.
+    _mc="$C_INFO"
+    [[ "${ipc_unseen:-}" == "0" && ( "${ipc_unseen_for:-}" == "$_ipc_alias" || "${ipc_unseen_for:-}" == "?" ) ]] && _mc="$C_LBL"
+    # Click opens the session hub, where the mail is listed
+    _link "http://127.0.0.1:${CLAUDE_HUB_PORT:-5400}/" "${_mc}${G_MAIL} ${C_CODE}${_ipc_alias}"
+    _add "$_LNK"
   fi
 fi
 
-if seg_on session_id 1 && [[ -n "${sid_short:-}" ]]; then _add "${C_LBL}sid ${C_STRONG}${sid_short}"; fi
+# sid: click opens the raw session transcript
+if seg_on session_id 1 && [[ -n "${sid_short:-}" ]]; then
+  if [[ -n "${transcript:-}" && "$transcript" == /* ]]; then
+    _docurl "$transcript"; _link "$_URL" "${C_LBL}sid ${C_STRONG}${sid_short}"; _add "$_LNK"
+  else _add "${C_LBL}sid ${C_STRONG}${sid_short}"; fi
+fi
 
 # Session age: white under 2 min, green under 1 h, yellow under 4 h, red after; a WTF chip past 2 days
 if (( show_up )) && seg_on uptime "$has_uptime" && (( has_uptime )); then
@@ -1236,10 +1260,16 @@ if (( show_notes )) && seg_on scratchpad "$has_scratchpad" && [[ "$detail" != "m
   if (( scratchpad_count >= 6 )); then _spc="$C_WARN"; else _spc="$C_FG"; fi
   if (( scratchpad_count <= 4 )); then
     _sp_dots=""; for ((i=0; i<scratchpad_count; i++)); do _sp_dots+="●"; done
-    _add "${C_LBL}notes ${_spc}${_sp_dots}"
+    _sp_txt="${C_LBL}notes ${_spc}${_sp_dots}"
   else
-    _add "${C_LBL}notes ${_spc}●●●● +$(( scratchpad_count - 4 ))"
+    _sp_txt="${C_LBL}notes ${_spc}●●●● +$(( scratchpad_count - 4 ))"
   fi
+  # Click opens the folder the daemon counted (same two-way check as the daemon)
+  _sp_dir=""
+  if [[ -d "$cwd/.claude/scratchpad" ]]; then _sp_dir="$cwd/.claude/scratchpad"
+  elif [[ -d "$HOME/.claude/scratchpad" ]]; then _sp_dir="$HOME/.claude/scratchpad"; fi
+  if [[ -n "$_sp_dir" ]]; then _docurl "$_sp_dir"; _link "$_URL" "$_sp_txt"; _add "$_LNK"
+  else _add "$_sp_txt"; fi
 fi
 
 if seg_on test_status "$has_test" && (( has_test )); then
@@ -1273,7 +1303,12 @@ if seg_on files_touched 1 && (( files_touched > _ft_thresh )); then
 fi
 
 # Claude Code version, from stdin
-if [[ -n "${cc_version:-}" && "$cc_version" != "null" ]]; then _add "${C_LBL}cc ${C_FG}${cc_version}"; fi
+# Click opens that version's release notes (the tag page exists for every build checked)
+if [[ -n "${cc_version:-}" && "$cc_version" != "null" ]]; then
+  if [[ "$cc_version" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then
+    _link "https://github.com/anthropics/claude-code/releases/tag/v${cc_version}" "${C_LBL}cc ${C_FG}${cc_version}"; _add "$_LNK"
+  else _add "${C_LBL}cc ${C_FG}${cc_version}"; fi
+fi
 
 if seg_on branch_age "$has_branch_age" && (( has_branch_age )); then
   _ba="${branch_age_days}d"; [[ $branch_behind -gt 0 ]] && _ba+=" ↓${branch_behind}"
@@ -1413,21 +1448,38 @@ if seg_on disk "$has_disk" && (( has_disk )); then
   _add "${C_LBL}disk ${_dkc}${disk_free_gb}G"
 fi
 
-if seg_on ports 1 && [[ -n "${ports_up:-}" ]]; then _add "${C_LBL}ports ${C_OK}${ports_up}"; fi
+# ports: each number is a link to that dev server
+if seg_on ports 1 && [[ -n "${ports_up:-}" ]]; then
+  _pl=""; _prest="${ports_up},"
+  while [[ -n "$_prest" ]]; do
+    _pn="${_prest%%,*}"; _prest="${_prest#*,}"
+    [[ "$_pn" =~ ^[0-9]+$ ]] || continue
+    _link "http://localhost:${_pn}" "$_pn"; _pl+="${_pl:+,}${_LNK}"
+  done
+  _add "${C_LBL}ports ${C_OK}${_pl}"
+fi
 
 if seg_on pm2 "$has_pm2" && (( has_pm2 )); then
   if (( pm2_errored > 0 )); then _chip "${C_BAD}pm2 ${pm2_online}up/${pm2_errored}err"; _add "$_CHIP"
   elif (( cols >= 100 )); then _add "${C_LBL}pm2 ${C_FG}${pm2_online} up"; fi
 fi
 
+# mcp: click opens the config file that lists the servers (the one the daemon read first)
+_mcp_file=""
+if [[ -f "$cwd/.mcp.json" ]]; then _mcp_file="$cwd/.mcp.json"
+elif [[ -f "$HOME/.claude/.mcp.json" ]]; then _mcp_file="$HOME/.claude/.mcp.json"; fi
 if seg_on mcp 1 && [[ -n "$mcp_down" ]]; then
   _mt="${mcp_down//[^,]/}"; _mcp_dc=$(( ${#_mt} + 1 ))
   if (( _mcp_dc > 2 )); then _mcp_t="${_mcp_dc} down"
   elif (( _mcp_dc == 2 )); then _m1="${mcp_down%%,*}"; _m2="${mcp_down#*,}"; _mcp_t="${_m1:0:6}, ${_m2:0:6}"
   else _mcp_t="${mcp_down:0:10}"; fi
-  _chip "${C_BAD}mcp ↓ ${_mcp_t}"; _add "$_CHIP"
+  _mcp_txt="${C_BAD}mcp ↓ ${_mcp_t}"
+  if [[ -n "$_mcp_file" ]]; then _docurl "$_mcp_file"; _link "$_URL" "$_mcp_txt"; _mcp_txt="$_LNK"; fi
+  _chip "$_mcp_txt"; _add "$_CHIP"
 elif seg_on mcp 1 && [[ -n "$mcp_healthy" ]] && [[ "$detail" == "full" ]]; then
-  _mt="${mcp_healthy//[^,]/}"; _add "${C_LBL}mcp ${C_FG}$(( ${#_mt} + 1 )) ok"
+  _mt="${mcp_healthy//[^,]/}"; _mcp_txt="${C_LBL}mcp ${C_FG}$(( ${#_mt} + 1 )) ok"
+  if [[ -n "$_mcp_file" ]]; then _docurl "$_mcp_file"; _link "$_URL" "$_mcp_txt"; _mcp_txt="$_LNK"; fi
+  _add "$_mcp_txt"
 fi
 
 if seg_on cloud "$has_cloud" && (( has_cloud )); then
