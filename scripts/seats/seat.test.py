@@ -104,6 +104,58 @@ expect("weekly counts the thin sections from refusals", any(x.startswith("Backgr
 ev = [json.loads(l) for l in open(os.path.join(T, "domain", "events.jsonl"))]
 expect("i-dream gets dispatch, land and feedback events", {"dispatch", "land", "feedback"} <= {e["kind"] for e in ev})
 
+# Read receipts: a seat with must-read sources lands partial unless each source has a verified receipt.
+GUIDE = os.path.join(T, "guide.md")
+with open(GUIDE, "w") as f:
+    f.write("# Guide\nAlways run the migration before the deploy.\nNever skip the smoke test after a release.\n")
+RBRIEF = brief_file("receipt.md", GOOD.replace("## Return", "## Must read\n%s\n\n## Return" % GUIDE)
+                    .replace("A table of exit paths", "A table of exit paths and a receipt per source"))
+ROUT = OUT  # the deliverable path every GOOD-based seat writes
+
+
+def receipt_seat(brief=RBRIEF):
+    r = run_seat("compose", brief, "--role", "reviewer", "--model", "sonnet", "--no-cold-read")
+    return r, r.stdout.split()[1].rstrip("]")
+
+
+def land_with(report):
+    r, rsid = receipt_seat()
+    with open(ROUT, "w") as f:
+        f.write(report)
+    return r, run_seat("land", rsid, "--outcome", "ok"), rsid
+
+
+r, rsid = receipt_seat()
+expect("a must-read source adds the receipt clause and lists the source",
+       "read receipt" in r.stdout and "# Sources you must read" in r.stdout and GUIDE in r.stdout)
+expect("the sources are stored on the record", json.loads(run_seat("show", rsid).stdout)["must_read"] == [GUIDE])
+_, l, _ = land_with('Receipts\n- %s: "Never skip the smoke test after a release."\n' % GUIDE)
+expect("a verified receipt lands ok", l.returncode == 0 and "landed " in l.stdout and ": ok" in l.stdout)
+_, l, _ = land_with("No receipts here, only findings.\n")
+expect("a missing receipt row lands partial with a non-zero exit",
+       l.returncode == 1 and ": partial" in l.stdout and "no receipt row" in l.stdout)
+_, l, _ = land_with('- %s: NOT OPENED: ran out of time, but "Never skip the smoke test after a release."\n' % GUIDE)
+expect("a NOT OPENED row lands partial with a non-zero exit",
+       l.returncode == 1 and ": partial" in l.stdout and "NOT OPENED" in l.stdout)
+_, l, _ = land_with('- %s: "This line was invented by the agent."\n' % GUIDE)
+expect("a quote that is not in the source fails", l.returncode == 1 and "not found in the source" in l.stdout)
+_, l, _ = land_with("- %s: the guide says to be careful\n" % GUIDE)
+expect("a row with no quoted line fails", l.returncode == 1 and "no quoted line" in l.stdout)
+BRIEF_QUOTE = "Always run the migration before the deploy."
+rb = brief_file("receipt-leak.md", GOOD.replace("- The loop ended mid-session", "- Hint: %s\n- The loop ended mid-session" % BRIEF_QUOTE)
+                .replace("## Return", "## Must read\n%s\n\n## Return" % GUIDE))
+r, rsid2 = receipt_seat(rb)
+with open(ROUT, "w") as f:
+    f.write('- %s: "%s"\n' % (GUIDE, BRIEF_QUOTE))
+l = run_seat("land", rsid2, "--outcome", "ok")
+expect("a quote copied from the brief fails", l.returncode == 1 and "also in the seat's brief" in l.stdout)
+r = run_seat("compose", brief_file("receipt-missing.md", GOOD.replace("## Return", "## Must read\n/no/such/guide.md\n\n## Return")),
+             "--role", "reviewer", "--model", "sonnet", "--no-cold-read")
+expect("a must-read path that does not exist is refused", r.returncode == 1 and "Must read: path does not exist" in r.stderr)
+with open(ROUT, "w") as f:
+    f.write("report with no receipts at all\n")
+expect("a seat with no recorded sources lands as before", run_seat("land", sid, "--outcome", "ok").returncode == 0)
+
 import importlib.machinery, importlib.util  # noqa: E401,E402
 _loader = importlib.machinery.SourceFileLoader("seat_mod", SEAT)
 _mod = importlib.util.module_from_spec(importlib.util.spec_from_loader("seat_mod", _loader))

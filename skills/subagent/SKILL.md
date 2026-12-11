@@ -124,7 +124,7 @@ done, stop"; the output path with "write before returning" (never a file named
 report.md); "one command per Bash call, no `&&`, `;` or pipe". When the brief names
 a guide, file or link to read, a sixth: the report opens with a read receipt per
 source (one quoted line, or `NOT OPENED: <reason>`), and a report missing one goes
-back. The Agent hook logs which clauses each prompt carries.
+back. `seat compose` records those sources (`## Must read` in the brief, or `--must-read`), and `seat land` and `seat sweep` mark the seat partial when a receipt is missing, says NOT OPENED, or quotes a line the source does not hold. The Agent hook logs which clauses each prompt carries.
 
 Traps by shape, for line 4:
 

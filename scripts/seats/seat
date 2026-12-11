@@ -12,10 +12,13 @@ Design: ~/.claude/assets/reports/20261010-gcc-fix-list/subagent-seats-design.md
 Usage:
   seat template [--role R]                 print an empty brief to fill
   seat compose BRIEF.md --role R --model M [--persona P] [--effort E]
-               [--provider claude|codex] [--scope read-only|PATHS] [--no-cold-read]
+               [--provider claude|codex] [--scope read-only|PATHS] [--no-cold-read] [--must-read SOURCE]...
                                            check the brief, write the record, print the prompt
-  seat header --role R --model M --output PATH --goal TEXT [--effort E] [--persona P]
+  seat header --role R --model M --output PATH --goal TEXT [--effort E] [--persona P] [--must-read SOURCE]...
                                            record a seat for a hand-written prompt; prints its header line
+  A seat with must-read sources (a `## Must read` brief section or --must-read) lands partial, and
+  `seat land` exits 1, when its report lacks a receipt per source, says NOT OPENED, or quotes a line
+  that is not in the source (or is in the brief).
   seat sweep [--stale-hours N]             land finished background seats
   seat land ID --outcome ok|partial|failed [--note TEXT]
   seat feedback ID --prompt ok|thin|wrong --persona fit|misfit|none [--note TEXT]
@@ -68,6 +71,14 @@ CLAUSES = [
     "Write your output file BEFORE returning; the parent checks it exists.",
     "One command per Bash call: never chain with &&, ; or a pipe; ask a tool for less output instead of piping.",
 ]
+OPTIONAL_SECTIONS = ["Must read"]
+HINTS["Must read"] = ("Optional. One source per line: a file, a directory, a URL, or a `git show REV:PATH` spec. "
+                      "The report must open with a read receipt per source; `seat land` checks each one.")
+RECEIPT_CLAUSE = ("Open your report with a read receipt for each source under 'Sources you must read': the source "
+                  "path, then one line quoted verbatim from it in quotes or backticks (20+ characters), or "
+                  "`NOT OPENED: <reason>`. A missing, NOT OPENED or unverifiable receipt makes the report incomplete.")
+QUOTE_RE = re.compile(r'"([^"\n]+)"|“([^”\n]+)”|`([^`\n]+)`')
+MIN_QUOTE = 20
 VAGUE = re.compile(r"^(look into|check|handle|review|fix|see|investigate|deal with)\b", re.I)
 
 
@@ -80,8 +91,8 @@ def parse_brief(text):
     secs, cur = {}, None
     for line in text.splitlines():
         m = re.match(r"^#{1,3}\s*(.+?)\s*$", line)
-        if m and m.group(1).strip().lower() in [s.lower() for s in SECTIONS]:
-            cur = next(s for s in SECTIONS if s.lower() == m.group(1).strip().lower())
+        if m and m.group(1).strip().lower() in [s.lower() for s in SECTIONS + OPTIONAL_SECTIONS]:
+            cur = next(s for s in SECTIONS + OPTIONAL_SECTIONS if s.lower() == m.group(1).strip().lower())
             secs[cur] = []
         elif cur:
             secs[cur].append(line)
@@ -136,7 +147,127 @@ def gate(b):
     for s in ("Method", "Deliverable", "Return"):
         if VAGUE.match(b[s]) and len(b[s].split()) < 5:
             bad.append("%s: too vague ('%s')." % (s, b[s]))
+    for src in parse_sources(b.get("Must read", "")):
+        if source_kind(src) == "path" and not os.path.exists(src):
+            bad.append("Must read: path does not exist: %s" % src)
     return bad
+
+
+def parse_sources(text):
+    """The Must read section as a list of sources: a git show spec keeps its whole
+    line, anything else is its first word with a leading ~ expanded."""
+    out = []
+    for l in lines_of(text or ""):
+        s = l if l.startswith("git show ") else os.path.expanduser(l.split()[0].rstrip(","))
+        if s not in out:
+            out.append(s)
+    return out
+
+
+def source_kind(s):
+    if re.match(r"^https?://", s):
+        return "url"
+    return "git" if s.startswith("git show ") else "path"
+
+
+def _norm(s):
+    return re.sub(r"\s+", " ", re.sub("[\"'`“”‘’]", "", s)).strip()
+
+
+def _read(p):
+    try:
+        with open(p, errors="replace") as f:
+            return f.read(2_000_000)
+    except OSError:
+        return ""
+
+
+def source_texts(src, cwd):
+    """The text of one source as a list of strings (one per file for a directory),
+    or None when it cannot be read."""
+    kind = source_kind(src)
+    if kind == "git":
+        try:
+            r = subprocess.run(["git", "show"] + src[len("git show "):].split(), capture_output=True, text=True,
+                               cwd=cwd or None, timeout=30)
+        except (OSError, subprocess.SubprocessError):
+            return None
+        return [r.stdout] if r.returncode == 0 else None
+    if os.path.isdir(src):
+        files = []
+        for root, _, names in os.walk(src):
+            files += [os.path.join(root, n) for n in names]
+            if len(files) > 2000:
+                break
+        return [_read(p) for p in files[:2000]]
+    return [_read(src)] if os.path.isfile(src) else None
+
+
+def source_keys(src):
+    """Spellings of a source that count as naming it in a report."""
+    if source_kind(src) == "git":
+        key = src[len("git show "):].strip()
+        return [key] + ([key.split(":", 1)[1]] if ":" in key else [])
+    keys = [src.rstrip("/") or src]
+    if src.startswith(HOME + os.sep):
+        keys.append("~" + src[len(HOME):].rstrip("/"))
+    return keys
+
+
+def check_receipts(rec):
+    """Checks the finished report against the sources the seat had to read.
+
+    Returns a list of "source: reason" failures, empty when every source has a
+    receipt row naming it, not marked NOT OPENED, whose quoted line really
+    occurs in the source and does not occur in the seat's own brief or prompt."""
+    sources = rec.get("must_read") or []
+    if not sources or not rec.get("output") or not os.path.exists(rec["output"]):
+        return []
+    report = _read(rec["output"]).splitlines()
+    given = _norm(_read(rec.get("brief") or "") + "\n" + _read(rec.get("prompt") or ""))
+    keys = {s: source_keys(s) for s in sources}
+    fails = []
+    for src in sources:
+        rows = []
+        for i, line in enumerate(report):
+            if not any(k in line for k in keys[src]):
+                continue
+            win = [line]
+            for nxt in report[i + 1:i + 4]:
+                if not nxt.strip() or any(k in nxt for ks in keys.values() for k in ks):
+                    break
+                win.append(nxt)
+            rows.append(" ".join(win))
+        if not rows:
+            fails.append("%s: no receipt row names this source" % src)
+            continue
+        opened = [r for r in rows if "NOT OPENED" not in r]
+        if len(opened) < len(rows):
+            why = next(r for r in rows if "NOT OPENED" in r)
+            fails.append("%s: marked NOT OPENED (%s)" % (src, _norm(why.split("NOT OPENED", 1)[1])[:80] or "no reason"))
+            continue
+        if source_kind(src) == "url":
+            continue
+        quotes = []
+        for r in opened:
+            for m in QUOTE_RE.finditer(r):
+                q = _norm(next(g for g in m.groups() if g is not None))
+                if len(q) >= MIN_QUOTE and not any(k in q for k in keys[src]):
+                    quotes.append(q)
+        if not quotes:
+            fails.append("%s: no quoted line of %d+ characters" % (src, MIN_QUOTE))
+            continue
+        texts = source_texts(src, rec.get("cwd"))
+        if texts is None:
+            fails.append("%s: source cannot be read to verify the quote" % src)
+            continue
+        norm_texts = [_norm(t) for t in texts]
+        in_source = [q for q in quotes if any(q in t for t in norm_texts)]
+        if not in_source:
+            fails.append("%s: quoted line not found in the source" % src)
+        elif all(q in given for q in in_source):
+            fails.append("%s: quoted line is also in the seat's brief, so it proves nothing" % src)
+    return fails
 
 
 def output_path(b):
@@ -229,7 +360,7 @@ def domain_event(kind, rec, **extra):
 
 def cmd_template(role):
     print("<!-- seat brief%s. Fill every section; `seat compose` refuses a thin one. -->" % (" for a " + role if role else ""))
-    for s in SECTIONS:
+    for s in SECTIONS + OPTIONAL_SECTIONS:
         print("\n## %s\n<!-- %s -->\n" % (s, HINTS[s]))
     return 0
 
@@ -239,6 +370,13 @@ def cmd_compose(a):
         b = parse_brief(re.sub(r"<!--.*?-->", "", f.read(), flags=re.S))
     if a.role not in ROLES:
         die("role must be one of " + ", ".join(ROLES))
+    sources = parse_sources(b.get("Must read", ""))
+    for s in a.must_read or []:
+        s = s if s.startswith("git show ") else os.path.expanduser(s)
+        if s not in sources:
+            sources.append(s)
+    if sources:
+        b["Must read"] = "\n".join(sources)
     refusals = gate(b)
     sid = "s-%s-%s" % (dt.datetime.now().strftime("%Y%m%d-%H%M%S"), secrets.token_hex(2))
     persona_text = ""
@@ -275,13 +413,15 @@ def cmd_compose(a):
         parts += ["# What we already know", b["Background"],
                   "# Constraints (verbatim)", b["Constraints"] + ("\n\n" + cons if cons else "")]
     parts += ["# Your inputs", b["Inputs"]]
+    if sources:
+        parts += ["# Sources you must read", "\n".join("- " + s for s in sources)]
     ex = excerpts(b)
     if ex:
         parts += ["## Excerpts", ex]
     parts += ["# Scope", b["Scope"] + "\nWrite access: %s." % scope,
               "# How to work", b["Method"] + "\n\nRole rules: " + ROLES[a.role],
               "# What to deliver", b["Deliverable"], "## Done when", b["Done when"],
-              "# Rules", "\n".join("- " + c for c in CLAUSES),
+              "# Rules", "\n".join("- " + c for c in CLAUSES + ([RECEIPT_CLAUSE] if sources else [])),
               "# What to return", b["Return"]]
     prompt ="\n\n".join(parts).strip() + "\n"
     os.makedirs(SEATS, exist_ok=True)
@@ -299,6 +439,8 @@ def cmd_compose(a):
            "parent": os.environ.get("CLAUDE_CODE_SESSION_ID", ""), "cwd": os.getcwd(),
            "started": dt.datetime.now().isoformat(timespec="seconds"), "state": "composed",
            "cold_read": cr, "feedback": []}
+    if sources:
+        rec["must_read"] = sources
     save(rec)
     domain_event("dispatch", rec)
     if a.provider == "codex":
@@ -313,7 +455,9 @@ def cmd_compose(a):
     print("\n# dispatch with (Agent prompt):\n%s\n\nRead %s in full and follow it exactly; it is your complete "
           "brief. Write your full output to %s BEFORE returning; return a short abstract + the path. If the "
           "file write is refused, return your FULL findings as text and I will persist them to that path. "
-          "Do NOT spawn sub-agents. One command per Bash call, no chaining." % (header, pfile, out), file=sys.stderr)
+          "Do NOT spawn sub-agents. One command per Bash call, no chaining.%s"
+          % (header, pfile, out, " Open the report with a read receipt per source (one quoted line, or "
+             "NOT OPENED: <reason>)." if sources else ""), file=sys.stderr)
     if cr:
         print("\n<!-- cold read: %s -->" % cr["text"].replace("\n", " | "), file=sys.stderr)
     return 0
@@ -335,6 +479,8 @@ def cmd_header(a):
            "parent": os.environ.get("CLAUDE_CODE_SESSION_ID", ""), "cwd": os.getcwd(),
            "started": dt.datetime.now().isoformat(timespec="seconds"), "state": "composed",
            "source": "header", "cold_read": None, "feedback": []}
+    if a.must_read:
+        rec["must_read"] = [s if s.startswith("git show ") else os.path.expanduser(s) for s in a.must_read]
     save(rec)
     domain_event("dispatch", rec)
     print(header)
@@ -374,6 +520,10 @@ def cmd_sweep(a):
             continue
         outcome, note = ("ok", "landed by sweep: output exists") if has_out else \
             ("partial", "landed by sweep: no output after %.0fh" % age_h)
+        fails = check_receipts(rec)
+        if fails:
+            outcome, note = "partial", note + "; receipts failed: " + "; ".join(fails)
+        rec["receipt_failures"] = fails
         rec.update(state="landed", outcome=outcome, ended=now.isoformat(timespec="seconds"),
                    output_exists=has_out, land_note=note)
         save(rec)
@@ -389,12 +539,19 @@ def cmd_sweep(a):
 def cmd_land(a):
     rec = load(a.id)
     exists = bool(rec.get("output")) and os.path.exists(rec["output"])
-    rec.update(state="landed", outcome=a.outcome, ended=dt.datetime.now().isoformat(timespec="seconds"),
-               output_exists=exists, land_note=a.note or "")
+    fails = check_receipts(rec)
+    outcome = "partial" if fails and a.outcome == "ok" else a.outcome
+    note = a.note or ""
+    if fails:
+        note = (note + "; " if note else "") + "receipts failed: " + "; ".join(fails)
+    rec.update(state="landed", outcome=outcome, ended=dt.datetime.now().isoformat(timespec="seconds"),
+               output_exists=exists, land_note=note, receipt_failures=fails)
     save(rec)
-    domain_event("land", rec, outcome=a.outcome, output_exists=exists)
-    print("landed %s: %s%s" % (a.id, a.outcome, "" if exists else "  (WARNING: output file missing: %s)" % rec.get("output")))
-    return 0 if exists or a.outcome == "failed" else 1
+    domain_event("land", rec, outcome=outcome, output_exists=exists)
+    print("landed %s: %s%s" % (a.id, outcome, "" if exists else "  (WARNING: output file missing: %s)" % rec.get("output")))
+    for f in fails:
+        print("  receipt failed: " + f)
+    return 0 if (exists or a.outcome == "failed") and not (fails and a.outcome != "failed") else 1
 
 
 def cmd_feedback(a):
@@ -514,7 +671,9 @@ def main(argv):
     c.add_argument("--persona"); c.add_argument("--effort", default="medium")
     c.add_argument("--provider", choices=["claude", "codex"], default="claude")
     c.add_argument("--scope"); c.add_argument("--no-cold-read", action="store_true")
+    c.add_argument("--must-read", action="append", metavar="SOURCE")
     hd = sub.add_parser("header")
+    hd.add_argument("--must-read", action="append", metavar="SOURCE")
     hd.add_argument("--role", required=True); hd.add_argument("--model", required=True)
     hd.add_argument("--output", required=True); hd.add_argument("--goal", required=True)
     hd.add_argument("--effort", default="medium"); hd.add_argument("--persona")
