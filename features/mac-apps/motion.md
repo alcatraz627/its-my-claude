@@ -26,9 +26,15 @@ method (derive the form, craft numbers, off-states) is
 | Name | Duration | For |
 |---|---|---|
 | instant | 0 | Reduced motion, a value the owner just typed |
-| quick | 120 ms | A press, a toggle, a hover highlight |
-| standard | 200 ms | A row moving, a section opening, a card appearing |
-| slow | 350 ms | A sheet, a panel, a view change |
+| fast | 130 ms | A press, a toggle, a hover highlight, a value changing in place |
+| slow | 260 ms | A row moving, a section opening, a card appearing, a sheet, a panel, a view change |
+
+Two speeds and one curve, `.timingCurve(0.2, 0, 0, 1)`, the same tokens as the
+session hub's web pages, so a thing moves the same in the browser and under
+the menu bar. Owner ruling 2026-10-03 (Switchboard's
+`docs/plans/20261003-animation-direction.md`). On 2026-12-11 the owner chose
+these over this guide's earlier three-speed draft (120, 200, 350 ms).
+Switchboard's `Sources/Motion.swift` is the reference.
 
 One default spring for anything that moves position:
 `.spring(response: 0.3, dampingFraction: 0.85)`. It is a first guess to tune
