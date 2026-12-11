@@ -16,6 +16,15 @@
 
 ---
 
+## create-skill: /design-doc from the sign-in design session [v-auth]: 2026-12-12
+Purpose: turn the owner's end-to-end design-doc process (ideation bank, deep dives first, two-family review rounds, history review, publish) into a skill with its own tools.
+- The intent seat found no pasted owner text but 16 real gaps; the sharpest were runnability: the Codex round could not run through review-lane (it needs a git range), and the cold read could not be confined to tabs 1 and 2 until it cut them into their own file.
+- A skill with companion files and scripts needs an install step; Phase 4 writes only SKILL.md. Copy the whole scratch folder and trash the review files out of it.
+- Exercise every bundled tool on the real source doc before installing: renumber.py dropped the blank line after section lists (reintroducing a bug the doc had just fixed) and rewrote its own template when pointed at it.
+---
+
+---
+
 ## gdoc: formalised to plan, publish, verify, diff [v-auth]: 2026-12-11
 Purpose: fix the 12 findings of a Codex sol adversarial review (assets/reports/20261211-2250-adversarial-review) and make runs fast and safe for agents.
 - Publish now writes only tabs whose fingerprint changed; a no-change publish of the 13-tab sign-in Doc went from about 7 minutes to seconds.

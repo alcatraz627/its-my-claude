@@ -10,7 +10,7 @@ related:
   - rules/00-index.md
 tier: 2
 category: skills
-updated: 2026-12-09
+updated: 2026-12-12
 stale_after_days: 365
 ---
 
@@ -25,7 +25,7 @@ The **Invoke** column: `yes` = user `/name` and model auto-invoke both allowed �
 `user-only` = `disable-model-invocation: true`, the user must type it ·
 `bg` = `user-invocable: false`, background knowledge, not in the `/` menu.
 
-Regenerated 2026-12-09 21:51.
+Regenerated 2026-12-12 00:59.
 
 | Skill | Invoke | Gist |
 |-------|--------|------|
@@ -55,6 +55,7 @@ Regenerated 2026-12-09 21:51.
 | `deep-research` | yes | Answers a question that needs evidence from outside this machine, by splitting it into claims, researching each in parallel, verifying the load-bearing ones against … |
 | `defect-analysis` | yes | Finds every incident of an agent defect in the transcripts, shows why the guards missed it, builds the patch in whatever shape fits, and proves it against the recorded … |
 | `deploy-parity-testing` | user-only | Before claiming a cutover when work moves to a new runner, provider or flag. Runs the parity cycle with a fresh seat, on dev and preview. Not for ordinary tests. |
+| `design-doc` | yes | Writes a multi-tab design doc (Cover, standalone Proposal, deep-dive tabs) for a system or change a mixed team must decide, from a problem or a rough draft, with … |
 | `designer-reviewer` | user-only | Reviewing a developer-tool UI screenshot against the owner's dark, dense terminal-dashboard style. Gives a scored critique with CSS fixes. Not for confusion audits (use … |
 | `directions` | yes | Maintains one DIRECTIONS.md per repo, the file the owner reads to pick what comes next. Builds it from recon, closes a row with proof, reports drift. Use for … |
 | `doctor` | yes | User asks what is wrong or reports flaky hooks or MCP. Checks worktrees, pm2, disk, WAL, git and hook logs. Not for debugging application code. |
@@ -64,7 +65,7 @@ Regenerated 2026-12-09 21:51.
 | `gcc-explore` | yes | Owner wants to feel the shape of the gcc ("show me the gcc", "how is it moving"). Renders shape, movement and cycle panels, then talks. Not for defects (use gcc-map). |
 | `gcc-map` | user-only | Check how instruction content loads and whether the indices match reality. Measures, runs a health battery, writes a map under assets/reports. Not for browsing (use … |
 | `gcc-proposal` | yes | Files a ~/.claude improvement proposal into the backlog via propose.sh and derives the title, category, effort, and cross-links from a rough description or from the … |
-| `gdoc` | yes | Publishes markdown files as one Google Doc, a tab per file, in a named Drive folder; re-runs rewrite the tabs in place so the link never changes. Confirms the gcloud … |
+| `gdoc` | yes | Publishes markdown (a set of files, or one long file split at its # headings) as one Google Doc, a tab per part, in a named Drive folder. Plans locally, writes only the … |
 | `generate-image` | yes | A raster image is wanted (photo, texture, concept art, cover). Runs the local imagine model, slow and offline, then looks at the result. Not for icons or vectors (use … |
 | `generate-pdf` | yes | A markdown file must become a PDF. Renders one of four styles with optional cover, TOC and landscape, beside the input. Not for Word files (use word-doc). |
 | `improve-skill` | yes | A skill misfires, feels stale, or needs checking before use. Audits it against house rules, run history, sibling skills and owner rulings, then applies approved fixes. … |
