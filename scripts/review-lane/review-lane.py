@@ -54,7 +54,7 @@ GEMINI_MODELS = ("gemini-4-hydrogen", "gemini-4-neon", "gemini-3.8-flash")
 # whenever Codex prosecutes an adversarial review.
 TIERS = {
     "normal": {"codex": "gpt-6.2-sol", "gemini": "gemini-4-hydrogen"},
-    "smart": {"codex": "gpt-6.2-astra", "gemini": "gemini-4-neon"},
+    "smart": {"codex": "gpt-6.3-astra", "gemini": "gemini-4-neon"},
 }
 # The name a smart Codex run is recorded under, so its precision is counted apart from sol's.
 CODEX_SMART_LANE = "codex-astra"
@@ -62,7 +62,7 @@ CODEX_SMART_LANE = "codex-astra"
 # accepted so existing callers keep working. Which model and effort each lane runs is the owner's
 # policy (review.quick_* and review.premium_*), read at run time; TIERS holds the fallback.
 TIER_ALIASES = {"quick": "normal", "premium": "smart"}
-CODEX_MODELS = {"luna": "gpt-6-luna", "sol": "gpt-6.2-sol", "astra": "gpt-6.2-astra"}
+CODEX_MODELS = {"luna": "gpt-6-luna", "sol": "gpt-6.2-sol", "astra": "gpt-6.3-astra"}
 POL_SH = os.path.join(HOME, ".claude", "scripts", "pol", "pol.sh")
 
 

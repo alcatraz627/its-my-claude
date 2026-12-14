@@ -88,10 +88,10 @@ Round 2 runs Codex on the run folder, which needs no git range. Write the brief 
 `round-2-review.md`, read-only, no sub-agents), then run it in the background:
 
 ```
-~/.claude/adapters/codex/bin/codex-gcc exec --no-brief --model gpt-6.2-astra -c model_reasoning_effort="high" -C <run folder> "Read <run folder>/round-2-task.md and do what it says. Write the report before you finish."
+~/.claude/adapters/codex/bin/codex-gcc exec --no-brief --model gpt-6.3-astra -c model_reasoning_effort="high" -C <run folder> "Read <run folder>/round-2-task.md and do what it says. Write the report before you finish."
 ```
 
-`gpt-6.2-astra` is today's smart tier; `python3 ~/.claude/scripts/review-lane/review-lane.py pick --tier smart`
+`gpt-6.3-astra` is today's smart tier; `python3 ~/.claude/scripts/review-lane/review-lane.py pick --tier smart`
 names the current one and the fallback when Codex is held.
 
 Before each seat, print its price line (calls × model × estimate). Over $20, ask and offer
