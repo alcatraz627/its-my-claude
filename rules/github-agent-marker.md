@@ -15,7 +15,7 @@ paths:
   - "zz-on-demand--never-autoloads"
 tier: 1
 category: rules
-updated: 2026-09-01
+updated: 2026-12-14
 stale_after_days: 180
 ---
 
@@ -37,6 +37,13 @@ This marker is an agent disclosure, not a Claude signature, and it is required e
 The bracket, in italics, names the agent (its claude-ipc alias, else the first part of its session id) and the date and time it wrote the text. The joke phrases used until 2026-12-11 are retired (owner: "lets remove the humor and start mentioning the agent name or ipc id and human readable datetime in it, rest stays the same"). The hook prints the exact line for the session.
 
 ## Enforcement
+
+**The hook writes the line, not the agent** (owner, 2026-12-14). Put the body in
+a new file that git does not track and run the `gh` command alone with
+`--body-file` (`-F body=@file` for `gh api`). The hook adds the line to the file
+and the call runs, so an instruction not to write attribution lines never stops a
+post. It refuses inline text, a file git tracks, and a command that does more than
+the one post, because there it cannot add the line safely.
 
 `scripts/hooks/guard-github-agent-marker.sh` (PreToolUse on Bash) blocks
 `gh pr comment`, `gh issue comment`, `gh api` comment or review writes, and

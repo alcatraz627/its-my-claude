@@ -160,7 +160,7 @@ run "$PS" "$(bash_payload 'POL_ROOT=~/.claude/policy bash pol.sh set slack.post 
 echo "== the marker guard covers the GitHub MCP =="
 MK="$H/guard-github-agent-marker.sh"
 run "$MK" "$(mcp_payload mcp__github__add_issue_comment '{"body":"plain text"}')";  expect_block "MCP comment without the marker blocked"
-run "$MK" "$(mcp_payload mcp__github__add_issue_comment '{"body":"x\n> Generated via a 🤖 on @me machine (_he got lazy_)"}')"; expect_silent "MCP comment with the marker passes"
+run "$MK" "$(mcp_payload mcp__github__add_issue_comment '{"body":"x\n> Generated via a 🤖 on @me machine (_v-auth, Dec 11, 2026 21:58 IST_)"}')"; expect_silent "MCP comment with the marker passes"
 run "$MK" "$(mcp_payload mcp__github__create_pull_request_review '{"event":"COMMENT","comments":[{"body":"a"}]}')"; expect_block "MCP review without the marker blocked"
 run "$MK" "$(mcp_payload mcp__github__get_issue '{}')";                              expect_silent "MCP read ignored by the marker guard"
 run "$MK" "$(bash_payload 'gh pr comment 1 --body hello')";                          expect_block "gh comment without the marker still blocked"

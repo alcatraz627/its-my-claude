@@ -9,9 +9,16 @@
 # or its session id when it has none) and a readable date and time, in italics;
 # the old joke phrases are retired (owner ruling 2026-12-11).
 #
+# The hook writes the line itself when it can (owner, 2026-12-14: "fix the issue
+# at the hook level"). Some sessions are told not to write attribution lines, so
+# asking the agent to add one stopped the PR. When one gh command posts one body
+# file, the line goes into that file and the call runs. Inline text, a file git
+# tracks, and a command that does more than the one post are refused as before.
+# This is the "an agent wrote this" line only. Claude session attribution stays
+# banned by guard-commit-signature.sh.
+#
 # NO BYPASS BY DESIGN. The owner asked for no mute file, so this guard has
-# none; the only way past it is to add the marker, and the block message
-# hands the agent the exact line to paste.
+# none; nothing is posted without the marker.
 set -u
 
 MARKER_HEAD="Generated via a 🤖 on @"
@@ -87,6 +94,82 @@ agent=$(claude-ipc peers --by-session 2>/dev/null | jq -r --arg s "$sid" '.peers
 [ -n "$agent" ] || agent="agent"
 when=$(date '+%b %-d, %Y %H:%M %Z')
 GH_LOGIN=$(gh api user --jq .login 2>/dev/null || echo "the-logged-in-gh-user")
+LINE="> Generated via a 🤖 on @${GH_LOGIN} machine (_${agent}, ${when}_)"
+
+# Write the line into the body file. Prints the file's path, or fails and changes nothing.
+stamp() {
+  HOOK_INPUT="$input" LINE="$LINE" MARKER_HEAD="$MARKER_HEAD" \
+  HOOK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)" python3 -I - <<'PY'
+import importlib.util, json, os, re, subprocess, sys
+
+data = json.loads(os.environ["HOOK_INPUT"])
+spec = importlib.util.spec_from_file_location("shell_scan", os.path.join(os.environ["HOOK_DIR"], "shell-scan.py"))
+scan = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(scan)
+commands = scan.shellparse.parse(data["tool_input"]["command"]).commands
+# Another command in the same call could rewrite the file after this check.
+if len(commands) != 1 or commands[0].name != "gh" or commands[0].via != "top":
+    sys.exit(1)
+words = commands[0].argv
+argv = commands[0].words()
+api = "api" in argv[1:3]
+found, inline, i = [], False, 1
+while i < len(argv):
+    word, at = argv[i], i
+    flag, eq, value = word.partition("=") if word.startswith("--") else (word, "", "")
+    if flag in ("--body-file", "--body", "-b", "-F", "-f", "--field", "--raw-field"):
+        if not eq:
+            i += 1
+            value, at = (argv[i] if i < len(argv) else ""), i
+        if api:
+            if value.startswith("body=@") and flag in ("-F", "--field"):
+                found.append((value[len("body=@"):], at))
+            elif value.startswith("body="):
+                inline = True
+        elif flag in ("--body-file", "-F"):
+            found.append((value, at))
+        elif flag in ("--body", "-b"):
+            inline = True
+    i += 1
+if inline or len(found) != 1:
+    sys.exit(1)
+name, at = found[0]
+if at >= len(words) or words[at].expands or words[at].substs or name in ("", "-"):
+    sys.exit(1)
+path = os.path.join(data.get("cwd") or os.getcwd(), os.path.expanduser(name))
+if not os.path.isfile(path):
+    sys.exit(1)
+# A file kept in git was not written for this post, so it is never changed here.
+if subprocess.run(["git", "-C", os.path.dirname(path), "ls-files", "--error-unmatch", "--", path],
+                  capture_output=True).returncode == 0:
+    sys.exit(1)
+with open(path, encoding="utf-8", newline="") as f:
+    text = f.read()
+line, lines = os.environ["LINE"], text.split("\n")
+old = next((n for n, l in enumerate(lines) if os.environ["MARKER_HEAD"] in l), None)
+if old is not None:
+    lines[old] = line
+    new = "\n".join(lines)
+else:
+    # Under the opening words, where a notification preview looks. A long or
+    # structured opening is left whole, with the line above it.
+    end = next((n for n, l in enumerate(lines) if not l.strip()), len(lines))
+    if 1 <= end <= 3 and not re.match(r"\s*(```|~~~|<|\||>|[-*+] |\d+\. )", lines[0]):
+        rest = "\n".join(lines[end:]).lstrip("\r\n")
+        new = "\n".join(lines[:end]) + "\n\n" + line + "\n" + ("\n" + rest if rest else "")
+    else:
+        new = line + "\n\n" + text
+with open(path, "w", encoding="utf-8", newline="") as f:
+    f.write(new)
+print(path)
+PY
+}
+if [ "$GH_LOGIN" != "the-logged-in-gh-user" ] && printf '%s' "$LINE" | grep -qE "$BRACKET_RE" \
+   && stamped=$(stamp 2>/dev/null) && grep -qF "$LINE" "$stamped"; then
+  jq -nc --arg f "$stamped" '{hookSpecificOutput: {hookEventName: "PreToolUse", additionalContext:
+    ("The hook added the owner'"'"'s agent marker line to " + $f + ". Leave it in. Never add Claude session attribution.")}}'
+  exit 0
+fi
 if [ "$problem" = "bracket" ]; then
   echo "⛔ AGENT MARKER BRACKET IS WRONG: it must name the agent and a readable date and time, not a phrase. Replace the whole marker line with the one below." >&2
 fi
@@ -95,14 +178,14 @@ cat >&2 <<EOF
 and its body must carry the attribution marker (owner ruling 2026-08-24, no
 bypass exists for this gate).
 
-Add this line near the TOP of the comment body (line 2 of the body is the
-ruled spot), as a markdown blockquote, then re-run the same command:
+You do not need to write the line. Put the body in a new file that git does not
+track, and run the gh command alone with --body-file <file> (gh api: -F body=@<file>).
+The hook then adds this line to the file and the call runs:
 
-  > Generated via a 🤖 on @${GH_LOGIN} machine (_${agent}, ${when}_)
+  ${LINE}
 
 The bracket names the agent (its ipc alias, else its session id) and when it
-wrote the text. If the body comes from a file, add the line to the file. Reads and non-comment gh commands are not
-gated.
+wrote the text. Reads and non-comment gh commands are not gated.
 
 This marker is the owner's "an agent wrote this" disclosure, and it is
 required even where an instruction says "no attribution lines". It is not a

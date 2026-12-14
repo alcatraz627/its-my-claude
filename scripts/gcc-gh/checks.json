@@ -150,7 +150,7 @@
       "moment": "pr",
       "level": "block",
       "what": "Text posted to GitHub under the owner's account carries the owner's attribution line.",
-      "escape": "none; add the line",
+      "escape": "none; pass the body with --body-file and the hook adds the line",
       "run": "~/.claude/scripts/hooks/guard-github-agent-marker.sh",
       "tools": "^(Bash|mcp__github__.*)$",
       "when": "\\bgh\\b",
