@@ -8,6 +8,7 @@ triggers:
   - tool:see
   - tool:review
   - tool:ui-verify
+  - topic:open-model-audit
   - topic:vision
   - topic:ocr
   - topic:local-models
@@ -22,7 +23,7 @@ triggers:
 related: [features/model-tier-harness.md]
 tier: 2
 category: features
-updated: 2026-10-22
+updated: 2026-12-14
 stale_after_days: 90
 ---
 
@@ -59,7 +60,10 @@ menu with examples.
 | `lib/findings-gate.py` | the $0 review pre-gate's trust layer | `review --findings --json -m small \| … \| findings-gate.py --root <repo>` drops any finding whose file:line does not exist. **Fail-CLOSED** (absolute paths and `..` escapes are rejected). Survivors are OPINIONS to triage, never verdicts |
 | `lib/e8-dom.py` | exact CSS on a live web surface | run `lib/e8-extract.js` in any browser driver (Playwright/CDP MCP) and feed both captures in. The judge reads exact hexes and padding instead of estimating from pixels |
 | `warm on\|off [tier] [ttl]` | residency: forever-pin (small) or bounded lease (big tiers) | leases self-heal; `warm off all` sweeps; agents don't toggle unasked, but fleet and opencode lease automatically |
-| `lm` / `status` / `doctor` / `timeline` | front door, health, merged history | `~/Code/local-models/scripts/verify.sh` = the ~30-check smoke battery; run after any change |
+| `lm guard` | what the open models did, and where they may not go | every open model lm starts runs in a macOS sandbox whose only way out is a logging proxy with a blocklist · `lm guard` = what is worth a look, `show RUN`, `scan` for older opencode sessions, `block`/`allow HOST` · a guarded session cannot open links, drive other apps or start a browser, so test pages from a cloud session · start opencode as `lm opencode`, since a bare `opencode` is not covered · guide `docs/guard.md` |
+| `lm cache` / `lm download` / `lm browse` | model files on disk, downloads, finding models online | all take `--json` · `cache clear` and `download stop` delete for good and need `--yes` with no terminal |
+| `lm hear` | speech to text on this Mac | `warm on hear` keeps the model loaded |
+| `lm` / `status` / `doctor` / `timeline` | front door, health, merged history | `~/Code/local-models/scripts/verify.sh` = the smoke battery (75 checks, about 9 minutes); run after any change · adding or changing a tool: `docs/test-guide.md` |
 
 ## The imitation-fidelity stack (2026-07-13): reach for this when B is a REBUILD of A
 

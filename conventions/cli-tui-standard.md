@@ -550,8 +550,12 @@ No output from an `rg` check means no match.
 | 72 | Structured output goes through one printer (`z_row` and `z_title` in shell, `Printer` in Python) | each file uses it for its rows | no |
 | 73 | A listing a person might pipe offers `--json`, and `--plain` for the same rows with no colour or boxes (`cli-help-design.md` pipe mode) | both exit 0 and print the same items | yes |
 | 74 | Help runs USAGE, then EXAMPLES (3 to 7, notes in a straight column), then the commands (`STANDARD.md` Help) | read the order and count the examples | no |
+| 75 | A refusal under `--json` is JSON, for every verb and for an unknown verb | `TOOL nope --json` prints an object with `ok: false`, not a sentence | no |
+| 76 | Acting on one item leaves its neighbours alone, where items share files, a lock or a server | make two, stop or delete one, look at both | no |
+| 77 | "Could not read it" is told apart from "there is none" | make the source fail, read the row: it never says none, zero or empty | no |
+| 78 | A background service answers status and stop while it is doing its work | start a slow job, ask for status, expect the same pid | no |
 
-Rows 61 to 74 were added after the first audit.
+Rows 61 to 74 were added after the first audit, 75 to 78 after the lm audit of 2026-12-14.
 The family test checks rows 1 to 3, 5, 6 (format only), 11, 12 (one verb), 17
 (help only), 21, 22 (main file only), 48 and 54. Everything else on the table is
 what a green `standard.test.sh` does not tell you.

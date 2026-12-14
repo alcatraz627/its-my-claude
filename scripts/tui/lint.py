@@ -47,7 +47,7 @@ def findings(path):
     each(r'--(bind|preview)[ =]"[^"\n]*\$(SELF|0)\b', "A4", "the tool's own path goes into a bind unquoted; printf %q it first")
     each(r"\[\s+-r\s+/dev/tty\s+\]", "A9", "/dev/tty can exist and still not open; probe by opening it (tui_have_tty)")
     each(r"--__\w+\)[^\n]*;\s*exit 0\s*;;", "A11", "a callback that always exits 0 hides its failure, and the screen opens blank")
-    each(r'--bind[ =]"load:[^"\n]*(transform|execute)', "A15", "load: runs again after every reload; use start: for a once-only action")
+    each(r'--bind[ =]"load:(?![^"\n]*--__tick)[^"\n]*(transform|execute)', "A15", "load: runs again after every reload; use start: for a once-only action")
     if "stty size" not in text:
         # With stty asked first, tput is the fallback for having no terminal, which is its proper use.
         each(r"\$\(\s*tput (cols|lines)", "A16", "tput answers 80 when its output is captured; ask the terminal with stty size </dev/tty")
@@ -63,7 +63,7 @@ def findings(path):
     if is_shell and SCREEN.search(text):
         if "pipefail" not in text:
             out.append((1, "A11", "no pipefail: a list command that fails in a pipe still feeds the screen an empty list"))
-        if not re.search(r"screen_ready|--__feed[^\n|]*(>/dev/null)?\s*\|\|", text):
+        if not re.search(r"screen_ready|--__feed[^\n|]*(>/dev/null)?\s*\|\||^\s*\w+=\$\([^\n]*rows\)\s*\|\|\s*exit", text, re.M):
             out.append((1, "A11", "the list command is not run once before fzf opens, so its failure would draw a blank screen"))
 
     if "tuikit" not in text and re.search(r"^(def (legend|dialog|read_key)\(|key_cell\(\))", text, re.M):

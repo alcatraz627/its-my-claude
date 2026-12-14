@@ -58,6 +58,14 @@ class Screen(unittest.TestCase):
         self.assertEqual(asked.stdout.strip(), "refresh")
         self.assertEqual(self.saved(), {})
 
+    def test_changing_one_row_leaves_the_others_alone(self):
+        first, second = self.keys()[:2]
+        before = self.helper("detail", second).stdout
+        self.helper("try", first, self.helper("values", first).stdout.splitlines()[-1].split("\t")[0])
+        self.assertEqual(self.helper("detail", second).stdout, before)
+        self.helper("undo", first)
+        self.assertEqual(self.helper("changes").stdout.strip(), "")
+
     def test_the_pane_opens_with_the_same_five_lines_for_every_row(self):
         for key in self.keys():
             top = ANSI.sub("", self.helper("detail", key).stdout).splitlines()[:5]
