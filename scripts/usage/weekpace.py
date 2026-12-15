@@ -40,6 +40,7 @@ SLOW_EVERY = (40, 12)     # tool calls between reminders at the start and the en
 OVER_EVERY, STOP_EVERY = 8, 5
 FORMULA = ("start = aim - ramp;  pressure = (meter - start) / ramp;  hard line = aim + max(2, ramp / 3);  "
            "aim today = min(aim, daily step x day of the window) when a daily step is set")
+BLOCK = re.compile(r"^(\d{1,2})-(\d{1,2}):(\d{1,3})$")
 HISTORY_ROW = re.compile(r"^\[(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)\].*rate_7d=(\d+) rate_7d_resets=(\d+)")
 
 
@@ -102,6 +103,14 @@ def burn(rows, pct):
     return max(pct - past[0][1], 0) * 3600.0 / (now() - past[0][0])
 
 
+def blocks_of(text):
+    """The owner's stretches of the day, each with its own aim, from "22-8:56,9-14:64".
+    A stretch may run past midnight. A part that does not read is left out."""
+    found = [BLOCK.match(part.strip()) for part in str(text or "").replace("+", ",").split(",")]
+    rows = [tuple(int(x) for x in m.groups()) for m in found if m]
+    return [r for r in rows if r[0] < 24 and r[1] < 24 and 0 < r[2] <= 100]
+
+
 def settings(pol_get, pol_int):
     return {"mode": pol_get("ops.weekpace", "off"),
             "aim": pol_int("ops.weekpace_aim_pct", 70),
@@ -109,7 +118,8 @@ def settings(pol_get, pol_int):
             "daily": pol_int("ops.weekpace_daily_pct", 0),
             "day_aim": pol_int("ops.weekpace_day_aim_pct", 0),
             "from": pol_int("ops.weekpace_from_hour", 22),
-            "to": pol_int("ops.weekpace_to_hour", 8)}
+            "to": pol_int("ops.weekpace_to_hour", 8),
+            "blocks": blocks_of(pol_get("ops.weekpace_blocks", ""))}
 
 
 def in_hours(frm, to, hour):
@@ -127,14 +137,20 @@ def day_of_window(reset, at):
 def band(s, reset, at):
     """The three marks on the meter at one moment: where pressure starts, where the
     owner wants the fleet to end up, and the line it should not cross. The hours outside
-    the overnight window can have an aim of their own; with none, only "always" covers them."""
-    night = in_hours(s["from"], s["to"], time.localtime(at).tm_hour)
-    by_day = not night and s.get("day_aim", 0) > 0
-    aim = s["day_aim"] if by_day else s["aim"]
+    the overnight window can have an aim of their own; with none, only "always" covers them.
+    Once the owner has drawn blocks, those say which hours count and for how much."""
+    hour = time.localtime(at).tm_hour
+    if s.get("blocks"):
+        own = [b[2] for b in s["blocks"] if in_hours(b[0], b[1], hour)]
+        covered, aim = bool(own), own[0] if own else s["aim"]
+    else:
+        night = in_hours(s["from"], s["to"], hour)
+        by_day = not night and s.get("day_aim", 0) > 0
+        covered, aim = night or by_day, s["day_aim"] if by_day else s["aim"]
     if s["daily"] > 0:
         aim = min(aim, s["daily"] * day_of_window(reset, at))
     return {"start": max(aim - s["ramp"], 0), "aim": aim, "limit": round(aim + max(2.0, s["ramp"] / 3.0), 1),
-            "active": s["mode"] == "always" or (s["mode"] == "overnight" and (night or by_day))}
+            "active": s["mode"] == "always" or (s["mode"] == "overnight" and covered)}
 
 
 def zone_of(pct, b):
@@ -350,6 +366,8 @@ def main(argv):
                 k, _, val = pair.partition("=")
                 if k in ("mode", "aim", "ramp", "daily", "from", "to", "day_aim") and val:
                     trial[k] = val if k == "mode" else int(float(val))
+                elif k == "blocks":   # blocks=22-8:56+9-14:64
+                    trial[k] = blocks_of(val)
         v = preview(usage5h.pol_get, usage5h.pol_int, hours, trial)
         if "--json" in argv:
             print(json.dumps(v))
@@ -371,7 +389,8 @@ def main(argv):
     if "--json" in argv:
         print(json.dumps(p))
         return 0
-    hours = "all day" if p["mode"] != "overnight" or p.get("day_aim", 0) > 0 else "%02d:00 to %02d:00" % (p["from"], p["to"])
+    drawn = ", ".join("%02d:00 to %02d:00 by %d%%" % b for b in p.get("blocks") or [])
+    hours = drawn if drawn and p["mode"] == "overnight" else "all day" if p["mode"] != "overnight" or p.get("day_aim", 0) > 0 else "%02d:00 to %02d:00" % (p["from"], p["to"])
     print("weekly pace: %s (%s), zone %s" % (p["mode"], hours, p["zone"]))
     if "limit" in p:
         step = ", daily step %d up to %d" % (p["daily"], p["aim"]) if p["daily"] > 0 else ""

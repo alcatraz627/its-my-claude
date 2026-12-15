@@ -75,6 +75,9 @@ def valid($r; $v):
   elif $r.type == "bool" then ($v == "allow" or $v == "block")
   elif $r.type == "enum" then any(($r.options // [])[]; . == $v)
   elif $r.type == "number" then (($v | type) == "number" and $v >= $r.min and $v <= $r.max)
+  # stretches of the day, each with a percent: "22-8:56,9-14:64", or the word none
+  elif $r.type == "hours" then (($v | type) == "string" and ($v | length) <= 200
+    and ($v | test("^(none|(([01]?[0-9]|2[0-3])-([01]?[0-9]|2[0-3]):(100|[1-9]?[0-9])(,(?=.)|$))+)$")))
   else false end;
 def project_ok($r): any(($r.scopes // ["global"])[]; . == "project");
 def snooze_of($e; $scope; $now):
@@ -208,7 +211,7 @@ cmd_set() {
   refuse_agent_writes
   local r; r=$(reg_entry "$key") || exit $?
   scope_allowed "$r" "$SCOPE"
-  local v; v=$(typed_value "$r" "$val") || die "invalid value for $key: $val ($(jq -r 'if .type=="number" then "\(.min) to \(.max)" elif .type=="bool" then "allow or block" else (.options|join(", ")) end' <<<"$r"))"
+  local v; v=$(typed_value "$r" "$val") || die "invalid value for $key: $val ($(jq -r 'if .type=="number" then "\(.min) to \(.max)" elif .type=="bool" then "allow or block" elif .type=="hours" then "hours and a percent, such as 22-8:56,9-14:64, or none" else (.options|join(", ")) end' <<<"$r"))"
   mutate "$(scope_path "$SCOPE")"'[$k] = {value: $v, at: $at}' \
     --arg scope "$SCOPE" --arg k "$key" --argjson v "$v" --arg at "$(iso_now)"
   printf '%s = %s (%s)\n' "$key" "$(jq -r 'tostring' <<<"$v")" "$SCOPE"

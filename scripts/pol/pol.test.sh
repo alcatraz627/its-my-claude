@@ -35,6 +35,11 @@ eq "global applies inside a repo" "$(p get github.comment --cwd "$T/repo")" "blo
 p set ops.usage_gate_pct 75 >/dev/null
 eq "number stored as a number" "$(jq -r '.global["ops.usage_gate_pct"].value | type' "$POL_ROOT/policy.json")" "number"
 
+p set ops.weekpace_blocks "22-8:56,9-14:64" >/dev/null
+eq "blocks of hours are stored as written" "$(p get ops.weekpace_blocks)" "22-8:56,9-14:64"
+p set ops.weekpace_blocks none >/dev/null
+eq "and can be taken away" "$(p get ops.weekpace_blocks)" "none"
+
 echo "== project overrides =="
 p set github.comment allow --project "$T/repo" >/dev/null
 eq "override wins in its repo" "$(p get github.comment --cwd "$T/repo")" "allow"
@@ -54,6 +59,10 @@ for bad_case in "github.comment yes" "git.push_main maybe" "ops.usage_gate_pct 1
   set -- $bad_case
   bash "$POL" set "$1" "$2" >/dev/null 2>&1; rc=$?
   eq "refuses $1=$2" "$rc" "2"
+done
+for bad_hours in "22-8" "24-8:50" "22-8:101" "22-8:50," "22-8:50;9-10:4" "a-b:c"; do
+  bash "$POL" set ops.weekpace_blocks "$bad_hours" >/dev/null 2>&1; rc=$?
+  eq "refuses the hours $bad_hours" "$rc" "2"
 done
 eq "refused values leave the store unchanged" "$(cat "$POL_ROOT/policy.json")" "$before"
 bash "$POL" get no.such.key >/dev/null 2>&1; rc=$?

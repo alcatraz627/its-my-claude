@@ -1964,14 +1964,57 @@ def preview(trial, ctx_tokens):
             "on": os.path.exists(SWITCH), "hours": hours, "walk": walk}
 
 
-def cmd_preview(argv):
-    """keepwarm.py preview [--ctx TOKENS] [--set keepwarm.friction_m=3,keepwarm.due_min=52,...] [--json]"""
+def lanes(trial):
+    """Every session being held warm now, with the pings still ahead of it if nobody comes back.
+    Minutes count from the session's last real work. The same next_step rules the wakes run decide
+    each ping; the usage windows are left out, because where they will be by then is not known."""
+    apply_knobs()
+    apply_knobs(trial)
+    rows = []
+    for p in glob.glob(os.path.join(DIR, "*-*.json")):
+        sid = os.path.basename(p)[:-5]
+        try:
+            with open(p) as f:
+                st = json.load(f)
+        except (OSError, ValueError):
+            continue
+        last = st.get("last_activity") or 0
+        age, away = (now_s() - last) / 60.0, (now_s() - (st.get("work_at") or last)) / 60.0
+        if st.get("stopped") or st.get("dumped") or st.get("turn_open") or not st.get("answered", True) \
+                or not st.get("ctx") or not 0 <= age < COLD_CACHE_MIN:
+            continue
+        at, wakes, still = away + max(IDLE_DUE_MIN - age, 0), st.get("wakes", 0), st.get("still", 0)
+        pings, end = [], ("cold", "")
+        while len(pings) < 24:
+            hour = (local_hour() + (at - away) / 60.0) % 24
+            action, why = next_step(st["ctx"], None, None, 98, False, wakes, at, IDLE_DUE_MIN, hour, None, now_s(), None, False,
+                                    due_min=IDLE_DUE_MIN, still=still,
+                                    declared_done=bool((st.get("declared") or {}).get("done")))
+            if action != "warm":
+                end = (action, why)
+                break
+            pings.append(round(at))
+            at, wakes, still = at + IDLE_DUE_MIN, wakes + 1, still + 1
+        rows.append({"session": sid, "cwd": st.get("cwd", ""), "ctx": st["ctx"], "away_min": round(away),
+                     "pinged": st.get("wakes", 0), "next_min": round(away + max(IDLE_DUE_MIN - age, 0)), "pings": pings,
+                     "end_min": round(at), "end": end[0], "why": end[1]})
+    return {"on": os.path.exists(SWITCH), "due_min": IDLE_DUE_MIN, "sessions": sorted(rows, key=lambda r: r["away_min"])}
+
+
+def trial_from(argv):
+    """The settings to try from --set keepwarm.due_min=52,..., as numbers."""
     trial = {}
     if "--set" in argv:
         for pair in argv[argv.index("--set") + 1].split(","):
             k, _, val = pair.partition("=")
             if k in KNOBS and val:
                 trial[k] = float(val)
+    return trial
+
+
+def cmd_preview(argv):
+    """keepwarm.py preview [--ctx TOKENS] [--set keepwarm.friction_m=3,keepwarm.due_min=52,...] [--json]"""
+    trial = trial_from(argv)
     ctx = float(argv[argv.index("--ctx") + 1]) if "--ctx" in argv else 300000.0
     v = preview(trial, ctx)
     if "--json" in argv:
@@ -2013,6 +2056,9 @@ def main(argv):
             except Exception:
                 pass
             return 0
+    if cmd == "lanes":   # [--set KEY=VALUE,...]: what a panel draws, one line per session
+        print(json.dumps(lanes(trial_from(argv[1:]))))
+        return 0
     if cmd == "status":
         return status("--json" in argv)
     if cmd == "away":

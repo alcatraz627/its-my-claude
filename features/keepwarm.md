@@ -475,13 +475,14 @@ minutes, because `apply_knobs()` caches policy reads that long.
 | Hours from, Hours to | `keepwarm.band_from_hour`, `keepwarm.band_to_hour` | 0, 0 | A stretch of the day to treat differently. Equal ends mean the whole day |
 | Chance in those hours | `keepwarm.band_weight_pct` | 100 | Inside those hours the fitted chance of return is multiplied by this. Lower lets sessions go cold sooner then |
 
-The block above the rows draws what those numbers do. The grid has an hour of
-the day per column and a length of absence per row; a cell is green where a
-session of the chosen size would be pinged and red where it would be left, and
-stronger where a return is more likely. A green cell past about three hours away is reached only
-by a session that worked between pings. The line under it walks one session
-left idle now, wake by wake, through `next_step()` itself. The Session size
-slider changes only the picture.
+Switchboard draws these on the Keep-warm tab under Usage, and a change there is
+tried on the pictures first and saved by Apply. The board has a line per session
+being held now, with the pings still ahead of it and what ends the run, from
+`keepwarm.py lanes` (JSON; `--set` tries values). The
+grid has an hour of the day per column and a length of absence per row; a cell
+is green where a session of the chosen size would be pinged and red where it
+would be left, and stronger where a return is more likely. A green cell past
+about three hours away is reached only by a session that worked between pings.
 
 The same picture in text, with values to try that are not saved:
 

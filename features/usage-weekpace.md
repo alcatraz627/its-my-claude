@@ -13,7 +13,7 @@ related:
   - features/keepwarm.md
 tier: 2
 category: features
-updated: 2026-12-15
+updated: 2026-12-16
 stale_after_days: 120
 ---
 
@@ -25,17 +25,15 @@ without grinding far past it. The pace is pressure against momentum, not a
 wall. It changes what an agent is told after its tool calls and leaves the call
 to the agent.
 
-The owner sets it in Switchboard, Usage tab, under the weekly bar: the switch,
-"Done by" (the aim), "Slow down over" (the ramp), "Rise per day" (the daily
-step) and the overnight hours. The block shows the three numbers that apply
-today, then draws the band for twelve hours either side of now with what the
-meter read and where the burn rate is taking it. Moving the pointer across the
-chart reads any hour.
+The owner sets it in Switchboard, on the Pace tab under Usage. The day is drawn
+as blocks of hours, each with its own "Done by" (the aim), over what the meter
+read and where the burn rate is taking it. A block is dragged by its ends or
+stepped in its row. "Slow down over" (the ramp) and "Rise per day" (the daily
+step) apply to every block.
 
-"Override" sets other numbers until a time the owner picks. The draft values
-redraw the chart as they move; Start saves each changed value with a timed
-return to the one it replaced (`pol.sh snooze`), and End now puts the usual
-values back early.
+Nothing changes until Apply; Reset goes back to what is saved. "Until" uses the
+new values only to a time the owner picks: Start saves each with a timed return
+to the one it replaced (`pol.sh snooze`), and End now puts them back early.
 
 From a terminal: `python3 ~/.claude/scripts/usage/weekpace.py status`, or
 `preview` for the same picture in text. `preview --set aim=18,ramp=3,mode=always`
@@ -76,6 +74,7 @@ once with the reason; sending it again goes through.
 | `ops.weekpace_from_hour` | 22 | overnight starts, local time |
 | `ops.weekpace_to_hour` | 8 | overnight ends. The same hour as the start means all day |
 | `ops.weekpace_day_aim_pct` | 0 | a separate aim for the hours outside overnight, with the same ramp and daily step. 0 is none: overnight leaves the day alone, always uses the usual aim |
+| `ops.weekpace_blocks` | none | blocks of hours with an aim each, such as `22-8:56,9-14:64`. When set, they replace the overnight hours and both aims inside them; an hour in no block is left alone, or under always follows the usual aim |
 
 A change reaches running sessions within five minutes, because the hooks cache
 policy reads that long.

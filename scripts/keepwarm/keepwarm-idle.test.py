@@ -329,6 +329,20 @@ r = idle("b6", env=ipc_env, background_tasks=running)
 expect("a window really running out still dumps with a job running", r.returncode == 2 and "core-dump" in r.stderr)
 os.unlink(LIMITS)
 
+# What a panel draws: the sessions being held now, and the pings still ahead of each.
+for name in os.listdir(ENV["KEEPWARM_DIR"]):
+    if name.endswith(".json"):
+        os.unlink(os.path.join(ENV["KEEPWARM_DIR"], name))
+state("held-1", last_activity=ago(10), work_at=ago(62), wakes=1, still=1, ctx=90000, cwd="/x")
+state("busy-1", last_activity=ago(10), work_at=ago(10), ctx=90000, turn_open=True)
+state("cold-1", last_activity=ago(300), work_at=ago(300), ctx=90000)
+state("done-1", last_activity=ago(10), work_at=ago(10), ctx=90000, stopped=True)
+r = json.loads(subprocess.run([sys.executable, KW, "lanes", "--set", "keepwarm.due_min=40"], capture_output=True, text=True, env=ENV).stdout)
+expect("only a session being held is listed", [x["session"] for x in r["sessions"]] == ["held-1"])
+row = r["sessions"][0]
+expect("its next ping follows the last one by the interval being tried", row["away_min"] == 62 and row["next_min"] == 92)
+expect("and a second still ping in a row ends the run", row["pings"] == [92] and row["end"] == "dump" and row["end_min"] == 132)
+
 with open(os.path.expanduser("~/.claude/settings.json")) as f:
     live = json.load(f)["hooks"]["Stop"]
 reg = [h for g in live for h in g["hooks"] if "keepwarm.py hook-idle" in h.get("command", "")]

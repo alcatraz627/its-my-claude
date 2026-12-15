@@ -226,6 +226,23 @@ check("with no daytime aim the day is left alone", e.post("day2") == "")
 e.policy(mode="always", day_aim_pct=40, daily_pct=10)
 check("the daily step still caps the daytime aim", "done by 10%" in e.post("day3"), e.post("day3"))
 
+# blocks the owner drew: each stretch of the day has its own aim, and the hours between have none
+e.policy(mode="overnight", day_aim_pct=40, daily_pct=0, aim_pct=90, blocks="22-8:56,9-14:64")
+for hour, aim in ((23, 56), (3, 56), (8, None), (10, 64), (14, None), (18, None)):
+    e.now = at(hour, 5)
+    e.week(80)
+    out = e.post("blocks-%d" % hour)
+    check("a block at %02d:00 is %s" % (hour, "done by %d%%" % aim if aim else "left alone"),
+          ("done by %d%%" % aim in out) if aim else out == "", out)
+check("status names the blocks", "22:00 to 08:00 by 56%" in e.run(PACE, ["status"]), e.run(PACE, ["status"]))
+e.policy(mode="always")
+e.week(95)
+check("Always covers the hours between blocks with the usual number", "done by 90%" in e.post("between"), e.post("between"))
+e.policy(daily_pct=10)
+check("the daily step caps a block too", "done by 10%" in e.post("capped"))
+by = {h["offset"]: h for h in json.loads(e.run(PACE, ["preview", "--json", "--set", "blocks=18-19:33+19-20:44"]))["hours"]}
+check("a panel can try blocks before they are saved", by[0]["aim"] == 10 and len(by) == 25, by[0])
+
 shutil.rmtree(e.root, ignore_errors=True)
 print("\n%d failed" % len(fails) if fails else "\nall passed")
 sys.exit(1 if fails else 0)

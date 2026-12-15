@@ -68,6 +68,8 @@
    "help": "The hour Overnight ends. The same hour as the start means all day."},
   {"key": "ops.weekpace_day_aim_pct", "group": "Limits", "label": "Pace: done by, daytime", "type": "number", "min": 0, "max": 100, "step": 1, "unit": "%", "default": 0, "scopes": ["global"],
    "help": "A separate Done by for the hours outside Overnight. 0 means none: agents are left alone in the day, or follow the usual Done by when Weekly pace is Always."},
+  {"key": "ops.weekpace_blocks", "group": "Limits", "label": "Pace: blocks of hours", "type": "hours", "default": "none", "scopes": ["global"],
+   "help": "Stretches of the day, each with its own Done by, such as 22-8:56,9-14:64. When set, they replace the overnight hours and the daytime number above. None uses those."},
   {"key": "keepwarm.friction_m", "group": "Limits", "label": "Keep-warm: cold start costs", "type": "number", "min": 0, "max": 30, "step": 0.5, "unit": "M", "default": 3, "scopes": ["global"],
    "help": "What one cold restart costs you, in millions of tokens, on top of the 3.06M it measures. Higher keeps idle sessions warm longer. A session is pinged while the chance you return, times this total, is more than its context size."},
   {"key": "keepwarm.due_min", "group": "Limits", "label": "Keep-warm: ping every", "type": "number", "min": 20, "max": 58, "step": 1, "unit": "m", "default": 52, "scopes": ["global"],
