@@ -14,6 +14,7 @@ triggers:
   - skill:build-ui
 related:
   - conventions/ui-brief.md
+  - conventions/ui-exemplars.md
   - conventions/visual-design.md
   - conventions/mobile-ux-pattern-palette.md
   - personas/motion-illustrator.md

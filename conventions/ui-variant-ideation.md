@@ -16,6 +16,7 @@ triggers:
   - phrase:"what should this look like"
 related:
   - conventions/ui-brief.md
+  - conventions/ui-exemplars.md
   - conventions/visual-design.md
   - conventions/pages.md
   - conventions/animation-guide.md
