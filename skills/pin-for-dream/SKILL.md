@@ -117,6 +117,22 @@ python3 ~/.claude/scripts/box/record-box.py <prop id>
 what was missing in one line under the boxes (e.g. `degraded: no transcript
 path; pinned without it`).
 
+## Tagging the whole session instead
+
+When the ask is "this session is worth a look" and there is no single insight
+to write down, tag the session. One command, and no proposal (steps 1 to 5 do
+not apply):
+
+```bash
+i-dream pin add --session --trait <kind> --priority low|normal|high "<why, in one line>"
+```
+
+`--trait` names the kind of session in a word or two (`correction-loop`,
+`scope-drift`); leave it out when none fits. It tags the session it runs in;
+`--session-id ID` names another. It refuses when that session has no
+transcript. Only the owner decides that a session is worth a read: tag on
+their words, never to flag your own session unasked.
+
 ## When NOT to invoke
 
 - Routine reminders the user could write to a TODO ("/pin-for-dream:

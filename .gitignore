@@ -117,6 +117,7 @@ hooks-feedback-domain/dream/insights.jsonl
 hooks-feedback-domain/dream/.adapter-seen
 **/_seen.json
 sessions-domain/days.jsonl
+sessions-domain/triage.jsonl
 sessions-domain/_days-state.json
 
 # subconscious: keep CURATED outputs (patterns/insights/intentions/valence/
