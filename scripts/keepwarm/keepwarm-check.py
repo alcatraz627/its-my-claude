@@ -100,12 +100,12 @@ def grid():
                         "busy", "due", "finish"), cell))
 
 
-def decide(mod, c):
+def decide(mod, c, still=0):
     pct, reset = c["window"] if c["window"] else (None, None)
     return mod.next_step(c["ctx"], pct=pct, reset_min=reset, spent_pct=98, gated=c["gated"], wakes=c["wakes"],
                          away_min=c["away"], cache_age_min=c["cache"], hour=15.0, hint=hint_of(c["hint"]),
                          now=NOW, tasks_left=None, dumped=c["dumped"], due_min=c["due"],
-                         declared_done=c["declared_done"], busy=c["busy"], finish=c["finish"])
+                         declared_done=c["declared_done"], busy=c["busy"], finish=c["finish"], still=still)
 
 
 def violations(mod, c, action, why):
@@ -147,6 +147,8 @@ def main(argv):
     mod = load(path)
     answers, broken, fired = {}, {}, set()
     for c in grid():
+        if decide(mod, c, still=mod.STILL_PINGS)[0] == "warm":
+            broken.setdefault("two pings with nothing happening are never followed by a third", []).append(c)
         action, why = decide(mod, c)
         if decide(mod, c) != (action, why):
             broken.setdefault("same state, same answer", []).append(c)

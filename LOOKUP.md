@@ -72,6 +72,7 @@
 | `features/plugins.md` | Disabled plugins registry + plugin-vs-skill | `topic:plugins`, `topic:skill-selection` |
 | `features/desktop-automation.md` | macOS GUI: screencapture/osascript/cliclick | `tool:desktop.sh`, `topic:macos-windows` |
 | `features/agent-policy.md` | The owner's agent policy: allow/block switches, choices and thresholds for what agents may do as the owner, global with per-repo overrides and timed flips; menu bar panel plus `pol.sh`, read live by hooks | `topic:agent-policy`, `tool:pol.sh`, `phrase:"agent policy"` |
+| `features/leans.md` | The owner's leans: what they want more or less of when agents pick models and hand work over, heard at session start and after a change; advice, never a block | `topic:leans`, `tool:leans.py`, `phrase:"[leans]"` |
 | `features/mac-apps/README.md` | Mac menu bar app guide set: start here. Index of setup, kit (ClaudeMacKit, being built), windows, design, keyboard, motion, flair, perf, viz, copy, verify and recipes; per-app intent; the read-receipt rule | `topic:macos-menubar`, `topic:appkit`, `topic:swift-app`, `tool:claude-instances` |
 | `features/macos-menubar-widget.md` | Moved: stub mapping the old section numbers to `features/mac-apps/` | `topic:macos-menubar` |
 | `features/mac-app-ntfsutil.md` | NTFSUtil: NTFS read-write mounting app and CLI; anchored translucent panel, root helper | `tool:ntfsutil` |
@@ -86,6 +87,7 @@
 | `features/observed.md` | Where to file odd behaviour seen once and not explained | `tool:observed`, `topic:one-off-bug` |
 | `features/keepwarm.md` | How keep-warm holds a session's cache and when it dumps | `topic:keep-warm` |
 | `features/bfb-comments.md` | The owner's comments on markdown in bfb: answer them from any terminal with `bfb-docs comments` (inbox, reply, done, suggest); threads live in `<file>.md.bfb.json` | `tool:bfb-docs`, `topic:markdown-comments`, `phrase:"comment on md"`, `phrase:"review in bfb"` |
+| `features/usage-weekpace.md` | Weekly pace: pressure on the weekly meter from an aim and a ramp, with a daily step, overnight hours, a burn rate and a 24-hour preview in Switchboard; agents ease off and make the call, nothing is blocked | `tool:weekpace.py`, `topic:weekly-limit`, `phrase:"pace line"` |
 | `features/usage-speedbumps.md` | 5h usage window speed bumps for every agent and subagent (amber 80, red 90, brake 96), hibernation in place (warm pings, own wake after the reset), the gate on Claude Code's own reset resume, and `/catchup --from <alias\|sid>` manual takeover | `tool:usage5h.py`, `tool:resume-from.py`, `topic:usage-window`, `topic:hibernate` |
 | `features/gcc-gh.md` | `gcc-gh status PR` gives one word for where a pull request stands (CLEAR, FINDINGS_OPEN, NO_VERDICT…); the merge gate and the table of git and GitHub checks with their levels | `tool:gcc-gh`, `topic:pr-status`, `topic:merge-gate` |
 | `features/clanky-host.md` | `clanky-host FILE...` puts a screenshot on Clanky's file host and prints markdown that renders in a PR body, private repos included | `tool:clanky-host`, `topic:pr-screenshots` |

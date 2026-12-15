@@ -27,6 +27,8 @@ BUDGET = os.environ.get("GCC_GH_BUDGET", os.path.join(VERSABLE, "slack-automatio
 REVIEWS = os.environ.get("GCC_GH_REVIEWS", os.path.join(HOME, ".claude", "review-lane", "telemetry.jsonl"))
 BUDGET_FLOOR = 20
 REVIEW_HOURS = 24
+# Every local review that ran, with the commit it read. A run that gave no answer does not count.
+RUNS = os.environ.get("GCC_GH_REVIEW_RUNS", os.path.join(HOME, ".claude", "review-lane", "runs.jsonl"))
 
 START = r"(?:^|[;&|(\n]\s*)"
 QUOTED = re.compile(r"'[^']*'|\"(?:\\.|[^\"\\])*\"")
@@ -126,6 +128,21 @@ def local_review(cmd, bare, cwd, _inp):
     if not branch:
         return
     since = (dt.datetime.now() - dt.timedelta(hours=REVIEW_HOURS)).isoformat(timespec="seconds")
+    if named:
+        # The named branch may not be checked out here, or may exist only as its pushed copy.
+        head = git(cwd, "rev-parse", "--verify", "--quiet", branch) or git(cwd, "rev-parse", "--verify", "--quiet", "origin/" + branch)
+        head = head[:7]
+    try:
+        with open(RUNS) as f:
+            for row in f:
+                try:
+                    r = json.loads(row)
+                except ValueError:
+                    continue
+                if head and r.get("ts", "") >= since and r.get("outcome") == "ok" and str(r.get("head") or "").startswith(head):
+                    return
+    except OSError:
+        pass
     try:
         with open(REVIEWS) as f:
             for row in f:
@@ -140,8 +157,9 @@ def local_review(cmd, bare, cwd, _inp):
         pass
     refuse(f"No local review of {branch} is on record from the last {REVIEW_HOURS} hours. Review the branch before "
            "it opens (rules/pr-nobot-noslack-codex-review.md): python3 ~/.claude/scripts/review-lane/review-lane.py pick "
-           f"names the lane, and review-lane.py record --lane <lane> --change {branch} --found N --confirmed N "
-           "--false-positive N puts it on record.")
+           "names the lane, and review-lane.py review --lane codex --range origin/main...HEAD runs it and puts this "
+           f"commit on record. For a review run another way: review-lane.py record --lane codex --change {branch} "
+           "--found N --confirmed N --false-positive N.")
 
 
 STATE = os.environ.get("GCC_GH_STATE", os.path.join(HOME, ".claude", "state", "gcc-gh"))

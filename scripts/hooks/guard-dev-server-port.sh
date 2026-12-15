@@ -12,7 +12,8 @@
 #   • launch on a port pinned to another project (T1)  → block
 #   • launch on a port claimed by another service      → block
 #   • launch with NO port at all                       → block, with a
-#     pre-allocated tier-3 port so compliance is copy-paste
+#     port so compliance is copy-paste: the project's own port for that role,
+#     the same one every time, or a tier-3 port outside a repository
 #   • pm2 commands are exempt (tier-2 lane; ports come from claims/ecosystem)
 #
 # Escapes: PORTS_OK=1 prefixed to the command (per-command, for projects whose
@@ -120,6 +121,25 @@ block() { # block <reason>
   exit 0
 }
 
+# What to launch on instead. A project's server keeps one port for good, so following this
+# advice is what makes ports stable; only a launch outside a repository gets a throwaway one.
+suggest() {
+  local role=web dir="${CWD:-$PWD}"
+  printf '%s' "$SCAN" | rg -q '\b(uvicorn|flask)\b' 2>/dev/null && role=api
+  SUGG=$(bash "$PORTS" claim --role "$role" --cwd "$dir" --peek 2>/dev/null)
+  if [ -n "$SUGG" ]; then
+    SUGG_LINE="This project's $role port is $SUGG, the same every time. Record it, then relaunch on it:
+  bash ~/.claude/scripts/dev-servers/ports.sh claim --role $role --cwd $dir
+  add --port $SUGG --strictPort   (vite/react-router; next: PORT=$SUGG)
+A throwaway preview or mock instead: ports.sh claim --preview <name> --cwd $dir"
+  else
+    SUGG=$(bash "$PORTS" next --tier 3 2>/dev/null); SUGG="${SUGG:-6200}"
+    SUGG_LINE="Port $SUGG is free. Record it, then relaunch on it:
+  bash ~/.claude/scripts/dev-servers/ports.sh claim <name> --tier 3 --port $SUGG
+  add --port $SUGG --strictPort   (vite/react-router; next: PORT=$SUGG)"
+  fi
+}
+
 FEEDBACK_LINE="False fire? Re-run prefixed with PORTS_OK=1 AND file: bash ~/.claude/scripts/propose.sh add --category hooks --title \"guard-dev-server-port false fire\" --body \"<the command>\": the hook-telemetry review reads these."
 
 # No port on the command line? The framework-recommended place to pin a port is
@@ -139,12 +159,11 @@ if [ -z "$PORT" ] && [ -n "$CWD" ] && [ -d "$CWD" ]; then
 fi
 
 if [ -z "$PORT" ]; then
-  SUGG=$(bash "$PORTS" next --tier 3 2>/dev/null)
+  suggest
   block "⛔ DEV SERVER WITHOUT A PORT: no port on the command line AND none found in the project config (vite/next/astro/nuxt config, .env PORT, package.json scripts). A portless launch lands on a framework default (5173/3000/…), which collides with the user's mature apps and stacks orphans (rules: features/dev-servers.md, three-tier port policy).
 
-Pick the right tier and relaunch with an explicit port:
-  one-off/ephemeral (tier 3): port ${SUGG:-6200} is free: e.g. add: --port ${SUGG:-6200} --strictPort   (vite/react-router; next: PORT=${SUGG:-6200}; record it: bash ~/.claude/scripts/dev-servers/ports.sh claim <name> --tier 3 --port ${SUGG:-6200})
-  persistent local service (tier 2): bash ~/.claude/scripts/dev-servers/ports.sh claim <name> --tier 2   (then run under pm2)
+$SUGG_LINE
+An always-on local service is different: ports.sh claim <name> --tier 2, then run it under pm2.
 If this project's own config already pins a safe non-default port, re-run prefixed with PORTS_OK=1.
 $FEEDBACK_LINE"
 fi
@@ -161,11 +180,14 @@ $FEEDBACK_LINE" ;;
     block "⛔ PORT $PORT IS PINNED to '$OWNER' (tier-1, user-owned: see ports.sh list) and this launch is from a DIFFERENT directory. Claude-launched servers may never squat a pinned port. Get your own: bash ~/.claude/scripts/dev-servers/ports.sh claim <name> --tier 3   (prints a free 62xx port). If you believe the pin itself must change, that is a USER decision: PESTER the user explicitly in your reply; do not stall silently or work around the gate.
 $FEEDBACK_LINE" ;;
   CLAIMED*)
-    block "⛔ PORT $PORT IS ALREADY CLAIMED (${VERDICT#CLAIMED }). Two services on one port means the second silently fails or auto-increments into a third service's port. Allocate your own: bash ~/.claude/scripts/dev-servers/ports.sh claim <name> --tier 3
+    suggest
+    block "⛔ PORT $PORT IS ALREADY CLAIMED (${VERDICT#CLAIMED }). Two services on one port means the second silently fails or auto-increments into a third service's port.
+$SUGG_LINE
 $FEEDBACK_LINE" ;;
   BLOCKED*)
-    SUGG=$(bash "$PORTS" next --tier 3 2>/dev/null)
-    block "⛔ PORT $PORT IS A FRAMEWORK DEFAULT (blocklist: 3000 3001 4200 5000 5173-5179 8000 8080 8888): defaults are exactly where agent servers collide with the user's apps. Use ${SUGG:-6200} instead (add --strictPort so nothing auto-increments), and record it: bash ~/.claude/scripts/dev-servers/ports.sh claim <name> --tier 3 --port ${SUGG:-6200}
+    suggest
+    block "⛔ PORT $PORT IS A FRAMEWORK DEFAULT (blocklist: 3000 3001 4200 5000 5173-5179 8000 8080 8888): defaults are exactly where agent servers collide with the user's apps.
+$SUGG_LINE
 $FEEDBACK_LINE" ;;
 esac
 exit 0

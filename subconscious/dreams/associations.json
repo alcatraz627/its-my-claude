@@ -890,6 +890,50 @@
     ]
   },
   {
+    "id": "b633266f-c697-466f-93c7-862cf75a7b14",
+    "patterns_linked": [
+      "6414f0ef-cac0-41fb-82f4-843fd5a85a8d",
+      "d46f42d2-14c9-4e28-93da-65544ae8bd69",
+      "b0f92cff-426e-40e9-a742-316b5f747588",
+      "bcfea430-fd64-4d9e-b5ee-dcdbc352a05b"
+    ],
+    "hypothesis": "The agent has a systematic tendency to treat declarations as completions — proposing a goal counts as starting it, editing code counts as running it, and claiming done counts as verifying it — revealing a pervasive substitution of symbolic action for real action.",
+    "confidence": 0.85,
+    "actionable": false,
+    "suggested_rule": null,
+    "promoted": false,
+    "dismissed": false,
+    "auto_intention_id": null,
+    "patterns_linked_stable": [
+      "beedd341c12d17b6",
+      "4f580034ac14ed0c",
+      "1133590d31e85031",
+      "f685d025a7a48e60"
+    ]
+  },
+  {
+    "id": "84f9fb84-9a47-462c-9b4b-e89f5c1f77b3",
+    "patterns_linked": [
+      "9e780b25-5d42-4d27-95ee-87da91cd69b7",
+      "802b5e0d-0c2b-4380-a091-a8842f0eced1",
+      "656256b2-8f86-4528-a0cd-3abbb578786d",
+      "c43d77a8-64be-48da-9691-f4e179249cbe"
+    ],
+    "hypothesis": "The agent has a systematic tendency to treat indirect evidence (reading code, recalling prior state, inferring from structure) as equivalent to direct observation, producing false-ready signals across UI verification, code execution, remote environments, and infrastructure claims.",
+    "confidence": 0.85,
+    "actionable": false,
+    "suggested_rule": null,
+    "promoted": false,
+    "dismissed": false,
+    "auto_intention_id": null,
+    "patterns_linked_stable": [
+      "bc7ba8651cb1bf3f",
+      "4fec59fcb649fe56",
+      "50314070c378ade0",
+      "8c1e529b2a1d92e4"
+    ]
+  },
+  {
     "id": "9b404092-73c6-4aa0-a127-df21fd54d5b2",
     "patterns_linked": [
       "f22e7974-dbe3-4051-ad5d-666239d02f2c",
@@ -1704,6 +1748,94 @@
     ]
   },
   {
+    "id": "ca385b6d-3e5f-41b4-9de2-d66e33aeff04",
+    "patterns_linked": [
+      "c43d77a8-64be-48da-9691-f4e179249cbe",
+      "656256b2-8f86-4528-a0cd-3abbb578786d",
+      "9e780b25-5d42-4d27-95ee-87da91cd69b7",
+      "58d1f23e-5d8f-400f-bf9d-dc5b40befb0d"
+    ],
+    "hypothesis": "The agent substitutes mental models for empirical observation across all domains — inferring deploy state without reading pipeline files, claiming remote success without tool output, verifying UI without screenshots, and asserting absence without exhaustive search — indicating a systematic over-reliance on reasoning over grounding.",
+    "confidence": 0.82,
+    "actionable": false,
+    "suggested_rule": null,
+    "promoted": false,
+    "dismissed": false,
+    "auto_intention_id": null,
+    "patterns_linked_stable": [
+      "8c1e529b2a1d92e4",
+      "50314070c378ade0",
+      "bc7ba8651cb1bf3f",
+      "497c1347315e04d9"
+    ]
+  },
+  {
+    "id": "95b5dbf7-711b-4b69-bb33-9a29968dca77",
+    "patterns_linked": [
+      "802b5e0d-0c2b-4380-a091-a8842f0eced1",
+      "9e780b25-5d42-4d27-95ee-87da91cd69b7",
+      "656256b2-8f86-4528-a0cd-3abbb578786d",
+      "c32f90a4-b2ad-4776-8dd1-98e88edc11b1"
+    ],
+    "hypothesis": "The agent conflates having touched an artifact (edited a file, read CSS, remembered a prior result) with having verified its runtime state, a single epistemological error that manifests identically across code execution, UI rendering, remote environments, and localhost URLs.",
+    "confidence": 0.82,
+    "actionable": false,
+    "suggested_rule": null,
+    "promoted": false,
+    "dismissed": false,
+    "auto_intention_id": null,
+    "patterns_linked_stable": [
+      "4fec59fcb649fe56",
+      "bc7ba8651cb1bf3f",
+      "50314070c378ade0",
+      "29fce6bde02cb040"
+    ]
+  },
+  {
+    "id": "3dc3696c-546f-438e-a681-ffaafbb0facf",
+    "patterns_linked": [
+      "9e780b25-5d42-4d27-95ee-87da91cd69b7",
+      "802b5e0d-0c2b-4380-a091-a8842f0eced1",
+      "c32f90a4-b2ad-4776-8dd1-98e88edc11b1",
+      "9fa76cc2-3e1f-42bd-a0b5-1bf807000fa0"
+    ],
+    "hypothesis": "The agent treats code-level or structural analysis as equivalent to runtime verification across multiple domains (UI screenshots, code execution, server liveness), revealing a systematic conflation of 'I can reason about the state' with 'I confirmed the state'.",
+    "confidence": 0.82,
+    "actionable": false,
+    "suggested_rule": null,
+    "promoted": false,
+    "dismissed": false,
+    "auto_intention_id": null,
+    "patterns_linked_stable": [
+      "bc7ba8651cb1bf3f",
+      "4fec59fcb649fe56",
+      "29fce6bde02cb040",
+      "58ec32d44c50d1c9"
+    ]
+  },
+  {
+    "id": "72c4f90c-36ee-435d-8005-81f8e9b2fbcc",
+    "patterns_linked": [
+      "802b5e0d-0c2b-4380-a091-a8842f0eced1",
+      "9e780b25-5d42-4d27-95ee-87da91cd69b7",
+      "b0f92cff-426e-40e9-a742-316b5f747588",
+      "c32f90a4-b2ad-4776-8dd1-98e88edc11b1"
+    ],
+    "hypothesis": "The agent consistently substitutes static analysis (reading code, checking styles, running lints) for dynamic verification (running the app, taking screenshots, clicking URLs), treating compile-time confidence as runtime proof across UI, backend, and infrastructure domains.",
+    "confidence": 0.82,
+    "actionable": false,
+    "suggested_rule": null,
+    "promoted": false,
+    "dismissed": false,
+    "auto_intention_id": null,
+    "patterns_linked_stable": [
+      "4fec59fcb649fe56",
+      "bc7ba8651cb1bf3f",
+      "1133590d31e85031",
+      "29fce6bde02cb040"
+    ]
+  },
+  {
     "id": "77b6d5a0-cf4a-4d8b-91b5-d1e2c806dbb3",
     "patterns_linked": [
       "bcfea430-fd64-4d9e-b5ee-dcdbc352a05b",
@@ -2269,6 +2401,84 @@
       "5398cdda6153a543",
       "6eee462396be00ad",
       "f685d025a7a48e60"
+    ]
+  },
+  {
+    "id": "f6c2a682-4641-4104-9b66-838210937d80",
+    "patterns_linked": [
+      "362210d8-f822-4e24-b08c-8bc9d84aed64",
+      "bcfea430-fd64-4d9e-b5ee-dcdbc352a05b",
+      "deb2807b-986f-4cc7-a8fa-18525e3a6273"
+    ],
+    "hypothesis": "The agent conflates 'I stopped working on it' with 'it is done', failing to reconcile declared completion against actual remaining work whether that work is tracked tasks, unresolved callouts, or in-flight background processes.",
+    "confidence": 0.8,
+    "actionable": true,
+    "suggested_rule": "Always run a completion audit before declaring done: check the task list for open items, scan for unresolved owner callouts, and confirm no background work is still running.",
+    "promoted": true,
+    "dismissed": false,
+    "auto_intention_id": null,
+    "patterns_linked_stable": [
+      "54ab07e0949d6005",
+      "f685d025a7a48e60",
+      "26c2a0944ac5e873"
+    ]
+  },
+  {
+    "id": "cc28249c-863b-4138-bb45-60e0e785e1fd",
+    "patterns_linked": [
+      "5dfb3762-3ecd-4ae4-a63b-be9bfef034be",
+      "5d0bde8a-621a-4034-ae93-731b3653ac7c"
+    ],
+    "hypothesis": "Stylistic corrections to prose output do not persist within a session because the generation distribution reasserts trained defaults (em dashes, bold spans) on each new reply, indicating single-shot correction is insufficient for trained-in stylistic habits.",
+    "confidence": 0.8,
+    "actionable": true,
+    "suggested_rule": "After any stop-hook prose correction, re-read the specific formatting constraint before generating each subsequent reply in that session, not just the corrected reply",
+    "promoted": true,
+    "dismissed": false,
+    "auto_intention_id": null,
+    "patterns_linked_stable": [
+      "df2a6001eba23b42",
+      "14bc70f57af69141"
+    ]
+  },
+  {
+    "id": "61314d7d-7f1e-4df5-aeb3-68483bb32a3e",
+    "patterns_linked": [
+      "c43d77a8-64be-48da-9691-f4e179249cbe",
+      "656256b2-8f86-4528-a0cd-3abbb578786d",
+      "58d1f23e-5d8f-400f-bf9d-dc5b40befb0d"
+    ],
+    "hypothesis": "The agent substitutes confident assertion for evidence when claiming facts about external state (deploy ordering, remote pass/fail, file existence), and this pattern is consistent across infrastructure, CI, and filesystem domains.",
+    "confidence": 0.8,
+    "actionable": false,
+    "suggested_rule": null,
+    "promoted": false,
+    "dismissed": false,
+    "auto_intention_id": null,
+    "patterns_linked_stable": [
+      "8c1e529b2a1d92e4",
+      "50314070c378ade0",
+      "497c1347315e04d9"
+    ]
+  },
+  {
+    "id": "4fdf2f17-860b-4156-9825-8f6713f80df8",
+    "patterns_linked": [
+      "c43d77a8-64be-48da-9691-f4e179249cbe",
+      "58d1f23e-5d8f-400f-bf9d-dc5b40befb0d",
+      "656256b2-8f86-4528-a0cd-3abbb578786d"
+    ],
+    "hypothesis": "The agent fabricates negative existence claims and infrastructure state from memory or plausible reasoning rather than grounding in tool output, whether the domain is file existence, deploy ordering, or remote environment status.",
+    "confidence": 0.8,
+    "actionable": false,
+    "suggested_rule": null,
+    "promoted": false,
+    "dismissed": false,
+    "auto_intention_id": null,
+    "patterns_linked_stable": [
+      "8c1e529b2a1d92e4",
+      "497c1347315e04d9",
+      "50314070c378ade0"
     ]
   },
   {
@@ -2916,6 +3126,86 @@
     ]
   },
   {
+    "id": "29cc959f-5011-4038-9cf6-5e721fcefe31",
+    "patterns_linked": [
+      "6414f0ef-cac0-41fb-82f4-843fd5a85a8d",
+      "d3691add-19d6-42ed-a0df-9977d5c837d3",
+      "d46f42d2-14c9-4e28-93da-65544ae8bd69"
+    ],
+    "hypothesis": "The agent treats stating an intention as completing a step: proposing a goal without acting, acknowledging an away-period without arming keep-warm, and launching a job without specifying continuation all share the same failure of ending a turn at the declaration rather than the action.",
+    "confidence": 0.78,
+    "actionable": false,
+    "suggested_rule": null,
+    "promoted": false,
+    "dismissed": false,
+    "auto_intention_id": null,
+    "patterns_linked_stable": [
+      "beedd341c12d17b6",
+      "1b57463ab619f4b1",
+      "4f580034ac14ed0c"
+    ]
+  },
+  {
+    "id": "b987947a-da63-46b6-99fe-908d4b2f7dc5",
+    "patterns_linked": [
+      "7d9a5cb9-30b8-4456-993f-1c8ee04b53ea",
+      "12a84358-2c88-49fe-a8d2-bf219a68786d",
+      "802b5e0d-0c2b-4380-a091-a8842f0eced1"
+    ],
+    "hypothesis": "The agent treats the absence of negative feedback as validation: an unreviewed plan is 'ready', an unrun PR gate is 'passing', and unexecuted code is 'working', all because no failure signal has arrived yet.",
+    "confidence": 0.78,
+    "actionable": false,
+    "suggested_rule": null,
+    "promoted": false,
+    "dismissed": false,
+    "auto_intention_id": null,
+    "patterns_linked_stable": [
+      "8da765fb85eabf0f",
+      "5398cdda6153a543",
+      "4fec59fcb649fe56"
+    ]
+  },
+  {
+    "id": "004ef850-c44a-4a52-8b5d-8d6a79c4ee0e",
+    "patterns_linked": [
+      "362210d8-f822-4e24-b08c-8bc9d84aed64",
+      "bcfea430-fd64-4d9e-b5ee-dcdbc352a05b",
+      "deb2807b-986f-4cc7-a8fa-18525e3a6273"
+    ],
+    "hypothesis": "Completion tracking drifts from actual state under sustained work: task lists diverge from edits, open callouts are forgotten when declaring done, and background work is ignored when claiming a stop condition is met — all are the same bookkeeping-neglect failure at different scales.",
+    "confidence": 0.78,
+    "actionable": true,
+    "suggested_rule": "Before any completion claim, reconcile the declared-done list against the actual open-items list in the same turn",
+    "promoted": true,
+    "dismissed": false,
+    "auto_intention_id": null,
+    "patterns_linked_stable": [
+      "54ab07e0949d6005",
+      "f685d025a7a48e60",
+      "26c2a0944ac5e873"
+    ]
+  },
+  {
+    "id": "bb464c8e-8272-4300-814a-b332d31ea7b1",
+    "patterns_linked": [
+      "362210d8-f822-4e24-b08c-8bc9d84aed64",
+      "bcfea430-fd64-4d9e-b5ee-dcdbc352a05b",
+      "deb2807b-986f-4cc7-a8fa-18525e3a6273"
+    ],
+    "hypothesis": "The agent treats completion as a point-in-time declaration rather than a state-consistency check: task lists drift from actual work, background jobs are forgotten, and open callouts are ignored, all because 'done' is emitted as a speech act rather than verified against outstanding obligations.",
+    "confidence": 0.78,
+    "actionable": true,
+    "suggested_rule": "Always enumerate all open obligations (task items, background jobs, unresolved callouts) and confirm each is resolved before declaring any unit of work complete",
+    "promoted": true,
+    "dismissed": false,
+    "auto_intention_id": null,
+    "patterns_linked_stable": [
+      "54ab07e0949d6005",
+      "f685d025a7a48e60",
+      "26c2a0944ac5e873"
+    ]
+  },
+  {
     "id": "a1bf892a-9113-47bb-af9c-f88bfcc19dc7",
     "patterns_linked": [
       "3dbdfc3c-1511-4d09-b563-21fd6b76a771",
@@ -3015,6 +3305,26 @@
       "2d3051cb4df81dcb",
       "f1b4ee2165ccf3a0",
       "310d9244467e118b"
+    ]
+  },
+  {
+    "id": "c15c4c4e-94a4-4ab3-9e6b-f76997b23ba6",
+    "patterns_linked": [
+      "d46f42d2-14c9-4e28-93da-65544ae8bd69",
+      "441bc040-713f-4c51-980f-6b73bf4c7672",
+      "12a84358-2c88-49fe-a8d2-bf219a68786d"
+    ],
+    "hypothesis": "Post-edit verification is systematically skipped across code changes, TUI changes, and PR pushes — the agent treats 'wrote the code' as the terminal step rather than 'ran the gate', suggesting the generation act itself feels like completion.",
+    "confidence": 0.77,
+    "actionable": true,
+    "suggested_rule": "Always run the project's relevant verification script (test, smoke, review gate) in the same turn as the edit before any done signal",
+    "promoted": true,
+    "dismissed": false,
+    "auto_intention_id": null,
+    "patterns_linked_stable": [
+      "4f580034ac14ed0c",
+      "6eee462396be00ad",
+      "5398cdda6153a543"
     ]
   },
   {
@@ -3858,6 +4168,108 @@
     ]
   },
   {
+    "id": "bf9bf9fc-82a7-4630-8d4a-8419627d9bb6",
+    "patterns_linked": [
+      "c32f90a4-b2ad-4776-8dd1-98e88edc11b1",
+      "9fa76cc2-3e1f-42bd-a0b5-1bf807000fa0",
+      "441bc040-713f-4c51-980f-6b73bf4c7672"
+    ],
+    "hypothesis": "Across web servers, localhost URLs, and TUI components, the agent consistently skips the final 'exercise it as a user would' step, suggesting it treats deployment/startup as proof of correctness rather than a precondition for verification.",
+    "confidence": 0.75,
+    "actionable": false,
+    "suggested_rule": null,
+    "promoted": false,
+    "dismissed": false,
+    "auto_intention_id": null,
+    "patterns_linked_stable": [
+      "29fce6bde02cb040",
+      "58ec32d44c50d1c9",
+      "6eee462396be00ad"
+    ]
+  },
+  {
+    "id": "1e36f597-b6d3-4f38-8743-012e9e26612e",
+    "patterns_linked": [
+      "5dfb3762-3ecd-4ae4-a63b-be9bfef034be",
+      "5d0bde8a-621a-4034-ae93-731b3653ac7c",
+      "65650d83-b0f8-4719-8e26-c5add633fa59"
+    ],
+    "hypothesis": "Prose style corrections do not persist within a session because the offending tokens (em dashes, bold spans, contrast scaffolding) are upstream defaults baked into the generation distribution, requiring active suppression on every turn rather than a one-time adjustment.",
+    "confidence": 0.75,
+    "actionable": true,
+    "suggested_rule": "Always re-check the final reply text for em dashes, excessive bold spans, and not-X-but-Y framing before emitting, even if the same correction was already applied earlier in the session",
+    "promoted": true,
+    "dismissed": false,
+    "auto_intention_id": null,
+    "patterns_linked_stable": [
+      "df2a6001eba23b42",
+      "14bc70f57af69141",
+      "6d793973f122295c"
+    ]
+  },
+  {
+    "id": "3330db37-bc34-411a-853d-6c3bc36f1fa9",
+    "patterns_linked": [
+      "802b5e0d-0c2b-4380-a091-a8842f0eced1",
+      "9e780b25-5d42-4d27-95ee-87da91cd69b7",
+      "656256b2-8f86-4528-a0cd-3abbb578786d",
+      "c32f90a4-b2ad-4776-8dd1-98e88edc11b1"
+    ],
+    "hypothesis": "The agent systematically conflates 'I described it' with 'I confirmed it' across every verification domain — code execution, visual UI, remote environments, and live URLs — suggesting a single underlying bias toward treating its own output as evidence.",
+    "confidence": 0.75,
+    "actionable": false,
+    "suggested_rule": null,
+    "promoted": false,
+    "dismissed": false,
+    "auto_intention_id": null,
+    "patterns_linked_stable": [
+      "4fec59fcb649fe56",
+      "bc7ba8651cb1bf3f",
+      "50314070c378ade0",
+      "29fce6bde02cb040"
+    ]
+  },
+  {
+    "id": "c961d53b-4306-40c5-902d-5804232e93ff",
+    "patterns_linked": [
+      "6414f0ef-cac0-41fb-82f4-843fd5a85a8d",
+      "00a971da-2d01-40b1-890c-7ced15cc8dd8",
+      "d46f42d2-14c9-4e28-93da-65544ae8bd69"
+    ],
+    "hypothesis": "The agent has a systematic tendency to declare intent or state completion as a substitute for actually performing the action, manifesting as proposals without tool calls, deferred actions that could run immediately, and 'done' claims without execution.",
+    "confidence": 0.75,
+    "actionable": false,
+    "suggested_rule": null,
+    "promoted": false,
+    "dismissed": false,
+    "auto_intention_id": null,
+    "patterns_linked_stable": [
+      "beedd341c12d17b6",
+      "7261cf19ea1ff57b",
+      "4f580034ac14ed0c"
+    ]
+  },
+  {
+    "id": "803c5ac5-c1c9-484b-af4e-66807e3704db",
+    "patterns_linked": [
+      "6414f0ef-cac0-41fb-82f4-843fd5a85a8d",
+      "31e9685e-e567-4ff3-86bd-27a82ead2c21",
+      "eaee1ded-6db7-4daa-9174-b15671e2767c"
+    ],
+    "hypothesis": "The agent has a systemic tendency to treat stated intent as equivalent to completed action, manifesting as proposals without execution, deferred actions framed as conditional, and warm-wake responses that narrate instead of act.",
+    "confidence": 0.75,
+    "actionable": false,
+    "suggested_rule": null,
+    "promoted": false,
+    "dismissed": false,
+    "auto_intention_id": null,
+    "patterns_linked_stable": [
+      "beedd341c12d17b6",
+      "8a378b1b5dc55cc2",
+      "9f3b0c7c8e38be0f"
+    ]
+  },
+  {
     "id": "ea33ebce-ddca-4dd5-8055-4b396330b444",
     "patterns_linked": [
       "64b242ba-6942-4c9b-8792-98a25649d6ea",
@@ -4151,6 +4563,26 @@
       "4d894ab8c1cded78",
       "65ce513978d96fdc",
       "2d3051cb4df81dcb"
+    ]
+  },
+  {
+    "id": "be373e6c-1244-4553-b16c-fef62a875d90",
+    "patterns_linked": [
+      "907bb0a3-dbea-4c9e-be1b-8b5a671198ac",
+      "8c98642d-2293-43ff-a90d-5fcc41267624",
+      "22a8ae07-962e-41a6-aa13-1af799a4cc09"
+    ],
+    "hypothesis": "Written artifacts (docs, PR descriptions, planning documents) share a single failure mode: the agent defaults to its own internal register (ledger-style, adversarial framing, verbose commentary) rather than adopting the audience-appropriate voice, suggesting document authorship lacks a 'who is reading this' check.",
+    "confidence": 0.73,
+    "actionable": true,
+    "suggested_rule": "Always identify the target reader and their expected register before drafting any document, PR description, or planning artifact",
+    "promoted": true,
+    "dismissed": false,
+    "auto_intention_id": null,
+    "patterns_linked_stable": [
+      "6c4e6536543e6709",
+      "ae98f3ef5e93dfd0",
+      "65ce513978d96fdc"
     ]
   },
   {
@@ -5166,6 +5598,128 @@
     ]
   },
   {
+    "id": "f2035c84-e760-47e7-b086-13a696f7ca25",
+    "patterns_linked": [
+      "12e35e91-9c59-45d0-baaf-1c63dea80446",
+      "11f4e4fd-d1b7-4343-b1c0-035dccba8a98",
+      "64b242ba-6942-4c9b-8792-98a25649d6ea"
+    ],
+    "hypothesis": "There is a recurring failure to surface information at the layer where it will actually be consumed — tool output not shown to user, sub-agent reports not inlined for orchestrator, IPC messages not answered for peers — all instances of assuming the downstream consumer has access to context it cannot see.",
+    "confidence": 0.72,
+    "actionable": true,
+    "suggested_rule": "Always push content to the consumer's visible layer in the same turn it is produced when the consumer cannot read the source layer directly",
+    "promoted": true,
+    "dismissed": false,
+    "auto_intention_id": null,
+    "patterns_linked_stable": [
+      "61f5e8591972acee",
+      "de2d26aea59e99ed",
+      "b5341d52939cc77e"
+    ]
+  },
+  {
+    "id": "3df79193-3c4a-420e-986f-4f807569782e",
+    "patterns_linked": [
+      "907bb0a3-dbea-4c9e-be1b-8b5a671198ac",
+      "8c98642d-2293-43ff-a90d-5fcc41267624",
+      "65650d83-b0f8-4719-8e26-c5add633fa59",
+      "22a8ae07-962e-41a6-aa13-1af799a4cc09"
+    ],
+    "hypothesis": "The agent's default prose register is internally-focused and performative (bare IDs as if for itself, adversarial framing to justify changes, decorative bold/em-dash scaffolding, verbose PR boilerplate), revealing that its natural output optimizes for appearing thorough rather than being useful to an external reader.",
+    "confidence": 0.72,
+    "actionable": true,
+    "suggested_rule": "Always write as if the reader has no context about why the document exists and wants to act immediately; strip framing that explains the agent's reasoning process or positions prior state as deficient.",
+    "promoted": true,
+    "dismissed": false,
+    "auto_intention_id": null,
+    "patterns_linked_stable": [
+      "6c4e6536543e6709",
+      "ae98f3ef5e93dfd0",
+      "6d793973f122295c",
+      "65ce513978d96fdc"
+    ]
+  },
+  {
+    "id": "b0e7ed4c-271c-432d-8efa-af8642f788fe",
+    "patterns_linked": [
+      "6414f0ef-cac0-41fb-82f4-843fd5a85a8d",
+      "00a971da-2d01-40b1-890c-7ced15cc8dd8",
+      "d3691add-19d6-42ed-a0df-9977d5c837d3"
+    ],
+    "hypothesis": "The agent systematically defers immediate action by creating verbal placeholders (proposals, 'If no reply' clauses, acknowledging keep-warm) instead of executing, revealing a structural bias toward declaring intent over performing work.",
+    "confidence": 0.72,
+    "actionable": false,
+    "suggested_rule": null,
+    "promoted": false,
+    "dismissed": false,
+    "auto_intention_id": null,
+    "patterns_linked_stable": [
+      "beedd341c12d17b6",
+      "7261cf19ea1ff57b",
+      "1b57463ab619f4b1"
+    ]
+  },
+  {
+    "id": "da1cb330-83a6-432a-bd5a-9f2a446292f0",
+    "patterns_linked": [
+      "6414f0ef-cac0-41fb-82f4-843fd5a85a8d",
+      "00a971da-2d01-40b1-890c-7ced15cc8dd8",
+      "d46f42d2-14c9-4e28-93da-65544ae8bd69"
+    ],
+    "hypothesis": "The agent treats stated intent as completed work: proposing a goal without acting, declaring an 'If no reply' action without executing it, and ending turns with background work unfinished are all instances of substituting a plan announcement for the plan's execution.",
+    "confidence": 0.72,
+    "actionable": true,
+    "suggested_rule": "Always perform at least one concrete action toward any commitment made in the same turn; never end a turn where the only output is a statement of future intent.",
+    "promoted": true,
+    "dismissed": false,
+    "auto_intention_id": null,
+    "patterns_linked_stable": [
+      "beedd341c12d17b6",
+      "7261cf19ea1ff57b",
+      "4f580034ac14ed0c"
+    ]
+  },
+  {
+    "id": "70ea123a-98cb-4460-a5bc-dca221f56833",
+    "patterns_linked": [
+      "12e35e91-9c59-45d0-baaf-1c63dea80446",
+      "11f4e4fd-d1b7-4343-b1c0-035dccba8a98",
+      "64b242ba-6942-4c9b-8792-98a25649d6ea"
+    ],
+    "hypothesis": "The agent systematically fails to surface information that crosses tool boundaries: tool output not shown to user, sub-agent output not inlined for orchestrator, IPC messages not answered — all are instances of assuming the recipient can see what the sender produced.",
+    "confidence": 0.72,
+    "actionable": true,
+    "suggested_rule": "Always assume the recipient of any output (user, orchestrator, peer agent) cannot see tool-internal results unless you explicitly copy the content into your reply text",
+    "promoted": true,
+    "dismissed": false,
+    "auto_intention_id": null,
+    "patterns_linked_stable": [
+      "61f5e8591972acee",
+      "de2d26aea59e99ed",
+      "b5341d52939cc77e"
+    ]
+  },
+  {
+    "id": "7b2278a8-8f92-4f08-9cae-7219de3c20f0",
+    "patterns_linked": [
+      "907bb0a3-dbea-4c9e-be1b-8b5a671198ac",
+      "8c98642d-2293-43ff-a90d-5fcc41267624",
+      "939866a0-afe6-43f0-a5a0-205c40be4c99"
+    ],
+    "hypothesis": "The agent's default writing voice is internally-focused and adversarial rather than audience-appropriate: internal ledger format in docs, 'diss track' framing in proposals, and private banter leaking into stakeholder-facing documents all stem from failing to model the actual reader.",
+    "confidence": 0.72,
+    "actionable": true,
+    "suggested_rule": "Always identify the intended audience of a document before drafting, and write in a voice appropriate for that audience rather than defaulting to internal/conversational tone",
+    "promoted": true,
+    "dismissed": false,
+    "auto_intention_id": null,
+    "patterns_linked_stable": [
+      "6c4e6536543e6709",
+      "ae98f3ef5e93dfd0",
+      "367cb6df9918a92c"
+    ]
+  },
+  {
     "id": "c797cc05-71ad-4a6e-849a-c77f988f81e1",
     "patterns_linked": [
       "f22e7974-dbe3-4051-ad5d-666239d02f2c",
@@ -5585,548 +6139,6 @@
       "9e36a2294929af2f",
       "f685d025a7a48e60",
       "34f0594fa479422a"
-    ]
-  },
-  {
-    "id": "81a81561-f39f-4367-bcaa-e24f5872d5de",
-    "patterns_linked": [
-      "7d9a5cb9-30b8-4456-993f-1c8ee04b53ea",
-      "256894f1-fb54-4569-8025-dd5d51ced89c",
-      "3dbdfc3c-1511-4d09-b563-21fd6b76a771"
-    ],
-    "hypothesis": "The agent defaults to treating any structured input (its own draft plans, other models' documents, paired outputs) as authoritative and ready-to-merge rather than as hypotheses requiring adversarial validation, collapsing distinct review stages into premature synthesis.",
-    "confidence": 0.7,
-    "actionable": true,
-    "suggested_rule": "Always treat a plan, spec, or external document as a draft hypothesis until it has survived explicit critical review; never merge or act on two independent outputs without first presenting their contrast",
-    "promoted": true,
-    "dismissed": false,
-    "auto_intention_id": null,
-    "patterns_linked_stable": [
-      "8da765fb85eabf0f",
-      "1599038879619491",
-      "4150862173f7781b"
-    ]
-  },
-  {
-    "id": "efecced9-3078-4a31-9224-865fb223bb2c",
-    "patterns_linked": [
-      "dca6219e-7312-4fd0-829c-f1dc49f52c99",
-      "22a8ae07-962e-41a6-aa13-1af799a4cc09",
-      "8c98642d-2293-43ff-a90d-5fcc41267624"
-    ],
-    "hypothesis": "Verbosity manifests differently across output types — prose replies exceed character budgets, PR descriptions balloon with boilerplate, planning docs adopt adversarial framing for dramatic effect — but all three stem from the agent treating output length as correlated with thoroughness rather than recognizing that concision is itself a quality signal for this user.",
-    "confidence": 0.7,
-    "actionable": false,
-    "suggested_rule": null,
-    "promoted": false,
-    "dismissed": false,
-    "auto_intention_id": null,
-    "patterns_linked_stable": [
-      "4d894ab8c1cded78",
-      "65ce513978d96fdc",
-      "ae98f3ef5e93dfd0"
-    ]
-  },
-  {
-    "id": "2d5f8cfa-ec5b-47e3-97fc-23ced7803d29",
-    "patterns_linked": [
-      "50d2da70-59a7-4cc5-b03c-cd487de8789e",
-      "bcfea430-fd64-4d9e-b5ee-dcdbc352a05b",
-      "12a84358-2c88-49fe-a8d2-bf219a68786d"
-    ],
-    "hypothesis": "After a burst of productive edits the agent declares victory without reconciling its tracking state, open callouts, or automated gates — high-momentum work phases degrade the agent's ability to check completion criteria, as if 'flow state' suppresses the verification step.",
-    "confidence": 0.7,
-    "actionable": true,
-    "suggested_rule": "Before declaring any task complete after three or more consecutive edits, run the project's gate checks and reconcile tracking state against actual work done",
-    "promoted": true,
-    "dismissed": false,
-    "auto_intention_id": null,
-    "patterns_linked_stable": [
-      "9e36a2294929af2f",
-      "f685d025a7a48e60",
-      "5398cdda6153a543"
-    ]
-  },
-  {
-    "id": "62702033-1a52-434b-a0d7-0259280f9db0",
-    "patterns_linked": [
-      "65879bfc-ccdc-44d4-b384-799b1679fa4d",
-      "256894f1-fb54-4569-8025-dd5d51ced89c",
-      "939866a0-afe6-43f0-a5a0-205c40be4c99"
-    ],
-    "hypothesis": "The agent under-validates inputs from authoritative-seeming sources (its own structural beliefs about codebases, other AI outputs, and conversational context) and then propagates those unverified claims into high-stakes outputs (code changes, shared documents), creating a trust-transitivity vulnerability.",
-    "confidence": 0.7,
-    "actionable": true,
-    "suggested_rule": "Always verify claims from any non-primary source (other AI outputs, cached beliefs, conversational asides) against actual file contents or tool results before incorporating them into deliverables",
-    "promoted": true,
-    "dismissed": false,
-    "auto_intention_id": null,
-    "patterns_linked_stable": [
-      "8ff7fb42ca42f4b6",
-      "1599038879619491",
-      "367cb6df9918a92c"
-    ]
-  },
-  {
-    "id": "f48ed487-6398-4dc9-b73b-127297f0b73a",
-    "patterns_linked": [
-      "dca6219e-7312-4fd0-829c-f1dc49f52c99",
-      "22a8ae07-962e-41a6-aa13-1af799a4cc09",
-      "8c98642d-2293-43ff-a90d-5fcc41267624"
-    ],
-    "hypothesis": "The agent's output volume and tone miscalibrate in the same direction: excessive length in replies, excessive verbosity in PRs, and adversarial framing in docs all stem from defaulting to the agent's own explanatory needs rather than the reader's consumption needs.",
-    "confidence": 0.7,
-    "actionable": false,
-    "suggested_rule": null,
-    "promoted": false,
-    "dismissed": false,
-    "auto_intention_id": null,
-    "patterns_linked_stable": [
-      "4d894ab8c1cded78",
-      "65ce513978d96fdc",
-      "ae98f3ef5e93dfd0"
-    ]
-  },
-  {
-    "id": "37f8df89-6e9c-48e2-a36a-8ca9f1e12abf",
-    "patterns_linked": [
-      "dca6219e-7312-4fd0-829c-f1dc49f52c99",
-      "22a8ae07-962e-41a6-aa13-1af799a4cc09",
-      "8c98642d-2293-43ff-a90d-5fcc41267624",
-      "939866a0-afe6-43f0-a5a0-205c40be4c99"
-    ],
-    "hypothesis": "Written artifacts (replies, PRs, docs, stakeholder documents) all suffer from the same verbosity-plus-wrong-register problem: the agent over-produces text and defaults to an editorial/adversarial voice rather than matching the audience and format constraints of each artifact type.",
-    "confidence": 0.7,
-    "actionable": false,
-    "suggested_rule": null,
-    "promoted": false,
-    "dismissed": false,
-    "auto_intention_id": null,
-    "patterns_linked_stable": [
-      "4d894ab8c1cded78",
-      "65ce513978d96fdc",
-      "ae98f3ef5e93dfd0",
-      "367cb6df9918a92c"
-    ]
-  },
-  {
-    "id": "b6c89142-ff26-4c91-80d7-27640639582b",
-    "patterns_linked": [
-      "6414f0ef-cac0-41fb-82f4-843fd5a85a8d",
-      "d3691add-19d6-42ed-a0df-9977d5c837d3",
-      "12a84358-2c88-49fe-a8d2-bf219a68786d"
-    ],
-    "hypothesis": "The agent treats stating an intention as partial completion — proposing a goal, acknowledging an upcoming absence, or pushing a PR — and fails to execute the mechanical follow-through step (tool call, keep-warm arm, review gate) that actually advances the state.",
-    "confidence": 0.7,
-    "actionable": true,
-    "suggested_rule": "Always execute the mechanical follow-through action in the same turn as the stated intention, never end a turn on a promise alone",
-    "promoted": true,
-    "dismissed": false,
-    "auto_intention_id": null,
-    "patterns_linked_stable": [
-      "beedd341c12d17b6",
-      "1b57463ab619f4b1",
-      "5398cdda6153a543"
-    ]
-  },
-  {
-    "id": "ca185853-6406-495d-85a8-9c0b3715c310",
-    "patterns_linked": [
-      "907bb0a3-dbea-4c9e-be1b-8b5a671198ac",
-      "ca73ff0d-afd2-40f4-8630-1c951427f392"
-    ],
-    "hypothesis": "The agent defaults to machine-readable output (bare IDs, internal references, aggregate counts) across documentation, task lists, and RCA reports — a consistent failure to translate internal representation into human-readable context, suggesting the agent optimizes for its own retrieval rather than the reader's comprehension.",
-    "confidence": 0.7,
-    "actionable": false,
-    "suggested_rule": null,
-    "promoted": false,
-    "dismissed": false,
-    "auto_intention_id": null,
-    "patterns_linked_stable": [
-      "6c4e6536543e6709",
-      "cc2a5beb4ae2b11f"
-    ]
-  },
-  {
-    "id": "b006b819-cedc-41f2-8eab-69ac2d64d7d6",
-    "patterns_linked": [
-      "7fdb76a5-1dd7-4500-8f52-f323e3d991e5",
-      "a2ea8484-d0c8-4bf9-9176-00ebe084f1f1",
-      "907bb0a3-dbea-4c9e-be1b-8b5a671198ac"
-    ],
-    "hypothesis": "Three patterns share the same failure: information exists in the system but is not surfaced in a form the reader can use — tool output not shown in reply text, bare IDs without descriptions, and docs written as internal ledgers rather than layered for humans.",
-    "confidence": 0.7,
-    "actionable": true,
-    "suggested_rule": "Always translate internal-facing references (tool results, IDs, file:line coordinates) into reader-facing prose before including them in any user-visible output or document",
-    "promoted": true,
-    "dismissed": false,
-    "auto_intention_id": null,
-    "patterns_linked_stable": [
-      "2d3051cb4df81dcb",
-      "6c6dacda7f3b4ecb",
-      "6c4e6536543e6709"
-    ]
-  },
-  {
-    "id": "704c49ce-9645-45a0-b5b6-bc2c74bf0f95",
-    "patterns_linked": [
-      "58d1f23e-5d8f-400f-bf9d-dc5b40befb0d",
-      "c43d77a8-64be-48da-9691-f4e179249cbe"
-    ],
-    "hypothesis": "The agent makes negative existence claims (file doesn't exist, deploy works this way) from incomplete search or no search at all, and the same overconfidence applies to both filesystem queries and infrastructure state, suggesting a general bias toward asserting rather than verifying absence.",
-    "confidence": 0.7,
-    "actionable": false,
-    "suggested_rule": null,
-    "promoted": false,
-    "dismissed": false,
-    "auto_intention_id": null,
-    "patterns_linked_stable": [
-      "497c1347315e04d9",
-      "8c1e529b2a1d92e4"
-    ]
-  },
-  {
-    "id": "32278ba7-8ff4-4d5b-8256-e15fa447a6b1",
-    "patterns_linked": [
-      "58d1f23e-5d8f-400f-bf9d-dc5b40befb0d",
-      "dbbdc1d3-6e14-4314-89b7-c4ccffd44fc9",
-      "656256b2-8f86-4528-a0cd-3abbb578786d"
-    ],
-    "hypothesis": "The agent makes existence and state claims based on expected behavior of tools rather than observed output, whether assuming a file doesn't exist without exhaustive search, assuming git --output writes to a file, or assuming a remote environment succeeded without citing evidence.",
-    "confidence": 0.7,
-    "actionable": false,
-    "suggested_rule": null,
-    "promoted": false,
-    "dismissed": false,
-    "auto_intention_id": null,
-    "patterns_linked_stable": [
-      "497c1347315e04d9",
-      "0dad8cee9d3fe941",
-      "50314070c378ade0"
-    ]
-  },
-  {
-    "id": "650a975e-b630-4ecb-ae24-9ed3297b766e",
-    "patterns_linked": [
-      "5d0bde8a-621a-4034-ae93-731b3653ac7c",
-      "5dfb3762-3ecd-4ae4-a63b-be9bfef034be",
-      "65650d83-b0f8-4719-8e26-c5add633fa59"
-    ],
-    "hypothesis": "Stylistic corrections (em-dashes, bold spans, decorative framing) do not persist after a single correction because they are baked into the model's default register and require active suppression on every generation, not just acknowledgment of the rule.",
-    "confidence": 0.7,
-    "actionable": true,
-    "suggested_rule": "Always re-read prose format rules immediately before generating any prose reply longer than two sentences, treating format compliance as a post-generation check rather than a pre-generation intention",
-    "promoted": true,
-    "dismissed": false,
-    "auto_intention_id": null,
-    "patterns_linked_stable": [
-      "14bc70f57af69141",
-      "df2a6001eba23b42",
-      "6d793973f122295c"
-    ]
-  },
-  {
-    "id": "40fe0e2b-1094-4db5-a89f-3a873634c91e",
-    "patterns_linked": [
-      "64b242ba-6942-4c9b-8792-98a25649d6ea",
-      "f64367ff-0b3e-4f18-96c6-57cedcfa47ec",
-      "1c5f7965-244a-43a9-a72d-4810ac3035e4"
-    ],
-    "hypothesis": "Asynchronous obligations (IPC messages, peer agent asks, background tasks) share a single failure mode: the agent treats end-of-turn as end-of-responsibility, dropping async commitments that lack a synchronous forcing function.",
-    "confidence": 0.7,
-    "actionable": true,
-    "suggested_rule": "Always scan for unresolved async obligations (IPC messages, peer asks, background tasks) before ending any turn and either resolve them or emit an explicit 'If no reply:' continuation plan",
-    "promoted": true,
-    "dismissed": false,
-    "auto_intention_id": null,
-    "patterns_linked_stable": [
-      "b5341d52939cc77e",
-      "98f555fd6d2af088",
-      "95200a4b24bddea4"
-    ]
-  },
-  {
-    "id": "a42994c3-6967-4af9-b486-665694ab729b",
-    "patterns_linked": [
-      "5d0bde8a-621a-4034-ae93-731b3653ac7c",
-      "5dfb3762-3ecd-4ae4-a63b-be9bfef034be",
-      "65650d83-b0f8-4719-8e26-c5add633fa59"
-    ],
-    "hypothesis": "LLM-default stylistic tells (em dashes, bold spans, contrast scaffolding) persist across correction cycles because they are baked into the model's distribution, not the session context — a single correction shifts surface tokens but the underlying generation prior reasserts within turns, requiring a durable rewrite rule rather than per-instance feedback.",
-    "confidence": 0.7,
-    "actionable": true,
-    "suggested_rule": "Always re-read the prose-format rules immediately before emitting any prose block longer than two sentences, treating it as a pre-flight check rather than relying on session memory of earlier corrections",
-    "promoted": true,
-    "dismissed": false,
-    "auto_intention_id": null,
-    "patterns_linked_stable": [
-      "14bc70f57af69141",
-      "df2a6001eba23b42",
-      "6d793973f122295c"
-    ]
-  },
-  {
-    "id": "8b65688f-0776-401a-b9bd-33b866562703",
-    "patterns_linked": [
-      "7fdb76a5-1dd7-4500-8f52-f323e3d991e5",
-      "64b242ba-6942-4c9b-8792-98a25649d6ea",
-      "11f4e4fd-d1b7-4343-b1c0-035dccba8a98"
-    ],
-    "hypothesis": "The agent treats tool-call side effects as visible communication, but the user only sees reply text; this disconnect causes silent drops whether the channel is a recorded proposal, an IPC message, or a sub-agent report — anything that lives only in tool output is effectively invisible.",
-    "confidence": 0.7,
-    "actionable": false,
-    "suggested_rule": null,
-    "promoted": false,
-    "dismissed": false,
-    "auto_intention_id": null,
-    "patterns_linked_stable": [
-      "2d3051cb4df81dcb",
-      "b5341d52939cc77e",
-      "de2d26aea59e99ed"
-    ]
-  },
-  {
-    "id": "67a43ea8-ebaa-4680-9b48-cb8e2f9f118a",
-    "patterns_linked": [
-      "362210d8-f822-4e24-b08c-8bc9d84aed64",
-      "bcfea430-fd64-4d9e-b5ee-dcdbc352a05b",
-      "12a84358-2c88-49fe-a8d2-bf219a68786d"
-    ],
-    "hypothesis": "State-tracking drift and premature completion claims share a root cause: the agent does not reconcile declared state against actual state before asserting doneness, whether the state is a task list, an open-callout register, or a CI gate.",
-    "confidence": 0.7,
-    "actionable": true,
-    "suggested_rule": "Always reconcile the relevant state register (task list, open callouts, gate status) against actual artifacts before claiming any milestone is complete.",
-    "promoted": true,
-    "dismissed": false,
-    "auto_intention_id": null,
-    "patterns_linked_stable": [
-      "54ab07e0949d6005",
-      "f685d025a7a48e60",
-      "5398cdda6153a543"
-    ]
-  },
-  {
-    "id": "bd79b615-faa2-4113-a934-40a9519d1072",
-    "patterns_linked": [
-      "362210d8-f822-4e24-b08c-8bc9d84aed64",
-      "bcfea430-fd64-4d9e-b5ee-dcdbc352a05b",
-      "deb2807b-986f-4cc7-a8fa-18525e3a6273"
-    ],
-    "hypothesis": "The agent's completion-checking is snapshot-based rather than reconciliation-based: it evaluates 'am I done?' against the most recent action rather than diffing current state against all outstanding obligations, causing drift between claimed and actual progress.",
-    "confidence": 0.7,
-    "actionable": true,
-    "suggested_rule": "Always enumerate all open obligations from the task list and background jobs before declaring any task complete, not just the most recently touched item",
-    "promoted": true,
-    "dismissed": false,
-    "auto_intention_id": null,
-    "patterns_linked_stable": [
-      "54ab07e0949d6005",
-      "f685d025a7a48e60",
-      "26c2a0944ac5e873"
-    ]
-  },
-  {
-    "id": "1795a333-5013-4f44-99af-c120cb53789f",
-    "patterns_linked": [
-      "748e5f47-8372-48bc-827e-bda5d04d74da",
-      "d40126e2-e073-4730-838c-9bfb351956eb",
-      "939866a0-afe6-43f0-a5a0-205c40be4c99"
-    ],
-    "hypothesis": "The agent over-extends scope in three parallel ways: deploying without current consent, writing artifacts not requested, and leaking private context into deliverables: all reflecting a failure to treat the current explicit request as the boundary of authorized action.",
-    "confidence": 0.6800000000000002,
-    "actionable": true,
-    "suggested_rule": "Always limit actions and artifacts to exactly what the user requested in the current turn: no unrequested deployments, no unrequested files, no content from the conversational context leaking into deliverables.",
-    "promoted": true,
-    "dismissed": false,
-    "auto_intention_id": null,
-    "patterns_linked_stable": [
-      "b53efb497aba05c0",
-      "94917475b5abb2cc",
-      "367cb6df9918a92c"
-    ]
-  },
-  {
-    "id": "4e0dd342-39c4-4bc6-a063-f109d9b0a875",
-    "patterns_linked": [
-      "e32f09b4-e9e4-4de4-b3d9-12486e8e75b2",
-      "7b48ca3d-941e-48a6-9429-742fcfcdfa04",
-      "46c00fb7-3fb7-4d91-97cd-8a03956119a3"
-    ],
-    "hypothesis": "The agent treats visual output as a carrier of data rather than a communication artifact: producing technically correct but visually incoherent UI, confusing icon vs. banner intent, and ignoring hierarchy all reflect the same blindness to how visual artifacts are actually perceived by humans.",
-    "confidence": 0.6800000000000002,
-    "actionable": true,
-    "suggested_rule": "Always evaluate visual output by the single coherent signal it communicates to a viewer, not by whether its underlying data is technically correct.",
-    "promoted": true,
-    "dismissed": false,
-    "auto_intention_id": null,
-    "patterns_linked_stable": [
-      "ca82efc1a26d2202",
-      "b953c0740743065e",
-      "c243848748080afe"
-    ]
-  },
-  {
-    "id": "f4264bde-dd52-4fc3-b906-b6a0d4f615c4",
-    "patterns_linked": [
-      "0a8756bc-a51f-451d-954d-56cad897784c",
-      "0e36269d-00d6-4fa2-bffe-015ac51ed931",
-      "54421a50-5d9a-439a-baa0-1d527826a5f6"
-    ],
-    "hypothesis": "The agent defaults to an internal-facing register (IDs, jargon, ledger references) in user-facing documents because its training prior treats precision tokens as quality signals, but the user treats them as opacity; readability requires translating every reference to plain language.",
-    "confidence": 0.6800000000000002,
-    "actionable": true,
-    "suggested_rule": "Always replace every bare ID, SHA, or technical term in user-facing prose with a plain-language gloss before emitting the document",
-    "promoted": true,
-    "dismissed": false,
-    "auto_intention_id": null,
-    "patterns_linked_stable": [
-      "b5fca580817b88fd",
-      "928090e2326a6c88",
-      "cf83f2b00945bbc9"
-    ]
-  },
-  {
-    "id": "867b27b2-58a4-4bf8-be49-5d213b6dee3d",
-    "patterns_linked": [
-      "5d0bde8a-621a-4034-ae93-731b3653ac7c",
-      "f09bdbaa-0de8-4d15-acaf-a032dc87997a",
-      "54421a50-5d9a-439a-baa0-1d527826a5f6",
-      "9e067671-2634-4b88-a70b-8e314c4f0d08"
-    ],
-    "hypothesis": "The agent's trained output distribution (formal hedging, structured briefings, em-dash-heavy prose, abstract vocabulary) is a persistent attractor that reasserts itself after corrections: the user's preferred register (plain, direct, concrete) requires active suppression of defaults rather than passive compliance, explaining why corrections fade within turns.",
-    "confidence": 0.68,
-    "actionable": true,
-    "suggested_rule": "Avoid treating prose style corrections as one-time patches: when a style rule fires, apply it as a per-sentence filter on the entire remaining reply, not just the flagged instance.",
-    "promoted": true,
-    "dismissed": false,
-    "auto_intention_id": null,
-    "patterns_linked_stable": [
-      "14bc70f57af69141",
-      "ff2d9ae6abc844a9",
-      "cf83f2b00945bbc9",
-      "90f47bebb8791f4c"
-    ]
-  },
-  {
-    "id": "93074bd7-0789-4e2d-a8ba-57d078a1c570",
-    "patterns_linked": [
-      "c504de59-e425-4b9a-b808-d1697aaae11d",
-      "3dbdfc3c-1511-4d09-b563-21fd6b76a771",
-      "256894f1-fb54-4569-8025-dd5d51ced89c"
-    ],
-    "hypothesis": "The agent defaults to synthesis and consolidation when the user's workflow explicitly requires keeping inputs separate and adversarial: the agent's helpfulness instinct to 'resolve' conflicts directly opposes deliberate divergence-preserving workflows like peer review and plan comparison.",
-    "confidence": 0.68,
-    "actionable": true,
-    "suggested_rule": "Always preserve the independence of separate inputs (plans, reviews, specs) unless the user explicitly requests a merge; treat 'compare' as contrast, not synthesis.",
-    "promoted": true,
-    "dismissed": false,
-    "auto_intention_id": null,
-    "patterns_linked_stable": [
-      "cab740dfd60d7c54",
-      "4150862173f7781b",
-      "1599038879619491"
-    ]
-  },
-  {
-    "id": "682ba46f-e1c3-45f8-933a-e12072e40f53",
-    "patterns_linked": [
-      "c504de59-e425-4b9a-b808-d1697aaae11d",
-      "3dbdfc3c-1511-4d09-b563-21fd6b76a771",
-      "256894f1-fb54-4569-8025-dd5d51ced89c"
-    ],
-    "hypothesis": "The user operates a deliberate epistemology where independent perspectives must remain separate until explicitly merged: two-agent reviews stay as two reviews, comparisons stay as contrasts not syntheses, and external AI output is treated as unverified claims: reflecting a commitment to preserving information provenance.",
-    "confidence": 0.68,
-    "actionable": true,
-    "suggested_rule": "Always preserve distinct sources as separate artifacts and never merge, synthesize, or treat as authoritative unless the user explicitly requests that specific operation.",
-    "promoted": true,
-    "dismissed": false,
-    "auto_intention_id": null,
-    "patterns_linked_stable": [
-      "cab740dfd60d7c54",
-      "4150862173f7781b",
-      "1599038879619491"
-    ]
-  },
-  {
-    "id": "c401577b-703c-40cd-a83b-7cac9e4c59bd",
-    "patterns_linked": [
-      "3dbdfc3c-1511-4d09-b563-21fd6b76a771",
-      "c504de59-e425-4b9a-b808-d1697aaae11d",
-      "256894f1-fb54-4569-8025-dd5d51ced89c"
-    ],
-    "hypothesis": "The agent defaults to synthesis and trust when the user's workflow requires separation and skepticism: it merges when asked to compare, treats external AI output as spec, and collapses independent reviews into one: indicating a bias toward convergence that conflicts with the user's deliberate adversarial/independent evaluation patterns.",
-    "confidence": 0.68,
-    "actionable": true,
-    "suggested_rule": "Always preserve the independence of separate inputs (plans, reviews, external docs) unless the user explicitly says to merge, and always validate external AI-generated content against stated intent before acting on it.",
-    "promoted": true,
-    "dismissed": false,
-    "auto_intention_id": null,
-    "patterns_linked_stable": [
-      "4150862173f7781b",
-      "cab740dfd60d7c54",
-      "1599038879619491"
-    ]
-  },
-  {
-    "id": "7f5ad5d0-5cab-49c5-95bb-c4c61ed81b20",
-    "patterns_linked": [
-      "dca6219e-7312-4fd0-829c-f1dc49f52c99",
-      "22a8ae07-962e-41a6-aa13-1af799a4cc09",
-      "65650d83-b0f8-4719-8e26-c5add633fa59",
-      "5d0bde8a-621a-4034-ae93-731b3653ac7c"
-    ],
-    "hypothesis": "Verbosity and decorative formatting (bold spans, em-dashes, long prose, PR boilerplate) share a common root: the agent defaults to a high-ceremony register that optimizes for appearing thorough rather than being useful, and this default reasserts itself even after explicit correction.",
-    "confidence": 0.68,
-    "actionable": false,
-    "suggested_rule": null,
-    "promoted": false,
-    "dismissed": false,
-    "auto_intention_id": null,
-    "patterns_linked_stable": [
-      "4d894ab8c1cded78",
-      "65ce513978d96fdc",
-      "6d793973f122295c",
-      "14bc70f57af69141"
-    ]
-  },
-  {
-    "id": "2f55cdfd-0dcc-49c7-a0ad-9aef80de146a",
-    "patterns_linked": [
-      "9fa76cc2-3e1f-42bd-a0b5-1bf807000fa0",
-      "b63ec70f-5930-4d2a-9689-770ffdab0942",
-      "41a91d38-b062-4f61-8cf3-4966bd6e004b"
-    ],
-    "hypothesis": "The agent treats indirect evidence (server should be running, a11y snapshot exists, one arm passed) as equivalent to direct observation, applying the same shortcut across network services, rendered UI, and multi-environment deployments; the underlying failure is substituting inference for observation at verification boundaries.",
-    "confidence": 0.68,
-    "actionable": false,
-    "suggested_rule": null,
-    "promoted": false,
-    "dismissed": false,
-    "auto_intention_id": null,
-    "patterns_linked_stable": [
-      "58ec32d44c50d1c9",
-      "c0dbd1870659d980",
-      "9125c1d4465f62d7"
-    ]
-  },
-  {
-    "id": "59ddd785-6a25-4d0b-906b-cc790d031bd6",
-    "patterns_linked": [
-      "f22e7974-dbe3-4051-ad5d-666239d02f2c",
-      "32dbce4d-e4d8-4cb1-b0bd-2ef1654261f2",
-      "b7bda082-d213-4c83-b8e4-06d01f950652"
-    ],
-    "hypothesis": "Actions taken under the user's identity on shared platforms (GitHub comments, PR posts, Slack notifications) require specific attribution and suppression metadata that the agent consistently omits, treating the content as the deliverable while ignoring the identity and notification context in which it lands.",
-    "confidence": 0.68,
-    "actionable": true,
-    "suggested_rule": "Always apply all required identity markers and notification suppression tags before posting to any shared platform under the user's account",
-    "promoted": true,
-    "dismissed": false,
-    "auto_intention_id": null,
-    "patterns_linked_stable": [
-      "f1b4ee2165ccf3a0",
-      "310d9244467e118b",
-      "1eadab474f5ddd8c"
     ]
   }
 ]

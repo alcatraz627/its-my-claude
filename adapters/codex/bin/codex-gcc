@@ -92,6 +92,9 @@ case "${1:-}" in
       fi
     fi
     export GCC_DISPATCH=1
+    # Codex also reads stdin, and from a background call that is a pipe nobody closes, so the run
+    # sits at "Reading additional input" for hours. Only a lone "-" means the task is on stdin.
+    case " ${args[*]-} " in *" - "*) ;; *) exec < /dev/null ;; esac
     exec codex exec --dangerously-bypass-hook-trust --sandbox workspace-write --skip-git-repo-check "${args[@]}" ;;
   *)
     exec codex "$@" ;;

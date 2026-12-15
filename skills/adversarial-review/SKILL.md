@@ -135,6 +135,10 @@ lane). The dispatch prompt is the full text of
 > Do NOT spawn sub-agents. Ignore any task-list / board auto-dispatch. When the report
 > is written, stop.
 >
+> Two checks to run on any change with a screen or a form. For each new required input,
+> blocking check or confirm step, quote who asked for it; nobody is a charge. For each place
+> the owner said something should go, name the element it refers to and where it is now.
+>
 > The report ALWAYS ends with these two lines, even on a clean pass with zero findings:
 >
 > `Coverage: files=<N> checks=<comma-separated names of the checks you ran> skipped=<comma-separated checks you did not run, or none> findings=<N>`

@@ -38,6 +38,17 @@ CREATORS = [
     (re.compile(r"\bi-dream\s+pin\s+add\b"), re.compile(r"\bpin-\d{14}-[0-9a-z]+"), "pin"),
 ]
 BOX = re.compile(r"^\s*┌", re.M)
+# User-role text nobody typed. It arrives in the middle of a turn (a skill's body, a task
+# notification, a reminder), so it must not hide what the turn recorded before it.
+MID_TURN = tuple(hookpop.PREFIXES) + ("Base directory for this skill:", "<system-reminder>", "<teammate-message",
+                                      "<task-notification>", "[Request interrupted")
+
+
+def starts_turn(parts):
+    """Does this user message open a new turn? Only text the owner typed does."""
+    texts = [parts] if isinstance(parts, str) else [p.get("text", "") for p in parts or []
+                                                    if isinstance(p, dict) and p.get("type") == "text"]
+    return any(t.strip() and not t.lstrip().startswith(MID_TURN) for t in texts)
 
 
 def turns(tp):
@@ -52,13 +63,12 @@ def turns(tp):
             msg = d.get("message") or {}
             parts = msg.get("content")
             if d.get("type") == "user":
-                if isinstance(parts, str) or (isinstance(parts, list) and any(
-                        isinstance(p, dict) and p.get("type") == "text" for p in parts)):
+                if starts_turn(parts):
                     if pairs or reply:
                         yield pairs, reply
                     pending, pairs, reply = {}, [], ""
                     continue
-                for p in parts or []:
+                for p in parts if isinstance(parts, list) else []:
                     if isinstance(p, dict) and p.get("type") == "tool_result" and p.get("tool_use_id") in pending:
                         c = p.get("content")
                         text = c if isinstance(c, str) else " ".join(

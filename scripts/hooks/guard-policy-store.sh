@@ -3,8 +3,9 @@
 #
 # The policy store is how the owner tells agents what they may do, so an agent
 # that could edit it could grant itself anything. This hook refuses agent
-# writes to ~/.claude/policy/policy.json (and its backups, lock and temp file)
-# through Write, Edit or Bash, and refuses the mutating pol.sh verbs. pol.sh
+# writes to ~/.claude/policy/policy.json and leans.json (and their backups, lock
+# and temp files) through Write, Edit or Bash, and refuses the mutating pol.sh
+# verbs. leans.py refuses its own mutating verbs from an agent shell. pol.sh
 # refuses those verbs from an agent shell too; this is the second layer, and
 # the one that also covers a hand-rolled jq > policy.json.
 #
@@ -31,12 +32,12 @@ tool=$(printf '%s' "$input" | jq -r '.tool_name // empty' 2>/dev/null)
 cwd=$(printf '%s' "$input" | jq -r '.cwd // empty' 2>/dev/null)
 POLDIR="$HOME/.claude/policy"
 
-STORE_RE='(\.claude/policy/(policy\.json|\.policy\.json|\.lock)|(\$HOME|~|'"$HOME"')/\.claude/policy/?([[:space:]"'"'"']|$))'
+STORE_RE='(\.claude/policy/(\.?(policy|leans)\.json|\.lock)|(\$HOME|~|'"$HOME"')/\.claude/policy/?([[:space:]"'"'"']|$))'
 # A command run from inside ~/.claude can name the store relatively
 # (policy/policy.json), and one run from the policy dir needs no directory at all.
 case "$cwd" in
-  "$POLDIR"|"$POLDIR"/*) STORE_RE="$STORE_RE"'|(^|[^[:alnum:]_.-])\.?/?(policy\.json|\.policy\.json|\.lock)([^[:alnum:]_.-]|$)|(^|[[:space:]])\.{1,2}/?([[:space:]]|$)';;
-  "$HOME/.claude"|"$HOME/.claude"/*) STORE_RE="$STORE_RE"'|(^|[^[:alnum:]_])(\./)?policy/(policy\.json|\.policy\.json|\.lock)|(^|[[:space:]])(\./)?policy/([[:space:]]|$)';;
+  "$POLDIR"|"$POLDIR"/*) STORE_RE="$STORE_RE"'|(^|[^[:alnum:]_.-])\.?/?(\.?(policy|leans)\.json|\.lock)([^[:alnum:]_.-]|$)|(^|[[:space:]])\.{1,2}/?([[:space:]]|$)';;
+  "$HOME/.claude"|"$HOME/.claude"/*) STORE_RE="$STORE_RE"'|(^|[^[:alnum:]_])(\./)?policy/(\.?(policy|leans)\.json|\.lock)|(^|[[:space:]])(\./)?policy/([[:space:]]|$)';;
 esac
 
 block() {
@@ -53,9 +54,9 @@ is_store_path() {
   # Collapse ./ and ../ without touching the filesystem.
   p=$(python3 -c 'import os,sys; print(os.path.normpath(sys.argv[1]))' "$p" 2>/dev/null || printf '%s' "$p")
   case "$p" in
-    "$POLDIR"|"$POLDIR"/policy.json*|"$POLDIR"/.policy.json*|"$POLDIR"/.lock*) return 0;;
+    "$POLDIR"|"$POLDIR"/policy.json*|"$POLDIR"/.policy.json*|"$POLDIR"/leans.json*|"$POLDIR"/.leans.json*|"$POLDIR"/.lock*) return 0;;
     # Any home's store, so a symlinked or differently spelled home still matches.
-    */.claude/policy|*/.claude/policy/policy.json*|*/.claude/policy/.policy.json*|*/.claude/policy/.lock*) return 0;;
+    */.claude/policy|*/.claude/policy/policy.json*|*/.claude/policy/.policy.json*|*/.claude/policy/leans.json*|*/.claude/policy/.leans.json*|*/.claude/policy/.lock*) return 0;;
   esac
   return 1
 }
@@ -74,7 +75,7 @@ case "$tool" in
     cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // empty' 2>/dev/null)
     [ -n "$cmd" ] || exit 0
     # Fast exit for the common case: nothing here names pol.sh or the store.
-    [[ "$cmd" =~ (pol\.sh|policy|\.lock) ]] || exit 0
+    [[ "$cmd" =~ (pol\.sh|policy|leans\.json|\.lock) ]] || exit 0
     # Mutating pol.sh verbs, however pol.sh is spelled.
     if printf '%s' "$cmd" | grep -qE 'pol\.sh"?[[:space:]]+(set|snooze|unsnooze|clear)([[:space:]]|$)'; then
       # A sandboxed store (tests) is fine: POL_ROOT pointing anywhere but the real one.

@@ -1,30 +1,30 @@
 {
-  "last_updated": "2026-12-03T23:03:55.524678Z",
-  "average_depth": 155.0,
-  "average_breadth": 14.0,
-  "fixation_rate": 0.33,
-  "assumption_rate": 0.68,
-  "overconfidence_rate": 0.38,
+  "last_updated": "2026-12-12T07:26:53.986140Z",
+  "average_depth": 3.2,
+  "average_breadth": 4.7,
+  "fixation_rate": 0.18,
+  "assumption_rate": 0.62,
+  "overconfidence_rate": 0.31,
   "common_assumptions": [
-    "Infrastructure, build tooling, and dependencies are pre-configured and available",
-    "File paths, UI tap coordinates, and API endpoints are correct without prior verification",
-    "Remote host and network connectivity remain stable across all steps",
-    "Emulator or VM state matches the expected state from earlier in the chain",
-    "Build and deploy commands will succeed without a dry-run or preflight check"
+    "File paths and prior state match what was last written without re-reading",
+    "SSH/network connectivity is stable across the full chain",
+    "Build success implies correct runtime behavior before deploying",
+    "Tool output format is stable across invocations",
+    "A single thinking step at chain start is sufficient before extended tool sequences"
   ],
   "strength_patterns": [
-    "Systematic build-test-verify cycles with screenshot or command-output validation at each milestone",
-    "Assertion-based guards before mutating files reduce silent corruption risk",
-    "Thorough credential and artifact cleanup after infrastructure or security changes"
+    "Systematic build-deploy-screenshot verify loops with explicit visual confirmation at each UI milestone",
+    "Persistent session-state documents updated mid-chain to preserve context across context-window boundaries",
+    "Parallel independent tool calls (gcloud queries, adb grants, file reads) minimizing round-trip latency"
   ],
   "weakness_patterns": [
-    "Minimal upfront planning — a single thinking step precedes hundreds of tool calls, leaving no recorded alternative evaluation",
-    "Hardcoded UI coordinates and magic paths that may silently mis-target across different device or screen states",
-    "Repeated probe loops on uncertain system state rather than diagnosing the root cause before retrying"
+    "Reasoning depth is front-loaded into one thinking step then absent for 50-270 subsequent tool calls, leaving mid-chain pivots unexamined",
+    "High assumption rate on existing file and system state leads to assert-then-fail patterns requiring backtrack repairs",
+    "Breadth expands opportunistically rather than by plan, causing scope creep within a single chain (e.g. chain 2 adding camera strip, note delete, and RichList migration in one pass)"
   ],
   "trend": {
     "calibration_improving": false,
     "depth_trend": "stable",
-    "breadth_trend": "stable"
+    "breadth_trend": "increasing"
   }
 }

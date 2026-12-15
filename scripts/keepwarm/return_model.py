@@ -22,7 +22,7 @@ HOME = os.path.expanduser("~")
 PROJECTS = os.environ.get("KEEPWARM_PROJECTS", os.path.join(HOME, ".claude", "projects"))
 MODEL = os.environ.get("KEEPWARM_MODEL", os.path.join(HOME, ".claude", "keepwarm", "return-model.json"))
 LOOKBACK_DAYS = 60
-NOT_OWNER = ("<task-notification>", "Another Claude session sent", "Stop hook feedback:", "[usage-", "[fleet-watch]",
+NOT_OWNER = ("<task-notification>", "Another Claude session sent", "The gcc-mods plugin sent a message:", "Stop hook feedback:", "[usage-", "[fleet-watch]",
              "<local-command", "<bash-", "Caveat:", "[Request interrupted", "<command-name>/clear")
 CHECKPOINTS = (30, 55, 80, 110, 140, 165, 200, 240, 300, 360, 480, 600, 720)
 HORIZON_MIN = 60

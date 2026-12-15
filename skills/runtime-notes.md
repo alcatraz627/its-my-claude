@@ -16,6 +16,34 @@
 
 ---
 
+## session: weekly pace, keep-warm tuning and Switchboard controls [polcy-dream-8e]: 2026-12-15
+
+Purpose: build the overnight weekly usage pace and keep-warm tuning with Switchboard controls, and turn the gcc and frontdesk backlog into designed work.
+
+- The owner's numbers in a request are samples of a shape. He gave three ranges and "sometimes"; turning one into an approval prompt cost an atone. Build the control and leave the value to him.
+- Never build, install or test Switchboard while the owner is using it. `tests/run-tests.sh` puts real windows on screen and drives the machine; a `--package` build is safe for snapshots, `--install` restarts the app. Check `stat` on `policy/policy.json` to see whether he is still clicking.
+- A SwiftUI view that needs data from a script must fetch off the main thread and keep the last value. A synchronous `Process` in a view body hung the panel under load.
+- Policy read through `usage5h.pol_get` is cached five minutes, so `weekpace.py status` can lag what Switchboard shows. Read `policy/policy.json` when checking what the owner just set.
+- `seat compose` prints the whole prompt to stdout. Redirect it to a file and read only the dispatch line.
+- Test suites and long verification go to a Sonnet seat with a brief; the owner does not want them on a Fable thread.
+---
+
+---
+
+## build-ui: versable-auth portal mock on @versable-git/ui 0.8.3 vauth-catch-4e: 2026-12-15
+
+Purpose: full rebuild of a ten-page admin portal as a working mock, from a written spec.
+
+- An app class that shares a name with a daisyUI component inherits it silently. `.stack` faded every row after the first on phones and `.steps` restyled a list. Check with a script: class names in the app stylesheet that also appear in `node_modules/daisyui/components/*.css`.
+- Kit `Dropdown` draws no surface. `panelClassName` must carry background, border and shadow, or the menu is see-through. No page frame shows it: take one frame per open menu.
+- A dialog that opens another dialog (a key shown once after a replace) loses the second one when the first one's close runs after it. Open the second after a zero timeout, and test it by pressing the button, not by opening it directly.
+- Kit table widths are content-based: `size.min` has to be near the real width or columns are not dropped in time and the last one hides under the sticky actions. A script that prints table width against box width on every list at 1440, 1200 and 1024 found 20 cases no frame showed.
+- daisyUI `.card-body p` grows. Use a `div` for a one-line strip inside a full-height card.
+
+---
+
+---
+
 ## create-skill: /design-doc from the sign-in design session [v-auth]: 2026-12-12
 Purpose: turn the owner's end-to-end design-doc process (ideation bank, deep dives first, two-family review rounds, history review, publish) into a skill with its own tools.
 - The intent seat found no pasted owner text but 16 real gaps; the sharpest were runnability: the Codex round could not run through review-lane (it needs a git range), and the cold read could not be confined to tabs 1 and 2 until it cut them into their own file.

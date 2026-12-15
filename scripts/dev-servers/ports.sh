@@ -9,6 +9,10 @@
 #                records the exact revive command; `revive` brings one back and
 #                a second revival auto-flags the claim as mis-tiered.
 #
+# A project also owns a block of ten ports in 7100-7999, for good. Its dev servers
+# are asked for by role (web, api) and keep their port; previews take the last four
+# for 24 hours. Every worktree of a project shares the block.
+#
 # State: append-only events at ~/.claude/dev-servers/port-events.jsonl (flock'd);
 # current state is a fold over events. The old hand-edited
 # scratchpad/global/port-registry.md is replaced by the derived view this tool
@@ -17,6 +21,11 @@
 # Commands:
 #   scan               live listeners vs claims: the "what is where" table
 #   list               folded claim/pin state (no lsof)
+#   claim --role web [--cwd DIR]       this project's port for that role, the same every time
+#                                      (--peek prints it and records nothing)
+#   claim --preview NAME [--cwd DIR]   a 24h port from the end of this project's block
+#   block [--cwd DIR] [--release]      print this project's block, or give it up
+#   projects [--json]                  every project's ports, with what is running
 #   claim <name> --tier 2|3 [--port N] [--ttl-h H] [--note S]   allocate + record
 #   pin <port> <name> [--note S]                                 tier-1 declaration
 #   free <port|name>                                             release a claim
@@ -47,6 +56,17 @@ NOW() { date -u '+%Y-%m-%dT%H:%M:%SZ'; }
 
 emit() { # emit <json-line>  (append is O_APPEND-atomic for these line sizes)
   printf '%s\n' "$1" >> "$EVENTS"
+}
+
+# The project a folder belongs to: its repository's main checkout, so every worktree
+# shares one answer. Empty outside a repository.
+project_root() {
+  local common
+  common=$(git -C "${1:-$PWD}" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || return 0
+  case "$common" in
+    */.git) printf '%s\n' "${common%/.git}" ;;
+    *) git -C "${1:-$PWD}" rev-parse --show-toplevel 2>/dev/null ;;
+  esac
 }
 
 # Allocation mutex: macOS has no flock, and the race is check-then-act anyway
@@ -92,6 +112,8 @@ def parse_ts(s):
 
 # ── fold ──────────────────────────────────────────────────────────────────
 state = {}   # port -> claim dict
+blocks = {}  # project root -> first port of its ten
+BLOCK_LO, BLOCK_HI, DEV_SLOTS, BLOCK_SIZE = 7100, 7990, 6, 10
 events = []
 if os.path.exists(events_path):
     for line in open(events_path):
@@ -107,6 +129,10 @@ if os.path.exists(events_path):
 for e in events:
     port = e.get("port")
     op = e.get("op")
+    if op == "block" and e.get("project"):
+        blocks[e["project"]] = e.get("base")
+    elif op == "unblock":
+        blocks.pop(e.get("project"), None)
     if port is None:
         continue
     if op in ("pin", "claim", "revive"):
@@ -121,6 +147,9 @@ for e in events:
             "cwd": e.get("cwd") or prev.get("cwd") or "",
             "cmd": e.get("cmd") or prev.get("cmd") or "",
             "revives": prev.get("revives", 0) + (1 if op == "revive" else 0),
+            # A new tenant of a port starts clean; only a revival is still the old one.
+            "project": e.get("project") or (prev.get("project") if op == "revive" else "") or "",
+            "role": e.get("role") or (prev.get("role") if op == "revive" else "") or "",
         }
         state[port] = cur
     elif op == "free":
@@ -180,6 +209,30 @@ def proc_detail(pid):
         pass
     return cmd, cwd
 
+def worktree_of(path):
+    try:
+        r = subprocess.run(["git", "-C", path or "/", "rev-parse", "--show-toplevel"], capture_output=True, text=True, timeout=3)
+        return r.stdout.strip()
+    except Exception:
+        return ""
+
+def project_of(path):
+    """The project a folder belongs to, the same answer as project_root in the shell."""
+    try:
+        r = subprocess.run(["git", "-C", path, "rev-parse", "--path-format=absolute", "--git-common-dir"],
+                           capture_output=True, text=True, timeout=3)
+        common = r.stdout.strip()
+    except Exception:
+        return ""
+    return common[:-5] if common.endswith("/.git") else worktree_of(path)
+
+def held(c):
+    """Is this claim still someone's? An expired preview or a reaped one is not."""
+    return bool(c) and c["status"] in ("pinned", "claimed") and not is_expired(c)
+
+def free_preview(base, live):
+    return next((p for p in range(base + DEV_SLOTS, base + BLOCK_SIZE) if p not in live and not held(state.get(p))), None)
+
 SYSTEMISH = ("postgres", "redis-ser", "mongod", "nginx", "ollama", "ControlCe",
              "rapportd", "adb", "llama-ser", "Code\\x20H", "Python.app")
 
@@ -190,6 +243,87 @@ if mode == "list":
         extra = f" expires:{exp.strftime('%m-%d %H:%MZ')}{' EXPIRED' if is_expired(c) else ''}" if exp else ""
         rv = f" revives:{c['revives']}" if c.get("revives") else ""
         print(f"{c['port']}\tT{c['tier']}\t{c['status']}\t{c['name']}{extra}{rv}\t{c.get('note','')}")
+
+elif mode == "place":
+    # Where a project's role or preview goes: {"port", "base", "new_block", "kind", "say"}. It only
+    # works the answer out; the caller records it inside the allocation mutex.
+    project, kind, name, here = args[0], args[1], args[2], args[3]
+    live = listeners()
+    base, new_block = blocks.get(project), False
+    if base is None:
+        taken = set(blocks.values())
+        base = next((b for b in range(BLOCK_LO, BLOCK_HI + 1, BLOCK_SIZE) if b not in taken
+                     and not any(p in live or held(state.get(p)) for p in range(b, b + BLOCK_SIZE))), None)
+        new_block = True
+        if base is None:
+            print("no free block of ten is left in 7100-7999; give one up with: ports.sh block --cwd DIR --release", file=sys.stderr)
+            sys.exit(1)
+    mine = {c["role"]: p for p, c in state.items() if c.get("project") == project and c.get("role") and held(c)
+            and base <= p < base + DEV_SLOTS}
+    out = {"base": base, "new_block": new_block, "kind": kind, "say": ""}
+    if kind == "role" and name in mine:
+        port = mine[name]
+        if port in live:
+            there = worktree_of(proc_detail(live[port]["pid"])[1])
+            if there and there != here and project_of(there) == project:
+                # The same role is already up from another worktree of this project.
+                out["kind"], name = "preview", "%s@%s" % (name, os.path.basename(here))
+                out["say"] = ":%d is already serving %s, so this worktree gets a preview port" % (port, there)
+            else:
+                out["say"] = ":%d is already in use by pid %d (%s)" % (port, live[port]["pid"], there or live[port]["proc"])
+        if out["kind"] == "role":
+            print(json.dumps(dict(out, port=port, name=name)))
+            sys.exit(0)
+    elif kind == "role":
+        slots = [p for p in range(base, base + DEV_SLOTS) if not held(state.get(p))]
+        if not slots:
+            print("all %d dev ports of this project have a role: %s. Free one with: ports.sh free <port>" % (
+                DEV_SLOTS, ", ".join("%s %d" % (r, p) for r, p in sorted(mine.items(), key=lambda x: x[1]))), file=sys.stderr)
+            sys.exit(1)
+        print(json.dumps(dict(out, port=next((p for p in slots if p not in live), slots[0]), name=name)))
+        sys.exit(0)
+    # A preview: the same name keeps its port while it lasts, then the lowest free one of the last four.
+    port = next((p for p, c in state.items() if c.get("project") == project and c.get("role") == "preview:" + name and held(c)), None)
+    port = port or free_preview(base, live)
+    if port is None:
+        port = next((p for p in range(6200, 6500) if p not in live and not held(state.get(p))), None)
+        out["say"] = (out["say"] + "; " if out["say"] else "") + "this project's four preview ports are busy, so this one is from the shared band"
+    print(json.dumps(dict(out, port=port, name=name)))
+
+elif mode == "block-of":
+    print(blocks.get(args[0], ""))
+
+elif mode == "projects":
+    live = listeners()
+    rows = []
+    for project, base in sorted(blocks.items(), key=lambda x: x[1]):
+        ports = []
+        for p, c in sorted(state.items()):
+            if c.get("project") != project or not (held(c) or p in live):
+                continue
+            preview = c["role"].startswith("preview:")
+            ports.append({"port": p, "name": c["role"].split(":", 1)[-1], "kind": "preview" if preview else "dev",
+                          "running": p in live, "pid": live.get(p, {}).get("pid"),
+                          "expires": expires(c).strftime("%Y-%m-%dT%H:%M:%SZ") if expires(c) else None})
+        # Something answering inside the block that nobody claimed still belongs on this project's list.
+        known = {r["port"] for r in ports}
+        ports += [{"port": p, "name": live[p]["proc"], "kind": "unclaimed", "running": True, "pid": live[p]["pid"], "expires": None}
+                  for p in range(base, base + BLOCK_SIZE) if p in live and p not in known]
+        rows.append({"project": os.path.basename(project), "path": project, "base": base, "ports": sorted(ports, key=lambda r: r["port"])})
+    shared = [{"port": p, "name": c["name"], "kind": c["status"], "running": p in live, "pid": live.get(p, {}).get("pid"), "expires": None}
+              for p, c in sorted(state.items()) if not c.get("project") and c["tier"] in (1, 2) and held(c)]
+    if args[:1] == ["--json"]:
+        print(json.dumps({"projects": rows, "shared": shared}))
+    else:
+        for r in rows:
+            up = sum(x["running"] for x in r["ports"])
+            print("%s · %d%s" % (r["project"], r["base"], " · %d running" % up if up else ""))
+            for x in r["ports"]:
+                print("  %d  %-8s %-9s %s" % (x["port"], "running" if x["running"] else "stopped", x["kind"], x["name"]))
+        up = [x for x in shared if x["running"]]
+        print("Shared · %d running, %d stopped" % (len(up), len(shared) - len(up)))
+        for x in up:
+            print("  %d  %-8s %-9s %s" % (x["port"], "running", x["kind"], x["name"]))
 
 elif mode == "next":
     tier = int(args[0])
@@ -208,6 +342,7 @@ elif mode == "check":
     # verdict for the guard hook: OK | BLOCKED <why> | PINNED <name>
     port = int(args[0])
     cwd = args[1] if len(args) > 1 else ""
+    project = args[2] if len(args) > 2 else ""
     block = {int(x) for x in os.environ.get("PORTS_BLOCKLIST", "").split()}
     c = state.get(port)
     if c and c["status"] == "pinned":
@@ -227,14 +362,18 @@ elif mode == "check":
         # Same owner semantics for claims: the claiming project may relaunch
         # on its own port (config-pinned bare `npm run dev` included).
         claim_cwd = c.get("cwd", "").rstrip("/")
-        if claim_cwd and (cwd.rstrip("/") == claim_cwd or cwd.startswith(claim_cwd + "/")):
+        if project and c.get("project") == project:
+            print("OK claimed-owner")   # any worktree of the project that holds it
+        elif claim_cwd and (cwd.rstrip("/") == claim_cwd or cwd.startswith(claim_cwd + "/")):
             print("OK claimed-owner")
         else:
             print(f"CLAIMED {c['name']} T{c['tier']}")
     elif port in block:
         print("BLOCKED framework-default")
     else:
-        print("OK")
+        # Inside another project's block, a free port is still that project's.
+        owner = next((r for r, b in blocks.items() if b <= port < b + BLOCK_SIZE), None)
+        print("CLAIMED %s's block" % os.path.basename(owner) if owner and owner != project else "OK")
 
 elif mode == "scan":
     live = listeners()
@@ -312,7 +451,7 @@ elif mode == "derived":
 PY
 }
 
-usage() { sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,39p' "$0" | sed 's/^# \{0,1\}//'; }
 
 cmd="${1:-}"; shift || true
 case "$cmd" in
@@ -327,9 +466,66 @@ case "$cmd" in
     py next "$tier"
     ;;
   check)
-    PORTS_BLOCKLIST="$BLOCKLIST" py check "$@"
+    PORTS_BLOCKLIST="$BLOCKLIST" py check "${1:-}" "${2:-}" "$(project_root "${2:-$PWD}")"
+    ;;
+  projects) py projects "$@" ;;
+  block)
+    cwd="$PWD" release=0
+    while [ $# -gt 0 ]; do case "$1" in
+      --cwd) cwd="$2"; shift 2 ;; --release) release=1; shift ;;
+      *) echo "block: unknown flag $1" >&2; exit 2 ;;
+    esac; done
+    root=$(project_root "$cwd")
+    [ -n "$root" ] || { echo "block: $cwd is not in a git repository, so it has no project. Use: ports.sh claim <name> --tier 3" >&2; exit 2; }
+    lock_alloc || exit 1
+    base=$(py block-of "$root")
+    if [ "$release" = 1 ]; then
+      [ -n "$base" ] || { unlock_alloc; echo "block: $root has no block" >&2; exit 1; }
+      for p in $(py list | awk -F'\t' -v b="$base" '$1 >= b && $1 < b + 10 {print $1}'); do
+        emit "$(jq -cn --arg ts "$(NOW)" --arg s "$SESSION" --argjson p "$p" '{ts:$ts, op:"free", port:$p, session:$s}')"
+      done
+      emit "$(jq -cn --arg ts "$(NOW)" --arg s "$SESSION" --arg r "$root" '{ts:$ts, op:"unblock", project:$r, session:$s}')"
+      unlock_alloc
+      echo "released $base to $((base + 9)) from $(basename "$root")"
+      exit 0
+    fi
+    if [ -z "$base" ]; then
+      base=$(py place "$root" preview block-probe "$root" | jq -r '.base // empty')
+      [ -n "$base" ] || { unlock_alloc; exit 1; }
+      emit "$(jq -cn --arg ts "$(NOW)" --arg s "$SESSION" --arg r "$root" --argjson b "$base" '{ts:$ts, op:"block", project:$r, base:$b, session:$s}')"
+    fi
+    unlock_alloc
+    echo "$base"
     ;;
   claim)
+    case "${1:-}" in --role|--preview)
+      kind="${1#--}"; name="${2:-}"; cwd="$PWD" peek=0
+      [ -n "$name" ] || { echo "ports claim --role web | --preview NAME [--cwd DIR]" >&2; exit 2; }
+      shift 2
+      while [ $# -gt 0 ]; do case "$1" in
+        --cwd) cwd="$2"; shift 2 ;; --peek) peek=1; shift ;;
+        *) echo "claim: unknown flag $1" >&2; exit 2 ;;
+      esac; done
+      root=$(project_root "$cwd")
+      [ -n "$root" ] || { echo "claim: $cwd is not in a git repository, so it has no project. Use: ports.sh claim <name> --tier 3" >&2; exit 2; }
+      here=$(git -C "$cwd" rev-parse --show-toplevel 2>/dev/null)
+      if [ "$peek" = 1 ]; then py place "$root" "$kind" "$name" "$here" | jq -r '.port // empty'; exit 0; fi
+      lock_alloc || exit 1
+      spot=$(py place "$root" "$kind" "$name" "$here")
+      [ -n "$spot" ] || { unlock_alloc; exit 1; }
+      port=$(printf '%s' "$spot" | jq -r '.port // empty')
+      [ -n "$port" ] || { unlock_alloc; echo "claim: no free port" >&2; exit 1; }
+      if [ "$(printf '%s' "$spot" | jq -r '.new_block')" = true ]; then
+        emit "$(printf '%s' "$spot" | jq -c --arg ts "$(NOW)" --arg s "$SESSION" --arg r "$root" '{ts:$ts, op:"block", project:$r, base:.base, session:$s}')"
+      fi
+      emit "$(printf '%s' "$spot" | jq -c --arg ts "$(NOW)" --arg s "$SESSION" --arg r "$root" --arg h "$here" --argjson ttl "$TTL_DEFAULT_H" \
+        '(.kind == "role") as $dev | {ts:$ts, op:"claim", port:.port, name:(($r | split("/") | last) + "/" + .name), tier:(if $dev then 2 else 3 end),
+          ttl_h:(if $dev then null else $ttl end), session:$s, note:"", cwd:(if $dev then $r else $h end), project:$r, role:(if $dev then .name else "preview:" + .name end)}')"
+      unlock_alloc
+      say=$(printf '%s' "$spot" | jq -r '.say'); [ -z "$say" ] || echo "ports: $say" >&2
+      echo "$port"
+      exit 0 ;;
+    esac
     name="${1:-}"; shift || true
     [ -n "$name" ] || { echo "ports claim <name> --tier 2|3 [--port N] [--ttl-h H] [--note S]" >&2; exit 2; }
     # cwd is recorded so the claiming project can relaunch on its own port

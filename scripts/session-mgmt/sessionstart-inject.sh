@@ -63,6 +63,8 @@ INJECTORS=(
   "$HOME/.claude/scripts/standards/standards-inject.sh"
   # What the owner's policy allows and blocks, and that allowed means no approval ask.
   "$HOME/.claude/scripts/pol/policy-inject.sh"
+  # What the owner would like more or less of when agents pick models and hand work over.
+  "$HOME/.claude/scripts/pol/leans-inject.sh"
   # Inside a versable-git clone only: its staging and release branches and GCP project.
   "$HOME/.claude/scripts/versable/envs-inject.sh"
 )

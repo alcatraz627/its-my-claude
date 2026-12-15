@@ -97,7 +97,23 @@ QUOTED = re.compile(r"'[^']*'|\"(?:\\.|[^\"\\])*\"")
 MCP_PR_TOOLS = ("mcp__github__create_pull_request", "mcp__github__push_files",
                 "mcp__github__create_or_update_file", "mcp__github__update_pull_request_branch")
 NOBOT = prstand.NOBOT
-not_reviewed = prstand.not_reviewed
+
+
+def not_reviewed(pr):
+    """Why the latest review is no verdict, or None when a model really judged the PR.
+
+    A review with no findings is only a clean pass when it says so and names the claude model
+    that wrote it. A timed-out or empty run leaves the same zero findings behind.
+    """
+    why = prstand.not_reviewed(pr)
+    if why or pr.get("findings"):
+        return why
+    outcome, model = pr.get("outcome") or "missing", pr.get("model") or "missing"
+    if outcome == "review.quiet_pass" and model.startswith("claude-"):
+        return None
+    return f"no findings, but not a clean pass by a claude model: outcome {outcome}, model {model}"
+
+
 review_current = prstand.review_current
 parse_review = prstand.parse_review
 OUT_OF_USAGE = "review.not_run.out_of_usage"

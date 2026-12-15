@@ -1,5 +1,5 @@
 ---
-brief: Three-tier port policy (mature=pinned · local-persistent=pm2+51xx · one-off=62xx+TTL) enforced by a blocking PreToolUse hook; ports.sh is the ledger (scan/claim/pin/reap/revive); pm2 is tier 2's runner only, never the universal answer.
+brief: Each project owns ten ports in 7100-7999 for good (its servers by role, previews at the end); shared services, pins and throwaways keep their own bands. Enforced by a blocking PreToolUse hook; ports.sh is the ledger (scan/claim/pin/reap/revive); pm2 is tier 2's runner only, never the universal answer.
 triggers:
   - tool:pm2
   - tool:ports.sh
@@ -10,13 +10,41 @@ related:
   - features/hook-design.md
 tier: 2
 category: features
-updated: 2026-07-10
+updated: 2026-12-15
 stale_after_days: 120
 ---
 
-# Dev servers: the three-tier port policy
+# Dev servers: a block of ports per project, and three tiers for the rest
 
-Every local server belongs to exactly one tier, and the tier decides its port
+## A project's own ten ports
+
+Owner, frontdesk card FD-50: "project <> port identity should remain stable". A project gets a
+block of ten ports in **7100 to 7999** the first time it asks, and keeps it. The project is the
+repository's main checkout, so every worktree shares the block.
+
+| Ports in the block | For | How long |
+|---|---|---|
+| first six | its dev servers, asked for by role: `web`, `api`, `db`, any name | for good: a role keeps its port |
+| last four | previews, mocks, review pages | 24 hours, then reused |
+
+```
+ports.sh claim --role web          # this project's web port, the same every time
+ports.sh claim --preview mock      # a port for a day
+ports.sh projects                  # every project's ports and what is running
+ports.sh block --release           # give the block up; nothing else ever takes it back
+```
+
+Run them from the project, or pass `--cwd DIR`. If the role is already up from another worktree,
+the second one gets a preview port and the tool says so. A seventh role is refused, naming who
+holds the six. Previews past four come from the shared one-off band. Nobody else may launch
+inside a project's block.
+
+The tiers below are for everything that is not one project's dev server. A 51xx claim made
+before blocks existed keeps working, and moves to a role when someone next touches that server.
+
+## The three tiers
+
+Every other local server belongs to exactly one tier, and the tier decides its port
 band, its runner, and its lifecycle. The old rule ("everything in pm2, 30xx/50xx")
 failed because it gave one answer to three different problems. This policy
 replaces it (migration 0029).
@@ -56,7 +84,8 @@ Nudging didn't bind (user decision 2026-07-10), so dev-server launches are
 **blocked** when they carry no port at all, target a framework default
 (3000 3001 4200 5000 5173–5179 8000 8080 8888), target a pinned tier-1 port, or
 target an already-claimed port. Every block message contains the corrected
-command with a pre-allocated free port, so compliance is copy-paste. Always
+command with the project's own port for that role (a free one-off port outside a repository),
+so compliance is copy-paste. Always
 pass `--strictPort` (or the framework equivalent), because silent auto-increment is
 how orphan fleets stack.
 

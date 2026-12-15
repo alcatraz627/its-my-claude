@@ -105,6 +105,11 @@ if extra == "gemini-quiet":
     comments.append({"body": "<!-- pr-claude:review -->\n## Clanky's Review\n\n> [!WARNING]\n"
         "> Gemini wrote this, with no tools: it read the diff and could not run the tests.\n"
         f"<!-- pr-claude:review:outcome=review.findings -->\n<!-- pr-claude:review:sha={head[:7]} -->"})
+if extra in ("clean", "empty"):
+    # A clean pass names its outcome and the model that wrote it; an empty run leaves only the commit.
+    proof = "[\U0001F99E Clanky](https://x) · `claude-opus-5-5`\n<!-- pr-claude:review:outcome=review.quiet_pass -->\n" if extra == "clean" else ""
+    comments.append({"body": "<!-- pr-claude:review -->\n## Clanky's Review\n\nNothing to raise.\n\n" + proof
+        + f"<!-- pr-claude:review:sha={head[:7]} -->"})
 if extra == "quoted":
     comments.append({"body": "> <!-- pr-claude:review -->\n> quoting the bot"})
 for c in comments:
@@ -568,6 +573,12 @@ check "wait on a Gemini quiet body says there is no verdict" "$out" "NO verdict"
 check_not "and never reads it as a clean review" "$out" "with 0 finding(s)"
 track s-nv "git push" "https://github.com/versable-git/demo/pull/7"
 check "Stop blocks on a review that is no verdict" "$(stop s-nv)" "NO verdict"
+
+# Zero findings with nothing to show a model ran is not a clean pass either.
+fixture "t" "abc1234def" "" empty
+check "an empty review with no outcome is no verdict" "$(python3 "$GATE" wait demo#7 1 2>&1)" "NO verdict"
+fixture "t" "abc1234def" "" clean
+check "a clean pass that names its model still is one" "$(python3 "$GATE" wait demo#7 1 2>&1)" "with 0 finding(s)"
 
 pkill -f "$T/state" 2>/dev/null
 trash "$T" >/dev/null 2>&1

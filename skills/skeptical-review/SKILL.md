@@ -162,6 +162,9 @@ bash ~/.claude/scripts/persona-log.sh record skeptical-reviewer --mode dispatche
 >    confirm the guard goes red on the copy. Never mutate the live file, the
 >    read-only rule above still binds. If the mutation stays green, the TEST is
 >    the bug: report that as a finding.
+> 8. **Who asked for it.** For each new required input, blocking check or confirm step the
+>    change adds, quote the owner's words or the spec line that asked for it. One with no
+>    such line is a finding: it costs the user a step nobody requested.
 >
 > Write the full report to `<output_path>` before returning, as a table ranked by
 > suspicion: `| confidence | severity | file:line | check | what's suspect | how to verify |`.

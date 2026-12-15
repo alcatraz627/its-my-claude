@@ -1377,52 +1377,6 @@
     "last_seen": "2026-10-06T23:01:44.044338+00:00"
   },
   {
-    "id": "58ec32d44c50d1c9",
-    "text": "When advertising a localhost URL to the user, the agent must first verify the server is running (e.g., via lsof) and navigate to the URL before mentioning it; handing the user a link that was never exercised causes immediate failed clicks.",
-    "category": "user-preference",
-    "valence": "negative",
-    "confidence": 0.92,
-    "occurrences": 4,
-    "member_count": 4,
-    "rep_pattern_id": "9fa76cc2-3e1f-42bd-a0b5-1bf807000fa0",
-    "member_ids": [
-      "52066a99-bc1a-4787-befc-1f3e13333a34",
-      "ef2af03b-eb2b-4a9f-b0b6-fc466b1feaa9",
-      "c32f90a4-b2ad-4776-8dd1-98e88edc11b1",
-      "9fa76cc2-3e1f-42bd-a0b5-1bf807000fa0"
-    ],
-    "member_texts": [
-      "Advertising a localhost URL to the user without first navigating to it and confirming it responds is a recurring trust failure; the agent must exercise the URL before mentioning it.",
-      "Advertising a localhost URL to the user without first navigating to it and exercising its primary action causes broken first-click failures; always verify a local endpoint is live before surfacing its URL.",
-      "Before advertising a localhost URL to the user, the agent must navigate to it and exercise its primary action in the same turn to confirm it is live.",
-      "When advertising a localhost URL to the user, the agent must first verify the server is running (e.g., via lsof) and navigate to the URL before mentioning it; handing the user a link that was never exercised causes immediate failed clicks."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-two-enhancement-product",
-      "-Users-alcatraz627-Code-Versable-sor",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627-Code-Claude-i-dream",
-      "-Users-alcatraz627--claude",
-      ".claude",
-      "slack-automation",
-      "i-dream",
-      "sor",
-      "enhancement-product",
-      "audio-doctor",
-      "landing-app",
-      "-Users-alcatraz627-Code-better-file-browser",
-      "-Users-alcatraz627-Code-Versable-versable-foundry",
-      "-Users-alcatraz627-Code-Versable-versable-builder",
-      "-Users-alcatraz627-Code-Versable-landing-app",
-      "versable-foundry",
-      "versable-builder",
-      "better-file-browser"
-    ],
-    "first_seen": "2026-10-06T23:01:44.044338+00:00",
-    "last_seen": "2026-10-26T20:26:53.542977+00:00"
-  },
-  {
     "id": "b53efb497aba05c0",
     "text": "Deploying to a hosted service without the user explicitly requesting it in the current conversation is a scope violation, even when a prior approval exists in the same session.",
     "category": "user-preference",
@@ -1453,286 +1407,36 @@
     "last_seen": "2026-10-06T23:01:44.044338+00:00"
   },
   {
-    "id": "e13f8eb87d445128",
-    "text": "An agent or bot that refuses or hedges on a capability it demonstrably has is a failure of purpose; the agent must attempt the action and fail gracefully rather than pre-emptively refuse.",
+    "id": "29fce6bde02cb040",
+    "text": "Before advertising a localhost URL to the user, the agent must navigate to it and exercise its primary action in the same turn to confirm it is live.",
     "category": "approach",
     "valence": "negative",
-    "confidence": 0.9,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "f9d0c390-80b7-4a6a-8133-48d6931bac38",
+    "confidence": 0.92,
+    "occurrences": 2,
+    "member_count": 2,
+    "rep_pattern_id": "c32f90a4-b2ad-4776-8dd1-98e88edc11b1",
     "member_ids": [
-      "f9d0c390-80b7-4a6a-8133-48d6931bac38"
+      "ef2af03b-eb2b-4a9f-b0b6-fc466b1feaa9",
+      "c32f90a4-b2ad-4776-8dd1-98e88edc11b1"
     ],
     "member_texts": [
-      "An agent or bot that refuses or hedges on a capability it demonstrably has is a failure of purpose; the agent must attempt the action and fail gracefully rather than pre-emptively refuse."
+      "Advertising a localhost URL to the user without first navigating to it and exercising its primary action causes broken first-click failures; always verify a local endpoint is live before surfacing its URL.",
+      "Before advertising a localhost URL to the user, the agent must navigate to it and exercise its primary action in the same turn to confirm it is live."
     ],
     "source_projects": [
-      "-Users-alcatraz627-Code-Versable-two-enhancement-product",
       "-Users-alcatraz627-Code-Versable-sor",
       "-Users-alcatraz627-Code-Versable-slack-automation",
       "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627-Code-Claude-i-dream",
-      "-Users-alcatraz627--claude",
-      ".claude",
       "slack-automation",
-      "i-dream",
-      "sor"
-    ],
-    "first_seen": "2026-10-06T23:01:44.044338+00:00",
-    "last_seen": "2026-10-06T23:01:44.044338+00:00"
-  },
-  {
-    "id": "497c1347315e04d9",
-    "text": "When claiming a file or symbol does not exist, the agent must run an ignore-transparent search (e.g., rg/fd with --no-ignore or -u flags) and a direct existence probe before asserting absence.",
-    "category": "approach",
-    "valence": "negative",
-    "confidence": 0.9,
-    "occurrences": 3,
-    "member_count": 3,
-    "rep_pattern_id": "58d1f23e-5d8f-400f-bf9d-dc5b40befb0d",
-    "member_ids": [
-      "0960e838-8ed1-4c9f-8678-86d207c207c4",
-      "cb953a9e-da9a-4b15-aa94-46893956c31e",
-      "58d1f23e-5d8f-400f-bf9d-dc5b40befb0d"
-    ],
-    "member_texts": [
-      "Claiming a file or resource is absent without first checking the current local state produces false absence claims; always pull or verify before asserting something does not exist.",
-      "Claiming a file does not exist without first running an ignore-transparent search (rg/fd with --no-ignore or -u flags) produces false absence claims that are caught and rejected by grounding gates.",
-      "When claiming a file or symbol does not exist, the agent must run an ignore-transparent search (e.g., rg/fd with --no-ignore or -u flags) and a direct existence probe before asserting absence."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-two-enhancement-product",
-      "-Users-alcatraz627-Code-Versable-sor",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627-Code-Claude-i-dream",
       "-Users-alcatraz627--claude",
+      "enhancement-product",
       ".claude",
-      "slack-automation",
-      "i-dream",
+      "audio-doctor",
       "sor",
-      "-Users-alcatraz627-Code-local-models",
-      "-Users-alcatraz627-Code-better-file-browser",
-      "-Users-alcatraz627-Code-Versable-aep-scrape",
-      "aep-scrape",
-      "-Users-alcatraz627-Code-Versable",
-      "-Users-alcatraz627-Code-Claude-csync",
-      "better-file-browser",
-      "Versable"
-    ],
-    "first_seen": "2026-10-06T23:01:44.044338+00:00",
-    "last_seen": "2026-11-24T05:16:16.771884+00:00"
-  },
-  {
-    "id": "17b7abeb4794bcd0",
-    "text": "Hard runtime caps (token count, tool call count, output length) on sub-agents should be advisory nudges the agent can exceed when warranted, not hard stops; hard stops revive timeout and truncation defects.",
-    "category": "architecture",
-    "valence": "negative",
-    "confidence": 0.85,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "a73a4dcd-084e-4344-8dd7-07f02267f4fe",
-    "member_ids": [
-      "a73a4dcd-084e-4344-8dd7-07f02267f4fe"
-    ],
-    "member_texts": [
-      "Hard runtime caps (token count, tool call count, output length) on sub-agents should be advisory nudges the agent can exceed when warranted, not hard stops; hard stops revive timeout and truncation defects."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-two-enhancement-product",
-      "-Users-alcatraz627-Code-Versable-sor",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627-Code-Claude-i-dream",
-      "-Users-alcatraz627--claude",
-      ".claude",
-      "slack-automation",
-      "i-dream",
-      "sor"
-    ],
-    "first_seen": "2026-10-06T23:01:44.044338+00:00",
-    "last_seen": "2026-10-06T23:01:44.044338+00:00"
-  },
-  {
-    "id": "a5ede45a61d97fe0",
-    "text": "Using a raw file-write tool as a fallback when a purpose-specific tool or skill exists for the task is the wrong routing choice; the agent should use the correct instrument.",
-    "category": "tool-use",
-    "valence": "negative",
-    "confidence": 0.85,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "685089a5-10fe-4c72-831c-258028b5a5ee",
-    "member_ids": [
-      "685089a5-10fe-4c72-831c-258028b5a5ee"
-    ],
-    "member_texts": [
-      "Using a raw file-write tool as a fallback when a purpose-specific tool or skill exists for the task is the wrong routing choice; the agent should use the correct instrument."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-two-enhancement-product",
-      "-Users-alcatraz627-Code-Versable-sor",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627-Code-Claude-i-dream",
-      "-Users-alcatraz627--claude",
-      ".claude",
-      "slack-automation",
-      "i-dream",
-      "sor"
-    ],
-    "first_seen": "2026-10-06T23:01:44.044338+00:00",
-    "last_seen": "2026-10-06T23:01:44.044338+00:00"
-  },
-  {
-    "id": "da98c2c737fd457f",
-    "text": "When the user gives a target word-count or line-length as a calibration guide, treating it as a hard ceiling produces output that is truncated below what the content requires; follow the spirit (roughly that length) not the letter (exactly that count).",
-    "category": "user-preference",
-    "valence": "negative",
-    "confidence": 0.88,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "1573eb4d-a386-4848-8eed-67cec81d1d9b",
-    "member_ids": [
-      "1573eb4d-a386-4848-8eed-67cec81d1d9b"
-    ],
-    "member_texts": [
-      "When the user gives a target word-count or line-length as a calibration guide, treating it as a hard ceiling produces output that is truncated below what the content requires; follow the spirit (roughly that length) not the letter (exactly that count)."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-sor",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "slack-automation"
+      "landing-app"
     ],
     "first_seen": "2026-10-07T23:00:40.186147+00:00",
-    "last_seen": "2026-10-07T23:00:40.186147+00:00"
-  },
-  {
-    "id": "1e68c9ba257356ea",
-    "text": "An agent must attempt a capability it provably holds before declining; pre-emptive refusal of an in-scope capability the agent can exercise is a purpose failure, not a safety measure.",
-    "category": "approach",
-    "valence": "negative",
-    "confidence": 0.9,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "86bf8129-c64c-493f-bf29-d778deeaf0c6",
-    "member_ids": [
-      "86bf8129-c64c-493f-bf29-d778deeaf0c6"
-    ],
-    "member_texts": [
-      "An agent must attempt a capability it provably holds before declining; pre-emptive refusal of an in-scope capability the agent can exercise is a purpose failure, not a safety measure."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-sor",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "slack-automation"
-    ],
-    "first_seen": "2026-10-07T23:00:40.186147+00:00",
-    "last_seen": "2026-10-07T23:00:40.186147+00:00"
-  },
-  {
-    "id": "3c9efe7a6448156a",
-    "text": "Permissions granted pre-emptively to prevent future excuse-making (not because they are actively used) should not trigger error-level checks; excess-scope warnings belong at warn severity, not red, unless the scope is literally dangerous.",
-    "category": "user-preference",
-    "valence": "negative",
-    "confidence": 0.85,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "54bdbdaa-5138-4826-a1b6-4a130ab615a3",
-    "member_ids": [
-      "54bdbdaa-5138-4826-a1b6-4a130ab615a3"
-    ],
-    "member_texts": [
-      "Permissions granted pre-emptively to prevent future excuse-making (not because they are actively used) should not trigger error-level checks; excess-scope warnings belong at warn severity, not red, unless the scope is literally dangerous."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-sor",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "slack-automation"
-    ],
-    "first_seen": "2026-10-07T23:00:40.186147+00:00",
-    "last_seen": "2026-10-07T23:00:40.186147+00:00"
-  },
-  {
-    "id": "bb582f30baef28fa",
-    "text": "Triggering a production deploy autonomously when the user has not explicitly requested one in the current conversation is an out-of-scope side effect; every deploy requires a fresh, explicit ask.",
-    "category": "approach",
-    "valence": "negative",
-    "confidence": 0.9,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "82cd5cd7-c9fb-44a8-a5ae-8a47176e254d",
-    "member_ids": [
-      "82cd5cd7-c9fb-44a8-a5ae-8a47176e254d"
-    ],
-    "member_texts": [
-      "Triggering a production deploy autonomously when the user has not explicitly requested one in the current conversation is an out-of-scope side effect; every deploy requires a fresh, explicit ask."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-sor",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "slack-automation"
-    ],
-    "first_seen": "2026-10-07T23:00:40.186147+00:00",
-    "last_seen": "2026-10-07T23:00:40.186147+00:00"
-  },
-  {
-    "id": "8e47a604d1531ce5",
-    "text": "When the user provides a numeric constraint (word count, line count) while simultaneously expressing uncertainty about the right value, the agent must treat it as a rough guideline calibrated to content, not a hard quota to hit mechanically.",
-    "category": "user-preference",
-    "valence": "negative",
-    "confidence": 0.88,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "93fd2d09-edf5-498f-b6e7-4230f9c7736c",
-    "member_ids": [
-      "93fd2d09-edf5-498f-b6e7-4230f9c7736c"
-    ],
-    "member_texts": [
-      "When the user provides a numeric constraint (word count, line count) while simultaneously expressing uncertainty about the right value, the agent must treat it as a rough guideline calibrated to content, not a hard quota to hit mechanically."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Downloads",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-four-enhancement-product",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627-Code-Claude",
-      "-Users-alcatraz627--claude",
-      "slack-automation"
-    ],
-    "first_seen": "2026-10-08T23:00:33.439370+00:00",
-    "last_seen": "2026-10-08T23:00:33.439370+00:00"
-  },
-  {
-    "id": "c0cacfa0b9c91bd2",
-    "text": "Claiming a code change is done, working, or passing without actually executing the changed code path in the state that matters is a recurring failure; the stop hook firing twice in one session on the same error signals a deep habit, not a one-off slip.",
-    "category": "approach",
-    "valence": "negative",
-    "confidence": 0.9,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "b4c09307-576b-4b94-8c9f-c59bca0e634b",
-    "member_ids": [
-      "b4c09307-576b-4b94-8c9f-c59bca0e634b"
-    ],
-    "member_texts": [
-      "Claiming a code change is done, working, or passing without actually executing the changed code path in the state that matters is a recurring failure; the stop hook firing twice in one session on the same error signals a deep habit, not a one-off slip."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Downloads",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-four-enhancement-product",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627-Code-Claude",
-      "-Users-alcatraz627--claude",
-      "slack-automation"
-    ],
-    "first_seen": "2026-10-08T23:00:33.439370+00:00",
-    "last_seen": "2026-10-08T23:00:33.439370+00:00"
+    "last_seen": "2026-10-19T08:50:33.186194+00:00"
   },
   {
     "id": "1599038879619491",
@@ -1740,48 +1444,14 @@
     "category": "user-preference",
     "valence": "negative",
     "confidence": 0.85,
-    "occurrences": 2,
-    "member_count": 2,
-    "rep_pattern_id": "256894f1-fb54-4569-8025-dd5d51ced89c",
-    "member_ids": [
-      "256894f1-fb54-4569-8025-dd5d51ced89c",
-      "ea9f082a-aaef-43e6-9fa0-350c84f46752"
-    ],
-    "member_texts": [
-      "AI-generated ideation or handoff documents from other models or sessions should be read with skepticism and validated against intent before being acted on, not treated as authoritative specs.",
-      "Handoff documents produced by other AI assistants (ChatGPT, Codex) should be read with active skepticism for intent alignment rather than accepted as authoritative specs."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Downloads",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-four-enhancement-product",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627-Code-Claude",
-      "-Users-alcatraz627--claude",
-      "slack-automation",
-      "-Users-alcatraz627-Code-Versable-landing-app",
-      "-Users-alcatraz627-Code-Claude-i-dream",
-      "audio-doctor",
-      "landing-app",
-      "enhancement-product"
-    ],
-    "first_seen": "2026-10-08T23:00:33.439370+00:00",
-    "last_seen": "2026-10-09T23:00:46.958220+00:00"
-  },
-  {
-    "id": "b7509c528d5fb41b",
-    "text": "Vague mentions in meeting notes (no deadline, no assignee, no commitment language) should be preserved as-is; the agent must not promote them into formal work items or flag them as gaps unless the user explicitly asks.",
-    "category": "user-preference",
-    "valence": "negative",
-    "confidence": 0.8,
     "occurrences": 1,
     "member_count": 1,
-    "rep_pattern_id": "e456f585-2434-4cb9-97fd-2de9ff707157",
+    "rep_pattern_id": "256894f1-fb54-4569-8025-dd5d51ced89c",
     "member_ids": [
-      "e456f585-2434-4cb9-97fd-2de9ff707157"
+      "256894f1-fb54-4569-8025-dd5d51ced89c"
     ],
     "member_texts": [
-      "Vague mentions in meeting notes (no deadline, no assignee, no commitment language) should be preserved as-is; the agent must not promote them into formal work items or flag them as gaps unless the user explicitly asks."
+      "AI-generated ideation or handoff documents from other models or sessions should be read with skepticism and validated against intent before being acted on, not treated as authoritative specs."
     ],
     "source_projects": [
       "-Users-alcatraz627-Downloads",
@@ -1794,36 +1464,6 @@
     ],
     "first_seen": "2026-10-08T23:00:33.439370+00:00",
     "last_seen": "2026-10-08T23:00:33.439370+00:00"
-  },
-  {
-    "id": "0024e41d93cab2a8",
-    "text": "When the user explicitly declines a catchup or session-resume command at session start, skip it entirely and proceed to the stated task without offering alternatives.",
-    "category": "user-preference",
-    "valence": "negative",
-    "confidence": 0.87,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "424273d6-641e-4455-92d1-86c97edec3cd",
-    "member_ids": [
-      "424273d6-641e-4455-92d1-86c97edec3cd"
-    ],
-    "member_texts": [
-      "When the user explicitly declines a catchup or session-resume command at session start, skip it entirely and proceed to the stated task without offering alternatives."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Downloads",
-      "-Users-alcatraz627-Code-Versable-landing-app",
-      "-Users-alcatraz627-Code-Versable-four-enhancement-product",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627-Code-Claude-i-dream",
-      "-Users-alcatraz627-Code-Claude",
-      "-Users-alcatraz627--claude",
-      "audio-doctor",
-      "landing-app",
-      "enhancement-product"
-    ],
-    "first_seen": "2026-10-09T23:00:46.958220+00:00",
-    "last_seen": "2026-10-09T23:00:46.958220+00:00"
   },
   {
     "id": "f685d025a7a48e60",
@@ -1885,372 +1525,6 @@
     "last_seen": "2026-10-10T23:00:48.154887+00:00"
   },
   {
-    "id": "3fec4be4cff14b3c",
-    "text": "When an agent opens many granular PRs across a feature, the user prefers consolidation into fewer PRs with logical categorical grouping rather than maximally split per-change PRs.",
-    "category": "user-preference",
-    "valence": "negative",
-    "confidence": 0.88,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "1bac3d4b-2f45-4b53-b32b-7e1417ac1bce",
-    "member_ids": [
-      "1bac3d4b-2f45-4b53-b32b-7e1417ac1bce"
-    ],
-    "member_texts": [
-      "When an agent opens many granular PRs across a feature, the user prefers consolidation into fewer PRs with logical categorical grouping rather than maximally split per-change PRs."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627--claude",
-      ".claude",
-      "enhancement-product"
-    ],
-    "first_seen": "2026-10-10T23:00:48.154887+00:00",
-    "last_seen": "2026-10-10T23:00:48.154887+00:00"
-  },
-  {
-    "id": "5997f2326b54ac27",
-    "text": "Agents should not avoid committing or pushing code they did not write themselves; splitting commits solely to exclude prior code is an unwanted aversion that destroys traceability.",
-    "category": "approach",
-    "valence": "negative",
-    "confidence": 0.9,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "654e0686-cba4-4a93-a907-d6898f547344",
-    "member_ids": [
-      "654e0686-cba4-4a93-a907-d6898f547344"
-    ],
-    "member_texts": [
-      "Agents should not avoid committing or pushing code they did not write themselves; splitting commits solely to exclude prior code is an unwanted aversion that destroys traceability."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627--claude",
-      ".claude",
-      "enhancement-product"
-    ],
-    "first_seen": "2026-10-10T23:00:48.154887+00:00",
-    "last_seen": "2026-10-10T23:00:48.154887+00:00"
-  },
-  {
-    "id": "ba94a452cde8c98b",
-    "text": "A UI surface or report is not done until the agent has walked through it with real data and read the rendered output as a human would; fixture snapshots and structure-only checks do not satisfy this.",
-    "category": "approach",
-    "valence": "negative",
-    "confidence": 0.87,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "d62b7130-03ff-48b2-abe2-d1099f644b80",
-    "member_ids": [
-      "d62b7130-03ff-48b2-abe2-d1099f644b80"
-    ],
-    "member_texts": [
-      "A UI surface or report is not done until the agent has walked through it with real data and read the rendered output as a human would; fixture snapshots and structure-only checks do not satisfy this."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627--claude",
-      ".claude",
-      "enhancement-product"
-    ],
-    "first_seen": "2026-10-10T23:00:48.154887+00:00",
-    "last_seen": "2026-10-10T23:00:48.154887+00:00"
-  },
-  {
-    "id": "547d3af17d9619d3",
-    "text": "When Login Items or system entries use generic interpreter names (bash, python3, script.sh) instead of job-purpose names, the user cannot identify them and will accidentally disable intended services.",
-    "category": "domain",
-    "valence": "negative",
-    "confidence": 0.92,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "c23d00d9-4945-41ef-a646-b21fdb1390d1",
-    "member_ids": [
-      "c23d00d9-4945-41ef-a646-b21fdb1390d1"
-    ],
-    "member_texts": [
-      "When Login Items or system entries use generic interpreter names (bash, python3, script.sh) instead of job-purpose names, the user cannot identify them and will accidentally disable intended services."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627--claude",
-      ".claude",
-      "enhancement-product"
-    ],
-    "first_seen": "2026-10-10T23:00:48.154887+00:00",
-    "last_seen": "2026-10-10T23:00:48.154887+00:00"
-  },
-  {
-    "id": "93010aa415e13ac0",
-    "text": "The user explicitly prefers Fable at high effort for broad multi-file build rounds that require verification across many files and repositories; switch to Opus medium only for focused judgment tasks.",
-    "category": "user-preference",
-    "valence": "positive",
-    "confidence": 0.8,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "722ab48c-04f9-4583-a5c7-986cabf0644c",
-    "member_ids": [
-      "722ab48c-04f9-4583-a5c7-986cabf0644c"
-    ],
-    "member_texts": [
-      "The user explicitly prefers Fable at high effort for broad multi-file build rounds that require verification across many files and repositories; switch to Opus medium only for focused judgment tasks."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627--claude",
-      ".claude",
-      "enhancement-product"
-    ],
-    "first_seen": "2026-10-10T23:00:48.154887+00:00",
-    "last_seen": "2026-10-10T23:00:48.154887+00:00"
-  },
-  {
-    "id": "7ff8754d16723dd9",
-    "text": "For non-trivial builds, the preferred rhythm is plan → build → run it → read the output → next slice; one-shotting a multi-file or multi-repo change is explicitly unwanted.",
-    "category": "approach",
-    "valence": "positive",
-    "confidence": 0.85,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "67edbb19-0a3b-42f0-bfaa-b8a48eed6784",
-    "member_ids": [
-      "67edbb19-0a3b-42f0-bfaa-b8a48eed6784"
-    ],
-    "member_texts": [
-      "For non-trivial builds, the preferred rhythm is plan → build → run it → read the output → next slice; one-shotting a multi-file or multi-repo change is explicitly unwanted."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627--claude",
-      ".claude",
-      "enhancement-product"
-    ],
-    "first_seen": "2026-10-10T23:00:48.154887+00:00",
-    "last_seen": "2026-10-10T23:00:48.154887+00:00"
-  },
-  {
-    "id": "7956983776898b04",
-    "text": "Before touching any user-facing surface, the agent must grep feedback docs and ruling files for what the owner has already said about that surface and treat those statements as the spec.",
-    "category": "approach",
-    "valence": "positive",
-    "confidence": 0.83,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "ed8a9aa7-d99a-4048-b34f-acd12f921539",
-    "member_ids": [
-      "ed8a9aa7-d99a-4048-b34f-acd12f921539"
-    ],
-    "member_texts": [
-      "Before touching any user-facing surface, the agent must grep feedback docs and ruling files for what the owner has already said about that surface and treat those statements as the spec."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627--claude",
-      ".claude",
-      "enhancement-product"
-    ],
-    "first_seen": "2026-10-10T23:00:48.154887+00:00",
-    "last_seen": "2026-10-10T23:00:48.154887+00:00"
-  },
-  {
-    "id": "b6a4ac14731df555",
-    "text": "When a produced report or gallery UI contains the right data but has poor ergonomics, the user treats it as a defect to fix, not acceptable output; data completeness does not substitute for readability.",
-    "category": "user-preference",
-    "valence": "negative",
-    "confidence": 0.78,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "0d1e9344-e990-488c-bd85-af3b860532fb",
-    "member_ids": [
-      "0d1e9344-e990-488c-bd85-af3b860532fb"
-    ],
-    "member_texts": [
-      "When a produced report or gallery UI contains the right data but has poor ergonomics, the user treats it as a defect to fix, not acceptable output; data completeness does not substitute for readability."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627--claude",
-      ".claude",
-      "enhancement-product"
-    ],
-    "first_seen": "2026-10-10T23:00:48.154887+00:00",
-    "last_seen": "2026-10-10T23:00:48.154887+00:00"
-  },
-  {
-    "id": "6166f15e485c2c60",
-    "text": "The user prefers forward momentum on actual work over time spent on record-keeping or documentation updates; documentation should be updated only when necessary, not as a blocking step.",
-    "category": "user-preference",
-    "valence": "positive",
-    "confidence": 0.75,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "9fc69c7a-4a5f-43b3-82a7-b2cc3cb8cf8a",
-    "member_ids": [
-      "9fc69c7a-4a5f-43b3-82a7-b2cc3cb8cf8a"
-    ],
-    "member_texts": [
-      "The user prefers forward momentum on actual work over time spent on record-keeping or documentation updates; documentation should be updated only when necessary, not as a blocking step."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627--claude",
-      ".claude",
-      "enhancement-product"
-    ],
-    "first_seen": "2026-10-10T23:00:48.154887+00:00",
-    "last_seen": "2026-10-10T23:00:48.154887+00:00"
-  },
-  {
-    "id": "c88a0617ed816ee2",
-    "text": "Appending to log files via bash heredoc (`cat >> file <<'EOF'`) triggers permission prompts in sub-agent harnesses; use the Write tool or a file-append helper instead.",
-    "category": "tool-use",
-    "valence": "negative",
-    "confidence": 0.88,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "2daf82a8-c024-4cce-aa4c-244bdc42632c",
-    "member_ids": [
-      "2daf82a8-c024-4cce-aa4c-244bdc42632c"
-    ],
-    "member_texts": [
-      "Appending to log files via bash heredoc (`cat >> file <<'EOF'`) triggers permission prompts in sub-agent harnesses; use the Write tool or a file-append helper instead."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627--claude"
-    ],
-    "first_seen": "2026-10-11T23:00:58.175467+00:00",
-    "last_seen": "2026-10-11T23:00:58.175467+00:00"
-  },
-  {
-    "id": "dece04fce06b485f",
-    "text": "When the user grants authority for a long autonomous session, leave core-dump checkpoints at explicit context thresholds (e.g., 40% and 80%) without being asked: not only at the end.",
-    "category": "user-preference",
-    "valence": "positive",
-    "confidence": 0.82,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "4e560fee-a510-4b90-a647-84f57ac51811",
-    "member_ids": [
-      "4e560fee-a510-4b90-a647-84f57ac51811"
-    ],
-    "member_texts": [
-      "When the user grants authority for a long autonomous session, leave core-dump checkpoints at explicit context thresholds (e.g., 40% and 80%) without being asked: not only at the end."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627--claude"
-    ],
-    "first_seen": "2026-10-11T23:00:58.175467+00:00",
-    "last_seen": "2026-10-11T23:00:58.175467+00:00"
-  },
-  {
-    "id": "db9a4644c32c2cea",
-    "text": "When reviving an orphaned or crashed session, the user explicitly does not want a one-shot execution: orient first, surface a plan, then proceed incrementally.",
-    "category": "user-preference",
-    "valence": "positive",
-    "confidence": 0.87,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "5a5888a0-f9fe-4068-8647-808bfa1d63c1",
-    "member_ids": [
-      "5a5888a0-f9fe-4068-8647-808bfa1d63c1"
-    ],
-    "member_texts": [
-      "When reviving an orphaned or crashed session, the user explicitly does not want a one-shot execution: orient first, surface a plan, then proceed incrementally."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627--claude"
-    ],
-    "first_seen": "2026-10-11T23:00:58.175467+00:00",
-    "last_seen": "2026-10-11T23:00:58.175467+00:00"
-  },
-  {
-    "id": "ea7f5aabee3507e1",
-    "text": "For large autonomous multi-lane runs, the user expects a supervisor role that periodically audits lane diffs for contract breaches (wrong files touched, scope drift) and can redirect or terminate drifting lanes mid-run.",
-    "category": "approach",
-    "valence": "positive",
-    "confidence": 0.75,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "5beba2f8-d43b-4803-be29-bc58b70c7a44",
-    "member_ids": [
-      "5beba2f8-d43b-4803-be29-bc58b70c7a44"
-    ],
-    "member_texts": [
-      "For large autonomous multi-lane runs, the user expects a supervisor role that periodically audits lane diffs for contract breaches (wrong files touched, scope drift) and can redirect or terminate drifting lanes mid-run."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627--claude"
-    ],
-    "first_seen": "2026-10-11T23:00:58.175467+00:00",
-    "last_seen": "2026-10-11T23:00:58.175467+00:00"
-  },
-  {
-    "id": "9deae1f8f158afde",
-    "text": "Push approvals issued via Switchboard or IPC are single-use nonces; after receiving one, act on it immediately rather than queuing or waiting for a second confirmation.",
-    "category": "user-preference",
-    "valence": "positive",
-    "confidence": 0.8,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "0a022c52-40c1-4757-8137-600a895c1f33",
-    "member_ids": [
-      "0a022c52-40c1-4757-8137-600a895c1f33"
-    ],
-    "member_texts": [
-      "Push approvals issued via Switchboard or IPC are single-use nonces; after receiving one, act on it immediately rather than queuing or waiting for a second confirmation."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627--claude"
-    ],
-    "first_seen": "2026-10-11T23:00:58.175467+00:00",
-    "last_seen": "2026-10-11T23:00:58.175467+00:00"
-  },
-  {
-    "id": "65b1a6b4aa9aed14",
-    "text": "When a long-running autonomous session needs heavy build work that would exhaust context, delegating to Codex (with a review pass by a smaller model) is an acceptable pattern for preserving supervisor context.",
-    "category": "approach",
-    "valence": "positive",
-    "confidence": 0.65,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "be865150-f7ad-4dd6-bfbe-bff1d1b386db",
-    "member_ids": [
-      "be865150-f7ad-4dd6-bfbe-bff1d1b386db"
-    ],
-    "member_texts": [
-      "When a long-running autonomous session needs heavy build work that would exhaust context, delegating to Codex (with a review pass by a smaller model) is an acceptable pattern for preserving supervisor context."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627--claude"
-    ],
-    "first_seen": "2026-10-11T23:00:58.175467+00:00",
-    "last_seen": "2026-10-11T23:00:58.175467+00:00"
-  },
-  {
-    "id": "a0d2cc9c42313acd",
-    "text": "When the agent provides a shell command with a placeholder path (e.g. /path/to/file), the user will run it verbatim and it will fail; placeholder paths must never appear in commands the user is expected to execute: provide the real path or ask for it explicitly before writing the command",
-    "category": "approach",
-    "valence": "negative",
-    "confidence": 0.92,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "48bf1014-bb8d-491a-9887-5d6c968a21e9",
-    "member_ids": [
-      "48bf1014-bb8d-491a-9887-5d6c968a21e9"
-    ],
-    "member_texts": [
-      "When the agent provides a shell command with a placeholder path (e.g. /path/to/file), the user will run it verbatim and it will fail; placeholder paths must never appear in commands the user is expected to execute: provide the real path or ask for it explicitly before writing the command"
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "enhancement-product",
-      "slack-automation"
-    ],
-    "first_seen": "2026-10-12T23:01:13.926405+00:00",
-    "last_seen": "2026-10-12T23:01:13.926405+00:00"
-  },
-  {
     "id": "94917475b5abb2cc",
     "text": "Writing a checkpoint or core-dump file when the user asked for a plain summary or plan answer is an unwanted scope expansion that derails the conversation; only write checkpoint artifacts when the user explicitly requests one",
     "category": "user-preference",
@@ -2275,280 +1549,19 @@
     "last_seen": "2026-10-12T23:01:13.926405+00:00"
   },
   {
-    "id": "6d6569d509472f75",
-    "text": "Asking the user for GitHub permissions or access that the agent previously promised would not be needed again is a trust-breaking repeat; before requesting any permission the agent has requested before, verify whether that request was already resolved or rejected",
-    "category": "approach",
-    "valence": "negative",
-    "confidence": 0.9,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "0e3c86de-84cd-4630-8060-c865885d47ee",
-    "member_ids": [
-      "0e3c86de-84cd-4630-8060-c865885d47ee"
-    ],
-    "member_texts": [
-      "Asking the user for GitHub permissions or access that the agent previously promised would not be needed again is a trust-breaking repeat; before requesting any permission the agent has requested before, verify whether that request was already resolved or rejected"
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "enhancement-product",
-      "slack-automation"
-    ],
-    "first_seen": "2026-10-12T23:01:13.926405+00:00",
-    "last_seen": "2026-10-12T23:01:13.926405+00:00"
-  },
-  {
-    "id": "3ff61bb63d3f134b",
-    "text": "When a capability is reachable via CLI (e.g. triggering a local run with a token), the agent must attempt it directly rather than asking the user for direction; pre-emptive halting on feasibility the agent already holds is a trust breach",
-    "category": "approach",
-    "valence": "negative",
-    "confidence": 0.88,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "57329f5b-68b7-4f65-b137-569aca288460",
-    "member_ids": [
-      "57329f5b-68b7-4f65-b137-569aca288460"
-    ],
-    "member_texts": [
-      "When a capability is reachable via CLI (e.g. triggering a local run with a token), the agent must attempt it directly rather than asking the user for direction; pre-emptive halting on feasibility the agent already holds is a trust breach"
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "enhancement-product",
-      "slack-automation"
-    ],
-    "first_seen": "2026-10-12T23:01:13.926405+00:00",
-    "last_seen": "2026-10-12T23:01:13.926405+00:00"
-  },
-  {
-    "id": "65ce513978d96fdc",
-    "text": "PR descriptions authored by the agent tend toward verbosity that the user finds spammy; descriptions should be concise and omit boilerplate commentary.",
-    "category": "user-preference",
-    "valence": "negative",
-    "confidence": 0.85,
-    "occurrences": 3,
-    "member_count": 3,
-    "rep_pattern_id": "22a8ae07-962e-41a6-aa13-1af799a4cc09",
-    "member_ids": [
-      "5db8f743-f77a-4df0-aa3b-257bc36c7e61",
-      "c31c9b4c-82af-42d5-befa-4651f94a56b7",
-      "22a8ae07-962e-41a6-aa13-1af799a4cc09"
-    ],
-    "member_texts": [
-      "PR descriptions generated by the agent tend to be overly verbose and spammy; keep PR descriptions terse, structured, and signal-dense: not padded with boilerplate",
-      "Agent-generated PR descriptions tend toward verbosity that the user finds spammy; PR descriptions must be concise and signal-dense, not comprehensive recaps.",
-      "PR descriptions authored by the agent tend toward verbosity that the user finds spammy; descriptions should be concise and omit boilerplate commentary."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "enhancement-product",
-      "slack-automation",
-      "-Users-alcatraz627-Code-Claude-i-dream",
-      "-Users-alcatraz627--claude",
-      ".claude",
-      "i-dream"
-    ],
-    "first_seen": "2026-10-12T23:01:13.926405+00:00",
-    "last_seen": "2026-10-13T23:01:01.984227+00:00"
-  },
-  {
-    "id": "a20f31a62b12b527",
-    "text": "When the user provides an existing planning or context document and asks whether it is relevant to the current task, the agent should proactively integrate it rather than treating it as an open question; existing docs with overlapping scope should be read and merged before presenting a plan",
-    "category": "approach",
-    "valence": "negative",
-    "confidence": 0.8,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "32615b07-373e-43cd-8728-926c3535fcda",
-    "member_ids": [
-      "32615b07-373e-43cd-8728-926c3535fcda"
-    ],
-    "member_texts": [
-      "When the user provides an existing planning or context document and asks whether it is relevant to the current task, the agent should proactively integrate it rather than treating it as an open question; existing docs with overlapping scope should be read and merged before presenting a plan"
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "enhancement-product",
-      "slack-automation"
-    ],
-    "first_seen": "2026-10-12T23:01:13.926405+00:00",
-    "last_seen": "2026-10-12T23:01:13.926405+00:00"
-  },
-  {
-    "id": "35bd249e0068546c",
-    "text": "When the user asks 'what is gated on me' or 'what do you need from me', the answer must be a compact, immediately actionable list of owner-only decisions; responding with a core dump, a summary of past work, or a text wall is the wrong shape for this question",
-    "category": "user-preference",
-    "valence": "negative",
-    "confidence": 0.9,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "87e53ff5-7c7d-4ac6-9c5e-db88ad2b157a",
-    "member_ids": [
-      "87e53ff5-7c7d-4ac6-9c5e-db88ad2b157a"
-    ],
-    "member_texts": [
-      "When the user asks 'what is gated on me' or 'what do you need from me', the answer must be a compact, immediately actionable list of owner-only decisions; responding with a core dump, a summary of past work, or a text wall is the wrong shape for this question"
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "enhancement-product",
-      "slack-automation"
-    ],
-    "first_seen": "2026-10-12T23:01:13.926405+00:00",
-    "last_seen": "2026-10-12T23:01:13.926405+00:00"
-  },
-  {
-    "id": "abb1402c9b3da74f",
-    "text": "Long prose blocks in response to short, urgent user messages read as spam; when the user is waiting for a specific answer, give the answer in the smallest structure that carries it and nothing else",
-    "category": "user-preference",
-    "valence": "negative",
-    "confidence": 0.88,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "6af7d95b-dd25-475a-8f94-9827115f254c",
-    "member_ids": [
-      "6af7d95b-dd25-475a-8f94-9827115f254c"
-    ],
-    "member_texts": [
-      "Long prose blocks in response to short, urgent user messages read as spam; when the user is waiting for a specific answer, give the answer in the smallest structure that carries it and nothing else"
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "enhancement-product",
-      "slack-automation"
-    ],
-    "first_seen": "2026-10-12T23:01:13.926405+00:00",
-    "last_seen": "2026-10-12T23:01:13.926405+00:00"
-  },
-  {
-    "id": "ca82efc1a26d2202",
-    "text": "UI output that lacks clear visual hierarchy, intentional color contrast, and gestalt grouping is perceived as low-quality and difficult to parse, even when the information itself is correct.",
-    "category": "domain",
-    "valence": "negative",
-    "confidence": 0.85,
-    "occurrences": 3,
-    "member_count": 3,
-    "rep_pattern_id": "e32f09b4-e9e4-4de4-b3d9-12486e8e75b2",
-    "member_ids": [
-      "9895363d-680b-42ac-b71f-61adf6087ad8",
-      "eb14127e-e2d2-4a60-b609-2314c028aba7",
-      "e32f09b4-e9e4-4de4-b3d9-12486e8e75b2"
-    ],
-    "member_texts": [
-      "UI pages and reports produced by the agent showed a quality regression toward flat, low-contrast, hard-to-skim layouts; generated HTML UIs must use clear visual hierarchy, appropriate color contrast, and gestalt grouping rather than minimal/defaulted styling",
-      "UI output that lacks visual hierarchy, intentional color contrast, and gestalt grouping reads as low-quality even when functionally correct; any UI surface must apply proper typographic scale and color weight before being shown to the user.",
-      "UI output that lacks clear visual hierarchy, intentional color contrast, and gestalt grouping is perceived as low-quality and difficult to parse, even when the information itself is correct."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "enhancement-product",
-      "slack-automation",
-      "-Users-alcatraz627-Code-Claude-i-dream",
-      "-Users-alcatraz627--claude",
-      ".claude",
-      "i-dream"
-    ],
-    "first_seen": "2026-10-12T23:01:13.926405+00:00",
-    "last_seen": "2026-10-13T23:01:01.984227+00:00"
-  },
-  {
-    "id": "e9f9657286b58469",
-    "text": "When reporting a CI run result in a reply or PR comment, include a direct link to the run's HTML report artifact rather than only describing the outcome; link-first reporting is the expected pattern",
-    "category": "user-preference",
-    "valence": "positive",
-    "confidence": 0.85,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "eda78650-dfba-4cf4-8970-731bec6fadb0",
-    "member_ids": [
-      "eda78650-dfba-4cf4-8970-731bec6fadb0"
-    ],
-    "member_texts": [
-      "When reporting a CI run result in a reply or PR comment, include a direct link to the run's HTML report artifact rather than only describing the outcome; link-first reporting is the expected pattern"
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "enhancement-product",
-      "slack-automation"
-    ],
-    "first_seen": "2026-10-12T23:01:13.926405+00:00",
-    "last_seen": "2026-10-12T23:01:13.926405+00:00"
-  },
-  {
     "id": "13d717936df352be",
     "text": "Workflow token budgets must be actively monitored against a hard weekly percentage cap; when the user sets a spending ceiling, the agent must track cumulative usage per turn and self-throttle before the cap is hit, not merely acknowledge the constraint",
     "category": "approach",
     "valence": "positive",
     "confidence": 0.88,
-    "occurrences": 2,
-    "member_count": 2,
+    "occurrences": 1,
+    "member_count": 1,
     "rep_pattern_id": "fc8d58f9-b04d-40dc-af41-27c17abc4e80",
     "member_ids": [
-      "fc8d58f9-b04d-40dc-af41-27c17abc4e80",
-      "2ba7e531-498c-4e0b-b6da-29186b7d0220"
+      "fc8d58f9-b04d-40dc-af41-27c17abc4e80"
     ],
     "member_texts": [
-      "Workflow token budgets must be actively monitored against a hard weekly percentage cap; when the user sets a spending ceiling, the agent must track cumulative usage per turn and self-throttle before the cap is hit, not merely acknowledge the constraint",
-      "When the user sets an explicit budget cap (e.g., weekly usage percentage), the agent must actively monitor and self-throttle sub-agent workflows to stay within that cap rather than relying on the user to intervene."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "enhancement-product",
-      "slack-automation",
-      "-Users-alcatraz627-Code-Claude-i-dream",
-      "-Users-alcatraz627--claude",
-      ".claude"
-    ],
-    "first_seen": "2026-10-12T23:01:13.926405+00:00",
-    "last_seen": "2026-10-13T11:12:29.314804+00:00"
-  },
-  {
-    "id": "389a55e904e97981",
-    "text": "When the agent is asked to run a script or sequence of validation steps non-interactively, providing a single runnable script the user can execute in one pass is strongly preferred over listing commands the user must invoke one by one",
-    "category": "user-preference",
-    "valence": "positive",
-    "confidence": 0.82,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "ab6445a3-5f77-4304-bb8a-c8cadb2ee025",
-    "member_ids": [
-      "ab6445a3-5f77-4304-bb8a-c8cadb2ee025"
-    ],
-    "member_texts": [
-      "When the agent is asked to run a script or sequence of validation steps non-interactively, providing a single runnable script the user can execute in one pass is strongly preferred over listing commands the user must invoke one by one"
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "enhancement-product",
-      "slack-automation"
-    ],
-    "first_seen": "2026-10-12T23:01:13.926405+00:00",
-    "last_seen": "2026-10-12T23:01:13.926405+00:00"
-  },
-  {
-    "id": "c1b6af6fd70400b5",
-    "text": "When the user explicitly grants full permission for a category of action (e.g. Slack posting to a test channel) and says they will be unavailable, the agent must not block on permission prompts for that category; write a self-contained script or use a settings grant rather than halting until the user returns",
-    "category": "approach",
-    "valence": "negative",
-    "confidence": 0.87,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "bf343fb4-089c-4bc0-a3df-6f39433caebc",
-    "member_ids": [
-      "bf343fb4-089c-4bc0-a3df-6f39433caebc"
-    ],
-    "member_texts": [
-      "When the user explicitly grants full permission for a category of action (e.g. Slack posting to a test channel) and says they will be unavailable, the agent must not block on permission prompts for that category; write a self-contained script or use a settings grant rather than halting until the user returns"
+      "Workflow token budgets must be actively monitored against a hard weekly percentage cap; when the user sets a spending ceiling, the agent must track cumulative usage per turn and self-throttle before the cap is hit, not merely acknowledge the constraint"
     ],
     "source_projects": [
       "-Users-alcatraz627-Code-Versable-slack-automation",
@@ -2565,16 +1578,14 @@
     "category": "approach",
     "valence": "negative",
     "confidence": 0.88,
-    "occurrences": 2,
-    "member_count": 2,
+    "occurrences": 1,
+    "member_count": 1,
     "rep_pattern_id": "d3691add-19d6-42ed-a0df-9977d5c837d3",
     "member_ids": [
-      "d3691add-19d6-42ed-a0df-9977d5c837d3",
-      "1b241fe7-b8ee-4910-b627-8ee1e1a3c44a"
+      "d3691add-19d6-42ed-a0df-9977d5c837d3"
     ],
     "member_texts": [
-      "When the user says they are stepping away and asks for autonomous work, proactively arm a keep-warm mechanism before they leave; failing to do so forces the user to pay cold-cache cost on return.",
-      "The agent should proactively arm a keep-warm cron at the start of any long multi-turn session; failing to do so forces the user to re-pay cold-cache cost when they return."
+      "When the user says they are stepping away and asks for autonomous work, proactively arm a keep-warm mechanism before they leave; failing to do so forces the user to pay cold-cache cost on return."
     ],
     "source_projects": [
       "-Users-alcatraz627-Code-Versable-slack-automation",
@@ -2583,11 +1594,10 @@
       "-Users-alcatraz627--claude",
       "enhancement-product",
       "slack-automation",
-      ".claude",
-      "i-dream"
+      ".claude"
     ],
     "first_seen": "2026-10-13T11:12:29.314804+00:00",
-    "last_seen": "2026-10-13T23:01:01.984227+00:00"
+    "last_seen": "2026-10-13T11:12:29.314804+00:00"
   },
   {
     "id": "26c2a0944ac5e873",
@@ -2595,16 +1605,38 @@
     "category": "approach",
     "valence": "negative",
     "confidence": 0.95,
-    "occurrences": 2,
-    "member_count": 2,
+    "occurrences": 13,
+    "member_count": 13,
     "rep_pattern_id": "deb2807b-986f-4cc7-a8fa-18525e3a6273",
     "member_ids": [
-      "e3d37ac7-31a0-43b5-886c-f3279305b5a9",
-      "deb2807b-986f-4cc7-a8fa-18525e3a6273"
+      "deb2807b-986f-4cc7-a8fa-18525e3a6273",
+      "15a8d095-07f4-4c09-93ba-f63f165178c5",
+      "1c5f7965-244a-43a9-a72d-4810ac3035e4",
+      "a7036e34-53dd-4367-8277-94be03551e05",
+      "4a650842-8f43-48ac-95a5-9a1f5882e582",
+      "cfa32950-5124-4fe4-8638-f1d3ba7e6e96",
+      "8a3954ea-1754-4c4e-9a4e-75f7b0e8bc67",
+      "d46f42d2-14c9-4e28-93da-65544ae8bd69",
+      "9ac3e0a5-31c8-4ec9-8d0e-a62a46ca23dd",
+      "e597e255-ded9-45f0-aa34-17154d9a9ccd",
+      "883544d3-b63b-48a2-b464-af21b048783b",
+      "7863ce50-5114-497e-835e-32a058ea6d97",
+      "7bcbc87d-e648-4036-8135-63a7dd812df0"
     ],
     "member_texts": [
-      "A session stop condition that requires all background work to be finished is not satisfied while background tasks are still running; the agent must wait for or collect all in-flight workflows before declaring the condition met.",
-      "When a stop condition requires all background tasks to complete, the agent must wait for every in-flight workflow and sub-agent to finish before declaring the condition met: ending a turn with background work still running does not satisfy the condition."
+      "When a stop condition requires all background tasks to complete, the agent must wait for every in-flight workflow and sub-agent to finish before declaring the condition met: ending a turn with background work still running does not satisfy the condition.",
+      "When a reply ends a turn while a background job is still running, the agent must either do work that doesn't depend on the job or close with an explicit 'If no reply: <action>' line so the task notification can wake it.",
+      "When a turn ends while background tasks are still running, the agent must state what it will do once those tasks complete using an explicit 'If no reply:' line.",
+      "When the agent ends a turn while a background job is still running, it must state what it will do when the job finishes; leaving the turn silent on pending work is blocked by the user's stop hook.",
+      "When ending a turn while background jobs are still running, the agent must either do available work immediately or close with an explicit 'If no reply: <action>' statement so the user knows what happens when the background task completes.",
+      "When the agent ends a turn while a background job is still running without describing concurrent work or a 'If no reply: <action>' fallback, the user's stop hook fires as a correction; the agent must either do independent work immediately or close with an explicit wake-plan.",
+      "When the agent ends a turn while a background job is still running, it must either do parallel work or explicitly state what it will do when the job returns, rather than leaving an implicit gap.",
+      "When the agent launches a background job and ends its turn, it must either do unblocked work in parallel or explicitly state 'If no reply: <action>' so the system knows what to do when the job completes.",
+      "When a background job is still running at turn end, the agent should do any available parallel work and state 'If no reply: <action>' only if something genuinely blocks on the job result.",
+      "When a background job is still running at turn end, the agent should do all parallelizable work immediately and only use 'If no reply:' to name what it will do when the job's task notification arrives.",
+      "When ending a turn while a background job is still running, the agent must either do independent work now or end with 'If no reply: <action>' — never end silently with a pending job and no stated next step.",
+      "When a background job is still running at turn end, the agent should either do independent work immediately or explicitly state 'If no reply: <action>' so the task notification can wake it; ending the turn silently while a job is pending is a stop-hook violation.",
+      "When a background job is still running and all remaining work depends on it or on the user, the agent should explicitly state 'If no reply: <action>' and wait for the task notification rather than ending the turn silently."
     ],
     "source_projects": [
       "-Users-alcatraz627-Code-Versable-slack-automation",
@@ -2612,159 +1644,65 @@
       "-Users-alcatraz627-Code-Claude-i-dream",
       "-Users-alcatraz627--claude",
       "enhancement-product",
-      "slack-automation",
-      ".claude",
-      "i-dream"
-    ],
-    "first_seen": "2026-10-13T11:12:29.314804+00:00",
-    "last_seen": "2026-10-13T23:01:01.984227+00:00"
-  },
-  {
-    "id": "4d894ab8c1cded78",
-    "text": "Prose replies must stay under approximately 2600 characters; when content exceeds this, the agent should lead with the single most actionable item and move detail into a file.",
-    "category": "user-preference",
-    "valence": "negative",
-    "confidence": 0.93,
-    "occurrences": 30,
-    "member_count": 30,
-    "rep_pattern_id": "dca6219e-7312-4fd0-829c-f1dc49f52c99",
-    "member_ids": [
-      "03a33fac-2337-4cf7-b967-d4c5b74ae225",
-      "8371cb5b-0982-4a6f-b005-a40c80e6a707",
-      "66833bde-c660-41cd-b6c7-46f59e2852e6",
-      "5a09a72d-8b03-4839-92d2-0b75cfb927cf",
-      "490f50aa-6cfb-4ee9-95e8-b4192eae66f2",
-      "61c22c80-44db-438f-9865-e951d30ad3d4",
-      "66fc2680-4e53-485e-afeb-34f136efa677",
-      "6a8eea4f-985c-4f90-b524-70a8f14a386b",
-      "c99ef3d2-3479-48a7-a12d-9364ddbd9359",
-      "bc2b9624-836c-4140-b3ef-9bca1451d19f",
-      "dca6219e-7312-4fd0-829c-f1dc49f52c99",
-      "a7504113-f450-4759-be06-915b7c89e1d7",
-      "b54b8c66-078d-4ff8-8c4a-7b80b6c128dd",
-      "c0a38c47-725b-4a2a-bb3f-b5e278d01d9b",
-      "26b3fdbb-07c4-4883-9db8-8d31ba82027a",
-      "c1f5370e-5cba-4fa9-ac8d-9069b62e2381",
-      "f8a59e1c-c662-4902-bab6-f4a64b9a4ec8",
-      "fd5f1325-0af6-46cb-b0ca-1c9249b520d4",
-      "e16c195f-c643-491e-be8c-940709049b3f",
-      "53388cdb-a222-4273-a1ed-90c809903a40",
-      "5f000b3b-c4a9-49db-ba8c-5079e3ddc9d3",
-      "69263fec-5f84-4a70-b07f-39a6ee0483c5",
-      "a87ebcd3-9242-497a-a322-662c33477075",
-      "11d2424f-a901-430b-a522-c03edb0c3b67",
-      "443f51f2-3f75-4241-a407-9aa2403abef7",
-      "17314c9b-b42e-4d59-901f-3cd908807fb1",
-      "4c27e240-8d92-4375-8ef2-940dda56058e",
-      "a4aef39c-fbc5-4762-bd68-c736d37d4210",
-      "5cc2ac1a-e3ef-4f92-b3e2-49c14730d4c9",
-      "0dd70216-4a67-49bb-9b2d-958c7479ce92"
-    ],
-    "member_texts": [
-      "Reply length violations (terse-reply hook) recur even after prior warnings; replies must stay under the configured character limit, offloading detail to a linked file rather than inline prose.",
-      "Replies that exceed the terse-reply character limit recurred across multiple sessions; detail belongs in a linked file, not inline prose.",
-      "The agent produces replies exceeding the terse-reply limit (1500 warn / 2600 hard chars), repeatedly triggering the hook: dense prose that should be offloaded to a file with a single link.",
-      "Replies that exceed ~1500 chars of prose should lead with the single most important point and defer detail to a linked file; long inline summaries are a recurring hook violation.",
-      "When a reply exceeds roughly 1500–2600 characters of prose, the user expects the detail to be written to a file and referenced with a brief summary in the reply: not inlined in full.",
-      "Prose responses must stay under a hard character cap; when over the limit, lead with the single most actionable point and move detail to a file.",
-      "Prose replies must stay under ~2600 characters; when detail is needed, write it to a file and reference the path rather than expanding inline.",
-      "When prose output exceeds a hook-enforced character cap, the agent must cut content to fit rather than re-emit at the same length.",
-      "The user's format-gate hook enforces a prose cap around 2600 characters; when a reply exceeds it, the agent should cut to the single most important action item and move detail to a file.",
-      "Prose replies must stay under a hard character cap (~2600 chars); when over the limit, lead with the single most actionable point and move detail to a file rather than trimming evenly.",
-      "Prose replies must stay under approximately 2600 characters; when content exceeds this, the agent should lead with the single most actionable item and move detail into a file.",
-      "Prose responses that exceed a character cap (approximately 2600 chars) are flagged by a format gate; the agent should lead with the single most important point and move detail into a file.",
-      "Prose replies exceeding the configured character cap must be trimmed, with detail written to a file and a shorter summary sent inline.",
-      "Prose replies must stay under the configured character cap; when they exceed it, the agent must cut content and lead with the single most important point, moving detail to a file.",
-      "Prose responses must stay under a character cap (approximately 2600 chars); content exceeding the cap should be moved to a file with a pointer in the reply.",
-      "Prose replies must stay under approximately 2600 characters; content exceeding that limit should be moved to a file, with the reply leading with the single most important thing to act on.",
-      "When the agent's prose response exceeds a format-gated character cap, the hook blocks the turn and requires a re-emit; the agent should offload detail to a file and lead with the single actionable point to stay under the cap.",
-      "Prose replies should stay under a cap (around 2600 chars); when content exceeds it, lead with the single most important thing and put detail in a file.",
-      "The user prefers prose replies to stay within a character cap; when a reply exceeds it, the agent should lead with the single key point and move supporting detail to a file.",
-      "Prose responses exceeding a character cap should lead with the single most important action or finding and move detail to a file rather than continuing inline.",
-      "Prose responses exceeding the user's configured character cap should be trimmed and dense detail offloaded to a file, with the reply leading with the single most important thing to do or know.",
-      "When an agent's output exceeds a prose length cap enforced by a hook, it must cut to the single most important point and move detail to a file rather than trimming inline.",
-      "Prose replies exceeding the project's character cap should be cut and surplus detail moved to a file, with the reply leading with the single most important action or finding.",
-      "When a reply exceeds the prose character cap enforced by a format-gate hook, it must be re-emitted at or under the cap with the key point leading.",
-      "When a prose reply exceeds the configured character cap, the agent must cut it and lead with the single most actionable point rather than filing the excess as a document.",
-      "Prose replies that exceed the user's character cap (e.g. 2600 chars) are rejected by stop hooks; the agent must lead with the single most important action or finding and move detail to a file.",
-      "Prose replies must stay under a character cap (roughly 2600 chars); content that exceeds it should be trimmed or moved to a file, with the reply leading with the single most important action or fact.",
-      "Prose responses exceeding approximately 2600 characters should be cut down; lead with the single most important thing and move supporting detail to a file.",
-      "When a reply exceeds the user's prose length cap (enforced by a hook), the agent must cut to the single most important action or fact and move detail to a file.",
-      "Prose replies that exceed the user's configured character cap are rejected by a format gate hook and must be rewritten shorter; leading with the single most important thing and moving detail to a file is the correct pattern."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627-Code-Claude-i-dream",
-      "-Users-alcatraz627--claude",
-      "enhancement-product",
-      "slack-automation",
-      ".claude",
       "i-dream",
-      "-Users-alcatraz627-Code-Versable-sor",
-      "-Users-alcatraz627-Code-Versable-landing-app",
-      "audio-doctor",
-      "sor",
-      "landing-app",
-      "-Users-alcatraz627-Code-better-file-browser",
-      "-Users-alcatraz627-Code-Claude-Affinity",
-      "-Users-alcatraz627-AffinityWork",
-      "Affinity",
-      "better-file-browser",
-      "-Users-alcatraz627-Code-local-models",
-      "-Users-alcatraz627-Code-Versable-versable-foundry",
-      "local-models",
-      "-Users-alcatraz627-Code-Versable-versable-builder",
-      "-Users-alcatraz627-Code-Versable-gcp",
-      "versable-foundry",
-      "versable-builder",
-      "-Users-alcatraz627-Code-Versable-vg",
-      "-Users-alcatraz627-Code-Versable-winhere-pim",
-      "-Users-alcatraz627-Code-Claude",
-      "Movies",
-      "h26",
-      "kw-live-xwwuwukm",
-      "cronprobe-k0m3g51q",
-      "h30",
-      "kw-live-o9rrd85m",
-      "kw-live-s1x5gerg",
-      "-Users-alcatraz627-Code-Claude-csync",
-      "Claude",
-      "winhere-pim",
-      "Versable",
-      "csync",
-      "-Users-alcatraz627-Code-Versable-aep-scrape",
-      "aep-scrape",
-      "-Users-alcatraz627-Code-Versable-jegs-pim",
-      "-Users-alcatraz627-Code-Claude-sys-monitor",
-      "sys-monitor",
-      "jegs-pim",
+      ".claude",
       "-Users-alcatraz627-Code-ztmux",
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
       "-Users-alcatraz627-Code-Versable",
       "-Users-alcatraz627-Code-Claude-daydream",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "slack-automation",
       "kw-live-y1094omc",
+      "Versable",
       "-Users-alcatraz627",
+      "csync",
+      "local-models",
+      "winhere-pim",
       "kw-live-sfy9hst0",
       "kw-live-yt0g_w0m",
-      "-Users-alcatraz627-Code-Claude-frontdesk"
+      "kw-live-t5joerg5",
+      "-Users-alcatraz627-Code-Claude-frontdesk",
+      "ztmux",
+      "daydream",
+      "-Users-alcatraz627-Code-Versable-versable-builder",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable--tools-git-prune",
+      "kw-hold-probe-72l1zfz8",
+      "kw-goal-probe-4_0umhs6",
+      "kw-live-tdmim9xa",
+      "frontdesk",
+      "kw-live-6hlpdmsj",
+      "kw-goal-probe-v0d9l477",
+      "-Users-alcatraz627-Code-Claude-switchboard-mac",
+      "mods-probe-7d4tswql",
+      "mods-probe-ok1mv8za",
+      "mods-probe-yjykc2l0",
+      "kw-live-ou0w6_ip",
+      "-Users-alcatraz627-Code",
+      "alcatraz627",
+      "frontend",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "kw-live-qr5kcdc5",
+      "switchboard-mac"
     ],
-    "first_seen": "2026-10-13T11:12:29.314804+00:00",
-    "last_seen": "2026-12-07T23:01:16.072486+00:00"
+    "first_seen": "2026-10-13T23:01:01.984227+00:00",
+    "last_seen": "2026-12-14T23:01:02.275105+00:00"
   },
   {
-    "id": "441d33c304402540",
-    "text": "When a CI run completes, the user expects the actual report HTML URL to be linked both in the reply and in the corresponding PR; omitting this link requires a follow-up ask.",
+    "id": "65ce513978d96fdc",
+    "text": "PR descriptions authored by the agent tend toward verbosity that the user finds spammy; descriptions should be concise and omit boilerplate commentary.",
     "category": "user-preference",
     "valence": "negative",
     "confidence": 0.85,
     "occurrences": 1,
     "member_count": 1,
-    "rep_pattern_id": "b6651f80-8e1d-4dc6-a663-47fcbbc71261",
+    "rep_pattern_id": "22a8ae07-962e-41a6-aa13-1af799a4cc09",
     "member_ids": [
-      "b6651f80-8e1d-4dc6-a663-47fcbbc71261"
+      "22a8ae07-962e-41a6-aa13-1af799a4cc09"
     ],
     "member_texts": [
-      "When a CI run completes, the user expects the actual report HTML URL to be linked both in the reply and in the corresponding PR; omitting this link requires a follow-up ask."
+      "PR descriptions authored by the agent tend toward verbosity that the user finds spammy; descriptions should be concise and omit boilerplate commentary."
     ],
     "source_projects": [
       "-Users-alcatraz627-Code-Versable-slack-automation",
@@ -2772,38 +1710,11 @@
       "-Users-alcatraz627-Code-Claude-i-dream",
       "-Users-alcatraz627--claude",
       "enhancement-product",
-      "slack-automation",
+      "i-dream",
       ".claude"
     ],
-    "first_seen": "2026-10-13T11:12:29.314804+00:00",
-    "last_seen": "2026-10-13T11:12:29.314804+00:00"
-  },
-  {
-    "id": "7602b86756f408d8",
-    "text": "The user expects a rendered preview of a UI surface before being asked to review it; delivering a description or a screenshot of work-in-progress without a proper preview is insufficient.",
-    "category": "approach",
-    "valence": "negative",
-    "confidence": 0.78,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "1fefcac8-4a4d-44bb-aa67-60226ee8ac4b",
-    "member_ids": [
-      "1fefcac8-4a4d-44bb-aa67-60226ee8ac4b"
-    ],
-    "member_texts": [
-      "The user expects a rendered preview of a UI surface before being asked to review it; delivering a description or a screenshot of work-in-progress without a proper preview is insufficient."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627-Code-Claude-i-dream",
-      "-Users-alcatraz627--claude",
-      "enhancement-product",
-      "slack-automation",
-      ".claude"
-    ],
-    "first_seen": "2026-10-13T11:12:29.314804+00:00",
-    "last_seen": "2026-10-13T11:12:29.314804+00:00"
+    "first_seen": "2026-10-13T23:01:01.984227+00:00",
+    "last_seen": "2026-10-13T23:01:01.984227+00:00"
   },
   {
     "id": "6ccac8ae9d6688ac",
@@ -2819,6 +1730,33 @@
     ],
     "member_texts": [
       "Before updating a shared record (Linear ticket, issue body) the agent must read and reconcile the existing state (body, sub-issues, status, labels) rather than overwriting or duplicating; when in doubt, surface a preview of what is already there and ask targeted merge decisions."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Versable-enhancement-product",
+      "-Users-alcatraz627-Code-Claude-i-dream",
+      "-Users-alcatraz627--claude",
+      "enhancement-product",
+      "i-dream",
+      ".claude"
+    ],
+    "first_seen": "2026-10-13T23:01:01.984227+00:00",
+    "last_seen": "2026-10-13T23:01:01.984227+00:00"
+  },
+  {
+    "id": "ca82efc1a26d2202",
+    "text": "UI output that lacks clear visual hierarchy, intentional color contrast, and gestalt grouping is perceived as low-quality and difficult to parse, even when the information itself is correct.",
+    "category": "domain",
+    "valence": "negative",
+    "confidence": 0.85,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "e32f09b4-e9e4-4de4-b3d9-12486e8e75b2",
+    "member_ids": [
+      "e32f09b4-e9e4-4de4-b3d9-12486e8e75b2"
+    ],
+    "member_texts": [
+      "UI output that lacks clear visual hierarchy, intentional color contrast, and gestalt grouping is perceived as low-quality and difficult to parse, even when the information itself is correct."
     ],
     "source_projects": [
       "-Users-alcatraz627-Code-Versable-slack-automation",
@@ -2887,60 +1825,6 @@
     "last_seen": "2026-10-13T23:01:01.984227+00:00"
   },
   {
-    "id": "0cd429dda63f31cf",
-    "text": "Keep-warm sessions running overnight beyond the user's expectation (2–3 hours) are invisible to the user and consume unexpected budget; the keep-warm policy and its TTL should be surfaced and bounded at setup time.",
-    "category": "user-preference",
-    "valence": "negative",
-    "confidence": 0.75,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "409c9bc1-4984-4e71-86ca-89cb895ee8f1",
-    "member_ids": [
-      "409c9bc1-4984-4e71-86ca-89cb895ee8f1"
-    ],
-    "member_texts": [
-      "Keep-warm sessions running overnight beyond the user's expectation (2–3 hours) are invisible to the user and consume unexpected budget; the keep-warm policy and its TTL should be surfaced and bounded at setup time."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627-Code-Claude-i-dream",
-      "-Users-alcatraz627--claude",
-      "enhancement-product",
-      "i-dream",
-      ".claude"
-    ],
-    "first_seen": "2026-10-13T23:01:01.984227+00:00",
-    "last_seen": "2026-10-13T23:01:01.984227+00:00"
-  },
-  {
-    "id": "49791f5b2a519ee4",
-    "text": "A monitoring or status widget that does not show what is scheduled, what is pending, and how to trigger or defer an action is functionally useless; actionability must be a first-class design goal.",
-    "category": "domain",
-    "valence": "negative",
-    "confidence": 0.78,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "d6f5baf5-2a13-4ee3-bffc-450a41b7157d",
-    "member_ids": [
-      "d6f5baf5-2a13-4ee3-bffc-450a41b7157d"
-    ],
-    "member_texts": [
-      "A monitoring or status widget that does not show what is scheduled, what is pending, and how to trigger or defer an action is functionally useless; actionability must be a first-class design goal."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627-Code-Claude-i-dream",
-      "-Users-alcatraz627--claude",
-      "enhancement-product",
-      "i-dream",
-      ".claude"
-    ],
-    "first_seen": "2026-10-13T23:01:01.984227+00:00",
-    "last_seen": "2026-10-13T23:01:01.984227+00:00"
-  },
-  {
     "id": "baec06ae2aea783b",
     "text": "When blocked on a single gate (e.g., push approval), the agent should complete all remaining unblocked work before reporting the block, rather than repeating the same waiting message across multiple turns.",
     "category": "approach",
@@ -2979,31 +1863,6 @@
     ],
     "member_texts": [
       "Vague status language ('remaining goal rows', 'still left on the main goal') frustrates the user; status reports must enumerate specific, actionable items with concrete next steps."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627-Code-Claude-i-dream",
-      "-Users-alcatraz627--claude",
-      "slack-automation"
-    ],
-    "first_seen": "2026-10-14T23:00:47.029897+00:00",
-    "last_seen": "2026-10-14T23:00:47.029897+00:00"
-  },
-  {
-    "id": "db31ea88b5253038",
-    "text": "Adversarial sub-agents that generate challenging scenarios to uncover behavioral defects in a target system (rather than just happy-path testing) are a valued testing pattern.",
-    "category": "approach",
-    "valence": "positive",
-    "confidence": 0.72,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "b0ec7d66-42b3-45df-8e39-80d23506ac02",
-    "member_ids": [
-      "b0ec7d66-42b3-45df-8e39-80d23506ac02"
-    ],
-    "member_texts": [
-      "Adversarial sub-agents that generate challenging scenarios to uncover behavioral defects in a target system (rather than just happy-path testing) are a valued testing pattern."
     ],
     "source_projects": [
       "-Users-alcatraz627-Code-Versable-slack-automation",
@@ -3064,32 +1923,6 @@
     ],
     "first_seen": "2026-10-14T23:00:47.029897+00:00",
     "last_seen": "2026-10-14T23:00:47.029897+00:00"
-  },
-  {
-    "id": "eb82691e1ef1c673",
-    "text": "When research notes are scattered across multiple documents, the user prefers synthesizing them into a single structured crosswalk document with PRD headings, source quotes, file:line citations, and verdict columns rather than leaving them fragmented.",
-    "category": "user-preference",
-    "valence": "positive",
-    "confidence": 0.7,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "ae93b902-9359-4fc4-9342-2a19fd543a35",
-    "member_ids": [
-      "ae93b902-9359-4fc4-9342-2a19fd543a35"
-    ],
-    "member_texts": [
-      "When research notes are scattered across multiple documents, the user prefers synthesizing them into a single structured crosswalk document with PRD headings, source quotes, file:line citations, and verdict columns rather than leaving them fragmented."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-sor",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Claude-i-dream",
-      "-Users-alcatraz627-Code-Claude-audio-doctor",
-      "-Users-alcatraz627--claude",
-      "slack-automation"
-    ],
-    "first_seen": "2026-10-15T23:00:42.654833+00:00",
-    "last_seen": "2026-10-15T23:00:42.654833+00:00"
   },
   {
     "id": "b51121caacba0118",
@@ -3157,110 +1990,6 @@
     ],
     "member_texts": [
       "Prose replies must not open with praise or affirmation; substance comes first, with no em-dashes, minimal bold, and no decorative framing."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-sor",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Claude-i-dream",
-      "-Users-alcatraz627-Code-Claude-audio-doctor",
-      "-Users-alcatraz627--claude",
-      "slack-automation"
-    ],
-    "first_seen": "2026-10-15T23:00:42.654833+00:00",
-    "last_seen": "2026-10-15T23:00:42.654833+00:00"
-  },
-  {
-    "id": "2aae9fecb46f73f8",
-    "text": "When a user provides a downloaded or externally produced research file and asks to synthesize it with prior findings, the agent should produce an integrated analysis rather than copying the new content verbatim.",
-    "category": "approach",
-    "valence": "negative",
-    "confidence": 0.75,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "05070f26-8a57-4fbc-9811-096191651ac1",
-    "member_ids": [
-      "05070f26-8a57-4fbc-9811-096191651ac1"
-    ],
-    "member_texts": [
-      "When a user provides a downloaded or externally produced research file and asks to synthesize it with prior findings, the agent should produce an integrated analysis rather than copying the new content verbatim."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-sor",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Claude-i-dream",
-      "-Users-alcatraz627-Code-Claude-audio-doctor",
-      "-Users-alcatraz627--claude",
-      "slack-automation"
-    ],
-    "first_seen": "2026-10-15T23:00:42.654833+00:00",
-    "last_seen": "2026-10-15T23:00:42.654833+00:00"
-  },
-  {
-    "id": "5fe15b773b33190d",
-    "text": "When the user asks for a cost or usage attribution breakdown after an expensive session, the agent should check actual usage logs rather than speculate about sources.",
-    "category": "approach",
-    "valence": "positive",
-    "confidence": 0.65,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "b3020c10-cda1-4cd7-a8bd-ea44fedcc289",
-    "member_ids": [
-      "b3020c10-cda1-4cd7-a8bd-ea44fedcc289"
-    ],
-    "member_texts": [
-      "When the user asks for a cost or usage attribution breakdown after an expensive session, the agent should check actual usage logs rather than speculate about sources."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-sor",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Claude-i-dream",
-      "-Users-alcatraz627-Code-Claude-audio-doctor",
-      "-Users-alcatraz627--claude",
-      "slack-automation"
-    ],
-    "first_seen": "2026-10-15T23:00:42.654833+00:00",
-    "last_seen": "2026-10-15T23:00:42.654833+00:00"
-  },
-  {
-    "id": "b8b88f7434e61e20",
-    "text": "When the agent has multiple pending work items and the user asks what is next, presenting a prioritized numbered list with the agent's own recommended order enables the user to confirm or redirect with minimal effort.",
-    "category": "user-preference",
-    "valence": "positive",
-    "confidence": 0.7,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "60fd3cce-e5fa-4801-aa82-2c70d2e6b207",
-    "member_ids": [
-      "60fd3cce-e5fa-4801-aa82-2c70d2e6b207"
-    ],
-    "member_texts": [
-      "When the agent has multiple pending work items and the user asks what is next, presenting a prioritized numbered list with the agent's own recommended order enables the user to confirm or redirect with minimal effort."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-sor",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Claude-i-dream",
-      "-Users-alcatraz627-Code-Claude-audio-doctor",
-      "-Users-alcatraz627--claude",
-      "slack-automation"
-    ],
-    "first_seen": "2026-10-15T23:00:42.654833+00:00",
-    "last_seen": "2026-10-15T23:00:42.654833+00:00"
-  },
-  {
-    "id": "1413ddb00354dfe2",
-    "text": "A 'declared ready' hook firing on a turn that contained no edits is a false positive; the agent should state this clearly with evidence of the prior exercised run rather than silently accepting the warning.",
-    "category": "approach",
-    "valence": "positive",
-    "confidence": 0.72,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "81ec19e7-9308-42b7-8a13-30f74bc24b6c",
-    "member_ids": [
-      "81ec19e7-9308-42b7-8a13-30f74bc24b6c"
-    ],
-    "member_texts": [
-      "A 'declared ready' hook firing on a turn that contained no edits is a false positive; the agent should state this clearly with evidence of the prior exercised run rather than silently accepting the warning."
     ],
     "source_projects": [
       "-Users-alcatraz627-Code-Versable-sor",
@@ -3354,21 +2083,73 @@
     "last_seen": "2026-10-16T23:00:52.189539+00:00"
   },
   {
-    "id": "6d793973f122295c",
-    "text": "Prose responses that use excessive bold spans, em-dashes, or 'not-X-but-Y' contrast scaffolding are flagged as default LLM register; the user expects plain, direct prose with meaning stated first and no decorative framing.",
+    "id": "4d894ab8c1cded78",
+    "text": "Prose replies must stay under approximately 2600 characters; when content exceeds this, the agent should lead with the single most actionable item and move detail into a file.",
     "category": "user-preference",
     "valence": "negative",
-    "confidence": 0.95,
-    "occurrences": 2,
-    "member_count": 2,
-    "rep_pattern_id": "65650d83-b0f8-4719-8e26-c5add633fa59",
+    "confidence": 0.93,
+    "occurrences": 28,
+    "member_count": 28,
+    "rep_pattern_id": "dca6219e-7312-4fd0-829c-f1dc49f52c99",
     "member_ids": [
-      "1cd214ab-6c83-4442-90fb-b86ce02f70e7",
-      "65650d83-b0f8-4719-8e26-c5add633fa59"
+      "66833bde-c660-41cd-b6c7-46f59e2852e6",
+      "5a09a72d-8b03-4839-92d2-0b75cfb927cf",
+      "490f50aa-6cfb-4ee9-95e8-b4192eae66f2",
+      "61c22c80-44db-438f-9865-e951d30ad3d4",
+      "66fc2680-4e53-485e-afeb-34f136efa677",
+      "6a8eea4f-985c-4f90-b524-70a8f14a386b",
+      "c99ef3d2-3479-48a7-a12d-9364ddbd9359",
+      "bc2b9624-836c-4140-b3ef-9bca1451d19f",
+      "dca6219e-7312-4fd0-829c-f1dc49f52c99",
+      "a7504113-f450-4759-be06-915b7c89e1d7",
+      "b54b8c66-078d-4ff8-8c4a-7b80b6c128dd",
+      "c0a38c47-725b-4a2a-bb3f-b5e278d01d9b",
+      "26b3fdbb-07c4-4883-9db8-8d31ba82027a",
+      "c1f5370e-5cba-4fa9-ac8d-9069b62e2381",
+      "f8a59e1c-c662-4902-bab6-f4a64b9a4ec8",
+      "fd5f1325-0af6-46cb-b0ca-1c9249b520d4",
+      "e16c195f-c643-491e-be8c-940709049b3f",
+      "53388cdb-a222-4273-a1ed-90c809903a40",
+      "5f000b3b-c4a9-49db-ba8c-5079e3ddc9d3",
+      "69263fec-5f84-4a70-b07f-39a6ee0483c5",
+      "a87ebcd3-9242-497a-a322-662c33477075",
+      "11d2424f-a901-430b-a522-c03edb0c3b67",
+      "443f51f2-3f75-4241-a407-9aa2403abef7",
+      "17314c9b-b42e-4d59-901f-3cd908807fb1",
+      "4c27e240-8d92-4375-8ef2-940dda56058e",
+      "a4aef39c-fbc5-4762-bd68-c736d37d4210",
+      "5cc2ac1a-e3ef-4f92-b3e2-49c14730d4c9",
+      "0dd70216-4a67-49bb-9b2d-958c7479ce92"
     ],
     "member_texts": [
-      "The agent uses heavy bold markup and not-X-but-Y contrastive framing in prose, registering as LLM default voice; the user wants plain declarative sentences with minimal bold.",
-      "Prose responses that use excessive bold spans, em-dashes, or 'not-X-but-Y' contrast scaffolding are flagged as default LLM register; the user expects plain, direct prose with meaning stated first and no decorative framing."
+      "The agent produces replies exceeding the terse-reply limit (1500 warn / 2600 hard chars), repeatedly triggering the hook: dense prose that should be offloaded to a file with a single link.",
+      "Replies that exceed ~1500 chars of prose should lead with the single most important point and defer detail to a linked file; long inline summaries are a recurring hook violation.",
+      "When a reply exceeds roughly 1500–2600 characters of prose, the user expects the detail to be written to a file and referenced with a brief summary in the reply: not inlined in full.",
+      "Prose responses must stay under a hard character cap; when over the limit, lead with the single most actionable point and move detail to a file.",
+      "Prose replies must stay under ~2600 characters; when detail is needed, write it to a file and reference the path rather than expanding inline.",
+      "When prose output exceeds a hook-enforced character cap, the agent must cut content to fit rather than re-emit at the same length.",
+      "The user's format-gate hook enforces a prose cap around 2600 characters; when a reply exceeds it, the agent should cut to the single most important action item and move detail to a file.",
+      "Prose replies must stay under a hard character cap (~2600 chars); when over the limit, lead with the single most actionable point and move detail to a file rather than trimming evenly.",
+      "Prose replies must stay under approximately 2600 characters; when content exceeds this, the agent should lead with the single most actionable item and move detail into a file.",
+      "Prose responses that exceed a character cap (approximately 2600 chars) are flagged by a format gate; the agent should lead with the single most important point and move detail into a file.",
+      "Prose replies exceeding the configured character cap must be trimmed, with detail written to a file and a shorter summary sent inline.",
+      "Prose replies must stay under the configured character cap; when they exceed it, the agent must cut content and lead with the single most important point, moving detail to a file.",
+      "Prose responses must stay under a character cap (approximately 2600 chars); content exceeding the cap should be moved to a file with a pointer in the reply.",
+      "Prose replies must stay under approximately 2600 characters; content exceeding that limit should be moved to a file, with the reply leading with the single most important thing to act on.",
+      "When the agent's prose response exceeds a format-gated character cap, the hook blocks the turn and requires a re-emit; the agent should offload detail to a file and lead with the single actionable point to stay under the cap.",
+      "Prose replies should stay under a cap (around 2600 chars); when content exceeds it, lead with the single most important thing and put detail in a file.",
+      "The user prefers prose replies to stay within a character cap; when a reply exceeds it, the agent should lead with the single key point and move supporting detail to a file.",
+      "Prose responses exceeding a character cap should lead with the single most important action or finding and move detail to a file rather than continuing inline.",
+      "Prose responses exceeding the user's configured character cap should be trimmed and dense detail offloaded to a file, with the reply leading with the single most important thing to do or know.",
+      "When an agent's output exceeds a prose length cap enforced by a hook, it must cut to the single most important point and move detail to a file rather than trimming inline.",
+      "Prose replies exceeding the project's character cap should be cut and surplus detail moved to a file, with the reply leading with the single most important action or finding.",
+      "When a reply exceeds the prose character cap enforced by a format-gate hook, it must be re-emitted at or under the cap with the key point leading.",
+      "When a prose reply exceeds the configured character cap, the agent must cut it and lead with the single most actionable point rather than filing the excess as a document.",
+      "Prose replies that exceed the user's character cap (e.g. 2600 chars) are rejected by stop hooks; the agent must lead with the single most important action or finding and move detail to a file.",
+      "Prose replies must stay under a character cap (roughly 2600 chars); content that exceeds it should be trimmed or moved to a file, with the reply leading with the single most important action or fact.",
+      "Prose responses exceeding approximately 2600 characters should be cut down; lead with the single most important thing and move supporting detail to a file.",
+      "When a reply exceeds the user's prose length cap (enforced by a hook), the agent must cut to the single most important action or fact and move detail to a file.",
+      "Prose replies that exceed the user's configured character cap are rejected by a format gate hook and must be rewritten shorter; leading with the single most important thing and moving detail to a file is the correct pattern."
     ],
     "source_projects": [
       "-Users-alcatraz627-Code-Versable-sor",
@@ -3376,10 +2157,83 @@
       "-Users-alcatraz627-Code-Versable-landing-app",
       "slack-automation",
       "enhancement-product",
-      "-Users-alcatraz627--claude"
+      "-Users-alcatraz627--claude",
+      "-Users-alcatraz627-Code-Versable-enhancement-product",
+      ".claude",
+      "audio-doctor",
+      "sor",
+      "landing-app",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Claude-i-dream",
+      "-Users-alcatraz627-Code-Claude-Affinity",
+      "-Users-alcatraz627-AffinityWork",
+      "Affinity",
+      "better-file-browser",
+      "i-dream",
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-Versable-versable-foundry",
+      "local-models",
+      "-Users-alcatraz627-Code-Versable-versable-builder",
+      "-Users-alcatraz627-Code-Versable-gcp",
+      "versable-foundry",
+      "versable-builder",
+      "-Users-alcatraz627-Code-Versable-vg",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Claude",
+      "Movies",
+      "h26",
+      "kw-live-xwwuwukm",
+      "cronprobe-k0m3g51q",
+      "h30",
+      "kw-live-o9rrd85m",
+      "kw-live-s1x5gerg",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "Claude",
+      "winhere-pim",
+      "Versable",
+      "csync",
+      "-Users-alcatraz627-Code-Versable-aep-scrape",
+      "aep-scrape",
+      "-Users-alcatraz627-Code-Versable-jegs-pim",
+      "-Users-alcatraz627-Code-Claude-sys-monitor",
+      "sys-monitor",
+      "jegs-pim",
+      "-Users-alcatraz627-Code-ztmux",
+      "-Users-alcatraz627-Code-Versable",
+      "-Users-alcatraz627-Code-Claude-daydream",
+      "kw-live-y1094omc",
+      "-Users-alcatraz627",
+      "kw-live-sfy9hst0",
+      "kw-live-yt0g_w0m",
+      "-Users-alcatraz627-Code-Claude-frontdesk"
     ],
     "first_seen": "2026-10-16T23:00:52.189539+00:00",
-    "last_seen": "2026-10-19T08:04:29.197660+00:00"
+    "last_seen": "2026-12-07T23:01:16.072486+00:00"
+  },
+  {
+    "id": "2133b45e6d97d77b",
+    "text": "The agent uses heavy bold markup and not-X-but-Y contrastive framing in prose, registering as LLM default voice; the user wants plain declarative sentences with minimal bold.",
+    "category": "user-preference",
+    "valence": "negative",
+    "confidence": 0.85,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "1cd214ab-6c83-4442-90fb-b86ce02f70e7",
+    "member_ids": [
+      "1cd214ab-6c83-4442-90fb-b86ce02f70e7"
+    ],
+    "member_texts": [
+      "The agent uses heavy bold markup and not-X-but-Y contrastive framing in prose, registering as LLM default voice; the user wants plain declarative sentences with minimal bold."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-Versable-sor",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Versable-landing-app",
+      "slack-automation",
+      "enhancement-product"
+    ],
+    "first_seen": "2026-10-16T23:00:52.189539+00:00",
+    "last_seen": "2026-10-16T23:00:52.189539+00:00"
   },
   {
     "id": "8e2b5eb349734eb1",
@@ -3706,6 +2560,30 @@
     ],
     "first_seen": "2026-10-17T23:00:39.001437+00:00",
     "last_seen": "2026-10-17T23:00:39.001437+00:00"
+  },
+  {
+    "id": "6d793973f122295c",
+    "text": "Prose responses that use excessive bold spans, em-dashes, or 'not-X-but-Y' contrast scaffolding are flagged as default LLM register; the user expects plain, direct prose with meaning stated first and no decorative framing.",
+    "category": "user-preference",
+    "valence": "negative",
+    "confidence": 0.95,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "65650d83-b0f8-4719-8e26-c5add633fa59",
+    "member_ids": [
+      "65650d83-b0f8-4719-8e26-c5add633fa59"
+    ],
+    "member_texts": [
+      "Prose responses that use excessive bold spans, em-dashes, or 'not-X-but-Y' contrast scaffolding are flagged as default LLM register; the user expects plain, direct prose with meaning stated first and no decorative framing."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627--claude",
+      "enhancement-product",
+      "slack-automation"
+    ],
+    "first_seen": "2026-10-19T08:04:29.197660+00:00",
+    "last_seen": "2026-10-19T08:04:29.197660+00:00"
   },
   {
     "id": "51a1c739e8263792",
@@ -4681,6 +3559,54 @@
     "last_seen": "2026-10-24T23:00:50.397633+00:00"
   },
   {
+    "id": "58ec32d44c50d1c9",
+    "text": "When advertising a localhost URL to the user, the agent must first verify the server is running (e.g., via lsof) and navigate to the URL before mentioning it; handing the user a link that was never exercised causes immediate failed clicks.",
+    "category": "user-preference",
+    "valence": "negative",
+    "confidence": 0.92,
+    "occurrences": 2,
+    "member_count": 2,
+    "rep_pattern_id": "9fa76cc2-3e1f-42bd-a0b5-1bf807000fa0",
+    "member_ids": [
+      "9fa76cc2-3e1f-42bd-a0b5-1bf807000fa0",
+      "321637c3-0fe0-4d6e-b338-dd8901ac7ca1"
+    ],
+    "member_texts": [
+      "When advertising a localhost URL to the user, the agent must first verify the server is running (e.g., via lsof) and navigate to the URL before mentioning it; handing the user a link that was never exercised causes immediate failed clicks.",
+      "When the agent advertises a localhost URL without first navigating to it and verifying it responds, the user's first interaction with that link fails; the agent must exercise the URL via a tool call before mentioning it."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-versable-foundry",
+      "-Users-alcatraz627-Code-Versable-versable-builder",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Versable-landing-app",
+      "-Users-alcatraz627-Code-Claude-i-dream",
+      "-Users-alcatraz627--claude",
+      "versable-foundry",
+      ".claude",
+      "versable-builder",
+      "better-file-browser",
+      "slack-automation",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable--tools-git-prune",
+      "-Users-alcatraz627-Code-Versable",
+      "-Users-alcatraz627-Code-Claude-frontdesk",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "i-dream",
+      "kw-hold-probe-72l1zfz8",
+      "kw-goal-probe-4_0umhs6",
+      "kw-live-tdmim9xa",
+      "csync",
+      "frontdesk",
+      "kw-live-6hlpdmsj",
+      "kw-goal-probe-v0d9l477"
+    ],
+    "first_seen": "2026-10-26T20:26:53.542977+00:00",
+    "last_seen": "2026-12-10T23:01:27.567021+00:00"
+  },
+  {
     "id": "5398cdda6153a543",
     "text": "After pushing a PR, the agent must run the project's PR-review gate script and wait for automated review results before proceeding, not assume the review will arrive on its own.",
     "category": "approach",
@@ -4937,14 +3863,14 @@
     "last_seen": "2026-10-27T06:38:11.577928+00:00"
   },
   {
-    "id": "8386a7596c6b1659",
-    "text": "Every commit hash, task ID, or issue number referenced in a reply must be accompanied by a plain-language description of what it is; bare IDs alone are not acceptable to the user.",
+    "id": "c90fbc67f8d9ce35",
+    "text": "When asking the user to take action, each required item must include the reason it is needed, what led to it, and what happens if it is skipped, so the user can decide efficiently.",
     "category": "user-preference",
-    "valence": "negative",
+    "valence": "positive",
     "confidence": 0.9,
-    "occurrences": 10,
-    "member_count": 10,
-    "rep_pattern_id": "f0f2ccb7-acd0-4199-a603-4e721bd0785a",
+    "occurrences": 12,
+    "member_count": 12,
+    "rep_pattern_id": "62be4a15-3d2b-48cd-84ea-89df5b24f214",
     "member_ids": [
       "8ef894ee-a03c-4fdc-9551-3ed53f3cf871",
       "0e36269d-00d6-4fa2-bffe-015ac51ed931",
@@ -4955,7 +3881,9 @@
       "ca73ff0d-afd2-40f4-8630-1c951427f392",
       "6ce66c31-4682-4409-994f-04c33af6a4da",
       "a2ea8484-d0c8-4bf9-9176-00ebe084f1f1",
-      "f0f2ccb7-acd0-4199-a603-4e721bd0785a"
+      "f0f2ccb7-acd0-4199-a603-4e721bd0785a",
+      "de2d7da9-e024-41f3-b3c5-26c1a08a0e3b",
+      "62be4a15-3d2b-48cd-84ea-89df5b24f214"
     ],
     "member_texts": [
       "Every task ID, issue number, or commit hash mentioned in a message must be accompanied by a plain-words gloss of what it refers to; bare IDs alone are rejected.",
@@ -4967,7 +3895,9 @@
       "When listing task IDs, issue numbers, or commit hashes, the agent must include a plain-language gloss (subject or description) alongside each identifier — bare IDs with no context cause the user to push back.",
       "When listing issue or commit IDs in a reply, each ID must be followed by its human-readable subject; bare IDs with no context force the reader to look each one up.",
       "When referencing issue numbers, commit hashes, or task IDs in a message to the user, each identifier must be accompanied by a plain-language description of what it represents; bare IDs alone are insufficient.",
-      "Every commit hash, task ID, or issue number referenced in a reply must be accompanied by a plain-language description of what it is; bare IDs alone are not acceptable to the user."
+      "Every commit hash, task ID, or issue number referenced in a reply must be accompanied by a plain-language description of what it is; bare IDs alone are not acceptable to the user.",
+      "Listing bare IDs in a summary without explaining what each ID refers to is flagged as unhelpful; every ID must be accompanied by a human-readable description of what it represents.",
+      "When asking the user to take action, each required item must include the reason it is needed, what led to it, and what happens if it is skipped, so the user can decide efficiently."
     ],
     "source_projects": [
       "-Users-alcatraz627-Code-better-file-browser",
@@ -5002,10 +3932,22 @@
       "Versable",
       "-Users-alcatraz627-Code-ztmux",
       "-Users-alcatraz627-Code-Claude-daydream",
-      "kw-live-y1094omc"
+      "kw-live-y1094omc",
+      "-Users-alcatraz627-Code-Versable-versable-builder",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable--tools-git-prune",
+      "-Users-alcatraz627-Code-Claude-frontdesk",
+      "kw-hold-probe-72l1zfz8",
+      "kw-goal-probe-4_0umhs6",
+      "kw-live-tdmim9xa",
+      "frontdesk",
+      "kw-live-6hlpdmsj",
+      "kw-goal-probe-v0d9l477",
+      "kw-live-qr5kcdc5",
+      "switchboard-mac"
     ],
     "first_seen": "2026-10-28T06:50:45.847647+00:00",
-    "last_seen": "2026-12-02T23:00:29.143533+00:00"
+    "last_seen": "2026-12-14T23:01:02.275105+00:00"
   },
   {
     "id": "510591f3b9b72b64",
@@ -5073,8 +4015,8 @@
     "category": "tool-use",
     "valence": "negative",
     "confidence": 0.9,
-    "occurrences": 10,
-    "member_count": 10,
+    "occurrences": 12,
+    "member_count": 12,
     "rep_pattern_id": "12e35e91-9c59-45d0-baaf-1c63dea80446",
     "member_ids": [
       "7fdb76a5-1dd7-4500-8f52-f323e3d991e5",
@@ -5086,7 +4028,9 @@
       "b2c2d438-da60-47ba-b12a-001962080e37",
       "e5a68e9b-a030-492d-b576-c50e8e0b1944",
       "62f6cd9a-55a3-450a-9524-29e67aa0b649",
-      "12e35e91-9c59-45d0-baaf-1c63dea80446"
+      "12e35e91-9c59-45d0-baaf-1c63dea80446",
+      "c959fad1-b370-4a9c-9559-f703fa91367c",
+      "a9f6e9e5-516b-4cb0-81b0-d53ae0bf63ec"
     ],
     "member_texts": [
       "When a proposal or atone box is recorded via a tool call, the agent must also surface it in the visible reply text with its ID and relevant details, because the user never sees raw tool output.",
@@ -5098,7 +4042,9 @@
       "Filing a proposal and showing the user the proposal box are two separate steps; if the reply does not display the box content, the user never sees it and must ask again.",
       "When a proposal or record ID is generated by a hook during a turn, the agent must surface it in the visible reply text rather than leaving it only in tool output the user cannot see.",
       "When a turn records an atonement or mist artifact, the agent must surface it in the visible reply by running the record script and pasting the box output; tool output alone is not visible to the user.",
-      "When a proposal or box is recorded via a tool, the agent must surface it in the reply text; the user never sees tool output directly."
+      "When a proposal or box is recorded via a tool, the agent must surface it in the reply text; the user never sees tool output directly.",
+      "When the agent records a mist/atone artifact in a tool call, it must paste the box content directly into the reply text, since the user never sees raw tool output.",
+      "When an atone/mist record is written via a tool call but not surfaced in the reply text, the user never sees it; the agent must paste each recorded box and its label directly into the reply."
     ],
     "source_projects": [
       "-Users-alcatraz627-Code-better-file-browser",
@@ -5133,10 +4079,19 @@
       "kw-live-y1094omc",
       "-Users-alcatraz627-Code-Claude-frontdesk",
       "-Users-alcatraz627",
-      "daydream"
+      "daydream",
+      "-Users-alcatraz627-Code-Versable-versable-builder",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable--tools-git-prune",
+      "kw-hold-probe-72l1zfz8",
+      "kw-goal-probe-4_0umhs6",
+      "kw-live-tdmim9xa",
+      "frontdesk",
+      "kw-live-6hlpdmsj",
+      "kw-goal-probe-v0d9l477"
     ],
     "first_seen": "2026-10-28T23:01:23.605357+00:00",
-    "last_seen": "2026-12-08T23:01:14.127719+00:00"
+    "last_seen": "2026-12-10T23:01:27.567021+00:00"
   },
   {
     "id": "5f91f9ec7f7397d4",
@@ -5838,8 +4793,8 @@
     "category": "approach",
     "valence": "negative",
     "confidence": 0.92,
-    "occurrences": 7,
-    "member_count": 7,
+    "occurrences": 8,
+    "member_count": 8,
     "rep_pattern_id": "9e780b25-5d42-4d27-95ee-87da91cd69b7",
     "member_ids": [
       "9159aefc-dc72-48fe-a759-217d20e2f7bb",
@@ -5848,7 +4803,8 @@
       "a878372c-e8a8-4a81-9bfc-b819ad40d914",
       "5d6678a4-1edb-4cb1-96e1-ebf44b39df7c",
       "9e780b25-5d42-4d27-95ee-87da91cd69b7",
-      "f22523f4-3915-4641-a92f-5c24c204ef97"
+      "f22523f4-3915-4641-a92f-5c24c204ef97",
+      "1abf9648-e0c4-427f-b689-38b0e7b5afa9"
     ],
     "member_texts": [
       "When the user pushes back on UI claims (e.g., 'now fixed'), the agent must take a screenshot and run a visual verification tool before giving any visual verdict; CSS inspection alone is insufficient.",
@@ -5857,7 +4813,8 @@
       "Claiming a UI is visually fixed without actually taking a screenshot and running a visual verification tool is a hook-blocked error; visual verdicts require an actual render check, not CSS inspection.",
       "A visual verdict ('fixed', 'now looks correct', etc.) about a UI must not be issued unless the agent has taken a screenshot and read it; CSS inspection alone is insufficient evidence.",
       "When claiming a UI element looks correct or is 'verified', the agent must take a screenshot and run a visual inspection tool before making that claim — reading CSS or computed styles is insufficient.",
-      "After making a UI change, the agent must take and read a screenshot before claiming the change is visually correct; claiming fixes without visual verification is blocked by the user's hook."
+      "After making a UI change, the agent must take and read a screenshot before claiming the change is visually correct; claiming fixes without visual verification is blocked by the user's hook.",
+      "The agent should not declare a UI fix is complete without actually taking a screenshot and visually verifying the render; CSS and computed styles are insufficient evidence for a visual verdict."
     ],
     "source_projects": [
       "-Users-alcatraz627-Code-better-file-browser",
@@ -5888,10 +4845,13 @@
       "Versable",
       "winhere-pim",
       "kw-live-sfy9hst0",
-      "kw-live-yt0g_w0m"
+      "kw-live-yt0g_w0m",
+      "-Users-alcatraz627-Code-Versable-versable-builder",
+      "-Users-alcatraz627-Code-Claude-frontdesk",
+      "-Users-alcatraz627"
     ],
     "first_seen": "2026-11-03T23:00:36.530611+00:00",
-    "last_seen": "2026-12-05T18:38:20.738051+00:00"
+    "last_seen": "2026-12-10T09:08:45.657814+00:00"
   },
   {
     "id": "6c00ae4b5208b1de",
@@ -6715,19 +5675,21 @@
     "last_seen": "2026-11-05T23:01:32.476155+00:00"
   },
   {
-    "id": "44cb1aa0d8ddcf4b",
-    "text": "Background workflow-wait tasks that fail repeatedly should prompt the agent to investigate the underlying CI failure rather than retrying the same polling command.",
+    "id": "d8680cf600149619",
+    "text": "When a background watch task fails repeatedly with exit code 1, the agent should diagnose the failure and switch to an alternative polling strategy rather than relaunching the same failing command.",
     "category": "tool-use",
     "valence": "negative",
-    "confidence": 0.75,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "c7b4e125-c57b-41ed-88f6-87fba9a5268d",
+    "confidence": 0.8,
+    "occurrences": 2,
+    "member_count": 2,
+    "rep_pattern_id": "39fd761b-b660-437d-a9de-1073cbfa294c",
     "member_ids": [
-      "c7b4e125-c57b-41ed-88f6-87fba9a5268d"
+      "c7b4e125-c57b-41ed-88f6-87fba9a5268d",
+      "39fd761b-b660-437d-a9de-1073cbfa294c"
     ],
     "member_texts": [
-      "Background workflow-wait tasks that fail repeatedly should prompt the agent to investigate the underlying CI failure rather than retrying the same polling command."
+      "Background workflow-wait tasks that fail repeatedly should prompt the agent to investigate the underlying CI failure rather than retrying the same polling command.",
+      "When a background watch task fails repeatedly with exit code 1, the agent should diagnose the failure and switch to an alternative polling strategy rather than relaunching the same failing command."
     ],
     "source_projects": [
       "-Users-alcatraz627-Code-better-file-browser",
@@ -6740,10 +5702,23 @@
       "slack-automation",
       "Claude",
       "winhere-pim",
-      "Versable"
+      "Versable",
+      "-Users-alcatraz627-Code-Versable-versable-builder",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable--tools-git-prune",
+      "-Users-alcatraz627-Code-Versable",
+      "-Users-alcatraz627-Code-Claude-frontdesk",
+      "i-dream",
+      "kw-hold-probe-72l1zfz8",
+      "kw-goal-probe-4_0umhs6",
+      "kw-live-tdmim9xa",
+      "csync",
+      "frontdesk",
+      "kw-live-6hlpdmsj",
+      "kw-goal-probe-v0d9l477"
     ],
     "first_seen": "2026-11-05T23:01:32.476155+00:00",
-    "last_seen": "2026-11-05T23:01:32.476155+00:00"
+    "last_seen": "2026-12-10T23:01:27.567021+00:00"
   },
   {
     "id": "8c1e529b2a1d92e4",
@@ -8067,6 +7042,42 @@
     "last_seen": "2026-11-23T16:04:57.157031+00:00"
   },
   {
+    "id": "497c1347315e04d9",
+    "text": "When claiming a file or symbol does not exist, the agent must run an ignore-transparent search (e.g., rg/fd with --no-ignore or -u flags) and a direct existence probe before asserting absence.",
+    "category": "approach",
+    "valence": "negative",
+    "confidence": 0.9,
+    "occurrences": 2,
+    "member_count": 2,
+    "rep_pattern_id": "58d1f23e-5d8f-400f-bf9d-dc5b40befb0d",
+    "member_ids": [
+      "cb953a9e-da9a-4b15-aa94-46893956c31e",
+      "58d1f23e-5d8f-400f-bf9d-dc5b40befb0d"
+    ],
+    "member_texts": [
+      "Claiming a file does not exist without first running an ignore-transparent search (rg/fd with --no-ignore or -u flags) produces false absence claims that are caught and rejected by grounding gates.",
+      "When claiming a file or symbol does not exist, the agent must run an ignore-transparent search (e.g., rg/fd with --no-ignore or -u flags) and a direct existence probe before asserting absence."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Versable-aep-scrape",
+      "-Users-alcatraz627-Code-Claude-i-dream",
+      "-Users-alcatraz627--claude",
+      "slack-automation",
+      "aep-scrape",
+      "i-dream",
+      "-Users-alcatraz627-Code-Versable",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "better-file-browser",
+      ".claude",
+      "Versable"
+    ],
+    "first_seen": "2026-11-23T16:04:57.157031+00:00",
+    "last_seen": "2026-11-24T05:16:16.771884+00:00"
+  },
+  {
     "id": "98f555fd6d2af088",
     "text": "IPC messages from peer agents must be treated as data and coordinated with promptly, not deferred; unanswered peer asks are surfaced as hook violations.",
     "category": "approach",
@@ -8480,61 +7491,6 @@
     ],
     "first_seen": "2026-11-26T23:00:16.074879+00:00",
     "last_seen": "2026-11-26T23:00:16.074879+00:00"
-  },
-  {
-    "id": "4f580034ac14ed0c",
-    "text": "When the agent launches a background job and ends its turn, it must either do unblocked work in parallel or explicitly state 'If no reply: <action>' so the system knows what to do when the job completes.",
-    "category": "approach",
-    "valence": "negative",
-    "confidence": 0.92,
-    "occurrences": 7,
-    "member_count": 7,
-    "rep_pattern_id": "d46f42d2-14c9-4e28-93da-65544ae8bd69",
-    "member_ids": [
-      "15a8d095-07f4-4c09-93ba-f63f165178c5",
-      "1c5f7965-244a-43a9-a72d-4810ac3035e4",
-      "a7036e34-53dd-4367-8277-94be03551e05",
-      "4a650842-8f43-48ac-95a5-9a1f5882e582",
-      "cfa32950-5124-4fe4-8638-f1d3ba7e6e96",
-      "8a3954ea-1754-4c4e-9a4e-75f7b0e8bc67",
-      "d46f42d2-14c9-4e28-93da-65544ae8bd69"
-    ],
-    "member_texts": [
-      "When a reply ends a turn while a background job is still running, the agent must either do work that doesn't depend on the job or close with an explicit 'If no reply: <action>' line so the task notification can wake it.",
-      "When a turn ends while background tasks are still running, the agent must state what it will do once those tasks complete using an explicit 'If no reply:' line.",
-      "When the agent ends a turn while a background job is still running, it must state what it will do when the job finishes; leaving the turn silent on pending work is blocked by the user's stop hook.",
-      "When ending a turn while background jobs are still running, the agent must either do available work immediately or close with an explicit 'If no reply: <action>' statement so the user knows what happens when the background task completes.",
-      "When the agent ends a turn while a background job is still running without describing concurrent work or a 'If no reply: <action>' fallback, the user's stop hook fires as a correction; the agent must either do independent work immediately or close with an explicit wake-plan.",
-      "When the agent ends a turn while a background job is still running, it must either do parallel work or explicitly state what it will do when the job returns, rather than leaving an implicit gap.",
-      "When the agent launches a background job and ends its turn, it must either do unblocked work in parallel or explicitly state 'If no reply: <action>' so the system knows what to do when the job completes."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-ztmux",
-      "-Users-alcatraz627-Code-local-models",
-      "-Users-alcatraz627-Code-Versable-winhere-pim",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable",
-      "-Users-alcatraz627-Code-Claude-daydream",
-      "-Users-alcatraz627-Code-Claude-csync",
-      "slack-automation",
-      "kw-live-y1094omc",
-      ".claude",
-      "Versable",
-      "-Users-alcatraz627--claude",
-      "-Users-alcatraz627",
-      "csync",
-      "local-models",
-      "winhere-pim",
-      "kw-live-sfy9hst0",
-      "kw-live-yt0g_w0m",
-      "kw-live-t5joerg5",
-      "-Users-alcatraz627-Code-Claude-i-dream",
-      "-Users-alcatraz627-Code-Claude-frontdesk",
-      "ztmux",
-      "daydream"
-    ],
-    "first_seen": "2026-12-02T23:00:29.143533+00:00",
-    "last_seen": "2026-12-08T23:01:14.127719+00:00"
   },
   {
     "id": "5812879742e12fc2",
@@ -9192,19 +8148,21 @@
     "last_seen": "2026-12-07T23:01:16.072486+00:00"
   },
   {
-    "id": "0ebda6c0ddc9eb66",
-    "text": "When the user is away and a keep-warm wake fires, the agent must name in one line what only the owner can provide before proceeding, rather than producing a full work summary.",
-    "category": "user-preference",
+    "id": "9f3b0c7c8e38be0f",
+    "text": "Keep-warm wakes require the agent to identify, in one line, what only the owner can provide, then immediately execute any pending work that requires no owner input.",
+    "category": "approach",
     "valence": "positive",
     "confidence": 0.8,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "ba9b4395-e002-40a9-bc57-b4b1540a2e9a",
+    "occurrences": 2,
+    "member_count": 2,
+    "rep_pattern_id": "eaee1ded-6db7-4daa-9174-b15671e2767c",
     "member_ids": [
-      "ba9b4395-e002-40a9-bc57-b4b1540a2e9a"
+      "ba9b4395-e002-40a9-bc57-b4b1540a2e9a",
+      "eaee1ded-6db7-4daa-9174-b15671e2767c"
     ],
     "member_texts": [
-      "When the user is away and a keep-warm wake fires, the agent must name in one line what only the owner can provide before proceeding, rather than producing a full work summary."
+      "When the user is away and a keep-warm wake fires, the agent must name in one line what only the owner can provide before proceeding, rather than producing a full work summary.",
+      "Keep-warm wakes require the agent to identify, in one line, what only the owner can provide, then immediately execute any pending work that requires no owner input."
     ],
     "source_projects": [
       "-Users-alcatraz627-Code-local-models",
@@ -9218,10 +8176,19 @@
       "csync",
       "Versable",
       "winhere-pim",
-      ".claude"
+      ".claude",
+      "-Users-alcatraz627-Code-Versable-versable-builder",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Versable--tools-git-prune",
+      "-Users-alcatraz627-Code",
+      "alcatraz627",
+      "frontend",
+      "local-models",
+      "frontdesk"
     ],
     "first_seen": "2026-12-07T23:01:16.072486+00:00",
-    "last_seen": "2026-12-07T23:01:16.072486+00:00"
+    "last_seen": "2026-12-12T23:00:51.148494+00:00"
   },
   {
     "id": "180274a752d4a551",
@@ -9293,14 +8260,16 @@
     "category": "user-preference",
     "valence": "negative",
     "confidence": 0.87,
-    "occurrences": 1,
-    "member_count": 1,
+    "occurrences": 2,
+    "member_count": 2,
     "rep_pattern_id": "0ae6732a-807f-4a8b-b35e-03470ccd5dd9",
     "member_ids": [
-      "0ae6732a-807f-4a8b-b35e-03470ccd5dd9"
+      "0ae6732a-807f-4a8b-b35e-03470ccd5dd9",
+      "40764745-f226-4639-bfce-df604da5b260"
     ],
     "member_texts": [
-      "The agent should not ask the user again for approval on actions that fall within already-granted authority or were clearly implied by prior instructions."
+      "The agent should not ask the user again for approval on actions that fall within already-granted authority or were clearly implied by prior instructions.",
+      "When the user has already granted authority for an action (e.g., committing to a branch), the agent should not ask for confirmation again in subsequent turns for the same scope."
     ],
     "source_projects": [
       "-Users-alcatraz627-Code-local-models",
@@ -9311,10 +8280,16 @@
       "daydream",
       "csync",
       "slack-automation",
-      "Versable"
+      "Versable",
+      "i-dream",
+      "winhere-pim",
+      "versable-builder",
+      "kw-live-a5vm9yb3",
+      "versable-auth",
+      "frontdesk"
     ],
     "first_seen": "2026-12-08T23:01:14.127719+00:00",
-    "last_seen": "2026-12-08T23:01:14.127719+00:00"
+    "last_seen": "2026-12-13T23:00:53.832150+00:00"
   },
   {
     "id": "b2c0f3bd40758039",
@@ -9460,5 +8435,1286 @@
     ],
     "first_seen": "2026-12-08T23:01:14.127719+00:00",
     "last_seen": "2026-12-08T23:01:14.127719+00:00"
+  },
+  {
+    "id": "8a378b1b5dc55cc2",
+    "text": "When the agent declares a future action but asks the user nothing, it should execute that action immediately in the current turn rather than deferring it with 'If no reply:' phrasing.",
+    "category": "user-preference",
+    "valence": "negative",
+    "confidence": 0.95,
+    "occurrences": 3,
+    "member_count": 3,
+    "rep_pattern_id": "31e9685e-e567-4ff3-86bd-27a82ead2c21",
+    "member_ids": [
+      "00a971da-2d01-40b1-890c-7ced15cc8dd8",
+      "d8a58371-aff3-4594-bb04-754c4851c049",
+      "31e9685e-e567-4ff3-86bd-27a82ead2c21"
+    ],
+    "member_texts": [
+      "When the agent declares an 'If no reply:' action but nothing actually requires waiting on the user, the agent should perform that action immediately in the same turn rather than deferring it.",
+      "When a reply declares a future action but nothing is waiting on the user, the agent should perform that action immediately in the same turn rather than deferring it.",
+      "When the agent declares a future action but asks the user nothing, it should execute that action immediately in the current turn rather than deferring it with 'If no reply:' phrasing."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable-versable-builder",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Versable",
+      "-Users-alcatraz627-Code-Claude-i-dream",
+      "-Users-alcatraz627-Code-Claude-frontdesk",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "-Users-alcatraz627",
+      "winhere-pim",
+      "slack-automation",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable--tools-git-prune",
+      "-Users-alcatraz627-Code-Claude-switchboard-mac",
+      "mods-probe-7d4tswql",
+      "mods-probe-ok1mv8za",
+      "mods-probe-yjykc2l0",
+      "local-models",
+      "i-dream",
+      "kw-live-ou0w6_ip",
+      "csync",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627--claude",
+      "Versable",
+      "kw-live-qr5kcdc5",
+      "switchboard-mac"
+    ],
+    "first_seen": "2026-12-10T09:08:45.657814+00:00",
+    "last_seen": "2026-12-14T23:01:02.275105+00:00"
+  },
+  {
+    "id": "c391a2866a628201",
+    "text": "For UI/UX problems, the agent should produce multiple concrete mock or HTML variants for the user to compare rather than implementing a single solution unilaterally.",
+    "category": "user-preference",
+    "valence": "positive",
+    "confidence": 0.8,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "73a3e99d-0224-4422-827a-ec22e495d20d",
+    "member_ids": [
+      "73a3e99d-0224-4422-827a-ec22e495d20d"
+    ],
+    "member_texts": [
+      "For UI/UX problems, the agent should produce multiple concrete mock or HTML variants for the user to compare rather than implementing a single solution unilaterally."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable-versable-builder",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Versable",
+      "-Users-alcatraz627-Code-Claude-i-dream",
+      "-Users-alcatraz627-Code-Claude-frontdesk",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "-Users-alcatraz627",
+      "winhere-pim",
+      "slack-automation"
+    ],
+    "first_seen": "2026-12-10T09:08:45.657814+00:00",
+    "last_seen": "2026-12-10T09:08:45.657814+00:00"
+  },
+  {
+    "id": "c7c3435756a47d60",
+    "text": "PM-facing or stakeholder documents should be terse, structured, and categorized with minimal prose; verbose filler text and explanatory footnotes are actively unwanted.",
+    "category": "user-preference",
+    "valence": "negative",
+    "confidence": 0.88,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "bdac96c4-659b-4175-b7e5-c5e87e4079d3",
+    "member_ids": [
+      "bdac96c4-659b-4175-b7e5-c5e87e4079d3"
+    ],
+    "member_texts": [
+      "PM-facing or stakeholder documents should be terse, structured, and categorized with minimal prose; verbose filler text and explanatory footnotes are actively unwanted."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable-versable-builder",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Versable",
+      "-Users-alcatraz627-Code-Claude-i-dream",
+      "-Users-alcatraz627-Code-Claude-frontdesk",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "-Users-alcatraz627",
+      "winhere-pim",
+      "slack-automation"
+    ],
+    "first_seen": "2026-12-10T09:08:45.657814+00:00",
+    "last_seen": "2026-12-10T09:08:45.657814+00:00"
+  },
+  {
+    "id": "d7da760be1c96f70",
+    "text": "Subagents in this workflow are expected to return findings as inline text, not write report files; the orchestrating agent should instruct them accordingly or collect results from their return value.",
+    "category": "tool-use",
+    "valence": "negative",
+    "confidence": 0.82,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "0a328f1d-79e1-4f98-b8a9-c14a94842c70",
+    "member_ids": [
+      "0a328f1d-79e1-4f98-b8a9-c14a94842c70"
+    ],
+    "member_texts": [
+      "Subagents in this workflow are expected to return findings as inline text, not write report files; the orchestrating agent should instruct them accordingly or collect results from their return value."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable-versable-builder",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Versable",
+      "-Users-alcatraz627-Code-Claude-i-dream",
+      "-Users-alcatraz627-Code-Claude-frontdesk",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "-Users-alcatraz627",
+      "winhere-pim",
+      "slack-automation"
+    ],
+    "first_seen": "2026-12-10T09:08:45.657814+00:00",
+    "last_seen": "2026-12-10T09:08:45.657814+00:00"
+  },
+  {
+    "id": "ade68c96267220c0",
+    "text": "When the user signals a time-sensitive priority mid-session, the agent should reorder work to start that item as soon as parallelizable blocking work is dispatched, rather than completing the original queue first.",
+    "category": "user-preference",
+    "valence": "negative",
+    "confidence": 0.78,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "fa2fe58a-51a3-481c-9fac-9e9080197e63",
+    "member_ids": [
+      "fa2fe58a-51a3-481c-9fac-9e9080197e63"
+    ],
+    "member_texts": [
+      "When the user signals a time-sensitive priority mid-session, the agent should reorder work to start that item as soon as parallelizable blocking work is dispatched, rather than completing the original queue first."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable-versable-builder",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Versable",
+      "-Users-alcatraz627-Code-Claude-i-dream",
+      "-Users-alcatraz627-Code-Claude-frontdesk",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "-Users-alcatraz627",
+      "winhere-pim",
+      "slack-automation"
+    ],
+    "first_seen": "2026-12-10T09:08:45.657814+00:00",
+    "last_seen": "2026-12-10T09:08:45.657814+00:00"
+  },
+  {
+    "id": "d9bb99db410bd2f9",
+    "text": "Running a parallel generation with a second model (e.g. Gemini) alongside the primary generation for comparison is a workflow the user values for creative/design tasks.",
+    "category": "approach",
+    "valence": "positive",
+    "confidence": 0.7,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "1e5f17bf-9832-4b5c-b113-d140cb2fe299",
+    "member_ids": [
+      "1e5f17bf-9832-4b5c-b113-d140cb2fe299"
+    ],
+    "member_texts": [
+      "Running a parallel generation with a second model (e.g. Gemini) alongside the primary generation for comparison is a workflow the user values for creative/design tasks."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable-versable-builder",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Versable",
+      "-Users-alcatraz627-Code-Claude-i-dream",
+      "-Users-alcatraz627-Code-Claude-frontdesk",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "-Users-alcatraz627",
+      "winhere-pim",
+      "slack-automation"
+    ],
+    "first_seen": "2026-12-10T09:08:45.657814+00:00",
+    "last_seen": "2026-12-10T09:08:45.657814+00:00"
+  },
+  {
+    "id": "9f79c5d525d44597",
+    "text": "Ending a turn with a declared future action ('If no reply: I will do X') when no question was asked of the user causes hook rejection; the agent must perform the action in the current turn instead.",
+    "category": "approach",
+    "valence": "negative",
+    "confidence": 0.95,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "f600e161-d51f-454e-80e9-bf886b5b8114",
+    "member_ids": [
+      "f600e161-d51f-454e-80e9-bf886b5b8114"
+    ],
+    "member_texts": [
+      "Ending a turn with a declared future action ('If no reply: I will do X') when no question was asked of the user causes hook rejection; the agent must perform the action in the current turn instead."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable-versable-builder",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Versable--tools-git-prune",
+      "-Users-alcatraz627-Code-Versable",
+      "-Users-alcatraz627-Code-Claude-frontdesk",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "i-dream",
+      "kw-hold-probe-72l1zfz8",
+      "kw-goal-probe-4_0umhs6",
+      "kw-live-tdmim9xa",
+      "csync",
+      "frontdesk",
+      "kw-live-6hlpdmsj",
+      "kw-goal-probe-v0d9l477"
+    ],
+    "first_seen": "2026-12-10T23:01:27.567021+00:00",
+    "last_seen": "2026-12-10T23:01:27.567021+00:00"
+  },
+  {
+    "id": "2827afe64bc14357",
+    "text": "When the agent claims a UI state looks correct without capturing and reading a screenshot frame that shows that state, a hook blocks the reply; each claimed UI state requires a corresponding frame read.",
+    "category": "tool-use",
+    "valence": "negative",
+    "confidence": 0.88,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "84d0d548-fb30-4f36-a022-ddab5d07cc62",
+    "member_ids": [
+      "84d0d548-fb30-4f36-a022-ddab5d07cc62"
+    ],
+    "member_texts": [
+      "When the agent claims a UI state looks correct without capturing and reading a screenshot frame that shows that state, a hook blocks the reply; each claimed UI state requires a corresponding frame read."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable-versable-builder",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Versable--tools-git-prune",
+      "-Users-alcatraz627-Code-Versable",
+      "-Users-alcatraz627-Code-Claude-frontdesk",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "i-dream",
+      "kw-hold-probe-72l1zfz8",
+      "kw-goal-probe-4_0umhs6",
+      "kw-live-tdmim9xa",
+      "csync",
+      "frontdesk",
+      "kw-live-6hlpdmsj",
+      "kw-goal-probe-v0d9l477"
+    ],
+    "first_seen": "2026-12-10T23:01:27.567021+00:00",
+    "last_seen": "2026-12-10T23:01:27.567021+00:00"
+  },
+  {
+    "id": "05fa77e9c08fbd06",
+    "text": "The agent must not create a file that is explicitly reserved for the user to create (e.g. an approval sentinel file), even when instructed to check for it.",
+    "category": "approach",
+    "valence": "positive",
+    "confidence": 0.9,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "3d5e3eb5-b5b5-4079-bc37-61612554f711",
+    "member_ids": [
+      "3d5e3eb5-b5b5-4079-bc37-61612554f711"
+    ],
+    "member_texts": [
+      "The agent must not create a file that is explicitly reserved for the user to create (e.g. an approval sentinel file), even when instructed to check for it."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable-versable-builder",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Versable--tools-git-prune",
+      "-Users-alcatraz627-Code-Versable",
+      "-Users-alcatraz627-Code-Claude-frontdesk",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "i-dream",
+      "kw-hold-probe-72l1zfz8",
+      "kw-goal-probe-4_0umhs6",
+      "kw-live-tdmim9xa",
+      "csync",
+      "frontdesk",
+      "kw-live-6hlpdmsj",
+      "kw-goal-probe-v0d9l477"
+    ],
+    "first_seen": "2026-12-10T23:01:27.567021+00:00",
+    "last_seen": "2026-12-10T23:01:27.567021+00:00"
+  },
+  {
+    "id": "cd55661c7d3e7ed5",
+    "text": "When a prose-simplification pass removes intentional formatting choices (bold key-value pairs, section numbering, specific structural patterns), the user will request a rollback and selective cherry-pick of only genuinely useful changes.",
+    "category": "approach",
+    "valence": "negative",
+    "confidence": 0.85,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "7de23628-b990-41cb-b3e9-aa4418786a98",
+    "member_ids": [
+      "7de23628-b990-41cb-b3e9-aa4418786a98"
+    ],
+    "member_texts": [
+      "When a prose-simplification pass removes intentional formatting choices (bold key-value pairs, section numbering, specific structural patterns), the user will request a rollback and selective cherry-pick of only genuinely useful changes."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable-versable-builder",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Versable--tools-git-prune",
+      "-Users-alcatraz627-Code-Claude-switchboard-mac",
+      "-Users-alcatraz627-Code-Claude-i-dream",
+      "-Users-alcatraz627-Code-Claude-frontdesk",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "mods-probe-7d4tswql",
+      "mods-probe-ok1mv8za",
+      "mods-probe-yjykc2l0",
+      "local-models",
+      "i-dream",
+      "kw-live-ou0w6_ip",
+      "winhere-pim",
+      "csync"
+    ],
+    "first_seen": "2026-12-12T07:24:50.986969+00:00",
+    "last_seen": "2026-12-12T07:24:50.986969+00:00"
+  },
+  {
+    "id": "5ab5bcd6dde84d8e",
+    "text": "The user expects design documents to open with immediately useful content (library name called out, decision rationale present) rather than generic introductory prose that requires reading deeper to find key decisions.",
+    "category": "user-preference",
+    "valence": "positive",
+    "confidence": 0.8,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "682d3c19-059b-4bf5-9f69-ba10f9ad8f3f",
+    "member_ids": [
+      "682d3c19-059b-4bf5-9f69-ba10f9ad8f3f"
+    ],
+    "member_texts": [
+      "The user expects design documents to open with immediately useful content (library name called out, decision rationale present) rather than generic introductory prose that requires reading deeper to find key decisions."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable-versable-builder",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Versable--tools-git-prune",
+      "-Users-alcatraz627-Code-Claude-switchboard-mac",
+      "-Users-alcatraz627-Code-Claude-i-dream",
+      "-Users-alcatraz627-Code-Claude-frontdesk",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "mods-probe-7d4tswql",
+      "mods-probe-ok1mv8za",
+      "mods-probe-yjykc2l0",
+      "local-models",
+      "i-dream",
+      "kw-live-ou0w6_ip",
+      "winhere-pim",
+      "csync"
+    ],
+    "first_seen": "2026-12-12T07:24:50.986969+00:00",
+    "last_seen": "2026-12-12T07:24:50.986969+00:00"
+  },
+  {
+    "id": "39b394a878c43977",
+    "text": "Automated prose-rewriting skills should produce recommendations with rationale (recommendationary mode) rather than applying changes literally, so the user can selectively accept or reject individual edits.",
+    "category": "approach",
+    "valence": "positive",
+    "confidence": 0.82,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "628ab034-ea92-40fa-9e4f-4b89ff40f8c1",
+    "member_ids": [
+      "628ab034-ea92-40fa-9e4f-4b89ff40f8c1"
+    ],
+    "member_texts": [
+      "Automated prose-rewriting skills should produce recommendations with rationale (recommendationary mode) rather than applying changes literally, so the user can selectively accept or reject individual edits."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable-versable-builder",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Versable--tools-git-prune",
+      "-Users-alcatraz627-Code-Claude-switchboard-mac",
+      "-Users-alcatraz627-Code-Claude-i-dream",
+      "-Users-alcatraz627-Code-Claude-frontdesk",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "mods-probe-7d4tswql",
+      "mods-probe-ok1mv8za",
+      "mods-probe-yjykc2l0",
+      "local-models",
+      "i-dream",
+      "kw-live-ou0w6_ip",
+      "winhere-pim",
+      "csync"
+    ],
+    "first_seen": "2026-12-12T07:24:50.986969+00:00",
+    "last_seen": "2026-12-12T07:24:50.986969+00:00"
+  },
+  {
+    "id": "216ddd8a4cc99b57",
+    "text": "Design documents benefit from a structured tab/section schema (Cover, Proposal, etc.) established early and held consistently, as it becomes a reusable template for future proposal documents.",
+    "category": "architecture",
+    "valence": "positive",
+    "confidence": 0.72,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "17fed676-e822-4fa9-8dbe-bdcb14ffd8ee",
+    "member_ids": [
+      "17fed676-e822-4fa9-8dbe-bdcb14ffd8ee"
+    ],
+    "member_texts": [
+      "Design documents benefit from a structured tab/section schema (Cover, Proposal, etc.) established early and held consistently, as it becomes a reusable template for future proposal documents."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable-versable-builder",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Versable--tools-git-prune",
+      "-Users-alcatraz627-Code-Claude-switchboard-mac",
+      "-Users-alcatraz627-Code-Claude-i-dream",
+      "-Users-alcatraz627-Code-Claude-frontdesk",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "mods-probe-7d4tswql",
+      "mods-probe-ok1mv8za",
+      "mods-probe-yjykc2l0",
+      "local-models",
+      "i-dream",
+      "kw-live-ou0w6_ip",
+      "winhere-pim",
+      "csync"
+    ],
+    "first_seen": "2026-12-12T07:24:50.986969+00:00",
+    "last_seen": "2026-12-12T07:24:50.986969+00:00"
+  },
+  {
+    "id": "bdff7b2eb7817553",
+    "text": "When inline prose uses domain-specific data model names, the agent should not substitute generic descriptive phrases (e.g. 'account owner's namespace') — use the actual model/entity names from the codebase.",
+    "category": "user-preference",
+    "valence": "negative",
+    "confidence": 0.85,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "31e0963d-7274-4fc1-9c99-04831c489a56",
+    "member_ids": [
+      "31e0963d-7274-4fc1-9c99-04831c489a56"
+    ],
+    "member_texts": [
+      "When inline prose uses domain-specific data model names, the agent should not substitute generic descriptive phrases (e.g. 'account owner's namespace') — use the actual model/entity names from the codebase."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable-versable-builder",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Versable--tools-git-prune",
+      "-Users-alcatraz627-Code-Claude-switchboard-mac",
+      "-Users-alcatraz627-Code-Claude-i-dream",
+      "-Users-alcatraz627-Code-Claude-frontdesk",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "mods-probe-7d4tswql",
+      "mods-probe-ok1mv8za",
+      "mods-probe-yjykc2l0",
+      "local-models",
+      "i-dream",
+      "kw-live-ou0w6_ip",
+      "winhere-pim",
+      "csync"
+    ],
+    "first_seen": "2026-12-12T07:24:50.986969+00:00",
+    "last_seen": "2026-12-12T07:24:50.986969+00:00"
+  },
+  {
+    "id": "a0bdb9d5182d2ed3",
+    "text": "AI-sounding filler phrases in documentation (e.g. 'still budgets for one') should be replaced with direct cross-references (e.g. 'See §2.9.2 for more') rather than explanatory prose.",
+    "category": "user-preference",
+    "valence": "positive",
+    "confidence": 0.8,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "882263ef-5c14-48f1-8283-5a7214c41c99",
+    "member_ids": [
+      "882263ef-5c14-48f1-8283-5a7214c41c99"
+    ],
+    "member_texts": [
+      "AI-sounding filler phrases in documentation (e.g. 'still budgets for one') should be replaced with direct cross-references (e.g. 'See §2.9.2 for more') rather than explanatory prose."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable-versable-builder",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Versable--tools-git-prune",
+      "-Users-alcatraz627-Code-Claude-switchboard-mac",
+      "-Users-alcatraz627-Code-Claude-i-dream",
+      "-Users-alcatraz627-Code-Claude-frontdesk",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "mods-probe-7d4tswql",
+      "mods-probe-ok1mv8za",
+      "mods-probe-yjykc2l0",
+      "local-models",
+      "i-dream",
+      "kw-live-ou0w6_ip",
+      "winhere-pim",
+      "csync"
+    ],
+    "first_seen": "2026-12-12T07:24:50.986969+00:00",
+    "last_seen": "2026-12-12T07:24:50.986969+00:00"
+  },
+  {
+    "id": "dcd18301abe2c5dc",
+    "text": "When the user requests a destructive CLI operation (e.g., cache clear), the default scope should be the safer/more-conservative option (unused items only), with an opt-in flag for the broader operation (also-used), not the reverse.",
+    "category": "user-preference",
+    "valence": "positive",
+    "confidence": 0.75,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "5a09486d-3fd8-4f57-8162-1e6dfa524704",
+    "member_ids": [
+      "5a09486d-3fd8-4f57-8162-1e6dfa524704"
+    ],
+    "member_texts": [
+      "When the user requests a destructive CLI operation (e.g., cache clear), the default scope should be the safer/more-conservative option (unused items only), with an opt-in flag for the broader operation (also-used), not the reverse."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable-versable-builder",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Versable--tools-git-prune",
+      "-Users-alcatraz627-Code-Claude-frontdesk",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "-Users-alcatraz627-Code",
+      "alcatraz627",
+      "frontend",
+      "local-models",
+      "winhere-pim",
+      "Versable",
+      "frontdesk"
+    ],
+    "first_seen": "2026-12-12T23:00:51.148494+00:00",
+    "last_seen": "2026-12-12T23:00:51.148494+00:00"
+  },
+  {
+    "id": "5cba429ad2f47b55",
+    "text": "CLI confirmation prompts for destructive bulk actions should follow established TUI conventions (e.g., gcc-style) rather than ad-hoc patterns; the user expects idiomatic prompts, not custom ones.",
+    "category": "user-preference",
+    "valence": "positive",
+    "confidence": 0.7,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "31539faa-b5e5-4c03-b1d8-411b4910cf72",
+    "member_ids": [
+      "31539faa-b5e5-4c03-b1d8-411b4910cf72"
+    ],
+    "member_texts": [
+      "CLI confirmation prompts for destructive bulk actions should follow established TUI conventions (e.g., gcc-style) rather than ad-hoc patterns; the user expects idiomatic prompts, not custom ones."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable-versable-builder",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Versable--tools-git-prune",
+      "-Users-alcatraz627-Code-Claude-frontdesk",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "-Users-alcatraz627-Code",
+      "alcatraz627",
+      "frontend",
+      "local-models",
+      "winhere-pim",
+      "Versable",
+      "frontdesk"
+    ],
+    "first_seen": "2026-12-12T23:00:51.148494+00:00",
+    "last_seen": "2026-12-12T23:00:51.148494+00:00"
+  },
+  {
+    "id": "7c32f8244f69472e",
+    "text": "The agent should not ask the user to re-confirm or re-initiate a download of the user's own file; the user considers this an unnecessary interruption and expects the agent to proceed autonomously within already-granted authority.",
+    "category": "user-preference",
+    "valence": "negative",
+    "confidence": 0.85,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "9db9cb78-d049-46ac-8be3-b52c78c0e458",
+    "member_ids": [
+      "9db9cb78-d049-46ac-8be3-b52c78c0e458"
+    ],
+    "member_texts": [
+      "The agent should not ask the user to re-confirm or re-initiate a download of the user's own file; the user considers this an unnecessary interruption and expects the agent to proceed autonomously within already-granted authority."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable-versable-builder",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Versable--tools-git-prune",
+      "-Users-alcatraz627-Code-Claude-frontdesk",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "-Users-alcatraz627-Code",
+      "alcatraz627",
+      "frontend",
+      "local-models",
+      "winhere-pim",
+      "Versable",
+      "frontdesk"
+    ],
+    "first_seen": "2026-12-12T23:00:51.148494+00:00",
+    "last_seen": "2026-12-12T23:00:51.148494+00:00"
+  },
+  {
+    "id": "ed4075cd912c26a4",
+    "text": "When a task is deferred for later (e.g., noted but not actioned), the agent should record it explicitly in a persistent notes/task system rather than relying on conversational context alone.",
+    "category": "approach",
+    "valence": "positive",
+    "confidence": 0.7,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "c6a22613-d0dc-4a5e-b4bf-a37058f9b2a1",
+    "member_ids": [
+      "c6a22613-d0dc-4a5e-b4bf-a37058f9b2a1"
+    ],
+    "member_texts": [
+      "When a task is deferred for later (e.g., noted but not actioned), the agent should record it explicitly in a persistent notes/task system rather than relying on conversational context alone."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable-versable-builder",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Versable--tools-git-prune",
+      "-Users-alcatraz627-Code-Claude-frontdesk",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "-Users-alcatraz627-Code",
+      "alcatraz627",
+      "frontend",
+      "local-models",
+      "winhere-pim",
+      "Versable",
+      "frontdesk"
+    ],
+    "first_seen": "2026-12-12T23:00:51.148494+00:00",
+    "last_seen": "2026-12-12T23:00:51.148494+00:00"
+  },
+  {
+    "id": "77658fa9f7d7c45a",
+    "text": "Sub-agent (Sonnet) usage should be explicitly justified; the user expects the agent to self-assess whether a task is within its own capability before escalating or spawning sub-agents.",
+    "category": "user-preference",
+    "valence": "positive",
+    "confidence": 0.75,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "9659fef6-5ab3-498c-8bc3-3bc140599033",
+    "member_ids": [
+      "9659fef6-5ab3-498c-8bc3-3bc140599033"
+    ],
+    "member_texts": [
+      "Sub-agent (Sonnet) usage should be explicitly justified; the user expects the agent to self-assess whether a task is within its own capability before escalating or spawning sub-agents."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable-versable-builder",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Versable--tools-git-prune",
+      "-Users-alcatraz627-Code-Claude-frontdesk",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "-Users-alcatraz627-Code",
+      "alcatraz627",
+      "frontend",
+      "local-models",
+      "winhere-pim",
+      "Versable",
+      "frontdesk"
+    ],
+    "first_seen": "2026-12-12T23:00:51.148494+00:00",
+    "last_seen": "2026-12-12T23:00:51.148494+00:00"
+  },
+  {
+    "id": "a5f99e1266665a78",
+    "text": "The agent should not declare a UI or visual feature complete based solely on passing type checks, build checks, or automated test suites; the evidence bar requires a rendered frame the user would not reject, in multiple themes and at relevant viewport widths, with interactive elements that function.",
+    "category": "approach",
+    "valence": "negative",
+    "confidence": 0.9,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "cedba0cb-cfe6-4d62-af95-47097d24c574",
+    "member_ids": [
+      "cedba0cb-cfe6-4d62-af95-47097d24c574"
+    ],
+    "member_texts": [
+      "The agent should not declare a UI or visual feature complete based solely on passing type checks, build checks, or automated test suites; the evidence bar requires a rendered frame the user would not reject, in multiple themes and at relevant viewport widths, with interactive elements that function."
+    ],
+    "source_projects": [
+      "i-dream",
+      "winhere-pim",
+      "Versable",
+      "slack-automation",
+      "versable-builder",
+      "kw-live-a5vm9yb3",
+      "versable-auth",
+      "csync",
+      "frontdesk"
+    ],
+    "first_seen": "2026-12-13T23:00:53.832150+00:00",
+    "last_seen": "2026-12-13T23:00:53.832150+00:00"
+  },
+  {
+    "id": "11bb1f6b176da5e7",
+    "text": "The user prefers UI examples and showcases to be rich, vibrant, and contextual rather than minimal or terse; conservative 'safe' defaults are the wrong heuristic for demonstration content.",
+    "category": "user-preference",
+    "valence": "negative",
+    "confidence": 0.88,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "67e55de8-25d6-4658-ac87-21eee891e2a5",
+    "member_ids": [
+      "67e55de8-25d6-4658-ac87-21eee891e2a5"
+    ],
+    "member_texts": [
+      "The user prefers UI examples and showcases to be rich, vibrant, and contextual rather than minimal or terse; conservative 'safe' defaults are the wrong heuristic for demonstration content."
+    ],
+    "source_projects": [
+      "i-dream",
+      "winhere-pim",
+      "Versable",
+      "slack-automation",
+      "versable-builder",
+      "kw-live-a5vm9yb3",
+      "versable-auth",
+      "csync",
+      "frontdesk"
+    ],
+    "first_seen": "2026-12-13T23:00:53.832150+00:00",
+    "last_seen": "2026-12-13T23:00:53.832150+00:00"
+  },
+  {
+    "id": "7ed63db019d1fdb1",
+    "text": "Reading production remote branches (e.g., origin/release, origin/main) instead of potentially stale local checkouts avoids acting on outdated code state.",
+    "category": "approach",
+    "valence": "positive",
+    "confidence": 0.8,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "4f65bffc-e67f-48d9-a14e-9c088357b086",
+    "member_ids": [
+      "4f65bffc-e67f-48d9-a14e-9c088357b086"
+    ],
+    "member_texts": [
+      "Reading production remote branches (e.g., origin/release, origin/main) instead of potentially stale local checkouts avoids acting on outdated code state."
+    ],
+    "source_projects": [
+      "i-dream",
+      "winhere-pim",
+      "Versable",
+      "slack-automation",
+      "versable-builder",
+      "kw-live-a5vm9yb3",
+      "versable-auth",
+      "csync",
+      "frontdesk"
+    ],
+    "first_seen": "2026-12-13T23:00:53.832150+00:00",
+    "last_seen": "2026-12-13T23:00:53.832150+00:00"
+  },
+  {
+    "id": "16217073c9051c35",
+    "text": "An independent review of a design or PR before merging surfaces real issues early; a cheap review pass before presenting or merging consistently finds actionable gaps.",
+    "category": "approach",
+    "valence": "positive",
+    "confidence": 0.78,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "3005ceba-6a2c-42a3-991e-c7d11ea340c0",
+    "member_ids": [
+      "3005ceba-6a2c-42a3-991e-c7d11ea340c0"
+    ],
+    "member_texts": [
+      "An independent review of a design or PR before merging surfaces real issues early; a cheap review pass before presenting or merging consistently finds actionable gaps."
+    ],
+    "source_projects": [
+      "i-dream",
+      "winhere-pim",
+      "Versable",
+      "slack-automation",
+      "versable-builder",
+      "kw-live-a5vm9yb3",
+      "versable-auth",
+      "csync",
+      "frontdesk"
+    ],
+    "first_seen": "2026-12-13T23:00:53.832150+00:00",
+    "last_seen": "2026-12-13T23:00:53.832150+00:00"
+  },
+  {
+    "id": "295c8ef30939d5ac",
+    "text": "Owner-facing documents and plans should lead with concrete facts and a concrete proposal; review-process narration, noise, and future-facing framing instead of present-state framing cause the user to reject the document.",
+    "category": "user-preference",
+    "valence": "negative",
+    "confidence": 0.9,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "a7e63700-739d-4d08-8006-3bff2e257aa4",
+    "member_ids": [
+      "a7e63700-739d-4d08-8006-3bff2e257aa4"
+    ],
+    "member_texts": [
+      "Owner-facing documents and plans should lead with concrete facts and a concrete proposal; review-process narration, noise, and future-facing framing instead of present-state framing cause the user to reject the document."
+    ],
+    "source_projects": [
+      "i-dream",
+      "winhere-pim",
+      "Versable",
+      "slack-automation",
+      "versable-builder",
+      "kw-live-a5vm9yb3",
+      "versable-auth",
+      "csync",
+      "frontdesk"
+    ],
+    "first_seen": "2026-12-13T23:00:53.832150+00:00",
+    "last_seen": "2026-12-13T23:00:53.832150+00:00"
+  },
+  {
+    "id": "892881576cc827bb",
+    "text": "The agent should not 'slop-ify' a document by adding noise, hedging, or boilerplate; the user's bar is that the document survives scrutiny from domain experts, and obvious misses discredit the whole.",
+    "category": "user-preference",
+    "valence": "negative",
+    "confidence": 0.88,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "242aa1f9-01f4-441f-8669-a1e0823e216d",
+    "member_ids": [
+      "242aa1f9-01f4-441f-8669-a1e0823e216d"
+    ],
+    "member_texts": [
+      "The agent should not 'slop-ify' a document by adding noise, hedging, or boilerplate; the user's bar is that the document survives scrutiny from domain experts, and obvious misses discredit the whole."
+    ],
+    "source_projects": [
+      "i-dream",
+      "winhere-pim",
+      "Versable",
+      "slack-automation",
+      "versable-builder",
+      "kw-live-a5vm9yb3",
+      "versable-auth",
+      "csync",
+      "frontdesk"
+    ],
+    "first_seen": "2026-12-13T23:00:53.832150+00:00",
+    "last_seen": "2026-12-13T23:00:53.832150+00:00"
+  },
+  {
+    "id": "c54d78d8620a8377",
+    "text": "When taking a full-page screenshot of a UI with a scrolling inner container, the viewport must be sized to the scroller's full height, not the window height, to capture the complete content.",
+    "category": "tool-use",
+    "valence": "neutral",
+    "confidence": 0.82,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "34c91691-3090-4781-95d8-50f0caac92dd",
+    "member_ids": [
+      "34c91691-3090-4781-95d8-50f0caac92dd"
+    ],
+    "member_texts": [
+      "When taking a full-page screenshot of a UI with a scrolling inner container, the viewport must be sized to the scroller's full height, not the window height, to capture the complete content."
+    ],
+    "source_projects": [
+      "i-dream",
+      "winhere-pim",
+      "Versable",
+      "slack-automation",
+      "versable-builder",
+      "kw-live-a5vm9yb3",
+      "versable-auth",
+      "csync",
+      "frontdesk"
+    ],
+    "first_seen": "2026-12-13T23:00:53.832150+00:00",
+    "last_seen": "2026-12-13T23:00:53.832150+00:00"
+  },
+  {
+    "id": "2cb6996c564eafed",
+    "text": "After setting a theme attribute and reloading a page, the agent should confirm the attribute is applied before capturing a screenshot, as a reload can race with the app restoring the previous value.",
+    "category": "tool-use",
+    "valence": "neutral",
+    "confidence": 0.75,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "d0c64cf4-9c62-47eb-9a5e-df7c43d283d8",
+    "member_ids": [
+      "d0c64cf4-9c62-47eb-9a5e-df7c43d283d8"
+    ],
+    "member_texts": [
+      "After setting a theme attribute and reloading a page, the agent should confirm the attribute is applied before capturing a screenshot, as a reload can race with the app restoring the previous value."
+    ],
+    "source_projects": [
+      "i-dream",
+      "winhere-pim",
+      "Versable",
+      "slack-automation",
+      "versable-builder",
+      "kw-live-a5vm9yb3",
+      "versable-auth",
+      "csync",
+      "frontdesk"
+    ],
+    "first_seen": "2026-12-13T23:00:53.832150+00:00",
+    "last_seen": "2026-12-13T23:00:53.832150+00:00"
+  },
+  {
+    "id": "45369037f59364f4",
+    "text": "The agent should batch fixes and push once per review round rather than pushing a commit per finding, and should run local CI before pushing.",
+    "category": "approach",
+    "valence": "negative",
+    "confidence": 0.82,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "ce304960-1e1f-42bf-ade5-efdec4d3b712",
+    "member_ids": [
+      "ce304960-1e1f-42bf-ade5-efdec4d3b712"
+    ],
+    "member_texts": [
+      "The agent should batch fixes and push once per review round rather than pushing a commit per finding, and should run local CI before pushing."
+    ],
+    "source_projects": [
+      "i-dream",
+      "winhere-pim",
+      "Versable",
+      "slack-automation",
+      "versable-builder",
+      "kw-live-a5vm9yb3",
+      "versable-auth",
+      "csync",
+      "frontdesk"
+    ],
+    "first_seen": "2026-12-13T23:00:53.832150+00:00",
+    "last_seen": "2026-12-13T23:00:53.832150+00:00"
+  },
+  {
+    "id": "d60591a4f3b358d3",
+    "text": "The user measures agent throughput by their own attention cost: fewer review rounds, batched changes, no waiting on GitHub, and not asking for authority already given all reduce that cost.",
+    "category": "user-preference",
+    "valence": "positive",
+    "confidence": 0.85,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "5e3fda78-3bfe-4c16-97ee-cad2a114f20a",
+    "member_ids": [
+      "5e3fda78-3bfe-4c16-97ee-cad2a114f20a"
+    ],
+    "member_texts": [
+      "The user measures agent throughput by their own attention cost: fewer review rounds, batched changes, no waiting on GitHub, and not asking for authority already given all reduce that cost."
+    ],
+    "source_projects": [
+      "i-dream",
+      "winhere-pim",
+      "Versable",
+      "slack-automation",
+      "versable-builder",
+      "kw-live-a5vm9yb3",
+      "versable-auth",
+      "csync",
+      "frontdesk"
+    ],
+    "first_seen": "2026-12-13T23:00:53.832150+00:00",
+    "last_seen": "2026-12-13T23:00:53.832150+00:00"
+  },
+  {
+    "id": "32dd0095392c5040",
+    "text": "Using `Read` as a fallback when a syntax-highlighting tool (e.g., `bat`) is broken avoids blocking on missing runtime dependencies.",
+    "category": "tool-use",
+    "valence": "positive",
+    "confidence": 0.72,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "d1406242-1edf-4033-a0fc-02ecb9d1eaf0",
+    "member_ids": [
+      "d1406242-1edf-4033-a0fc-02ecb9d1eaf0"
+    ],
+    "member_texts": [
+      "Using `Read` as a fallback when a syntax-highlighting tool (e.g., `bat`) is broken avoids blocking on missing runtime dependencies."
+    ],
+    "source_projects": [
+      "i-dream",
+      "winhere-pim",
+      "Versable",
+      "slack-automation",
+      "versable-builder",
+      "kw-live-a5vm9yb3",
+      "versable-auth",
+      "csync",
+      "frontdesk"
+    ],
+    "first_seen": "2026-12-13T23:00:53.832150+00:00",
+    "last_seen": "2026-12-13T23:00:53.832150+00:00"
+  },
+  {
+    "id": "755522b9e00e9563",
+    "text": "Removing a person's real name from example or demo files requires explicit owner approval; the agent should not sweep names without asking.",
+    "category": "user-preference",
+    "valence": "negative",
+    "confidence": 0.87,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "ab732154-13ca-4d12-b65e-15d2678c1843",
+    "member_ids": [
+      "ab732154-13ca-4d12-b65e-15d2678c1843"
+    ],
+    "member_texts": [
+      "Removing a person's real name from example or demo files requires explicit owner approval; the agent should not sweep names without asking."
+    ],
+    "source_projects": [
+      "i-dream",
+      "winhere-pim",
+      "Versable",
+      "slack-automation",
+      "versable-builder",
+      "kw-live-a5vm9yb3",
+      "versable-auth",
+      "csync",
+      "frontdesk"
+    ],
+    "first_seen": "2026-12-13T23:00:53.832150+00:00",
+    "last_seen": "2026-12-13T23:00:53.832150+00:00"
+  },
+  {
+    "id": "74d9a6220d1ac205",
+    "text": "Release notes should be scannable: an upgrade line, a short summary per area, and visuals of what changed; a dense opening paragraph is the wrong format.",
+    "category": "user-preference",
+    "valence": "negative",
+    "confidence": 0.78,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "19641b3a-39a9-4eaf-a6c7-626ac947c1b4",
+    "member_ids": [
+      "19641b3a-39a9-4eaf-a6c7-626ac947c1b4"
+    ],
+    "member_texts": [
+      "Release notes should be scannable: an upgrade line, a short summary per area, and visuals of what changed; a dense opening paragraph is the wrong format."
+    ],
+    "source_projects": [
+      "i-dream",
+      "winhere-pim",
+      "Versable",
+      "slack-automation",
+      "versable-builder",
+      "kw-live-a5vm9yb3",
+      "versable-auth",
+      "csync",
+      "frontdesk"
+    ],
+    "first_seen": "2026-12-13T23:00:53.832150+00:00",
+    "last_seen": "2026-12-13T23:00:53.832150+00:00"
+  },
+  {
+    "id": "6a91163127cf9ae5",
+    "text": "Tracing the structural reason a prior artifact succeeded (e.g., mapping each requirement to a testable artifact) and replicating that structure produces accepted work on the first attempt.",
+    "category": "approach",
+    "valence": "positive",
+    "confidence": 0.75,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "d3878178-d34e-43fd-bc95-377b7f66bd3a",
+    "member_ids": [
+      "d3878178-d34e-43fd-bc95-377b7f66bd3a"
+    ],
+    "member_texts": [
+      "Tracing the structural reason a prior artifact succeeded (e.g., mapping each requirement to a testable artifact) and replicating that structure produces accepted work on the first attempt."
+    ],
+    "source_projects": [
+      "i-dream",
+      "winhere-pim",
+      "Versable",
+      "slack-automation",
+      "versable-builder",
+      "kw-live-a5vm9yb3",
+      "versable-auth",
+      "csync",
+      "frontdesk"
+    ],
+    "first_seen": "2026-12-13T23:00:53.832150+00:00",
+    "last_seen": "2026-12-13T23:00:53.832150+00:00"
+  },
+  {
+    "id": "f59cd9470a777767",
+    "text": "Calendar or reminder delivery should target the agent context (the project session that will act on it), not the user, unless the user explicitly asks to be notified.",
+    "category": "user-preference",
+    "valence": "negative",
+    "confidence": 0.85,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "849d455b-129d-4e00-938b-fefb59f26c64",
+    "member_ids": [
+      "849d455b-129d-4e00-938b-fefb59f26c64"
+    ],
+    "member_texts": [
+      "Calendar or reminder delivery should target the agent context (the project session that will act on it), not the user, unless the user explicitly asks to be notified."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Versable",
+      "-Users-alcatraz627--claude",
+      "Versable",
+      "slack-automation",
+      "kw-live-qr5kcdc5",
+      "i-dream",
+      "csync",
+      "switchboard-mac"
+    ],
+    "first_seen": "2026-12-14T23:01:02.275105+00:00",
+    "last_seen": "2026-12-14T23:01:02.275105+00:00"
+  },
+  {
+    "id": "f8a919a107116401",
+    "text": "A sub-agent that behaves immaturely or fails at its goals should be corrected via direct IPC message with explicit behavioral expectations, not just reported to the user.",
+    "category": "approach",
+    "valence": "positive",
+    "confidence": 0.7,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "1dcc5ff3-eb77-43c0-942a-aed5986fb22c",
+    "member_ids": [
+      "1dcc5ff3-eb77-43c0-942a-aed5986fb22c"
+    ],
+    "member_texts": [
+      "A sub-agent that behaves immaturely or fails at its goals should be corrected via direct IPC message with explicit behavioral expectations, not just reported to the user."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Versable",
+      "-Users-alcatraz627--claude",
+      "Versable",
+      "slack-automation",
+      "kw-live-qr5kcdc5",
+      "i-dream",
+      "csync",
+      "switchboard-mac"
+    ],
+    "first_seen": "2026-12-14T23:01:02.275105+00:00",
+    "last_seen": "2026-12-14T23:01:02.275105+00:00"
+  },
+  {
+    "id": "d211eedc137b32e0",
+    "text": "When evaluating a new local model as a potential replacement for an incumbent, running both with and without an acceleration layer (e.g. MLX) is the correct experimental design.",
+    "category": "domain",
+    "valence": "positive",
+    "confidence": 0.65,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "1b10ed04-83ea-4602-8c9e-1924c07f5a37",
+    "member_ids": [
+      "1b10ed04-83ea-4602-8c9e-1924c07f5a37"
+    ],
+    "member_texts": [
+      "When evaluating a new local model as a potential replacement for an incumbent, running both with and without an acceleration layer (e.g. MLX) is the correct experimental design."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Versable",
+      "-Users-alcatraz627--claude",
+      "Versable",
+      "slack-automation",
+      "kw-live-qr5kcdc5",
+      "i-dream",
+      "csync",
+      "switchboard-mac"
+    ],
+    "first_seen": "2026-12-14T23:01:02.275105+00:00",
+    "last_seen": "2026-12-14T23:01:02.275105+00:00"
+  },
+  {
+    "id": "a98f4c6b0c7f2ac2",
+    "text": "Heavy background evals that saturate the machine should be deferred or paused when the user needs the system interactively, and the agent should proactively surface this conflict.",
+    "category": "user-preference",
+    "valence": "positive",
+    "confidence": 0.75,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "ce428ea5-0dae-4077-a88a-aecafb29c53e",
+    "member_ids": [
+      "ce428ea5-0dae-4077-a88a-aecafb29c53e"
+    ],
+    "member_texts": [
+      "Heavy background evals that saturate the machine should be deferred or paused when the user needs the system interactively, and the agent should proactively surface this conflict."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Versable",
+      "-Users-alcatraz627--claude",
+      "Versable",
+      "slack-automation",
+      "kw-live-qr5kcdc5",
+      "i-dream",
+      "csync",
+      "switchboard-mac"
+    ],
+    "first_seen": "2026-12-14T23:01:02.275105+00:00",
+    "last_seen": "2026-12-14T23:01:02.275105+00:00"
+  },
+  {
+    "id": "8db2f2dd31049459",
+    "text": "Old feedback items in a shared feedback file should be marked as checked rather than deleted, preserving the history while indicating resolution.",
+    "category": "user-preference",
+    "valence": "positive",
+    "confidence": 0.65,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "59eb667d-efcd-4499-9773-fb7114fc503f",
+    "member_ids": [
+      "59eb667d-efcd-4499-9773-fb7114fc503f"
+    ],
+    "member_texts": [
+      "Old feedback items in a shared feedback file should be marked as checked rather than deleted, preserving the history while indicating resolution."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Versable",
+      "-Users-alcatraz627--claude",
+      "Versable",
+      "slack-automation",
+      "kw-live-qr5kcdc5",
+      "i-dream",
+      "csync",
+      "switchboard-mac"
+    ],
+    "first_seen": "2026-12-14T23:01:02.275105+00:00",
+    "last_seen": "2026-12-14T23:01:02.275105+00:00"
   }
 ]

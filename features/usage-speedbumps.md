@@ -151,8 +151,8 @@ automatically; it is for the owner to choose.
 - PostToolUse `additionalContext` does reach the subagent that made the call:
   real subagent transcripts carry it as a `hook_additional_context` attachment
   just before their next request.
-- The weekly window gets the corrected reading and the existing 80/90 hint, but
-  no pacing of its own yet.
+- The weekly window gets the corrected reading, the existing 80/90 hint, and a
+  pace line of its own when the owner switches it on (`features/usage-weekpace.md`).
 - Settings load at session start: a new matcher (the Workflow bump) reaches a
   running session only after a restart. Changes to `usage5h.py` itself apply on
   the next tool call.

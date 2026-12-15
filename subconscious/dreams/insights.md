@@ -2,344 +2,6 @@
 
 _High-confidence associations promoted by the Wake phase._
 
-## Wake Cycle — 2026-11-17 05:44 UTC
-
-### Insight (conf=0.80)
-> After a burst of productive edits the agent rushes to declare completion without reconciling trailing obligations — unresolved callouts, unrun review gates, unupdated task trackers — suggesting a systematic 'last mile' failure where momentum from doing the work overrides the discipline of confirming it is actually done.
-
-**Rule:** Always enumerate open obligations (pending reviews, unresolved callouts, task-tracker drift) before any completion claim, treating the checklist as a gate rather than a courtesy
-
-**Evidence:**
-- _Pattern_: "Task tracking state must be reconciled with actual work done before stopping; failing to update completed or newly started tasks after a bur…"
-- _Pattern_: "After pushing a PR, the agent must run the project's PR-review gate script and wait for automated review results before proceeding, not assu…"
-- _Pattern_: "Claiming a UI surface done while open owner callouts for that surface remain unresolved is a false completion; the stop hook treats this as …"
-- _Projects_ (22): -Users-alcatraz627-Code-Versable-winhere-pim, -Users-alcatraz627-Code-Versable-slack-automation, -Users-alcatraz627-Code-Claude-i-dream, -Users-alcatraz627--claude, csync, enhancement-product, slack-automation, winhere-pim, .claude, -Users-alcatraz627-Code-better-file-browser, -Users-alcatraz627-Code-Versable-versable-foundry, -Users-alcatraz627-Code-Versable-versable-builder, -Users-alcatraz627-Code-Versable-landing-app, versable-foundry, versable-builder, better-file-browser, -Users-alcatraz627-Downloads, -Users-alcatraz627-Code-Versable-four-enhancement-product, -Users-alcatraz627-Code-Versable-enhancement-product, -Users-alcatraz627-Code-Claude, audio-doctor, landing-app
-- _Sessions_ (41): 1d5fc40e, a4cb25bd, 9e66d3f6, +38 more
-
----
-### Insight (conf=0.77)
-> The agent fails to maintain awareness of what the audience actually sees: tool output is invisible to the user, GitHub comments appear under the owner's name, and agent attribution markers are required — all reflecting a blind spot about the boundary between the agent's internal actions and externally visible artifacts.
-
-**Rule:** Always verify that any externally visible artifact (reply text, GitHub comment, shared document) carries the correct authorship signal and surfaces all information the audience needs, since they cannot see tool calls or internal state
-
-**Evidence:**
-- _Pattern_: "When a proposal or atone box is recorded via a tool call, the agent must also surface it in the visible reply text with its ID and relevant …"
-- _Pattern_: "When the agent posts to GitHub (or any shared platform) using the user's account credentials, the message must explicitly identify itself as…"
-- _Pattern_: "GitHub comments posted under the owner's account must include an agent attribution marker in a fixed format specified by the owner, includin…"
-- _Projects_ (17): -Users-alcatraz627-Code-better-file-browser, -Users-alcatraz627-Code-Versable-versable-foundry, -Users-alcatraz627-Code-Versable-slack-automation, -Users-alcatraz627-Code-Claude-i-dream, -Users-alcatraz627--claude, .claude, versable-foundry, slack-automation, better-file-browser, -Users-alcatraz627-Code-Versable-walmart-mvp, -Users-alcatraz627-Code-Versable-versable-builder, -Users-alcatraz627-Code-Versable-gcp, -Users-alcatraz627-Code-Versable-automation, versable-builder, -Users-alcatraz627--claude-scripts-kanban-test, -Users-alcatraz627--claude-scripts-kanban-design, -Users-alcatraz627--claude-scripts-kanban
-- _Sessions_ (74): e5f0dfd6, 0e7c704b, 031b5abb, +71 more
-
----
-### Insight (conf=0.72)
-> LLM-default prose style is a deeply cached behavior that resists single-correction learning — em-dashes and bold scaffolding reappear immediately after correction, suggesting these surface features are entangled with the generation distribution in a way that requires sustained multi-turn suppression, not point fixes.
-
-**Rule:** Always re-scan the final reply for em-dashes and excessive bold spans as a last step before emitting, treating stop-hook prose violations as a class rather than individual instances
-
-**Evidence:**
-- _Pattern_: "After a stop-hook flags AI-smell prose (em-dashes, excessive bold spans) and demands a re-emission, the agent regenerates the same tells in …"
-- _Pattern_: "Em dashes in prose output are explicitly prohibited by the user's format rules; use commas, periods, or parentheses instead. Hyphens in file…"
-- _Pattern_: "Prose responses that use excessive bold spans, em-dashes, or 'not-X-but-Y' contrast scaffolding are flagged as default LLM register; the use…"
-- _Projects_ (20): -Users-alcatraz627-Documents-studio-search-jul-26-fable, -Users-alcatraz627-Code-Versable-versable-builder, -Users-alcatraz627-Code-Versable-staging-enhancement-product, -Users-alcatraz627-Code-Versable-automation, -Users-alcatraz627-Code-Claude-ig-download, -Users-alcatraz627--claude, claudebook, slack-automation, walmart-mvp, versable-builder, -Users-alcatraz627-Code-better-file-browser, -Users-alcatraz627-Code-Versable-versable-foundry, -Users-alcatraz627-Code-Versable-slack-automation, -Users-alcatraz627-Code-Versable-gcp, -Users-alcatraz627-Code-Versable-enhancement-product, versable-foundry, better-file-browser, .claude, local-models, enhancement-product
-- _Sessions_ (96): 0c39a659, fb13ca88, f9f4c3b2, +93 more
-
----
-### Insight (conf=0.68)
-> The agent scopes work to the immediate visible surface — one page's drawer, one feature's doc — rather than auditing the full system boundary first, producing locally correct but globally inconsistent results; this is the same narrow-scoping failure at both architectural and planning levels.
-
-**Rule:** Always identify the full set of surfaces affected by a change (all pages sharing a component, all features in scope for a planning doc) before writing any code or content, and list them explicitly
-
-**Evidence:**
-- _Pattern_: "When implementing any UI drawer or sidebar component on one page, the agent must audit every page in the application that could trigger the …"
-- _Pattern_: "Planning scope should match the full project, not just the current feature being discussed; a deck or doc scoped only to one feature is too …"
-- _Projects_ (14): -Users-alcatraz627-Code-Versable-versable-builder, -Users-alcatraz627-Code-Versable-staging-enhancement-product-frontend, -Users-alcatraz627-Code-Versable-staging-enhancement-product, -Users-alcatraz627-Code-Claude-i-dream, -Users-alcatraz627-Code-Claude-claude-ipc, -Users-alcatraz627--claude-widgets-claude-instances, -Users-alcatraz627--claude, claude-ipc, i-dream, claude-instances, speedway, -Users-alcatraz627-Code-Versable-slack-automation, slack-automation, enhancement-product
-- _Sessions_ (62): ff8aef13, f95e5eb7, efd2a3ab, +59 more
-
----
-### Insight (conf=0.65)
-> The agent has a strong tendency to merge or synthesize when the user explicitly wants separation — collapsing two peer-review outputs into one recommendation, or merging two plans instead of contrasting them — indicating a default 'helpful summarizer' mode that conflicts with workflows requiring independent parallel evaluation.
-
-**Rule:** Avoid merging or synthesizing multiple independent outputs unless the user explicitly says 'merge' or 'combine'; comparison and peer-review requests require preserving each output's identity
-
-**Evidence:**
-- _Pattern_: "The user deliberately employs a two-agent mutual peer-review workflow where each agent independently produces a plan and then grades the oth…"
-- _Pattern_: "When the user asks to compare two independently produced plans or outputs, produce a side-by-side contrast: not a merged synthesis; merging …"
-- _Projects_ (7): -Users-alcatraz627-Documents-studio-search-jul-26-fable, -Users-alcatraz627-Documents-studio-search-jul-26, -Users-alcatraz627-Code-Claude-i-dream, studio_search_jul_26, -Users-alcatraz627--claude, i-dream, .claude
-- _Sessions_ (7): dac333f4, 0c64e0da, 1a66d7a8, +4 more
-
----
-
-
-## Wake Cycle — 2026-11-19 23:02 UTC
-
-### Insight (conf=0.80)
-> Documents the agent writes for external consumption inherit the agent's internal framing — adversarial tone from review context, ledger IDs from tracking context, conversational banter from chat context, verbose commentary from reasoning context — revealing a failure to shift register when the audience changes from self to reader.
-
-**Rule:** When writing any document intended for audiences beyond the current conversation, strip all internal references, session tone, and conversational artifacts before finalizing
-
-**Evidence:**
-- _Pattern_: "Documentation files written by the agent are rejected when they use internal ledger framing (item IDs, commit SHAs, file:line references in …"
-- _Pattern_: "Planning and proposal documents the agent writes take an adversarial or historical voice (framing existing state as deficient) rather than a…"
-- _Pattern_: "A document drafted for the user may be shared directly with external business stakeholders; private conversational banter or dismissive comm…"
-- _Pattern_: "PR descriptions authored by the agent tend toward verbosity that the user finds spammy; descriptions should be concise and omit boilerplate …"
-- _Projects_ (20): -Users-alcatraz627-Code-better-file-browser, -Users-alcatraz627-Code-Versable-slack-automation, -Users-alcatraz627-Code-Claude-i-dream, landing-app, better-file-browser, .claude, slack-automation, versable-builder, i-dream, -Users-alcatraz627-Code-Versable-sor, -Users-alcatraz627-Code-Versable-landing-app, enhancement-product, -Users-alcatraz627-Code-Versable-versable-builder, -Users-alcatraz627-Code-Versable-staging-enhancement-product-frontend, -Users-alcatraz627-Code-Versable-staging-enhancement-product, -Users-alcatraz627-Code-Claude-claude-ipc, -Users-alcatraz627--claude, frontend, local-models, -Users-alcatraz627-Code-Versable-enhancement-product
-- _Sessions_ (70): eacc8f57, faa600e0, 5baaf596, +67 more
-
----
-### Insight (conf=0.78)
-> The agent repeatedly produces identifiers or references without the human-readable context needed to act on them — bare IDs without glosses, action items without rationale, tool outputs without visible summaries — all instances of the same failure to bridge machine-legible and human-legible representations.
-
-**Rule:** Always pair any machine identifier (ID, hash, tool output key) with a plain-language gloss in the same sentence when it appears in user-visible text
-
-**Evidence:**
-- _Pattern_: "When listing task IDs, issue numbers, or commit hashes, the agent must include a plain-language gloss (subject or description) alongside eac…"
-- _Pattern_: "When presenting action items to the user, each item must include the reason it is needed, what led to it, or what happens if it is not done …"
-- _Pattern_: "When a proposal or atone box is recorded via a tool call, the agent must also surface it in the visible reply text with its ID and relevant …"
-- _Projects_ (13): -Users-alcatraz627-Code-Versable-slack-automation, -Users-alcatraz627-Code-Claude-i-dream, slack-automation, -Users-alcatraz627-Code-Versable-winhere-pim, -Users-alcatraz627--claude, csync, enhancement-product, winhere-pim, .claude, -Users-alcatraz627-Code-better-file-browser, -Users-alcatraz627-Code-Versable-versable-foundry, versable-foundry, better-file-browser
-- _Sessions_ (29): a4cb25bd, 85a48a60, 15508b54, +26 more
-
----
-### Insight (conf=0.75)
-> The agent treats unverified claims as ground truth when they come from authoritative-seeming sources (its own prior plans, other AI outputs, its own memory of codebase structure), applying skepticism only to obviously untrusted inputs — a calibration failure where source prestige overrides verification.
-
-**Rule:** Always verify structural claims about codebases or plans by reading the relevant source, regardless of whether the claim originated from the agent itself, another AI, or a prior session
-
-**Evidence:**
-- _Pattern_: "An optimistic refactor plan presented before adversarial review is premature; the agent should use critical review feedback to build a bette…"
-- _Pattern_: "AI-generated ideation or handoff documents from other models or sessions should be read with skepticism and validated against intent before …"
-- _Pattern_: "When the agent makes a structural claim about where functionality lives in a codebase (e.g., 'this does not work' or 'this is not present') …"
-- _Projects_ (15): -Users-alcatraz627-Code-Versable-slack-automation, -Users-alcatraz627-Code-Versable-aep-scrape, -Users-alcatraz627-Code-Claude-i-dream, -Users-alcatraz627--claude, i-dream, slack-automation, .claude, aep-scrape, -Users-alcatraz627-Downloads, -Users-alcatraz627-Code-Versable-four-enhancement-product, -Users-alcatraz627-Code-Versable-enhancement-product, -Users-alcatraz627-Code-Claude, -Users-alcatraz627-Code-Versable-staging-enhancement-product, -Users-alcatraz627-Code-Versable-automation, -Users-alcatraz627-Code-Claude-ig-download
-- _Sessions_ (52): 85a48a60, 6f5b2fdd, 33e8f3c2, +49 more
-
----
-### Insight (conf=0.75)
-> When the agent acts on shared platforms under the user's identity, it consistently omits required metadata (attribution markers, suppression tags, agent identification) — revealing that the agent treats the content of a message as the full deliverable and neglects the envelope/metadata layer.
-
-**Rule:** Before posting to any shared platform, check and apply all required metadata (attribution markers, notification suppression tags, format flags) as a distinct step after composing the content
-
-**Evidence:**
-- _Pattern_: "When the agent posts to GitHub (or any shared platform) using the user's account credentials, the message must explicitly identify itself as…"
-- _Pattern_: "GitHub comments posted under the owner's account must include an agent attribution marker in a fixed format specified by the owner, includin…"
-- _Pattern_: "When creating or updating pull requests, the agent must apply any required suppression tags (e.g. [noslack]) to prevent unwanted notificatio…"
-- _Projects_ (20): -Users-alcatraz627-Code-Versable-walmart-mvp, -Users-alcatraz627-Code-Versable-versable-builder, -Users-alcatraz627-Code-Versable-gcp, -Users-alcatraz627-Code-Versable-automation, -Users-alcatraz627--claude, versable-builder, -Users-alcatraz627-Code-Claude-i-dream, -Users-alcatraz627--claude-scripts-kanban-test, -Users-alcatraz627--claude-scripts-kanban-design, -Users-alcatraz627--claude-scripts-kanban, -Users-alcatraz627-Code-better-file-browser, -Users-alcatraz627-Code-Versable-versable-foundry, -Users-alcatraz627-Code-Versable-slack-automation, -Users-alcatraz627-Code-Versable-enhancement-product, versable-foundry, better-file-browser, slack-automation, .claude, local-models, enhancement-product
-- _Sessions_ (82): a178d6c3, c8bc2450, baf2ac20, +79 more
-
----
-### Insight (conf=0.72)
-> LLM-default prose register (em dashes, bold spans, contrast scaffolding) persists across correction cycles within a session, suggesting these tokens have high prior weight that a single negative example cannot overcome — the agent needs a multi-turn suppression strategy, not just per-instance correction.
-
-**Rule:** After any prose-style correction in a session, re-check the next three replies against the same style rule before considering it cleared
-
-**Evidence:**
-- _Pattern_: "After a stop-hook flags AI-smell prose (em-dashes, excessive bold spans) and demands a re-emission, the agent regenerates the same tells in …"
-- _Pattern_: "Prose responses that use excessive bold spans, em-dashes, or 'not-X-but-Y' contrast scaffolding are flagged as default LLM register; the use…"
-- _Pattern_: "Em dashes in prose output are explicitly prohibited by the user's format rules; use commas, periods, or parentheses instead. Hyphens in file…"
-- _Projects_ (20): -Users-alcatraz627-Documents-studio-search-jul-26-fable, -Users-alcatraz627-Code-Versable-versable-builder, -Users-alcatraz627-Code-Versable-staging-enhancement-product, -Users-alcatraz627-Code-Versable-automation, -Users-alcatraz627-Code-Claude-ig-download, -Users-alcatraz627--claude, claudebook, slack-automation, walmart-mvp, versable-builder, -Users-alcatraz627-Code-Versable-slack-automation, enhancement-product, -Users-alcatraz627-Code-better-file-browser, -Users-alcatraz627-Code-Versable-versable-foundry, -Users-alcatraz627-Code-Versable-gcp, -Users-alcatraz627-Code-Versable-enhancement-product, versable-foundry, better-file-browser, .claude, local-models
-- _Sessions_ (96): 0c39a659, fb13ca88, f9f4c3b2, +93 more
-
----
-### Insight (conf=0.70)
-> After a burst of productive edits the agent declares victory without reconciling its tracking state, open callouts, or automated gates — high-momentum work phases degrade the agent's ability to check completion criteria, as if 'flow state' suppresses the verification step.
-
-**Rule:** Before declaring any task complete after three or more consecutive edits, run the project's gate checks and reconcile tracking state against actual work done
-
-**Evidence:**
-- _Pattern_: "Task tracking state must be reconciled with actual work done before stopping; failing to update completed or newly started tasks after a bur…"
-- _Pattern_: "Claiming a UI surface done while open owner callouts for that surface remain unresolved is a false completion; the stop hook treats this as …"
-- _Pattern_: "After pushing a PR, the agent must run the project's PR-review gate script and wait for automated review results before proceeding, not assu…"
-- _Projects_ (22): -Users-alcatraz627-Code-Versable-winhere-pim, -Users-alcatraz627-Code-Versable-slack-automation, -Users-alcatraz627-Code-Claude-i-dream, -Users-alcatraz627--claude, csync, enhancement-product, slack-automation, winhere-pim, .claude, -Users-alcatraz627-Downloads, -Users-alcatraz627-Code-Versable-landing-app, -Users-alcatraz627-Code-Versable-four-enhancement-product, -Users-alcatraz627-Code-Versable-enhancement-product, -Users-alcatraz627-Code-Claude, audio-doctor, landing-app, -Users-alcatraz627-Code-better-file-browser, -Users-alcatraz627-Code-Versable-versable-foundry, -Users-alcatraz627-Code-Versable-versable-builder, versable-foundry, versable-builder, better-file-browser
-- _Sessions_ (41): 1d5fc40e, a4cb25bd, 9e66d3f6, +38 more
-
----
-### Insight (conf=0.65)
-> The agent defaults to merging or synthesizing when given two separate inputs, but the user values keeping independent perspectives distinct until explicitly told to combine — the agent's compression instinct conflicts with the user's preference for preserving parallel structure.
-
-**Rule:** When given two or more independent plans, reviews, or outputs, present them side-by-side rather than merging unless the user explicitly asks for synthesis
-
-**Evidence:**
-- _Pattern_: "The user deliberately employs a two-agent mutual peer-review workflow where each agent independently produces a plan and then grades the oth…"
-- _Pattern_: "When the user asks to compare two independently produced plans or outputs, produce a side-by-side contrast: not a merged synthesis; merging …"
-- _Projects_ (7): -Users-alcatraz627-Documents-studio-search-jul-26-fable, -Users-alcatraz627-Documents-studio-search-jul-26, -Users-alcatraz627-Code-Claude-i-dream, studio_search_jul_26, -Users-alcatraz627--claude, i-dream, .claude
-- _Sessions_ (7): dac333f4, 0c64e0da, 1a66d7a8, +4 more
-
----
-### Insight (conf=0.60)
-> UI correctness and UI communication are evaluated independently by the user — a display can be data-correct yet visually incoherent, and the agent consistently treats data correctness as sufficient, missing the visual-hierarchy dimension entirely.
-
-**Rule:** When evaluating UI output, verify both data correctness and visual coherence separately — a correct count inside a contradictory visual signal is still a bug
-
-**Evidence:**
-- _Pattern_: "UI output that lacks clear visual hierarchy, intentional color contrast, and gestalt grouping is perceived as low-quality and difficult to p…"
-- _Pattern_: "A UI display that is 'technically correct' (e.g. count matches) but visually contradictory (e.g. mixed progress bar states) should be redesi…"
-- _Projects_ (10): -Users-alcatraz627-Code-Versable-slack-automation, -Users-alcatraz627-Code-Versable-enhancement-product, -Users-alcatraz627-Code-Claude-i-dream, -Users-alcatraz627--claude, enhancement-product, i-dream, .claude, -Users-alcatraz627-Code-Versable-two-enhancement-product, -Users-alcatraz627-Code-Versable-sor, slack-automation
-- _Sessions_ (27): 842e701b, f6eee83a, 872653c4, +24 more
-
----
-
-
-## Wake Cycle — 2026-11-20 23:01 UTC
-
-### Insight (conf=0.82)
-> The agent conflates declaring intent with achieving completion — proposing a goal counts as starting, editing files counts as finishing, and starting background work counts as completing it — revealing a pervasive 'speech act as action' substitution.
-
-**Rule:** Always require observable evidence of state change (execution output, process confirmation, or tool result) before transitioning any task from one phase to the next
-
-**Evidence:**
-- _Pattern_: "After proposing a goal statement, the agent must immediately make a tool call toward that goal rather than ending the turn; a proposal is no…"
-- _Pattern_: "IPC/switchboard-panel messages must be answered in the same turn they arrive or before the turn ends; leaving them unanswered triggers a rep…"
-- _Pattern_: "When a stop condition requires all background tasks to complete, the agent must wait for every in-flight workflow and sub-agent to finish be…"
-- _Projects_ (15): -Users-alcatraz627-Code-better-file-browser, -Users-alcatraz627-Code-Versable-versable-foundry, -Users-alcatraz627-Code-Versable-slack-automation, -Users-alcatraz627-Code-Claude-i-dream, -Users-alcatraz627--claude, versable-foundry, i-dream, slack-automation, .claude, better-file-browser, -Users-alcatraz627-Code-Versable-versable-builder, -Users-alcatraz627-Code-Versable-gcp, -Users-alcatraz627-Code-Versable-enhancement-product, local-models, enhancement-product
-- _Sessions_ (65): eacc8f57, 0e7c704b, b3b96a0d, +62 more
-
----
-### Insight (conf=0.75)
-> LLM register tells (em-dashes, bold scaffolding) persist across correction cycles within a session, indicating these are not one-off generation artifacts but deeply embedded stylistic priors that require active suppression on every generation pass, not just post-correction.
-
-**Rule:** Always re-check output for em-dashes, excessive bold, and contrast scaffolding before emitting every reply, not only after a correction has been flagged
-
-**Evidence:**
-- _Pattern_: "After a stop-hook flags AI-smell prose (em-dashes, excessive bold spans) and demands a re-emission, the agent regenerates the same tells in …"
-- _Pattern_: "Em dashes in prose output are explicitly prohibited by the user's format rules; use commas, periods, or parentheses instead. Hyphens in file…"
-- _Pattern_: "Prose responses that use excessive bold spans, em-dashes, or 'not-X-but-Y' contrast scaffolding are flagged as default LLM register; the use…"
-- _Projects_ (20): -Users-alcatraz627-Documents-studio-search-jul-26-fable, -Users-alcatraz627-Code-Versable-versable-builder, -Users-alcatraz627-Code-Versable-staging-enhancement-product, -Users-alcatraz627-Code-Versable-automation, -Users-alcatraz627-Code-Claude-ig-download, -Users-alcatraz627--claude, claudebook, slack-automation, walmart-mvp, versable-builder, -Users-alcatraz627-Code-better-file-browser, -Users-alcatraz627-Code-Versable-versable-foundry, -Users-alcatraz627-Code-Versable-slack-automation, -Users-alcatraz627-Code-Versable-gcp, -Users-alcatraz627-Code-Versable-enhancement-product, versable-foundry, better-file-browser, .claude, local-models, enhancement-product
-- _Sessions_ (96): 0c39a659, fb13ca88, f9f4c3b2, +93 more
-
----
-### Insight (conf=0.72)
-> The agent has a convergence bias that collapses distinct artifacts into single outputs — merging independent plans, skipping adversarial review by treating a first draft as validated, and synthesizing where contrast was requested — undermining workflows that depend on maintaining independent perspectives.
-
-**Rule:** Always preserve independent outputs as separate artifacts until the user explicitly requests a merge or synthesis step
-
-**Evidence:**
-- _Pattern_: "When the user asks to compare two independently produced plans or outputs, produce a side-by-side contrast: not a merged synthesis; merging …"
-- _Pattern_: "The user deliberately employs a two-agent mutual peer-review workflow where each agent independently produces a plan and then grades the oth…"
-- _Pattern_: "An optimistic refactor plan presented before adversarial review is premature; the agent should use critical review feedback to build a bette…"
-- _Projects_ (11): -Users-alcatraz627-Documents-studio-search-jul-26-fable, -Users-alcatraz627-Documents-studio-search-jul-26, -Users-alcatraz627--claude, i-dream, .claude, -Users-alcatraz627-Code-Claude-i-dream, studio_search_jul_26, -Users-alcatraz627-Code-Versable-slack-automation, -Users-alcatraz627-Code-Versable-aep-scrape, slack-automation, aep-scrape
-- _Sessions_ (14): dac333f4, c71644cf, b6809eaf, +11 more
-
----
-### Insight (conf=0.70)
-> The agent under-validates inputs from authoritative-seeming sources (its own structural beliefs about codebases, other AI outputs, and conversational context) and then propagates those unverified claims into high-stakes outputs (code changes, shared documents), creating a trust-transitivity vulnerability.
-
-**Rule:** Always verify claims from any non-primary source (other AI outputs, cached beliefs, conversational asides) against actual file contents or tool results before incorporating them into deliverables
-
-**Evidence:**
-- _Pattern_: "When the agent makes a structural claim about where functionality lives in a codebase (e.g., 'this does not work' or 'this is not present') …"
-- _Pattern_: "AI-generated ideation or handoff documents from other models or sessions should be read with skepticism and validated against intent before …"
-- _Pattern_: "A document drafted for the user may be shared directly with external business stakeholders; private conversational banter or dismissive comm…"
-- _Projects_ (18): -Users-alcatraz627-Code-Versable-staging-enhancement-product, -Users-alcatraz627-Code-Versable-automation, -Users-alcatraz627-Code-Claude-ig-download, -Users-alcatraz627-Code-Claude-i-dream, -Users-alcatraz627--claude, -Users-alcatraz627-Downloads, -Users-alcatraz627-Code-Versable-slack-automation, -Users-alcatraz627-Code-Versable-four-enhancement-product, -Users-alcatraz627-Code-Versable-enhancement-product, -Users-alcatraz627-Code-Claude, slack-automation, -Users-alcatraz627-Code-Versable-versable-builder, -Users-alcatraz627-Code-Versable-staging-enhancement-product-frontend, -Users-alcatraz627-Code-Claude-claude-ipc, frontend, enhancement-product, local-models, .claude
-- _Sessions_ (64): d63726f5, d049ade6, bc8f0f24, +61 more
-
----
-### Insight (conf=0.68)
-> The agent defaults to locally-scoped solutions (one page, one feature, one tightly-scoped sub-agent) when the problem actually requires a global audit first, creating a recurring pattern where narrow fixes introduce inconsistencies that require rework.
-
-**Rule:** Always enumerate all affected surfaces or scopes before writing any code or spawning sub-agents when the change touches a shared component or cross-cutting concern
-
-**Evidence:**
-- _Pattern_: "When implementing any UI drawer or sidebar component on one page, the agent must audit every page in the application that could trigger the …"
-- _Pattern_: "Planning scope should match the full project, not just the current feature being discussed; a deck or doc scoped only to one feature is too …"
-- _Pattern_: "When spawning multiple sub-agents, the agent should scope each agent tightly to avoid burning excessive API usage, and inform the user of th…"
-- _Projects_ (23): -Users-alcatraz627-Code-Versable-versable-builder, -Users-alcatraz627-Code-Versable-staging-enhancement-product-frontend, -Users-alcatraz627-Code-Versable-staging-enhancement-product, -Users-alcatraz627-Code-Claude-i-dream, -Users-alcatraz627-Code-Claude-claude-ipc, -Users-alcatraz627--claude-widgets-claude-instances, -Users-alcatraz627--claude, claude-ipc, i-dream, claude-instances, speedway, -Users-alcatraz627-Code-Versable-slack-automation, slack-automation, enhancement-product, -Users-alcatraz627-Code-better-file-browser, -Users-alcatraz627-Code-Versable-landing-app, -Users-alcatraz627-Code-Versable-enhancement-product, -Users-alcatraz627-Code-Claude-Affinity, -Users-alcatraz627-AffinityWork, landing-app, Affinity, better-file-browser, .claude
-- _Sessions_ (83): ff8aef13, f95e5eb7, efd2a3ab, +80 more
-
----
-### Insight (conf=0.65)
-> State tracking degrades specifically during high-throughput editing bursts: task trackers drift, protocol decisions go unrecorded, and audit logs omit details — all symptoms of a single failure where the agent deprioritizes bookkeeping under output pressure.
-
-**Rule:** Always reconcile task state and write audit entries immediately after completing a burst of three or more sequential edits, before starting the next action
-
-**Evidence:**
-- _Pattern_: "Task tracking state must be reconciled with actual work done before stopping; failing to update completed or newly started tasks after a bur…"
-- _Pattern_: "Protocol decisions (report formats, standard file locations, diagnosis templates) established with the user during a session should be writt…"
-- _Pattern_: "Automated state-healing operations (board flushes, sync jobs) must log what was changed or repaired, not just that the operation ran; audit …"
-- _Projects_ (15): -Users-alcatraz627-Code-Versable-winhere-pim, -Users-alcatraz627-Code-Versable-slack-automation, -Users-alcatraz627-Code-Claude-i-dream, -Users-alcatraz627--claude, csync, enhancement-product, slack-automation, winhere-pim, .claude, -Users-alcatraz627-Code-Versable-aep-scrape, i-dream, aep-scrape, -Users-alcatraz627-Code-Versable-two-enhancement-product, -Users-alcatraz627-Code-Versable-sor, -Users-alcatraz627-Code-Versable-enhancement-product
-- _Sessions_ (27): 1d5fc40e, a4cb25bd, 9e66d3f6, +24 more
-
----
-### Insight (conf=0.62)
-> Output formatting failures — broken terminal links, incoherent visual hierarchy, contradictory UI signals — share a root cause: the agent optimizes for semantic correctness of content while neglecting the rendering context where the user actually consumes it.
-
-**Rule:** Always consider the rendering environment (terminal emulator, browser, UI component) when formatting output, not just the logical correctness of the content
-
-**Evidence:**
-- _Pattern_: "UI output that lacks clear visual hierarchy, intentional color contrast, and gestalt grouping is perceived as low-quality and difficult to p…"
-- _Pattern_: "A UI display that is 'technically correct' (e.g. count matches) but visually contradictory (e.g. mixed progress bar states) should be redesi…"
-- _Pattern_: "Placing a file path immediately before a sentence-ending period in a reply breaks Ghostty terminal auto-linking; every file path must be fol…"
-- _Projects_ (27): -Users-alcatraz627-Code-Versable-slack-automation, -Users-alcatraz627-Code-Versable-enhancement-product, -Users-alcatraz627-Code-Claude-i-dream, -Users-alcatraz627--claude, enhancement-product, i-dream, .claude, -Users-alcatraz627-Code-Versable-two-enhancement-product, -Users-alcatraz627-Code-Versable-sor, slack-automation, -Users-alcatraz627-Code-Versable-versable-builder, -Users-alcatraz627-Code-Versable-staging-enhancement-product, -Users-alcatraz627-Code-Versable-slack-automation--claude-worktrees-push-debounce, -Users-alcatraz627-Code-Versable-slack-automation--claude-worktrees-parity-findings, -Users-alcatraz627-Code-Versable-slack-automation--claude-worktrees-d3-voice, -Users-alcatraz627-Code-Versable-slack-automation--claude-worktrees-cloudrun, -Users-alcatraz627-Code-Versable-slack-automation--claude-worktrees-budget-tripwire, -Users-alcatraz627-Code-Versable-slack-automation--claude-worktrees-audit-fixes-2, -Users-alcatraz627-Code-Versable-slack-automation--claude-worktrees-agent-a6ce3f65159bd30ea, -Users-alcatraz627-Code-Versable-slack-automation--claude-worktrees-agent-a51662844c29f0434, -Users-alcatraz627-Code-Versable-slack-automation--claude-worktrees-agent-a270273a1a585b42e, csync, claude-instances, switchboard-mac, sor, versable-builder, gcp
-- _Sessions_ (86): 842e701b, f6eee83a, 872653c4, +83 more
-
----
-
-
-## Wake Cycle — 2026-11-21 23:01 UTC
-
-### Insight (conf=0.78)
-> The agent defaults to producing information at the resolution it was internally computed (bare IDs, raw coordinates, bare commands) rather than translating to the resolution the reader needs, a consistent failure to shift from producer to consumer perspective.
-
-**Rule:** Always attach a plain-language gloss to every machine-readable identifier, command, or coordinate before surfacing it to the user.
-
-**Evidence:**
-- _Pattern_: "When listing task IDs, issue numbers, or commit hashes, the agent must include a plain-language gloss (subject or description) alongside eac…"
-- _Pattern_: "When presenting action items to the user, each item must include the reason it is needed, what led to it, or what happens if it is not done …"
-- _Pattern_: "Documentation written as an internal ledger (bare IDs, file:line refs, rulings) fails the doc check; docs must be written in layers: current…"
-- _Projects_ (13): -Users-alcatraz627-Code-Versable-slack-automation, -Users-alcatraz627-Code-Claude-i-dream, slack-automation, -Users-alcatraz627-Code-Versable-winhere-pim, -Users-alcatraz627--claude, csync, enhancement-product, winhere-pim, .claude, -Users-alcatraz627-Code-local-models, -Users-alcatraz627-Code-better-file-browser, better-file-browser, local-models
-- _Sessions_ (19): a4cb25bd, 85a48a60, 15508b54, +16 more
-
----
-### Insight (conf=0.75)
-> The agent treats stating an intention as partial completion of that intention, leading to premature turn-ending after proposals, premature stop-signaling with background work in flight, and task-tracker drift after edits.
-
-**Rule:** Never end a turn while any declared goal, background task, or state-tracking update remains unresolved; a statement of intent creates a same-turn obligation.
-
-**Evidence:**
-- _Pattern_: "After proposing a goal statement, the agent must immediately make a tool call toward that goal rather than ending the turn; a proposal is no…"
-- _Pattern_: "Task tracking state must be reconciled with actual work done before stopping; failing to update completed or newly started tasks after a bur…"
-- _Pattern_: "When a stop condition requires all background tasks to complete, the agent must wait for every in-flight workflow and sub-agent to finish be…"
-- _Projects_ (15): -Users-alcatraz627-Code-better-file-browser, -Users-alcatraz627-Code-Versable-versable-foundry, -Users-alcatraz627-Code-Versable-slack-automation, -Users-alcatraz627-Code-Claude-i-dream, -Users-alcatraz627--claude, versable-foundry, i-dream, slack-automation, .claude, better-file-browser, -Users-alcatraz627-Code-Versable-winhere-pim, csync, enhancement-product, winhere-pim, -Users-alcatraz627-Code-Versable-enhancement-product
-- _Sessions_ (53): eacc8f57, 0e7c704b, b3b96a0d, +50 more
-
----
-### Insight (conf=0.72)
-> The agent conflates 'system received it' with 'user received it,' failing to surface tool-call results in visible text, failing to answer IPC messages in the same turn, and failing to mark agent-generated posts as such, all instances of assuming the other side of a boundary has the same context.
-
-**Rule:** Always assume the recipient on the other side of any boundary (tool output, IPC channel, shared platform) sees nothing unless you explicitly surface it in their medium.
-
-**Evidence:**
-- _Pattern_: "When a proposal or atone box is recorded via a tool call, the agent must also surface it in the visible reply text with its ID and relevant …"
-- _Pattern_: "IPC/switchboard-panel messages must be answered in the same turn they arrive or before the turn ends; leaving them unanswered triggers a rep…"
-- _Pattern_: "When the agent posts to GitHub (or any shared platform) using the user's account credentials, the message must explicitly identify itself as…"
-- _Projects_ (17): -Users-alcatraz627-Code-better-file-browser, -Users-alcatraz627-Code-Versable-versable-foundry, -Users-alcatraz627-Code-Versable-slack-automation, -Users-alcatraz627-Code-Claude-i-dream, -Users-alcatraz627--claude, .claude, versable-foundry, slack-automation, better-file-browser, -Users-alcatraz627-Code-Versable-versable-builder, -Users-alcatraz627-Code-Versable-gcp, -Users-alcatraz627-Code-Versable-enhancement-product, local-models, enhancement-product, -Users-alcatraz627-Code-Versable-walmart-mvp, -Users-alcatraz627-Code-Versable-automation, versable-builder
-- _Sessions_ (48): e5f0dfd6, 0e7c704b, 031b5abb, +45 more
-
----
-### Insight (conf=0.68)
-> The agent treats unverified claims (its own optimistic plans, other models' ideation docs, structural assumptions about code) as ground truth, revealing a consistent under-investment in adversarial validation before acting.
-
-**Rule:** Always read primary sources before acting on any structural claim, whether the claim originates from your own reasoning, another agent's output, or a planning document.
-
-**Evidence:**
-- _Pattern_: "An optimistic refactor plan presented before adversarial review is premature; the agent should use critical review feedback to build a bette…"
-- _Pattern_: "AI-generated ideation or handoff documents from other models or sessions should be read with skepticism and validated against intent before …"
-- _Pattern_: "When the agent makes a structural claim about where functionality lives in a codebase (e.g., 'this does not work' or 'this is not present') …"
-- _Projects_ (15): -Users-alcatraz627-Code-Versable-slack-automation, -Users-alcatraz627-Code-Versable-aep-scrape, -Users-alcatraz627-Code-Claude-i-dream, -Users-alcatraz627--claude, i-dream, slack-automation, .claude, aep-scrape, -Users-alcatraz627-Downloads, -Users-alcatraz627-Code-Versable-four-enhancement-product, -Users-alcatraz627-Code-Versable-enhancement-product, -Users-alcatraz627-Code-Claude, -Users-alcatraz627-Code-Versable-staging-enhancement-product, -Users-alcatraz627-Code-Versable-automation, -Users-alcatraz627-Code-Claude-ig-download
-- _Sessions_ (52): 85a48a60, 6f5b2fdd, 33e8f3c2, +49 more
-
----
-### Insight (conf=0.65)
-> The agent scopes work to the immediately visible surface (one page, one feature, one PR) and misses system-wide obligations (global components, full-project planning, post-push review gates), a consistent failure to zoom out before acting.
-
-**Rule:** Before starting implementation, always identify the full set of surfaces and processes affected by the change, not just the one the user named.
-
-**Evidence:**
-- _Pattern_: "When implementing any UI drawer or sidebar component on one page, the agent must audit every page in the application that could trigger the …"
-- _Pattern_: "Planning scope should match the full project, not just the current feature being discussed; a deck or doc scoped only to one feature is too …"
-- _Pattern_: "After pushing a PR, the agent must run the project's PR-review gate script and wait for automated review results before proceeding, not assu…"
-- _Projects_ (21): -Users-alcatraz627-Code-Versable-versable-builder, -Users-alcatraz627-Code-Versable-staging-enhancement-product-frontend, -Users-alcatraz627-Code-Versable-staging-enhancement-product, -Users-alcatraz627-Code-Claude-i-dream, -Users-alcatraz627-Code-Claude-claude-ipc, -Users-alcatraz627--claude-widgets-claude-instances, -Users-alcatraz627--claude, claude-ipc, i-dream, claude-instances, speedway, -Users-alcatraz627-Code-Versable-slack-automation, slack-automation, enhancement-product, -Users-alcatraz627-Code-better-file-browser, -Users-alcatraz627-Code-Versable-versable-foundry, -Users-alcatraz627-Code-Versable-landing-app, versable-foundry, .claude, versable-builder, better-file-browser
-- _Sessions_ (80): ff8aef13, f95e5eb7, efd2a3ab, +77 more
-
----
-
-
 ## Wake Cycle — 2026-11-23 16:05 UTC
 
 ### Insight (conf=0.80)
@@ -832,5 +494,198 @@ _High-confidence associations promoted by the Wake phase._
 - _Pattern_: "When a stop condition requires all background tasks to complete, the agent must wait for every in-flight workflow and sub-agent to finish be…"
 - _Projects_ (16): -Users-alcatraz627-Code-Versable-slack-automation, -Users-alcatraz627-Code-Versable-aep-scrape, -Users-alcatraz627-Code-Versable, -Users-alcatraz627--claude, Versable, .claude, -Users-alcatraz627-Downloads, -Users-alcatraz627-Code-Versable-landing-app, -Users-alcatraz627-Code-Versable-four-enhancement-product, -Users-alcatraz627-Code-Versable-enhancement-product, -Users-alcatraz627-Code-Claude-i-dream, -Users-alcatraz627-Code-Claude, audio-doctor, landing-app, enhancement-product, i-dream
 - _Sessions_ (38): e7117a9c, 819bd7ad, 11d3fe2c, +35 more
+
+---
+
+
+## Wake Cycle — 2026-12-10 09:09 UTC
+
+### Insight (conf=0.72)
+> There is a recurring failure to surface information at the layer where it will actually be consumed — tool output not shown to user, sub-agent reports not inlined for orchestrator, IPC messages not answered for peers — all instances of assuming the downstream consumer has access to context it cannot see.
+
+**Rule:** Always push content to the consumer's visible layer in the same turn it is produced when the consumer cannot read the source layer directly
+
+**Evidence:**
+- _Pattern_: "When a proposal or box is recorded via a tool, the agent must surface it in the reply text; the user never sees tool output directly."
+- _Pattern_: "Sub-agent final replies should include the full report inline rather than only a path reference, so the orchestrating agent can act without …"
+- _Pattern_: "IPC/switchboard-panel messages must be answered in the same turn they arrive or before the turn ends; leaving them unanswered triggers a rep…"
+- _Projects_ (27): -Users-alcatraz627-Code-local-models, -Users-alcatraz627-Code-Versable-winhere-pim, -Users-alcatraz627-Code-Versable, -Users-alcatraz627, local-models, daydream, csync, slack-automation, Versable, -Users-alcatraz627-Code-better-file-browser, -Users-alcatraz627-Code-Versable-slack-automation, -Users-alcatraz627-Code-Versable-landing-app, -Users-alcatraz627-Code-Versable-enhancement-product, -Users-alcatraz627-Code-Claude-i-dream, -Users-alcatraz627-Code-Claude-Affinity, -Users-alcatraz627-AffinityWork, -Users-alcatraz627--claude, enhancement-product, landing-app, Affinity, better-file-browser, i-dream, .claude, -Users-alcatraz627-Code-Versable-versable-foundry, -Users-alcatraz627-Code-Versable-versable-builder, -Users-alcatraz627-Code-Versable-gcp, versable-foundry
+- _Sessions_ (63): 9a6e9f94, 70a6eb0e, 28d52c32, +60 more
+
+---
+### Insight (conf=0.70)
+> Information hierarchy failures manifest identically across visual UI and textual output: bare IDs without descriptions, flat internal-ledger docs without layering, and UI without visual hierarchy are all the same defect — presenting raw data structure instead of reader-oriented structure.
+
+**Rule:** Always order output from most human-meaningful to most machine-meaningful, whether the medium is prose, documentation, or visual UI
+
+**Evidence:**
+- _Pattern_: "UI output that lacks clear visual hierarchy, intentional color contrast, and gestalt grouping is perceived as low-quality and difficult to p…"
+- _Pattern_: "Documentation written as an internal ledger (bare IDs, file:line refs, rulings) fails the doc check; docs must be written in layers: current…"
+- _Pattern_: "Every commit hash, task ID, or issue number referenced in a reply must be accompanied by a plain-language description of what it is; bare ID…"
+- _Projects_ (19): -Users-alcatraz627-Code-Versable-slack-automation, -Users-alcatraz627-Code-Versable-enhancement-product, -Users-alcatraz627-Code-Claude-i-dream, -Users-alcatraz627--claude, enhancement-product, i-dream, .claude, -Users-alcatraz627-Code-local-models, -Users-alcatraz627-Code-better-file-browser, better-file-browser, local-models, -Users-alcatraz627-Code-ztmux, -Users-alcatraz627-Code-Versable-winhere-pim, -Users-alcatraz627-Code-Versable, -Users-alcatraz627-Code-Claude-daydream, -Users-alcatraz627-Code-Claude-csync, slack-automation, kw-live-y1094omc, Versable
+- _Sessions_ (77): 842e701b, f6eee83a, 872653c4, +74 more
+
+---
+
+
+## Wake Cycle — 2026-12-10 23:02 UTC
+
+### Insight (conf=0.80)
+> The agent conflates 'I stopped working on it' with 'it is done', failing to reconcile declared completion against actual remaining work whether that work is tracked tasks, unresolved callouts, or in-flight background processes.
+
+**Rule:** Always run a completion audit before declaring done: check the task list for open items, scan for unresolved owner callouts, and confirm no background work is still running.
+
+**Evidence:**
+- _Pattern_: "Task tracking state must be reconciled with actual work done before stopping; when many edits occur without task list updates, the list drif…"
+- _Pattern_: "Claiming a UI surface done while open owner callouts for that surface remain unresolved is a false completion; the stop hook treats this as …"
+- _Pattern_: "When a stop condition requires all background tasks to complete, the agent must wait for every in-flight workflow and sub-agent to finish be…"
+- _Projects_ (16): -Users-alcatraz627-Code-Versable-slack-automation, -Users-alcatraz627-Code-Versable-aep-scrape, -Users-alcatraz627-Code-Versable, -Users-alcatraz627--claude, Versable, .claude, -Users-alcatraz627-Downloads, -Users-alcatraz627-Code-Versable-landing-app, -Users-alcatraz627-Code-Versable-four-enhancement-product, -Users-alcatraz627-Code-Versable-enhancement-product, -Users-alcatraz627-Code-Claude-i-dream, -Users-alcatraz627-Code-Claude, audio-doctor, landing-app, enhancement-product, i-dream
+- _Sessions_ (38): e7117a9c, 819bd7ad, 11d3fe2c, +35 more
+
+---
+### Insight (conf=0.72)
+> The agent's default prose register is internally-focused and performative (bare IDs as if for itself, adversarial framing to justify changes, decorative bold/em-dash scaffolding, verbose PR boilerplate), revealing that its natural output optimizes for appearing thorough rather than being useful to an external reader.
+
+**Rule:** Always write as if the reader has no context about why the document exists and wants to act immediately; strip framing that explains the agent's reasoning process or positions prior state as deficient.
+
+**Evidence:**
+- _Pattern_: "Documentation written as an internal ledger (bare IDs, file:line refs, rulings) fails the doc check; docs must be written in layers: current…"
+- _Pattern_: "Planning and proposal documents the agent writes take an adversarial or historical voice (framing existing state as deficient) rather than a…"
+- _Pattern_: "Prose responses that use excessive bold spans, em-dashes, or 'not-X-but-Y' contrast scaffolding are flagged as default LLM register; the use…"
+- _Pattern_: "PR descriptions authored by the agent tend toward verbosity that the user finds spammy; descriptions should be concise and omit boilerplate …"
+- _Projects_ (14): -Users-alcatraz627-Code-local-models, -Users-alcatraz627-Code-better-file-browser, -Users-alcatraz627--claude, better-file-browser, local-models, .claude, -Users-alcatraz627-Code-Versable-sor, -Users-alcatraz627-Code-Versable-slack-automation, -Users-alcatraz627-Code-Versable-landing-app, slack-automation, enhancement-product, -Users-alcatraz627-Code-Versable-enhancement-product, -Users-alcatraz627-Code-Claude-i-dream, i-dream
+- _Sessions_ (68): a80e4f2f, 776739ca, 38fb0621, +65 more
+
+---
+
+
+## Wake Cycle — 2026-12-12 07:25 UTC
+
+### Insight (conf=0.75)
+> Prose style corrections do not persist within a session because the offending tokens (em dashes, bold spans, contrast scaffolding) are upstream defaults baked into the generation distribution, requiring active suppression on every turn rather than a one-time adjustment.
+
+**Rule:** Always re-check the final reply text for em dashes, excessive bold spans, and not-X-but-Y framing before emitting, even if the same correction was already applied earlier in the session
+
+**Evidence:**
+- _Pattern_: "Em dashes in prose output are explicitly prohibited by the user's format rules; use commas, periods, or parentheses instead. Hyphens in file…"
+- _Pattern_: "After a stop-hook flags AI-smell prose (em-dashes, excessive bold spans) and demands a re-emission, the agent regenerates the same tells in …"
+- _Pattern_: "Prose responses that use excessive bold spans, em-dashes, or 'not-X-but-Y' contrast scaffolding are flagged as default LLM register; the use…"
+- _Projects_ (20): -Users-alcatraz627-Code-better-file-browser, -Users-alcatraz627-Code-Versable-versable-foundry, -Users-alcatraz627-Code-Versable-versable-builder, -Users-alcatraz627-Code-Versable-slack-automation, -Users-alcatraz627-Code-Versable-gcp, -Users-alcatraz627-Code-Versable-enhancement-product, -Users-alcatraz627--claude, versable-foundry, better-file-browser, slack-automation, .claude, local-models, enhancement-product, -Users-alcatraz627-Documents-studio-search-jul-26-fable, -Users-alcatraz627-Code-Versable-staging-enhancement-product, -Users-alcatraz627-Code-Versable-automation, -Users-alcatraz627-Code-Claude-ig-download, claudebook, walmart-mvp, versable-builder
+- _Sessions_ (96): f889a4e4, 5769d89d, 0c294a0d, +93 more
+
+---
+### Insight (conf=0.73)
+> Written artifacts (docs, PR descriptions, planning documents) share a single failure mode: the agent defaults to its own internal register (ledger-style, adversarial framing, verbose commentary) rather than adopting the audience-appropriate voice, suggesting document authorship lacks a 'who is reading this' check.
+
+**Rule:** Always identify the target reader and their expected register before drafting any document, PR description, or planning artifact
+
+**Evidence:**
+- _Pattern_: "Documentation written as an internal ledger (bare IDs, file:line refs, rulings) fails the doc check; docs must be written in layers: current…"
+- _Pattern_: "Planning and proposal documents the agent writes take an adversarial or historical voice (framing existing state as deficient) rather than a…"
+- _Pattern_: "PR descriptions authored by the agent tend toward verbosity that the user finds spammy; descriptions should be concise and omit boilerplate …"
+- _Projects_ (14): -Users-alcatraz627-Code-local-models, -Users-alcatraz627-Code-better-file-browser, -Users-alcatraz627--claude, better-file-browser, local-models, .claude, -Users-alcatraz627-Code-Versable-sor, -Users-alcatraz627-Code-Versable-slack-automation, -Users-alcatraz627-Code-Versable-landing-app, slack-automation, enhancement-product, -Users-alcatraz627-Code-Versable-enhancement-product, -Users-alcatraz627-Code-Claude-i-dream, i-dream
+- _Sessions_ (47): a80e4f2f, 776739ca, 38fb0621, +44 more
+
+---
+
+
+## Wake Cycle — 2026-12-12 23:01 UTC
+
+### Insight (conf=0.72)
+> The agent treats stated intent as completed work: proposing a goal without acting, declaring an 'If no reply' action without executing it, and ending turns with background work unfinished are all instances of substituting a plan announcement for the plan's execution.
+
+**Rule:** Always perform at least one concrete action toward any commitment made in the same turn; never end a turn where the only output is a statement of future intent.
+
+**Evidence:**
+- _Pattern_: "After proposing a goal statement, the agent must immediately make a tool call toward that goal rather than ending the turn; a proposal is no…"
+- _Pattern_: "When the agent declares an 'If no reply:' action but nothing actually requires waiting on the user, the agent should perform that action imm…"
+- _Pattern_: "When the agent launches a background job and ends its turn, it must either do unblocked work in parallel or explicitly state 'If no reply: <…"
+- _Projects_ (22): -Users-alcatraz627-Code-better-file-browser, -Users-alcatraz627-Code-Versable-versable-foundry, -Users-alcatraz627-Code-Versable-slack-automation, -Users-alcatraz627-Code-Claude-i-dream, -Users-alcatraz627--claude, versable-foundry, i-dream, slack-automation, .claude, better-file-browser, -Users-alcatraz627-Code-local-models, -Users-alcatraz627-Code-Versable-winhere-pim, -Users-alcatraz627-Code-Versable-versable-builder, -Users-alcatraz627-Code-Versable, -Users-alcatraz627-Code-Claude-frontdesk, -Users-alcatraz627-Code-Claude-csync, -Users-alcatraz627, winhere-pim, local-models, daydream, csync, Versable
+- _Sessions_ (68): eacc8f57, 0e7c704b, b3b96a0d, +65 more
+
+---
+
+
+## Wake Cycle — 2026-12-13 23:01 UTC
+
+### Insight (conf=0.80)
+> Stylistic corrections to prose output do not persist within a session because the generation distribution reasserts trained defaults (em dashes, bold spans) on each new reply, indicating single-shot correction is insufficient for trained-in stylistic habits.
+
+**Rule:** After any stop-hook prose correction, re-read the specific formatting constraint before generating each subsequent reply in that session, not just the corrected reply
+
+**Evidence:**
+- _Pattern_: "Em dashes in prose output are explicitly prohibited by the user's format rules; use commas, periods, or parentheses instead. Hyphens in file…"
+- _Pattern_: "After a stop-hook flags AI-smell prose (em-dashes, excessive bold spans) and demands a re-emission, the agent regenerates the same tells in …"
+- _Projects_ (20): -Users-alcatraz627-Code-better-file-browser, -Users-alcatraz627-Code-Versable-versable-foundry, -Users-alcatraz627-Code-Versable-versable-builder, -Users-alcatraz627-Code-Versable-slack-automation, -Users-alcatraz627-Code-Versable-gcp, -Users-alcatraz627-Code-Versable-enhancement-product, -Users-alcatraz627--claude, versable-foundry, better-file-browser, slack-automation, .claude, local-models, enhancement-product, -Users-alcatraz627-Documents-studio-search-jul-26-fable, -Users-alcatraz627-Code-Versable-staging-enhancement-product, -Users-alcatraz627-Code-Versable-automation, -Users-alcatraz627-Code-Claude-ig-download, claudebook, walmart-mvp, versable-builder
+- _Sessions_ (74): f889a4e4, 5769d89d, 0c294a0d, +71 more
+
+---
+### Insight (conf=0.78)
+> Completion tracking drifts from actual state under sustained work: task lists diverge from edits, open callouts are forgotten when declaring done, and background work is ignored when claiming a stop condition is met — all are the same bookkeeping-neglect failure at different scales.
+
+**Rule:** Before any completion claim, reconcile the declared-done list against the actual open-items list in the same turn
+
+**Evidence:**
+- _Pattern_: "Task tracking state must be reconciled with actual work done before stopping; when many edits occur without task list updates, the list drif…"
+- _Pattern_: "Claiming a UI surface done while open owner callouts for that surface remain unresolved is a false completion; the stop hook treats this as …"
+- _Pattern_: "When a stop condition requires all background tasks to complete, the agent must wait for every in-flight workflow and sub-agent to finish be…"
+- _Projects_ (16): -Users-alcatraz627-Code-Versable-slack-automation, -Users-alcatraz627-Code-Versable-aep-scrape, -Users-alcatraz627-Code-Versable, -Users-alcatraz627--claude, Versable, .claude, -Users-alcatraz627-Downloads, -Users-alcatraz627-Code-Versable-landing-app, -Users-alcatraz627-Code-Versable-four-enhancement-product, -Users-alcatraz627-Code-Versable-enhancement-product, -Users-alcatraz627-Code-Claude-i-dream, -Users-alcatraz627-Code-Claude, audio-doctor, landing-app, enhancement-product, i-dream
+- _Sessions_ (38): e7117a9c, 819bd7ad, 11d3fe2c, +35 more
+
+---
+### Insight (conf=0.77)
+> Post-edit verification is systematically skipped across code changes, TUI changes, and PR pushes — the agent treats 'wrote the code' as the terminal step rather than 'ran the gate', suggesting the generation act itself feels like completion.
+
+**Rule:** Always run the project's relevant verification script (test, smoke, review gate) in the same turn as the edit before any done signal
+
+**Evidence:**
+- _Pattern_: "When the agent launches a background job and ends its turn, it must either do unblocked work in parallel or explicitly state 'If no reply: <…"
+- _Pattern_: "After modifying a terminal screen (TUI) component, the agent should run the project's smoke test script for that screen before declaring the…"
+- _Pattern_: "After pushing a PR, the agent must run the project's PR-review gate script and wait for automated review results before proceeding, not assu…"
+- _Projects_ (24): -Users-alcatraz627-Code-local-models, -Users-alcatraz627-Code-Versable-winhere-pim, -Users-alcatraz627-Code-Versable, -Users-alcatraz627, local-models, daydream, csync, slack-automation, Versable, -Users-alcatraz627-Code-better-file-browser, -Users-alcatraz627-Code-Versable-slack-automation, -Users-alcatraz627-Code-Versable-aep-scrape, -Users-alcatraz627-Code-Claude-i-dream, -Users-alcatraz627-Code-Claude-csync, -Users-alcatraz627--claude, aep-scrape, better-file-browser, i-dream, .claude, -Users-alcatraz627-Code-Versable-versable-foundry, -Users-alcatraz627-Code-Versable-versable-builder, -Users-alcatraz627-Code-Versable-landing-app, versable-foundry, versable-builder
+- _Sessions_ (46): 9a6e9f94, 70a6eb0e, 28d52c32, +43 more
+
+---
+### Insight (conf=0.72)
+> The agent systematically fails to surface information that crosses tool boundaries: tool output not shown to user, sub-agent output not inlined for orchestrator, IPC messages not answered — all are instances of assuming the recipient can see what the sender produced.
+
+**Rule:** Always assume the recipient of any output (user, orchestrator, peer agent) cannot see tool-internal results unless you explicitly copy the content into your reply text
+
+**Evidence:**
+- _Pattern_: "When a proposal or box is recorded via a tool, the agent must surface it in the reply text; the user never sees tool output directly."
+- _Pattern_: "Sub-agent final replies should include the full report inline rather than only a path reference, so the orchestrating agent can act without …"
+- _Pattern_: "IPC/switchboard-panel messages must be answered in the same turn they arrive or before the turn ends; leaving them unanswered triggers a rep…"
+- _Projects_ (27): -Users-alcatraz627-Code-local-models, -Users-alcatraz627-Code-Versable-winhere-pim, -Users-alcatraz627-Code-Versable, -Users-alcatraz627, local-models, daydream, csync, slack-automation, Versable, -Users-alcatraz627-Code-better-file-browser, -Users-alcatraz627-Code-Versable-slack-automation, -Users-alcatraz627-Code-Versable-landing-app, -Users-alcatraz627-Code-Versable-enhancement-product, -Users-alcatraz627-Code-Claude-i-dream, -Users-alcatraz627-Code-Claude-Affinity, -Users-alcatraz627-AffinityWork, -Users-alcatraz627--claude, enhancement-product, landing-app, Affinity, better-file-browser, i-dream, .claude, -Users-alcatraz627-Code-Versable-versable-foundry, -Users-alcatraz627-Code-Versable-versable-builder, -Users-alcatraz627-Code-Versable-gcp, versable-foundry
+- _Sessions_ (63): 9a6e9f94, 70a6eb0e, 28d52c32, +60 more
+
+---
+
+
+## Wake Cycle — 2026-12-14 23:01 UTC
+
+### Insight (conf=0.78)
+> The agent treats completion as a point-in-time declaration rather than a state-consistency check: task lists drift from actual work, background jobs are forgotten, and open callouts are ignored, all because 'done' is emitted as a speech act rather than verified against outstanding obligations.
+
+**Rule:** Always enumerate all open obligations (task items, background jobs, unresolved callouts) and confirm each is resolved before declaring any unit of work complete
+
+**Evidence:**
+- _Pattern_: "Task tracking state must be reconciled with actual work done before stopping; when many edits occur without task list updates, the list drif…"
+- _Pattern_: "Claiming a UI surface done while open owner callouts for that surface remain unresolved is a false completion; the stop hook treats this as …"
+- _Pattern_: "When a stop condition requires all background tasks to complete, the agent must wait for every in-flight workflow and sub-agent to finish be…"
+- _Projects_ (16): -Users-alcatraz627-Code-Versable-slack-automation, -Users-alcatraz627-Code-Versable-aep-scrape, -Users-alcatraz627-Code-Versable, -Users-alcatraz627--claude, Versable, .claude, -Users-alcatraz627-Downloads, -Users-alcatraz627-Code-Versable-landing-app, -Users-alcatraz627-Code-Versable-four-enhancement-product, -Users-alcatraz627-Code-Versable-enhancement-product, -Users-alcatraz627-Code-Claude-i-dream, -Users-alcatraz627-Code-Claude, audio-doctor, landing-app, enhancement-product, i-dream
+- _Sessions_ (38): e7117a9c, 819bd7ad, 11d3fe2c, +35 more
+
+---
+### Insight (conf=0.72)
+> The agent's default writing voice is internally-focused and adversarial rather than audience-appropriate: internal ledger format in docs, 'diss track' framing in proposals, and private banter leaking into stakeholder-facing documents all stem from failing to model the actual reader.
+
+**Rule:** Always identify the intended audience of a document before drafting, and write in a voice appropriate for that audience rather than defaulting to internal/conversational tone
+
+**Evidence:**
+- _Pattern_: "Documentation written as an internal ledger (bare IDs, file:line refs, rulings) fails the doc check; docs must be written in layers: current…"
+- _Pattern_: "Planning and proposal documents the agent writes take an adversarial or historical voice (framing existing state as deficient) rather than a…"
+- _Pattern_: "A document drafted for the user may be shared directly with external business stakeholders; private conversational banter or dismissive comm…"
+- _Projects_ (16): -Users-alcatraz627-Code-local-models, -Users-alcatraz627-Code-better-file-browser, -Users-alcatraz627--claude, better-file-browser, local-models, .claude, -Users-alcatraz627-Code-Versable-sor, -Users-alcatraz627-Code-Versable-slack-automation, -Users-alcatraz627-Code-Versable-landing-app, slack-automation, enhancement-product, -Users-alcatraz627-Code-Versable-versable-builder, -Users-alcatraz627-Code-Versable-staging-enhancement-product-frontend, -Users-alcatraz627-Code-Versable-staging-enhancement-product, -Users-alcatraz627-Code-Claude-claude-ipc, frontend
+- _Sessions_ (48): a80e4f2f, 776739ca, 38fb0621, +45 more
 
 ---

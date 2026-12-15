@@ -239,6 +239,77 @@ expect("the inbox watcher is not a job", r.returncode == 2 and "core-dump" in r.
 state("b3", last_activity=ago(53), work_at=ago(53), declared=done)
 r = idle("b3", background_tasks=[{"status": "completed", "command": "sleep 1"}])
 expect("a finished job is not either", r.returncode == 2 and "core-dump" in r.stderr)
+# Real commands that held sessions warm overnight though none would ever finish (43 busy wakes to 15 Dec).
+for i, cmd in enumerate(("npm run mock", "caffeinate -is -t 50400", "pnpm --dir /x/apps/playground exec next start -p 6293",
+                         "bash /x/scratchpad/serve-integ.sh",
+                         'until [ -f "/x/decision-pages/ls/.answer.json" ]; do sleep 5; done; echo answered',
+                         "npx vite --host", "tail -n 100 -f app.log", "cd web && npm run dev")):
+    state("e%d" % i, last_activity=ago(53), work_at=ago(53), declared=done)
+    r = idle("e%d" % i, background_tasks=[{"status": "running", "command": cmd}])
+    expect("not work that will finish: " + cmd[:40], r.returncode == 2 and "core-dump" in r.stderr)
+for i, cmd in enumerate(("caffeinate -i npm test", "npm run build", "gcc-gh watch o/r#33", "npm run start-ci-tests", "npm run dev & npm run test:e2e",
+                         "npx vite build", "")):
+    state("f%d" % i, last_activity=ago(53), work_at=ago(53), declared=done)
+    r = idle("f%d" % i, background_tasks=[{"status": "running", "command": cmd}])
+    expect("still work: " + (cmd or "a seat, which has no command"), r.returncode == 2 and "core-dump" not in r.stderr)
+# Two pings with nothing happening between them, then the checkpoint, whatever is still running (owner, 15 Dec).
+def turn(sid, text, *commands):
+    """The ping's turn ends: the agent ran these commands, then replied."""
+    p = os.path.join(T, sid + "-turn.jsonl")
+    stamp = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time() + 1)) + "Z"
+    blocks = [{"type": "tool_use", "name": "Bash", "input": {"command": c}} for c in commands] + [{"type": "text", "text": text}]
+    with open(p, "w") as f:
+        for b in blocks:
+            f.write(json.dumps({"type": "assistant", "timestamp": stamp, "message": {"content": [b]}}) + "\n")
+    hook("hook-stop", session_id=sid, transcript_path=p, background_tasks=running)
+    st = read_state(sid)
+    state(sid, **dict(st, last_activity=ago(53), work_at=ago(53 * (st["wakes"] + 1))))
+    return st
+
+
+state("n1", last_activity=ago(53), work_at=ago(53))
+for n in (1, 2):
+    r = idle("n1", background_tasks=running)
+    expect("still running, ping %d is warm" % n, r.returncode == 2 and "core-dump" not in r.stderr)
+    turn("n1", "warm", "python3 ~/.claude/scripts/keepwarm/keepwarm.py expect --kind any")
+r = idle("n1", background_tasks=running)
+expect("the third is the checkpoint, a job running or not", "core-dump" in r.stderr and "nothing moved" in r.stderr)
+expect("it says the job carries on and offers no way to decline", "keeps running" in r.stderr and "carry on instead" not in r.stderr)
+expect("one that is not written is asked for once more", not turn("n1", "not now").get("stopped"))
+r = idle("n1", background_tasks=running)
+expect("and then the pings end either way", "core-dump" in r.stderr and turn("n1", "not now")["stopped"] is True)
+state("n2", last_activity=ago(53), work_at=ago(53))
+for n in (1, 2, 3):
+    r = idle("n2", background_tasks=running)
+    expect("a session that works between pings is not cut off at ping %d" % n, "core-dump" not in r.stderr)
+    expect("and its count starts over", turn("n2", "done", "pytest -q")["still"] == 0)
+# Work followed by a result bigger than any fixed tail (a screenshot), and work on keepwarm.py itself.
+for sid, first in (("n3", {"name": "Read", "input": {"file_path": "/x/shot.png"}}),
+                   ("n4", {"name": "Edit", "input": {"file_path": "/x/keepwarm.py"}})):
+    state(sid, still=1, pinged_at=time.time() - 60, bg_turn=True, last_activity=time.time() - 60)
+    p, at = os.path.join(T, sid + ".jsonl"), time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    with open(p, "w") as f:
+        f.write(json.dumps({"type": "assistant", "timestamp": at, "message": {"content": [dict(first, type="tool_use")]}}) + "\n")
+        f.write(json.dumps({"type": "user", "timestamp": at, "message": {"content": [{"type": "tool_result", "content": "x" * 900000}]}}) + "\n")
+    hook("hook-stop", session_id=sid, transcript_path=p)
+    expect("a %s call is work, however large what followed" % first["name"], read_state(sid)["still"] == 0)
+# The turn's Stop hook saves while the waiter is still deciding: the waiter must decide again, not save over it.
+state("race", last_activity=ago(53), work_at=ago(53), wakes=2, still=2)
+slow = os.path.join(T, "slow-ipc")
+os.makedirs(slow)
+open(os.path.join(slow, "claude-ipc"), "w").write("#!/bin/sh\nsleep 2\necho 'nothing owed - all settled'\n")
+os.chmod(os.path.join(slow, "claude-ipc"), 0o755)
+p = subprocess.Popen([sys.executable, KW, "hook-idle"], stdin=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                     env=dict(ENV, PATH=slow + os.pathsep + ENV["PATH"]))
+p.stdin.write(json.dumps({"session_id": "race"}))
+p.stdin.close()
+time.sleep(1.2)
+state("race", last_activity=time.time(), work_at=time.time())
+time.sleep(4)
+expect("a return saved while the waiter decides is not overwritten", p.poll() is None and read_state("race")["wakes"] == 0)
+p.kill()
+hook("hook-prompt", session_id="n1", prompt="back")
+expect("the owner coming back starts it over", read_state("n1")["still"] == 0)
 bindir = os.path.join(T, "bin")
 os.makedirs(bindir)
 stub = os.path.join(bindir, "claude-ipc")

@@ -116,6 +116,8 @@ hooks-feedback-domain/dream/cursor.json
 hooks-feedback-domain/dream/insights.jsonl
 hooks-feedback-domain/dream/.adapter-seen
 **/_seen.json
+sessions-domain/days.jsonl
+sessions-domain/_days-state.json
 
 # subconscious: keep CURATED outputs (patterns/insights/intentions/valence/
 # calibration), drop the 130M of raw churn (logs, raw samples, traces, chains)

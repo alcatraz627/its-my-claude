@@ -347,8 +347,11 @@ def cmd_review(a):
     kept = os.path.join(ARCHIVE, f"{dt.datetime.now():%Y%m%d-%H%M%S}-{label}-{os.path.basename(a.repo)}.md")
     with open(a.out) as src, open(kept, "w") as dst:
         dst.write(src.read())
+    # The commit that was read, so the check before `gh pr create` knows this branch was reviewed.
+    end = a.range.split("..")[-1].lstrip(".") or "HEAD"
+    _, head = run(["git", "-C", a.repo, "rev-parse", "--verify", "--quiet", end + "^{commit}"], 10)
     with open(RUNS, "a") as f:
-        f.write(json.dumps({"ts": dt.datetime.now().isoformat(timespec="seconds"), "lane": label,
+        f.write(json.dumps({"ts": dt.datetime.now().isoformat(timespec="seconds"), "lane": label, "head": head.strip(),
                             "model": model, "range": a.range, "seconds": secs, "outcome": outcome,
                             "repo": a.repo, "focus": a.focus or "", "paths": a.paths or [], "kept": kept}) + "\n")
     print(f"{outcome} {label} ({model}) in {secs}s: {a.out}")

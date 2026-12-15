@@ -55,9 +55,29 @@ RESOLVE_STORE = os.path.join(HOME, ".claude", "scripts", "task-table", "resolve-
 # Prompts that reach the session without the owner typing them. They are not the
 # owner coming back: Claude Code's own resume after a usage-limit reset once got
 # a re-arm and a one-word "warm" reply on a cache it had just rebuilt cold
-# (clanky-opus, 2026-10-21).
-NOT_OWNER = ("<task-notification>", "Another Claude session sent", "Stop hook feedback:", "[usage-carry]",
-             "[usage-resume]", "[fleet-watch]")
+# (clanky-opus, 2026-10-21). The one list is automated-prompts.txt, shared with usage5h.py
+# and the prompt gates. A mod's notice that a decision page was answered is left off it on
+# purpose: the owner has just acted, so that one does count as the owner being here.
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "hooks"))
+import hookpop  # noqa: E402
+NOT_OWNER = hookpop.PREFIXES
+# Jobs that run until someone stops them: servers, a keep-awake, a log tail, or a wait for the
+# owner's own answer on a decision page. None is work that will finish, so none makes a session busy.
+ENDLESS_JOB = re.compile(
+    r"\bcaffeinate(?:\s+-\w+(?:\s+\d+)?)*\s*(?=&|;|$)"
+    r"|decision-pages/\S*\.answer\.json"
+    r"|\b(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?(?:dev|start|serve|mock|preview|storybook)(?![\w-])"
+    r"|\b(?:next|vite|astro|nuxt)\s+(?:dev|start|serve|preview)(?![\w-])|\bvite(?=\s*(?:$|[;&|])|\s+-)"
+    r"|(?:^|[\s/])serve(?:-[\w-]+)?\.(?:sh|py|m?js)\b"
+    r"|\bhttp\.server\b|\b(?:uvicorn|gunicorn|nodemon)\s|\bflask\s+run\b|\btail\s+(?:-?\w+\s+)*-\w*[fF]\b")
+# Something else after a job sent to the background with a single "&": that is work beside the server.
+WORK_BESIDE = re.compile(r"(?<![&>])&(?![&>])\s*(?!wait\b)\S")
+
+
+def endless_job(command):
+    """Will this background command run until someone stops it?"""
+    m = ENDLESS_JOB.search(command)
+    return bool(m) and not WORK_BESIDE.search(command[m.end():])
 LIMIT_RESET = re.compile(r"usage limit has reset", re.I)
 
 # The sessions here run with the 1M-token window; only the fallback reading uses this.
@@ -104,6 +124,10 @@ MAX_PINGS = 6
 # the owner has not answered by then is checkpointed, not warmed for hours.
 MAX_HOLD_TICKS = 3
 HOLD_WHY = "the agent's hold went unanswered"
+# Pings in a row that nothing happened between. After this many the session is stuck, waiting on
+# the owner or waiting on a job; whichever it is, it checkpoints and halts (owner, 2026-12-15).
+STILL_PINGS = 2
+STILL_WHY = "nothing moved over the last %d pings" % STILL_PINGS
 # A session this close to its auto-compact point has little room left, and warming it
 # costs the most, so it gets one ping and then its dump (owner, 2026-11-04). Measured in
 # points below the auto-compact percentage, because that setting is what says "full" here.
@@ -114,6 +138,18 @@ NEAR_COMPACT_MARGIN_PCT = 10
 # worth to the owner, the single knob for how eagerly sessions are held.
 CATCHUP_COST = 153000 * 20
 FRICTION = float(os.environ.get("KEEPWARM_FRICTION", 3e6))
+# Hours of the day in which the owner weights the chance of return up or down. A weight
+# of 100 changes nothing, and equal ends mean the whole day.
+BAND_FROM, BAND_TO, BAND_WEIGHT_PCT = 0, 0, 100.0
+# The numbers the owner tunes from Switchboard, as policy key -> (module name, scale).
+# Each default is the constant above, so nothing changes until a value is set.
+KNOBS = {"keepwarm.friction_m": ("FRICTION", 1e6), "keepwarm.due_min": ("IDLE_DUE_MIN", 1),
+         "keepwarm.max_pings": ("MAX_PINGS", 1), "keepwarm.compact_margin_pct": ("NEAR_COMPACT_MARGIN_PCT", 1),
+         "keepwarm.band_from_hour": ("BAND_FROM", 1), "keepwarm.band_to_hour": ("BAND_TO", 1),
+         "keepwarm.band_weight_pct": ("BAND_WEIGHT_PCT", 1)}
+KNOB_CACHE_S = 300
+# A run pointed at a scratch state folder is a test, and a test never reads the owner's policy.
+KNOBS_LIVE = "KEEPWARM_DIR" not in os.environ
 # The cold-session gate.
 COLD_GATE_MUTE = os.environ.get("KEEPWARM_COLD_GATE_MUTE", os.path.join(HOME, ".claude", ".no-cold-gate"))
 COLD_MIN = float(os.environ.get("KEEPWARM_COLD_MIN", "60"))
@@ -294,6 +330,70 @@ def last_usage(transcript):
     return None
 
 
+def rows_since(transcript, since_s):
+    """This session's own transcript rows newer than a time, newest first, as (time, row).
+
+    Reads back in growing steps until it passes that time: one screenshot in a tool result is
+    bigger than any fixed tail, and everything before it would look as if it never happened.
+    """
+    try:
+        size = os.path.getsize(transcript)
+    except OSError:
+        return []
+    span = 400000
+    while True:
+        out, reached = [], span >= size
+        try:
+            with open(transcript, "rb") as f:
+                f.seek(max(0, size - span))
+                lines = f.read(min(span, size)).decode("utf-8", "replace").splitlines()
+        except OSError:
+            return []
+        for line in reversed(lines):
+            try:
+                o = json.loads(line)
+                at = dt.datetime.fromisoformat(o["timestamp"].replace("Z", "+00:00")).timestamp()
+            except (ValueError, KeyError, TypeError, AttributeError):
+                continue
+            if at <= since_s:
+                reached = True
+                break
+            if not o.get("isSidechain"):
+                out.append((at, o))
+        if reached:
+            return out
+        span *= 8
+
+
+def row_blocks(o):
+    """A row's content blocks; plain text counts as one text block."""
+    msg = o.get("message")
+    c = msg.get("content") if isinstance(msg, dict) else None
+    return [{"type": "text", "text": c}] if isinstance(c, str) else [b for b in c or [] if isinstance(b, dict)]
+
+
+def last_interrupt(transcript, since_s):
+    """When the owner last stopped a running turn by hand, or None. It reaches no prompt hook,
+    so the transcript is the only place that shows they were at the keyboard."""
+    for at, o in rows_since(transcript, since_s):
+        if o.get("type") == "user" and any(str(b.get("text") or "").startswith("[Request interrupted by user")
+                                           for b in row_blocks(o)[:1]):
+            return at
+    return None
+
+
+# A keep-warm command the agent runs during a ping is upkeep, not work of its own.
+OWN_UPKEEP = re.compile(r"keepwarm\.py\s+(?:away|plan|status|held|expect|declared)\b")
+
+
+def worked_since(transcript, since_s):
+    """Has the session done anything since this time? A tool call counts; a bare "warm", an
+    acknowledgement, or a keep-warm command of its own does not."""
+    return any(b.get("type") == "tool_use" and not (
+        b.get("name") == "Bash" and OWN_UPKEEP.search(str((b.get("input") or {}).get("command") or "")))
+        for _, o in rows_since(transcript, since_s) if o.get("type") == "assistant" for b in row_blocks(o))
+
+
 def judge_ping(usage):
     """Did a keep-warm ping find the cache warm? Warm means the turn read from the
     cache and rewrote under a tenth of what it read; a turn that rebuilt the prefix
@@ -431,9 +531,74 @@ def return_chance(away_min, hour):
         return 60.0 / (max(away_min, 1) + 60.0)
 
 
+def in_band(hour):
+    """Is this hour inside the owner's band? The band may run past midnight; equal ends mean all day."""
+    h = int(hour) % 24
+    if BAND_FROM == BAND_TO:
+        return True
+    return BAND_FROM <= h < BAND_TO if BAND_FROM < BAND_TO else h >= BAND_FROM or h < BAND_TO
+
+
+def weighted_chance(away_min, hour):
+    """The chance of return as the decision uses it: the fitted chance, scaled by the owner's
+    weight inside their band of hours and kept under the model's own ceiling."""
+    chance = return_chance(away_min, hour)
+    if BAND_WEIGHT_PCT != 100 and in_band(hour):
+        chance = min(chance * BAND_WEIGHT_PCT / 100.0, 0.95)
+    return chance
+
+
+def apply_knobs(trial=None):
+    """Load the owner's tuning into this module: from `trial` when a preview hands values
+    over, else from policy, read at most once every few minutes."""
+    g = globals()
+
+    def whole():
+        # counts and clock hours stay whole numbers however they were typed or stored
+        for name in ("MAX_PINGS", "BAND_FROM", "BAND_TO"):
+            g[name] = int(g[name])
+
+    if trial is not None:
+        for key, (name, scale) in KNOBS.items():
+            if key in trial:
+                g[name] = float(trial[key]) * scale
+        whole()
+        return
+    if not KNOBS_LIVE:
+        return
+    cache = os.path.join(DIR, "knobs.json")
+    try:
+        with open(cache) as f:
+            c = json.load(f)
+    except (OSError, ValueError):
+        c = {}
+    if time.time() - c.get("at", 0) > KNOB_CACHE_S:
+        vals = {}
+        for key in KNOBS:
+            try:
+                out = subprocess.run(["bash", POL_SH, "get", key], capture_output=True, text=True, timeout=3).stdout.strip()
+                vals[key] = float(out)
+            except (OSError, ValueError, subprocess.SubprocessError):
+                pass
+        c = {"at": time.time(), "vals": vals}
+        try:
+            os.makedirs(DIR, exist_ok=True)
+            with open(cache + ".tmp", "w") as f:
+                json.dump(c, f)
+            os.replace(cache + ".tmp", cache)
+        except OSError:
+            pass
+    for key, (name, scale) in KNOBS.items():
+        if key in c.get("vals", {}):
+            g[name] = c["vals"][key] * scale
+    whole()
+    # A ping due at or past the cold line could never fire.
+    g["IDLE_DUE_MIN"] = min(g["IDLE_DUE_MIN"], COLD_CACHE_MIN - 5)
+
+
 def next_step(ctx_tokens, pct, reset_min, spent_pct, gated, wakes, away_min, cache_age_min, hour, hint, now,
               tasks_left, dumped, due_min=WARM_DUE_MIN, declared_done=False, busy=False, finish="finish",
-              held_ticks=0):
+              held_ticks=0, still=0):
     """What a keep-warm fire should do, given plain numbers. Returns (action, why).
 
     Actions: warm, dump, mini, wait (no turn, look again later), stop (finished until the
@@ -460,6 +625,10 @@ def next_step(ctx_tokens, pct, reset_min, spent_pct, gated, wakes, away_min, cac
         return "dump", AWAY_WHY
     if cache_age_min < due_min:
         return "wait", "not due"
+    # Nothing has happened for two pings, so another buys nothing. A running job does not hold
+    # this back: it carries on after the checkpoint, and `expect` lets its report through.
+    if still >= STILL_PINGS:
+        return record(STILL_WHY)
     # A dump that is only a choice, never a need, waits while the session still has a
     # background job running or an ipc ask unanswered: it is not idle, so not done.
     # Busy defers it only up to the ping cap: a server or watcher that never ends must not
@@ -483,7 +652,7 @@ def next_step(ctx_tokens, pct, reset_min, spent_pct, gated, wakes, away_min, cac
         return choose(HOLD_WHY)
     if wakes >= MAX_PINGS:
         return record("held as long as it is worth")
-    chance = return_chance(away_min, hour)
+    chance = weighted_chance(away_min, hour)
     if chance * (CATCHUP_COST + FRICTION) > ctx_tokens:
         return "warm", "%.0f%% chance of return in the next hour" % (100 * chance)
     if wakes == 0:
@@ -662,7 +831,7 @@ def hold_reason(sid, st, prompt, inp):
 EXPECT_KINDS = ("job", "seat", "monitor", "ipc", "cron", "any")
 EXPECT_DEFAULT_MIN = 60
 EXPECT_MAX_MIN = 240
-IPC_SENDER = re.compile(r"request from ([\w.-]+)|Another Claude session sent", re.I)
+IPC_SENDER = re.compile(r"request from ([\w.-]+)|Another Claude session sent|^gcc-mods: \d+ ipc message", re.I)
 
 
 def wake_kind(sid, prompt):
@@ -670,6 +839,8 @@ def wake_kind(sid, prompt):
     head = prompt[:1500]
     if IPC_SENDER.search(head):
         return "ipc"
+    if re.match(r"gcc-mods: \d+ seat", head):
+        return "seat"
     if "<task-notification>" in head:
         if re.search(r"<summary>\s*Monitor event", head):
             return "monitor"
@@ -837,15 +1008,12 @@ def ipc_owed(sid):
 
 
 def background_live(inp):
-    """Is a background shell job of this session still running, per the Stop input?"""
-    sys.path.insert(0, os.path.join(HOME, ".claude", "scripts", "hooks"))
-    try:
-        import hookpop
-        return bool(hookpop.background_live(inp))
-    except Exception:
+    """Is this session still running a background job that will finish, per the Stop input?"""
+    jobs = inp.get("background_tasks")
+    if not isinstance(jobs, list):
         return False
-    finally:
-        sys.path.pop(0)
+    return hookpop.background_live({"background_tasks": [
+        j for j in jobs if isinstance(j, dict) and not endless_job(str(j.get("command") or ""))]})
 
 
 def window_dump(reading, due_min=None):
@@ -1017,7 +1185,8 @@ def hook_prompt(inp):
         # /core-dump (clanky-opus's selfwake, 2026-10-14) must not stop keep-warm.
         dumping = (re.match(r"/core-dump\b", prompt) is not None
                    or "<command-name>/core-dump</command-name>" in prompt)
-        st.update(last_activity=now_s(), work_at=now_s(), wakes=0, stopped=dumping, dumped=False, turn_open=True)
+        st.update(last_activity=now_s(), work_at=now_s(), wakes=0, still=0, stopped=dumping, dumped=False,
+                  turn_open=True)
         st.pop("fresh", None)
         st.pop("in_wake", None)
         st.pop("declines", None)
@@ -1070,6 +1239,7 @@ def session_numbers(st, inp, reading):
         "dumped": bool(st.get("dumped")),
         "declared_done": bool((st.get("declared") or {}).get("done")),
         "held_ticks": held_ticks(st),
+        "still": st.get("still", 0),
     }
 
 
@@ -1134,6 +1304,7 @@ def decide(sid, st, inp, reading, due_min):
     same session state gets the same answer whichever delivers the wake. Only due_min
     differs, because the cron fires on a 20 minute grid.
     """
+    apply_knobs()
     nums = session_numbers(st, inp, reading)
     transcript = inp.get("transcript_path") or ""
     ctx_tokens = context_used_pct(transcript) * CTX_WINDOW / 100.0 if transcript else float(st.get("ctx") or 0)
@@ -1189,8 +1360,9 @@ def recurring_wake(sid, st, inp, reading):
 def begin_wake(sid, st, nums, action, why, ctx_tokens, due_min, closing):
     """Record a ping or dump and return what the model must do for it."""
     n = nums["wakes"] + 1
-    chance = return_chance(nums["away_min"], nums["hour"])
-    st.update(wakes=n, last_activity=now_s(), in_wake=True, armed_at=now_s() + due_min * 60)
+    chance = weighted_chance(nums["away_min"], nums["hour"])
+    st.update(wakes=n, still=nums["still"] + 1, pinged_at=now_s(), last_activity=now_s(), in_wake=True,
+              armed_at=now_s() + due_min * 60)
     wake_marker(sid, True)
     pct = nums["pct"] if nums["pct"] is not None else "?"
     if action == "warm":
@@ -1199,12 +1371,17 @@ def begin_wake(sid, st, nums, action, why, ctx_tokens, due_min, closing):
         hint = st.get("hint") or {}
         # Asked, not done: hook-stop marks the session dumped only once the wake turn
         # really wrote one. An agent that declines keeps its session live.
-        st["dump_asked"] = {"at": now_s()}
+        st["dump_asked"] = {"at": now_s(), "final": why == STILL_WHY}
         reason = why + (" (%s)" % LAST_GATE["detail"] if why == GATE_WHY and LAST_GATE["detail"] else "")
         text = UPKEEP[action].format(n=n, pct=pct) + closing
-        text += (" Why now: %s. If your own work is still running and a dump now would cut it off, say so in one "
-                 "line and carry on instead; keep-warm asks again once that work has finished. Declining "
-                 "with nothing of yours running ends the asking for this absence." % reason)
+        if why == STILL_WHY:
+            text += (" Why now: %s. A background job of yours keeps running after the checkpoint. Only if you must act "
+                     "on its result before the owner is back, also run python3 ~/.claude/scripts/keepwarm/keepwarm.py "
+                     "expect --kind job --for 4h; otherwise its report waits for them." % reason)
+        else:
+            text += (" Why now: %s. If your own work is still running and a dump now would cut it off, say so in one "
+                     "line and carry on instead; keep-warm asks again once that work has finished. Declining "
+                     "with nothing of yours running ends the asking for this absence." % reason)
         if why == AWAY_WHY and hint.get("until"):
             text += (" The owner expects to be back about %s; put that in the dump's Current Expectation."
                      % dt.datetime.fromtimestamp(hint["until"]).strftime("%H:%M"))
@@ -1266,11 +1443,15 @@ def hook_idle(inp):
         if pre:
             time.sleep(IDLE_TICK_S)
             continue
+        apply_knobs()   # before the cadence is read, or a new value decides on the old one
         action, why, nums, ctx_tokens = decide(sid, st, inp, reading, IDLE_DUE_MIN)
         # decide() can take seconds; if the owner typed meanwhile, this state is stale and
         # saving it would overwrite their return.
         if not idle_token_is(sid, token):
             return 0
+        # The turn's own Stop hook, or a /clear, can save in that time too. Decide again on what it wrote.
+        if load(sid) != st:
+            continue
         if action == "stop":
             st["stopped"] = True
             save(sid, st)
@@ -1411,6 +1592,7 @@ def cmd_plan():
         print("next check: %s (%s)" % (pre[0], PRECHECK_TEXT[pre[1]]))
         return 0
     # The same decision the session's own waiter or cron fire makes, with its own due time.
+    apply_knobs()
     due_min = due_after(st)
     action, why, nums, _ = decide(sid, st, {}, reading, due_min)
     print("next check: %s (%s); mode %s, pings from %d min of cache age" % (
@@ -1543,6 +1725,19 @@ def hook_stop(inp):
     sid = inp.get("session_id") or "unknown"
     st = load(sid)
     st["turn_open"] = False
+    # Stopping a turn by hand is the owner being here, though they typed nothing: an earlier
+    # /away no longer holds, and the absence starts again from that moment.
+    # Looked for since the last turn's end, not the last activity: a /compact moves that too.
+    last = max(st.get("work_at", now_s()), st.get("stop_at", 0))
+    st["stop_at"] = now_s()
+    stopped_at = last_interrupt(inp.get("transcript_path") or "", last)
+    if stopped_at:
+        log(sid, "owner-return", wakes=st.get("wakes", 0), via="interrupt")
+        st.update(work_at=stopped_at, wakes=0, still=0, stopped=False, dumped=False)
+        for k in ("hint", "declines", "dump_asked", "in_wake"):
+            st.pop(k, None)
+    if st.get("still") and worked_since(inp.get("transcript_path") or "", st.get("pinged_at", 0)):
+        st["still"] = 0
     if st.pop("resumed_turn", False):
         save(sid, st)
         if (os.path.exists(SWITCH) and os.environ.get("CLAUDE_CODE_ENTRYPOINT") == "cli" and not st.get("stopped")
@@ -1583,7 +1778,7 @@ def hook_stop(inp):
                 # transcript stays the fallback.
                 busy = bool(st.get("bg_live")) or ipc_owed(sid)
                 st["declines"] = st.get("declines", 0) + 1
-                if st["declines"] >= MAX_DECLINES or not busy:
+                if st["declines"] >= (2 if asked.get("final") else MAX_DECLINES) or not (busy or asked.get("final")):
                     st["stopped"] = True
                 log(sid, "dump-declined", declines=st["declines"], busy=busy, stopped=bool(st.get("stopped")))
         save(sid, st)
@@ -1608,6 +1803,7 @@ def hook_stop(inp):
         st.pop("declared", None)
     job_missing = False
     if idle_mode(st):
+        apply_knobs()
         st["armed_at"] = now_s() + IDLE_DUE_MIN * 60   # the statusline shows this as the next ping
     if st.get("recurring_at"):
         # Claude Code tells a Stop hook which jobs the session holds, which also catches
@@ -1710,7 +1906,7 @@ def hook_start(inp):
 def status(as_json):
     rows = []
     for p in sorted(glob.glob(os.path.join(DIR, "*.json"))):
-        if os.path.basename(p) == "return-model.json":   # the return model's fit, not a session
+        if os.path.basename(p) in ("return-model.json", "knobs.json"):   # the fit and the tuning, not sessions
             continue
         try:
             with open(p) as f:
@@ -1730,8 +1926,79 @@ def status(as_json):
     return 0
 
 
+PREVIEW_AWAY = (30, 60, 120, 240, 480)
+PREVIEW_FORMULA = ("warm while chance x (catch-up cost + friction) > context;  chance = fitted return model x band "
+                   "weight inside the band;  a ping is due every `due` minutes, at most `max pings` of them;  from the "
+                   "second wake a context past the near-compact line is checkpointed;  two pings in a row with nothing "
+                   "done between them are followed by the checkpoint")
+
+
+def preview(trial, ctx_tokens):
+    """How keep-warm would treat a session of this size across the day, for a panel to draw.
+    For each hour: the chance of return at a few lengths of absence and whether that is
+    enough to warm. Then the walk: a session left idle now, wake by wake, as next_step rules."""
+    apply_knobs()
+    apply_knobs(trial)
+    needed = ctx_tokens / float(CATCHUP_COST + FRICTION)
+    hours = []
+    for h in range(24):
+        chances = {str(a): round(weighted_chance(a, h + 0.5), 4) for a in PREVIEW_AWAY}
+        hours.append({"hour": h, "band": BAND_WEIGHT_PCT != 100 and in_band(h), "chance": chances,
+                      "warm": {a: c > needed for a, c in chances.items()}})
+    walk, start = [], local_hour()
+    for k in range(1, 25):
+        at_min = IDLE_DUE_MIN * k
+        hour = (start + at_min / 60.0) % 24
+        action, why = next_step(ctx_tokens, None, None, 98, False, k - 1, at_min, IDLE_DUE_MIN, hour, None, now_s(),
+                                None, False, due_min=IDLE_DUE_MIN, still=k - 1)
+        walk.append({"wake": k, "at_min": round(at_min), "clock": "%02d:%02d" % (int(hour), int(hour % 1 * 60)),
+                     "chance": round(weighted_chance(at_min, hour), 4), "action": action, "why": why})
+        if action != "warm":
+            break
+    return {"settings": {"friction_m": FRICTION / 1e6, "due_min": IDLE_DUE_MIN, "max_pings": MAX_PINGS,
+                         "compact_margin_pct": NEAR_COMPACT_MARGIN_PCT, "band_from": BAND_FROM, "band_to": BAND_TO,
+                         "band_weight_pct": BAND_WEIGHT_PCT},
+            "formula": PREVIEW_FORMULA, "ctx_tokens": ctx_tokens, "needed": round(needed, 4),
+            "catchup_cost": CATCHUP_COST, "away": list(PREVIEW_AWAY), "now_hour": round(start, 2),
+            "compact_line": round((AUTOCOMPACT_PCT - NEAR_COMPACT_MARGIN_PCT) / 100.0 * CTX_WINDOW),
+            "on": os.path.exists(SWITCH), "hours": hours, "walk": walk}
+
+
+def cmd_preview(argv):
+    """keepwarm.py preview [--ctx TOKENS] [--set keepwarm.friction_m=3,keepwarm.due_min=52,...] [--json]"""
+    trial = {}
+    if "--set" in argv:
+        for pair in argv[argv.index("--set") + 1].split(","):
+            k, _, val = pair.partition("=")
+            if k in KNOBS and val:
+                trial[k] = float(val)
+    ctx = float(argv[argv.index("--ctx") + 1]) if "--ctx" in argv else 300000.0
+    v = preview(trial, ctx)
+    if "--json" in argv:
+        print(json.dumps(v))
+        return 0
+    s = v["settings"]
+    print("keep-warm is %s: friction %sM, due %d min, max pings %d, compact margin %d, band %02d to %02d at %d%%" % (
+        "ON" if v["on"] else "OFF", s["friction_m"], s["due_min"], s["max_pings"], s["compact_margin_pct"],
+        s["band_from"], s["band_to"], s["band_weight_pct"]))
+    print(v["formula"])
+    print("a %dk session warms while the chance is above %.1f%%; near-compact line %dk" % (
+        ctx / 1000, 100 * v["needed"], v["compact_line"] / 1000))
+    print("chance of return by hour (rows: minutes away; * = warm)")
+    print("      " + "".join("%4d" % h["hour"] for h in v["hours"]))
+    for a in v["away"]:
+        print("%5d " % a + "".join("%3d%s" % (100 * h["chance"][str(a)], "*" if h["warm"][str(a)] else " ")
+                                  for h in v["hours"]))
+    print("left idle now:")
+    for w in v["walk"]:
+        print("  wake %d at +%d min (%s): %s, %s" % (w["wake"], w["at_min"], w["clock"], w["action"], w["why"]))
+    return 0
+
+
 def main(argv):
     cmd = argv[0] if argv else "status"
+    if cmd == "preview":
+        return cmd_preview(argv[1:])
     if cmd.startswith("hook-"):
         try:
             inp = json.load(sys.stdin)

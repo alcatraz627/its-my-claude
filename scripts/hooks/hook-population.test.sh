@@ -32,11 +32,11 @@ both "no session id still runs" cli "" owner-turn run
 # A prompt nobody typed.
 auto() { hook_is_automated_prompt "$1" && echo auto || echo human; }
 pyauto() { python3 -c "import sys; sys.path.insert(0, '$D'); import hookpop; print('auto' if hookpop.is_automated_prompt(sys.argv[1]) else 'human')" "$1"; }
-for p in "<task-notification>x" "[keepwarm] idle check" "[usage-resume] go" "  <system-reminder>y" "Stop hook feedback: z"; do
+for p in "<task-notification>x" "[keepwarm] idle check" "[usage-resume] go" "  <system-reminder>y" "Stop hook feedback: z" "gcc-mods: 12 ipc messages from x"; do
   check "shell: machine prompt '$p'" "$(auto "$p")" auto
   check "python: machine prompt '$p'" "$(pyauto "$p")" auto
 done
-for p in "fix the keepwarm hook" "why did [keepwarm] fail" "/core-dump" ""; do
+for p in "fix the keepwarm hook" "why did [keepwarm] fail" "/core-dump" "gcc-mods: the decision page x has the owner's answers" ""; do
   check "shell: typed prompt '$p'" "$(auto "$p")" human
   check "python: typed prompt '$p'" "$(pyauto "$p")" human
 done

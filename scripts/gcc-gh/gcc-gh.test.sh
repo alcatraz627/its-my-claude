@@ -252,7 +252,7 @@ if [[ "$code" -eq 0 && "$out" == *"pass [pr.shots]"* && "$out" == *"seven images
 rule() {
   local name=$1 dir=$2 cmd=$3 out code; shift 3
   out=$(jq -cn --arg c "$cmd" --arg d "$dir" '{session_id:"s1", cwd:$d, tool_name:"Bash", tool_input:{command:$c}}' \
-    | env GCC_GH_VERSABLE="$T/ver" GCC_GH_BUDGET="$T/budget.sh" GCC_GH_REVIEWS="$T/reviews.jsonl" "$@" python3 "$HERE/rules.py" "$name" 2>&1); code=$?
+    | env GCC_GH_VERSABLE="$T/ver" GCC_GH_BUDGET="$T/budget.sh" GCC_GH_REVIEWS="$T/reviews.jsonl" GCC_GH_REVIEW_RUNS="$T/runs.jsonl" "$@" python3 "$HERE/rules.py" "$name" 2>&1); code=$?
   printf '%s' "$out"
   [ "$code" -ne 0 ] && printf '\nexit=%s' "$code"
 }
@@ -280,6 +280,13 @@ quiet "one under _wt is not" "$(rule worktree "$V" 'git worktree add -b topic ..
 quiet "one outside the Versable folder is not" "$(rule worktree "$T/other" 'git worktree add ../app-topic')"
 
 held "a versable-git PR with no local review on record is flagged" "$(rule local-review "$V" 'gh pr create --fill')" "No local review of feature"
+run_row() { jq -cn --arg ts "$(date +%Y-%m-%dT%H:%M:%S)" --arg o "$1" --arg h "$2" '{ts:$ts, lane:"codex", outcome:$o, head:$h}' > "$T/runs.jsonl"; }
+run_row ok "$(git -C "$V" rev-parse HEAD)"
+quiet "a review that ran on this commit is its own record" "$(rule local-review "$V" 'gh pr create --fill')"
+run_row timeout "$(git -C "$V" rev-parse HEAD)"
+held "one that gave no answer is not" "$(rule local-review "$V" 'gh pr create --fill')" "No local review of feature"
+run_row ok 0000000000000000000000000000000000000000
+held "nor is one of another commit" "$(rule local-review "$V" 'gh pr create --fill')" "No local review of feature"
 jq -cn --arg ts "$(date +%Y-%m-%dT%H:%M:%S)" '{ts:$ts, lane:"codex", change:"demo feature", found:1}' > "$T/reviews.jsonl"
 quiet "with one on record it is not" "$(rule local-review "$V" 'gh pr create --fill')"
 quiet "a PR in another org is not" "$(rule local-review "$T/other" 'gh pr create --fill')"

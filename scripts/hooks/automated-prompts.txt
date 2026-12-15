@@ -14,3 +14,14 @@ This session is being continued
 [Earlier usage-limit notes
 [Request interrupted
 [SYSTEM
+The gcc-mods plugin sent a message:
+gcc-mods: 1
+gcc-mods: 2
+gcc-mods: 3
+gcc-mods: 4
+gcc-mods: 5
+gcc-mods: 6
+gcc-mods: 7
+gcc-mods: 8
+gcc-mods: 9
+REVIVE 20

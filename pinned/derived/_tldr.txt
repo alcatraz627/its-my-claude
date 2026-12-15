@@ -1,5 +1,5 @@
-📌 A card that opens inline under a list row which already names and toggles it kep
-📌 Owner ruling 2026-12-08: protective Cloudflare changes (turning on the proxy, fi
-📌 A sub-agent verdict can be partly right and partly unchecked. On the haiku adver
-📌 csync away-run of 2026-12-03 (app 3.37 to 3.54, assistant MCP on the Pi), learni
-📌 Owner: "this manipulative use of language, I just asked you to fix the review fi
+📌 Build plan for richer corpus mining is written: a count-everything layer in the 
+📌 Tool candidate from memory: when a browser tool navigates to a known test host (
+📌 Hook candidate from memory: a gcc-gh check on gh pr create that nudges when the 
+📌 Hook candidate from memory: a gcc-gh check that nudges a PR comment containing '
+📌 Hook candidate from memory: after an agent runs gh pr merge, a Stop note when th

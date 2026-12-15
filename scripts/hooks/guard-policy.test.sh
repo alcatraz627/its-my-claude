@@ -153,7 +153,10 @@ run "$PS" "$(bash_payload 'bash ~/.claude/scripts/pol/pol.sh json')";           
 run "$PS" "$(bash_payload 'jq . ~/.claude/policy/registry.json')";                                         expect_silent "reading the registry allowed"
 run "$PS" "$(bash_payload "echo '{}' > ~/.claude/policy/policy.json")";                                    expect_block "redirect into policy.json blocked"
 run "$PS" "$(bash_payload 'cp /tmp/x.json $HOME/.claude/policy/policy.json')";                             expect_block "cp over policy.json blocked"
-run "$PS" "$(bash_payload 'trash ~/.claude/policy/')";                                                     expect_block "trashing the policy dir blocked"
+run "$PS" "$(mcp_payload Write "{\"file_path\":\"$HOME/.claude/policy/leans.json\"}")";                     expect_block "Write to leans.json blocked"
+run "$PS" "$(bash_payload "echo '{}' > ~/.claude/policy/leans.json")";                                     expect_block "redirect into leans.json blocked"
+run "$PS" "$(bash_payload 'cat ~/.claude/policy/leans.json')";                                             expect_silent "reading leans.json allowed"
+run "$PS" "$(bash_payload 'trash ~/.claude/policy/')";                                                    expect_block "trashing the policy dir blocked"
 run "$PS" "$(bash_payload 'POL_ROOT=/tmp/sandbox bash pol.sh set slack.post block')";                      expect_silent "a sandboxed POL_ROOT is allowed"
 run "$PS" "$(bash_payload 'POL_ROOT=~/.claude/policy bash pol.sh set slack.post block')";                  expect_block "POL_ROOT pointed at the real store is blocked"
 

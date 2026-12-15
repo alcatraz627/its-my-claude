@@ -96,6 +96,12 @@ Drive the real app. For each catalog class, run its named check. The reusable on
   tooltip on screen and ask: is this a word, chip, dot or number, or an agent-voice
   sentence? Is it hedged, casual, or did a rewrite change what it asserts? The lint
   cannot see those last three (`conventions/language-quality.md` §UI copy).
+- **Placement the owner named.** For each place the owner said something should go, name the
+  element their words refer to and measure where it is now. "Done" without naming it is a finding.
+- **Chrome on a nested card.** For each header, close button or border kept on a card inside
+  another, say why the parent row does not already carry it. No reason means it goes.
+- **Who asked for it.** For each new required field, blocking check or confirm step, quote the
+  words that asked for it. None is a finding.
 
 Ground every finding in a measurement or a file:line. Screenshot the failures.
 

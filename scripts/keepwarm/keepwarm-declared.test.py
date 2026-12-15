@@ -112,16 +112,16 @@ state("keepact")
 stop("keepact", "Done with the first half.\n\nIf no reply: I keep the cache warm and run the review.")
 expect("an action that merely starts with 'I keep' stays an action", read_state("keepact")["declared"]["kind"] == "act")
 
-# A hold the owner never answers is checkpointed after the challenge and two warm ticks, not warmed for hours.
+# A hold the owner never answers is checkpointed after the challenge and one warm tick, not warmed for hours.
 state("cap", wakes=0)
 stop("cap", "Which one?\n\nIf no reply: I keep holding both.")
-for _ in range(3):
+for _ in range(2):
     age("cap", 53)
     wake("cap")
     stop("cap", "warm")
 age("cap", 53)
 code, text = wake("cap")
-expect("the fourth wake on an unanswered hold is the checkpoint", "core-dump" in text)
+expect("the third wake on an unanswered hold is the checkpoint", "core-dump" in text)
 
 # No declaration: the wake allows the agent's own named work, without forcing it.
 state("none")

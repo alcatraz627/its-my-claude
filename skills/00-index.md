@@ -10,7 +10,7 @@ related:
   - rules/00-index.md
 tier: 2
 category: skills
-updated: 2026-12-12
+updated: 2026-12-15
 stale_after_days: 365
 ---
 
@@ -25,10 +25,11 @@ The **Invoke** column: `yes` = user `/name` and model auto-invoke both allowed �
 `user-only` = `disable-model-invocation: true`, the user must type it ·
 `bg` = `user-invocable: false`, background knowledge, not in the `/` menu.
 
-Regenerated 2026-12-12 00:59.
+Regenerated 2026-12-15 02:41.
 
 | Skill | Invoke | Gist |
 |-------|--------|------|
+| `acceptance` | yes | Writes strict acceptance criteria from a plan or stated conditions before a build, audits whether they cover what people will care about, or tries to break built work … |
 | `adversarial-review` | yes | Prosecutes work already declared done. Re-runs the verification paths the author skipped, cross-examines every done/works/tested claim against executed evidence, and … |
 | `affirm` | yes | Records an affirmed-good behavior, non-obvious approach the user explicitly approved. Sibling of /atone. Higher write bar than atone (only fires for genuinely … |
 | `arch-qa` | yes | A question about how a feature, data flow or auth path works in a codebase. Traces the code and returns a structured analysis. Not for making changes. |
@@ -65,7 +66,7 @@ Regenerated 2026-12-12 00:59.
 | `gcc-explore` | yes | Owner wants to feel the shape of the gcc ("show me the gcc", "how is it moving"). Renders shape, movement and cycle panels, then talks. Not for defects (use gcc-map). |
 | `gcc-map` | user-only | Check how instruction content loads and whether the indices match reality. Measures, runs a health battery, writes a map under assets/reports. Not for browsing (use … |
 | `gcc-proposal` | yes | Files a ~/.claude improvement proposal into the backlog via propose.sh and derives the title, category, effort, and cross-links from a rough description or from the … |
-| `gdoc` | yes | Publishes markdown (a set of files, or one long file split at its # headings) as one Google Doc, a tab per part, in a named Drive folder. Plans locally, writes only the … |
+| `gdoc` | yes | Publishes markdown (a set of files, or one long file split at its # headings) as one Google Doc, a tab per part, in a named Drive folder. Plans locally, rewrites only … |
 | `generate-image` | yes | A raster image is wanted (photo, texture, concept art, cover). Runs the local imagine model, slow and offline, then looks at the result. Not for icons or vectors (use … |
 | `generate-pdf` | yes | A markdown file must become a PDF. Renders one of four styles with optional cover, TOC and landscape, beside the input. Not for Word files (use word-doc). |
 | `improve-skill` | yes | A skill misfires, feels stale, or needs checking before use. Audits it against house rules, run history, sibling skills and owner rulings, then applies approved fixes. … |

@@ -406,7 +406,7 @@ def hook_post(inp):
             log(sid, "armed")
     p = pressure()
     if p["zone"] in ("ok", "unknown"):
-        return 0
+        return week_nudge(inp)
     wk = window_key(p)
     key = "%s:%s" % (wk, agent or "main")
     with locked(sid):
@@ -433,19 +433,38 @@ def hook_post(inp):
         st["seen"] = seen
         save(sid, st)
     if not fire:
-        return 0
+        return week_nudge(inp)
     log(sid, "nudge", zone=p["zone"], pct=p["pct"], agents=p["agents"], subagent=bool(agent))
     return context("PostToolUse", nudge_text(p, sid, bool(agent), st.get("armed") == wk))
 
 
+def week_nudge(inp):
+    """The weekly pace line's say, heard only when the 5h window has nothing to add,
+    so an agent never gets two usage lines on one tool call."""
+    import weekpace
+    text, p = weekpace.nudge(inp, pol_get, pol_int, DIR)
+    if not text:
+        return 0
+    log(inp.get("session_id") or "unknown", "week-nudge", zone=p["zone"], pct=p["pct"], aim=p["aim"], burn=p["burn"],
+        subagent=bool(inp.get("agent_id")))
+    return context("PostToolUse", text)
+
+
 def hook_pre_agent(inp):
     """The first new subagent dispatch in the red zone is bounced once with the
-    reason; a re-issue goes through. A bump, not a wall."""
+    reason; a re-issue goes through. A bump, not a wall. The weekly pace line
+    does the same once the meter is past its band."""
     if os.path.exists(MUTE):
         return 0
     p = pressure()
     if p["zone"] not in ("red", "brake"):
-        return 0
+        import weekpace
+        reason, wp = weekpace.bounce(inp, pol_get, pol_int, DIR)
+        if not reason:
+            return 0
+        log(inp.get("session_id") or "unknown", "week-agent-bump", pct=wp["pct"], aim=wp["aim"])
+        return emit({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
+                                            "permissionDecisionReason": reason}})
     sid = inp.get("session_id") or "unknown"
     with locked(sid):
         st = load(sid)

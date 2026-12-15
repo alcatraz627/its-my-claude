@@ -13,6 +13,7 @@
 ## Feedback: UI
 - [Kit releases bump the last number only](feedback_kit-patch-bumps-only.md): versable-builder kit goes 0.8.0 to 0.8.1; the middle number only on the owner's word (owner 2026-12-07)
 - [Internal tools get real UI](feedback_internal-tools-get-real-ui.md): small tools get a full design pass; the page check is not enough; start from conventions/ui-brief.md
+- [Home is the one index](feedback_home-is-the-one-index.md): every device's pages list on <device>:5000 via app files; never build another hub page (owner 2026-12-11)
 
 ## Team Decisions
 - [Forge and foundry paused](project_forge_foundry_paused.md): owner 2026-10-30, no new work on versable-forge-v6 or versable-foundry; only basic docs cleanup and pruning
@@ -33,6 +34,7 @@
 - [Skip Learn by Doing](feedback_no_learn_by_doing.md): Don't use scaffolded learning prompts for simple mechanical tasks
 - [Proactive question ownership](feedback_proactive_question_ownership.md): Own meta-questions (project ceiling, user-stories, safety nets); ASK + RE-ASK + save answers; user explicitly endorses re-asking
 - [Outside sources with a grain of salt](feedback_outside-sources-grain-of-salt.md): literature, vendor pages and existing tools are leads with a stated trust level, never authority
+- [Print the image folder path](feedback_print-image-folder-path.md): when showing images, also print the full path of their folder in the reply (owner 2026-12-14)
 - [/tag files without asking](feedback_tag-file-without-asking.md): on /tag, pick the home and file it; report after; never re-raise an unanswered tag ask
 
 ## Feedback: Task Framing & Scope

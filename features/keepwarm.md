@@ -8,7 +8,7 @@ triggers:
 related: [features/usage-speedbumps.md, features/context-retention.md]
 tier: 2
 category: features
-updated: 2026-12-06
+updated: 2026-12-15
 stale_after_days: 90
 ---
 
@@ -126,6 +126,7 @@ check: is anything due?
         ├─ window at 98% or more ───────────────► blocked
         ├─ /away given, no work running ────────► full /core-dump, finished (due or not)
         ├─ cache not yet due (52 or 40 min) ────► blocked, not due
+        ├─ 2 pings with nothing between them ───► full /core-dump, finished (busy or not)
         ├─ usage gate closed ───────────────────► full /core-dump, finished (waits while busy)
         ├─ first ping, agent declared "nothing" ► full /core-dump, finished (waits while busy)
         ├─ first ping, anything else ───────────► warm, never a dump
@@ -258,11 +259,16 @@ An empty or finished task list says nothing about the owner, who may be mid-conv
 
 ### A busy session gets no chosen dump
 
-Busy means a running background job (the inbox watcher excepted), or an ask that
-`claude-ipc owed --as <session>` lists.
+Busy means a running background job that will finish, or an ask that
+`claude-ipc owed --as <session>` lists. A job that runs until someone stops it does not count:
+the inbox watcher, a dev server, `caffeinate`, `tail -f`, or a wait for the owner's answer on a
+decision page (`ENDLESS_JOB` in `keepwarm.py`).
 
 - While busy, the declared-nothing and break-even dumps become warm ticks.
 - Window dumps, `/away done` and the near-auto-compact dump are never held back.
+- Nor is the stillness dump: after two pings with no tool call between them (`STILL_PINGS`) the
+  session checkpoints and halts, whether it is stuck, waiting on the owner or waiting on a job.
+  The job keeps running. Its report waits for the owner, unless the agent ran `expect`.
 - The job list comes from the last turn's Stop input, kept as `bg_live`. So both delivery
   paths judge busy the same way.
 
@@ -453,6 +459,37 @@ hook. `keepwarm-recurring.test.py` reads the real settings file to check that.
 - A job outlives `/clear` because it belongs to the process. That is why a window with no
   message since a `/clear` can keep printing "finished for this absence".
 
+## Tuning it from Switchboard
+
+Seven numbers are the owner's to set, in Switchboard's Usage tab under
+Keep-warm. Each one defaults to the constant in `keepwarm.py`, so nothing
+changes until a value is moved. A change reaches the waiter within five
+minutes, because `apply_knobs()` caches policy reads that long.
+
+| Row in Switchboard | Key | Default | What it changes |
+|---|---|---|---|
+| Cold start costs | `keepwarm.friction_m` | 3 (millions of tokens) | Added to the measured 3.06M. A session is pinged while chance of return x that total is more than its context size, so higher holds sessions longer |
+| Ping every | `keepwarm.due_min` | 52 | Minutes of cache age before a ping. Capped five minutes under the cold line |
+| Most pings | `keepwarm.max_pings` | 6 | Pings one absence can get before the checkpoint, for a session that works between them. An idle one stops after two |
+| Checkpoint when within | `keepwarm.compact_margin_pct` | 10 | Points below the auto-compact size at which a session gets one ping, then its checkpoint |
+| Hours from, Hours to | `keepwarm.band_from_hour`, `keepwarm.band_to_hour` | 0, 0 | A stretch of the day to treat differently. Equal ends mean the whole day |
+| Chance in those hours | `keepwarm.band_weight_pct` | 100 | Inside those hours the fitted chance of return is multiplied by this. Lower lets sessions go cold sooner then |
+
+The block above the rows draws what those numbers do. The grid has an hour of
+the day per column and a length of absence per row; a cell is green where a
+session of the chosen size would be pinged and red where it would be left, and
+stronger where a return is more likely. A green cell past about three hours away is reached only
+by a session that worked between pings. The line under it walks one session
+left idle now, wake by wake, through `next_step()` itself. The Session size
+slider changes only the picture.
+
+The same picture in text, with values to try that are not saved:
+
+    python3 ~/.claude/scripts/keepwarm/keepwarm.py preview --ctx 500000 --set keepwarm.band_from_hour=23,keepwarm.band_to_hour=7,keepwarm.band_weight_pct=40
+
+A run with `KEEPWARM_DIR` set is a test and never reads the owner's policy, so
+the suites and `keepwarm-check.py` keep seeing the constants.
+
 ## Changing keep-warm
 
 Run the check before and after any change, and read its decision diff:
@@ -534,6 +571,10 @@ Why each guard exists, newest first.
 
 | Date | What happened | What changed |
 |------|---------------|--------------|
+| 15 Dec | a gcc-mods mail notice read as the owner, undid v-auth's halt after its checkpoint, and five pings on 460k followed overnight | keep-warm reads the shared `automated-prompts.txt`, which now lists the mods' notices |
+| 15 Dec | local-models got six pings while its overnight tests ran and it did nothing itself | two pings with nothing happening, then checkpoint and halt (owner) |
+| 15 Dec | `npm run mock` and `caffeinate` counted as work in progress, so the owner's 25% overnight weight never applied | a job that never finishes does not make a session busy |
+| 15 Dec | an `/away done` from six hours earlier ordered a full dump 43 seconds after the owner stopped a bfb turn by hand | stopping a turn counts as the owner being here and clears the old `/away` |
 | 11 Dec | a job report woke a `/clear`ed csync window; a session with a long-lived job was warmed 8 times with no output (1c966c47); a seat landing after the checkpoint was held with the bad wakes | new windows hold until the owner types; busy warms stop at the ping cap; `expect` lets one awaited wake through |
 | 6 Dec | a session's own loop prompt read as the owner, so a kept loop undid the halt after each checkpoint | scheduled prompts are not the owner |
 | 6 Dec | the window check multiplied ping cost by a count of sessions, which had been wrong once already | no rule counts sessions; a fixed margin stands in (owner ruling) |

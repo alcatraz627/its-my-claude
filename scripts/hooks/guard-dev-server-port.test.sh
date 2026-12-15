@@ -169,5 +169,15 @@ ok "control: guard CAN block" "$(verdict 'vite')"                       BLOCK
 ok "control: guard CAN allow" "$(verdict 'ls -la')"                     allow
 
 echo
+
+echo "── A block hands out the project's own port, and records nothing ──"
+reason() { jq -nc --arg c "$1" --arg d "$2" '{tool_name:"Bash",tool_input:{command:$c},cwd:$d}' | bash "$HOOK" 2>/dev/null | jq -r '.reason // empty'; }
+ROOT_PORT=$(bash "$PORTS" claim --role web --cwd "$NEUTRAL_CWD" --peek)
+before=$(wc -l < "$HOME/.claude/dev-servers/port-events.jsonl")
+ok "a portless launch is told this project's web port" "$(reason 'npx vite' "$NEUTRAL_CWD" | rg -c -- "--port $ROOT_PORT --strictPort")" "1"
+ok "an api server is told its own role" "$(reason 'uvicorn app:app' "$NEUTRAL_CWD" | rg -c 'claim --role api')" "1"
+ok "outside a repository it is a one-off port" "$(reason 'npx vite' /private/tmp | rg -c -- '--tier 3 --port 6')" "1"
+ok "a block writes nothing to the ledger" "$(wc -l < "$HOME/.claude/dev-servers/port-events.jsonl")" "$before"
+
 echo "---- pass=$pass fail=$fail skip=$skip"
 [ "$fail" -eq 0 ]

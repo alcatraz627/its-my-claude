@@ -285,7 +285,9 @@ bash ~/.claude/scripts/atone.sh feedback \
 This is the feedback loop for L2 dream integration: over time the system learns which triggers actually work vs which are noise.
 
 **Then report to the user** with the box drawn from the stored record, pasted
-into the reply in a code fence with the line under it:
+into your very next message in a code fence with the line under it, before any
+other tool call. In a long turn the reply may be many minutes away, and the
+owner should see the record when it is made:
 
 ```bash
 python3 ~/.claude/scripts/box/record-box.py <the-id-from-add>
