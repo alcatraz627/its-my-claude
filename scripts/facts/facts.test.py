@@ -206,7 +206,7 @@ ok("it uses the owner's own slowest and quickest days, keeps accounts apart, and
 P = os.path.join(T, "projects", "p"); os.makedirs(P)
 def reply(mid, at, model, out, **u):
     return json.dumps({"type": "assistant", "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(at)), "message": {"id": mid, "model": model, "usage": dict(u, output_tokens=out)}}) + "\n"
-start = time.time() - 2 * day
+start = noon - 2 * day          # the week on this meter starts there, so it must not depend on the hour of the test
 meter([(start + k * 3600, k * 5, this) for k in range(7)])
 rows = [reply("m%d" % k, start + k * 3600 + 60, "claude-opus-5-5", 1_000_000) for k in range(6)]
 with open(P + "/a.jsonl", "w") as f:
