@@ -177,7 +177,8 @@ def band(s, reset, at):
     neither the daily rise nor the usual number holds it down, so setting one never means raising another."""
     hour, ramp, own = time.localtime(at).tm_hour, s["ramp"], None
     if s.get("blocks"):
-        own = next((b for b in s["blocks"] if begins(b, at) is not None), None)
+        # a block for one date lies over weeknights, and weeknights over every night
+        own = min((b for b in s["blocks"] if begins(b, at) is not None), key=lambda b: 2 if not b.when else 1 if b.when == "wd" else 0, default=None)
         covered, aim = own is not None, ceiling(own, reset, at) if own else s["aim"]
         ramp = own.ease if own and own.ease else ramp
     else:

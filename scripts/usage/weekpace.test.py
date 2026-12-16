@@ -239,7 +239,7 @@ e.policy(mode="always")
 e.week(95)
 check("Always covers the hours between blocks with the usual number", "done by 90%" in e.post("between"), e.post("between"))
 e.policy(daily_pct=10)
-check("the daily step caps a block too", "done by 10%" in e.post("capped"))
+check("the daily step caps the hours between blocks", "done by 10%" in e.post("capped"))
 by = {h["offset"]: h for h in json.loads(e.run(PACE, ["preview", "--json", "--set", "blocks=18-19:33+19-20:44"]))["hours"]}
 check("a panel can try blocks before they are saved", by[0]["aim"] in (33, 44) or not by[0]["active"] and len(by) == 25, by[0])
 
@@ -269,6 +269,7 @@ check("a block is not held down by the daily rise", stop("9-12:95", "2026-12-16 
 check("a dated block covers the night it begins and no other", [bool(stop("22-8:60@2026-12-16", m)) for m in ("2026-12-16 23:00", "2026-12-17 07:00", "2026-12-17 23:00", "2026-12-16 07:00")] == [True, True, False, False])
 check("weeknights go by the day they begin", [bool(stop("22-8:60@wd", m)) for m in ("2026-12-18 23:00", "2026-12-19 07:00", "2026-12-19 23:00", "2026-12-21 07:00")] == [True, True, False, False])
 check("a date that is over leaves the next block in charge", stop("18-23:65@2026-12-16,18-23:90", "2026-12-17 19:00")[1] == 90)
+check("a block for one night lies over the nightly one, wherever it is written", [stop("18-23:90,18-23:65@2026-12-16", "2026-12-%d 19:00" % d)[1] for d in (16, 17)] == [65, 90])
 check("the old plain form reads as before", stop("23-11:95", "2026-12-17 09:00") == (90, 95, 97.0), stop("23-11:95", "2026-12-17 09:00"))
 check("a part that does not read is left out, the rest stands", [tuple(b)[:3] for b in wp.blocks_of("22-8:50>200,9-12:40,x")] == [(9, 12, 40)], wp.blocks_of("22-8:50>200,9-12:40,x"))
 
