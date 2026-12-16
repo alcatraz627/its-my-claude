@@ -386,12 +386,21 @@ def last_interrupt(transcript, since_s):
 OWN_UPKEEP = re.compile(r"keepwarm\.py\s+(?:away|plan|status|held|expect|declared)\b")
 
 
-def worked_since(transcript, since_s):
-    """Has the session done anything since this time? A tool call counts; a bare "warm", an
-    acknowledgement, or a keep-warm command of its own does not."""
-    return any(b.get("type") == "tool_use" and not (
-        b.get("name") == "Bash" and OWN_UPKEEP.search(str((b.get("input") or {}).get("command") or "")))
-        for _, o in rows_since(transcript, since_s) if o.get("type") == "assistant" for b in row_blocks(o))
+def worked_since(transcript, since_s, absent_since=None):
+    """Has the session done anything new since this time? A tool call counts; a bare "warm", an
+    acknowledgement, or a keep-warm command of its own does not. Nor does a call already made
+    since absent_since: checking the same thing again at every ping is waiting, not work."""
+    new, before = set(), set()
+    for at, o in rows_since(transcript, min(since_s, absent_since or since_s)):
+        for b in row_blocks(o) if o.get("type") == "assistant" else ():
+            given = b.get("input") or {}
+            if b.get("type") != "tool_use" or (
+                    b.get("name") == "Bash" and OWN_UPKEEP.search(str(given.get("command") or ""))):
+                continue
+            # The description is the agent's own label and is reworded from one ping to the next.
+            call = json.dumps([b.get("name"), {k: v for k, v in given.items() if k != "description"}], sort_keys=True)
+            (new if at > since_s else before).add(call)
+    return bool(new - before)
 
 
 def judge_ping(usage):
@@ -1736,7 +1745,8 @@ def hook_stop(inp):
         st.update(work_at=stopped_at, wakes=0, still=0, stopped=False, dumped=False)
         for k in ("hint", "declines", "dump_asked", "in_wake"):
             st.pop(k, None)
-    if st.get("still") and worked_since(inp.get("transcript_path") or "", st.get("pinged_at", 0)):
+    if st.get("still") and worked_since(inp.get("transcript_path") or "", st.get("pinged_at", 0),
+                                             st.get("work_at")):
         st["still"] = 0
     if st.pop("resumed_turn", False):
         save(sid, st)

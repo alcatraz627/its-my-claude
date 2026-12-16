@@ -283,6 +283,20 @@ for n in (1, 2, 3):
     r = idle("n2", background_tasks=running)
     expect("a session that works between pings is not cut off at ping %d" % n, "core-dump" not in r.stderr)
     expect("and its count starts over", turn("n2", "done", "pytest -q")["still"] == 0)
+# The same check repeated at each ping is waiting, however its label is worded; a new call beside it is work.
+for sid, extra, still in (("n5", [], 1), ("n6", ["pytest -q"], 0)):
+    now = time.time()
+    state(sid, still=1, in_wake=True, work_at=now - 7200, pinged_at=now - 60, last_activity=now - 60)
+    p = os.path.join(T, sid + ".jsonl")
+    with open(p, "w") as f:
+        for at, cmds in ((now - 3600, ["ssh pi cat status"]), (now - 30, ["ssh pi cat status"] + extra)):
+            for c in cmds:
+                f.write(json.dumps({"type": "assistant", "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(at)),
+                                    "message": {"content": [{"type": "tool_use", "name": "Bash",
+                                                             "input": {"command": c, "description": "at %d" % at}}]}}) + "\n")
+    hook("hook-stop", session_id=sid, transcript_path=p, background_tasks=running)
+    expect("a repeated check %s" % ("beside new work starts the count over" if extra else "leaves the still count alone"),
+           read_state(sid)["still"] == still)
 # Work followed by a result bigger than any fixed tail (a screenshot), and work on keepwarm.py itself.
 for sid, first in (("n3", {"name": "Read", "input": {"file_path": "/x/shot.png"}}),
                    ("n4", {"name": "Edit", "input": {"file_path": "/x/keepwarm.py"}})):

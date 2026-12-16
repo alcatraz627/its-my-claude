@@ -266,7 +266,8 @@ decision page (`ENDLESS_JOB` in `keepwarm.py`).
 
 - While busy, the declared-nothing and break-even dumps become warm ticks.
 - Window dumps, `/away done` and the near-auto-compact dump are never held back.
-- Nor is the stillness dump: after two pings with no tool call between them (`STILL_PINGS`) the
+- Nor is the stillness dump: after two pings with no new tool call between them (`STILL_PINGS`;
+  a call already made in this absence is a repeat, not work) the
   session checkpoints and halts, whether it is stuck, waiting on the owner or waiting on a job.
   The job keeps running. Its report waits for the owner, unless the agent ran `expect`.
 - The job list comes from the last turn's Stop input, kept as `bg_live`. So both delivery
@@ -564,6 +565,10 @@ The suites read `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` from your shell. Keep test con
 - A session hibernating for the window does not dump here; `usage5h.py` owns it.
 - The cold gate cannot see the 5-minute cache of usage overage. It estimates by time, so it
   can occasionally ask about a cache that was still warm.
+- Only sessions started in a terminal are covered. One started through Remote Control
+  (`CLAUDE_CODE_ENTRYPOINT` is not `cli`) gets no ping and no dump.
+- After a checkpoint, work let through by `expect` is neither warmed nor checkpointed again, and
+  a report that lands after the cache lapsed rebuilds the whole context (local-models, 16 Dec: 258k).
 - A session that goes cold with no dump falls back to `/catchup --from` on its transcript.
 
 ## History
@@ -572,6 +577,7 @@ Why each guard exists, newest first.
 
 | Date | What happened | What changed |
 |------|---------------|--------------|
+| 16 Dec | csync ran the same two checks on an offline Pi at each of five pings on 470k; any tool call reset the two-ping count, so it never halted | a call already made in this absence does not count as work |
 | 15 Dec | a gcc-mods mail notice read as the owner, undid v-auth's halt after its checkpoint, and five pings on 460k followed overnight | keep-warm reads the shared `automated-prompts.txt`, which now lists the mods' notices |
 | 15 Dec | local-models got six pings while its overnight tests ran and it did nothing itself | two pings with nothing happening, then checkpoint and halt (owner) |
 | 15 Dec | `npm run mock` and `caffeinate` counted as work in progress, so the owner's 25% overnight weight never applied | a job that never finishes does not make a session busy |
