@@ -35,6 +35,18 @@ FRESH=$'Verbs smoke:\nD1a D2a\nD1 note: seed'
 FLIPPED=$'Verbs smoke:\nD1b D2z\nS1: DISAGREE: no\nnotes:\nend'
 STATE='{"d":{"D1":"b","D2":"z"},"dnotes":{"D1":""},"screens":{"S1":{"agree":false,"note":"no"}},"endnotes":"end"}'
 
+# archive, in a scratch home: only an old page nobody answered moves, and it stays on disk
+H=$(mktemp -d); R2="$H/.claude/assets/decision-pages"
+for x in old new answered; do mkdir -p "$R2/$x"; echo '{}' > "$R2/$x/config.json"; done
+echo '{}' > "$R2/answered/.answer.json"; printf 'old\nnew\n' > "$R2/.pending.txt"
+touch -t "$(date -v-6d +%Y%m%d%H%M)" "$R2/old/config.json" "$R2/answered/config.json"
+HOME="$H" bash "$DP" archive --older-than 5 --dry-run >/dev/null
+eq "archive: a dry run moves nothing" "$(ls "$R2"/*/.cleared 2>/dev/null)" ""
+eq "archive: names the one old unanswered page" "$(HOME="$H" bash "$DP" archive --older-than 5)" $'old\narchived 1 page(s)'
+eq "archive: the newer page still waits" "$(cat "$R2/.pending.txt")" "new"
+eq "archive: the page is marked, not deleted" "$(ls -A "$R2/old" | sort | tr '\n' ' ')" ".cleared config.json "
+trash "$H" >/dev/null 2>&1
+
 eq "compose: the page as drawn" "$(bash "$DP" compose "$SLUG" </dev/null)" "$FRESH"
 eq "compose: picks, a cleared seed, a section note and end notes" "$(printf '%s' "$STATE" | bash "$DP" compose "$SLUG")" "$FLIPPED"
 eq "compose: from an empty environment" "$(env -i /bin/bash "$DP" compose "$SLUG" </dev/null)" "$FRESH"

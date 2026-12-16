@@ -794,6 +794,8 @@ const server = Bun.serve({
               items: (cfg.decisions?.length ?? 0) + (cfg.sections?.length ?? 0),
               pending: pendingSlugs.has(slug),
               answered: answeredSlugs.has(slug) || fs.existsSync(path.join(dir, ".answer.json")),
+              // Handled elsewhere, or archived for its age (decision-page.sh). bfb reads the same mark.
+              cleared: !pendingSlugs.has(slug) && fs.existsSync(path.join(dir, ".cleared")),
               // §12: unseen is a different state from undecided, and only a
               // pending page can be unseen (an answered one was obviously read)
               seen: fs.existsSync(path.join(dir, ".seen.json")),
@@ -846,7 +848,7 @@ const server = Bun.serve({
         // counts without it; an old one has gone stale and drops to the log.
         const WEEK = 7 * 864e5;
         for (const d of out.decisions)
-          d.waiting = d.pending || (!d.answered && d.kind === "decision" && Date.now() - Date.parse(d.at ?? "") < WEEK);
+          d.waiting = d.pending || (!d.answered && !d.cleared && d.kind === "decision" && Date.now() - Date.parse(d.at ?? "") < WEEK);
         // pending first: a page waiting on the owner outranks one they answered
         out.decisions.sort((a: any, b: any) =>
           Number(b.pending) - Number(a.pending) || String(b.at ?? "").localeCompare(String(a.at ?? "")));

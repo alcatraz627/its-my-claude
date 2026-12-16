@@ -37,6 +37,8 @@
  {"name": "ledger-warnings", "says": "Ledger warnings", "when": "daily", "limit": 600,
   "run": "bash ~/.claude/scripts/ledger/evaluate-detectors.sh",
   "replaces": ["ledger-evaluate"]},
+ {"name": "old-pages", "says": "Old decision pages", "when": "daily", "limit": 300, "needs": ["review-answers"],
+  "run": "bash ~/.claude/scripts/decision-page/decision-page.sh archive --older-than 5"},
  {"name": "log-rotation", "says": "Log rotation", "when": "daily", "limit": 900,
   "run": "bash ~/.claude/scripts/startup/tasks/60-rotate-service-logs.sh",
   "replaces": ["log-retention"]},

@@ -412,6 +412,30 @@ cmd_prune() {
   regen_manifest
 }
 
+# Move unanswered pages older than N days to Archived. They stay on disk and can
+# still be opened and answered; `pending add <slug>` puts one back. Age is the
+# config's, the same age the lists show.
+cmd_archive() {
+  local days="" dry=0
+  while [ $# -gt 0 ]; do case "$1" in
+    --older-than) days="${2:?--older-than needs days}"; shift 2 ;;
+    --dry-run) dry=1; shift ;;
+    *) die "unknown flag for archive: $1" "decision-page.sh archive --older-than <days> [--dry-run]" ;;
+  esac; done
+  [[ "$days" =~ ^[0-9]+$ ]] || die "archive needs --older-than <days>" "decision-page.sh archive --older-than 5"
+  local n=0 cfg dir slug
+  while IFS= read -r cfg; do
+    dir=$(dirname "$cfg"); slug=$(basename "$dir")
+    { [ -f "$dir/.answer.json" ] || [ -f "$dir/.cleared" ]; } && continue
+    n=$((n+1)); printf '%s\n' "$slug"
+    [ "$dry" = 1 ] || cmd_pending clear "$slug" >/dev/null
+  done < <(find "$REG" -mindepth 2 -maxdepth 2 -name config.json -mmin "+$((days*1440))" 2>/dev/null)
+  if [ "$dry" = 1 ]; then echo "would archive $n page(s)"; return 0; fi
+  echo "archived $n page(s)"
+  [ -n "${GCC_SCHED_META:-}" ] && printf 'outcome=ok\nreason=done\ndetail=%s\n' "$([ "$n" -gt 0 ] && echo "$n moved to Archived")" > "$GCC_SCHED_META"
+  return 0
+}
+
 # ── pending ledger ──────────────────────────────────────────────────────────
 # "handed off, awaiting the human's answer": the answered/unanswered state
 # lives in the human's browser localStorage, which a shell can't read, so the
@@ -542,6 +566,7 @@ ${Y}commands${R}
   ${B}band${R} <dismiss|restore|list> [slug]   hide a pending page from the gcc-mods bar and statusline chip (side pane keeps it)
   ${B}answer${R} <slug> [--consume] [--notify]  print the answer the human Submitted (exits 1 until they do); --notify pops a macOS banner
   ${B}rm${R} <slug>                  trash a page
+  ${B}archive${R} --older-than <days> [--dry-run]  move unanswered old pages to Archived; nothing is deleted
   ${B}prune${R} --older-than <days>  trash old pages (confirms on a TTY)
 
 ${Y}surfaces${R}
@@ -577,6 +602,7 @@ case "${1:-help}" in
           trash "$REG/$slug" 2>/dev/null && echo "trashed: $slug" || echo "not found: $REG/$slug"
           [ -f "$PEND" ] && { grep -vxF "$slug" "$PEND" > "$PEND.$$.tmp" 2>/dev/null; mv -f "$PEND.$$.tmp" "$PEND"; }
           regen_manifest ;;
+  archive) shift; cmd_archive "$@" ;;
   prune)  shift; cmd_prune "$@" ;;
   help|-h|--help) usage ;;
   *) die "unknown command: $1" "decision-page.sh help" ;;

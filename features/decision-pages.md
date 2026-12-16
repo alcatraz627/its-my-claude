@@ -72,6 +72,7 @@ Full command set (each failure proposes its fix, agent-first per
 | `pending <add\|clear\|list\|count> [slug]` | mark/unmark "handed off, awaiting the human"; feeds the statusline `decide:N` chip. `add` on handoff, `clear` once the answer is in |
 | `answer <slug> [--consume]` | print the answer the human hit **Submit** with; exits non-zero until they do. Poll it (or Monitor the file) after handoff, so no copy-paste is needed |
 | `rm <slug>` | trash a page |
+| `archive --older-than <days> [--dry-run]` | move unanswered old pages to Archived; nothing is deleted, they can still be answered, and `pending add <slug>` puts one back. The daily run does this at 5 days |
 | `prune --older-than <days>` | trash old pages (confirms on a TTY) |
 
 The **hub** (the kanban Decisions view, `:5106/?view=decisions`) lists every page,
