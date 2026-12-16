@@ -139,6 +139,7 @@ class Day(unittest.TestCase):
         self.jobs({"name": "backup", "backup": True}, {"name": "count"}, {"name": "judge", "run": "echo judge {cap} >> %s" % self.ran})
         self.go("2026-12-17T11:00")
         self.go("2026-12-17T12:00", "snooze", "12")
+        self.assertIn("Next: Tue 29 Dec at 11:00", self.go("2026-12-17T12:00", "status").stdout)
         self.go("2026-12-20T11:00")
         self.assertEqual(self.log()[3:], ["backup 4"])
         self.go("2026-12-29T11:00")        # a Tuesday, the day the snooze ends

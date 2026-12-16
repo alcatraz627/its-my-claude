@@ -359,6 +359,8 @@ def tell(at, jobs, ran):
 
 def next_try(at):
     cfg, t = settings(), at.strftime("%H:%M")
+    if snoozed(at, cfg):
+        return "%s at %s" % (dt.date.fromisoformat(cfg["snooze_until"]).strftime("%a %-d %b"), min(cfg["first_at"], cfg["second_at"]))
     later = [x for x in (cfg["first_at"], cfg["second_at"]) if x > t]
     return "today at %s" % min(later) if later else "tomorrow at %s" % min(cfg["first_at"], cfg["second_at"])
 
