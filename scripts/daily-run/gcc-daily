@@ -1,0 +1,497 @@
+#!/usr/bin/env python3
+"""Runs everything the gcc does by itself each day, one job at a time, and tells the owner how it went.
+
+  gcc-daily run [--tuesday]      do what is due and not done yet; safe to run again at any time
+  gcc-daily status [--json]      what is done, held, failed or waiting
+  gcc-daily snooze DAYS|DATE     pause it; the backups still run
+  gcc-daily resume               end a snooze now
+  gcc-daily set KEY VALUE        first_at, second_at, tuesday_at (HH:MM), usage_limit (percent), triage_cap
+  gcc-daily on | off             switch over to the daily run, or put the old jobs back
+  gcc-daily may-spend            exit 0 when a model call is allowed now, 1 when it is held
+
+The jobs stay separate programs. This keeps one row per job and period, so a second try runs only what did
+not finish, and a job counts as done only when its result was checked. Guide: features/daily-run.md
+"""
+import argparse
+import datetime as dt
+import fcntl
+import json
+import os
+import re
+import signal
+import subprocess
+import sys
+import time
+
+HOME = os.path.expanduser("~")
+G = os.path.join(HOME, ".claude")
+STATE = os.environ.get("DAILY_RUN_STATE", os.path.join(G, "state/daily-run"))
+HERE = os.path.dirname(os.path.realpath(__file__))
+JOBS_FILE = os.environ.get("DAILY_RUN_JOBS", os.path.join(HERE, "jobs.json"))
+LIMITS = os.environ.get("USAGE_GATE_FILE", os.path.join(G, "widgets/.limits.json"))
+INBOX = os.environ.get("DAILY_RUN_INBOX", os.path.join(HOME, "Code/Claude/its-my-config/shell/zcmd/tools/zterminal-inbox.py"))
+SCHEDULE = os.environ.get("DAILY_RUN_SCHEDULE", os.path.join(G, "scripts/schedule/schedule.sh"))
+DEFAULTS = {"first_at": "11:00", "second_at": "19:00", "tuesday_at": "06:00", "usage_limit": 90, "triage_cap": 10, "snooze_until": ""}
+TUESDAY = 1
+# A usage reading this old may miss work done since, so near the limit it is not enough to spend on.
+STALE_S, NEAR_LIMIT = 1800, 10
+# The scheduler starts jobs with a bare search path; these are where the tools the jobs call live.
+PATH = ":".join([HOME + "/.local/bin", "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin", "/usr/sbin", "/sbin"])
+
+
+def now():
+    fixed = os.environ.get("DAILY_RUN_NOW")
+    return dt.datetime.fromisoformat(fixed) if fixed else dt.datetime.now()
+
+
+def read_json(path, default):
+    try:
+        with open(path) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return default
+
+
+def write_json(path, data):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = "%s.%d.tmp" % (path, os.getpid())
+    with open(tmp, "w") as f:
+        json.dump(data, f, indent=1, ensure_ascii=False)
+    os.replace(tmp, path)
+
+
+def settings():
+    return {**DEFAULTS, **read_json(STATE + "/settings.json", {})}
+
+
+def load_jobs():
+    return read_json(JOBS_FILE, [])
+
+
+# ── When a job is due ───────────────────────────────────────────────────────
+
+def period(job, at):
+    """The stretch a job is owed for: today, this week's Tuesday, or this month's first Tuesday. None before the first one."""
+    day = at.date()
+    if job["when"] == "daily":
+        return day.isoformat()
+    tue = day - dt.timedelta(days=(day.weekday() - TUESDAY) % 7)
+    if job["when"] == "first-tuesday":
+        while tue.day > 7:
+            tue -= dt.timedelta(days=7)
+    return tue.isoformat()
+
+
+def due(job, row, at, started_on):
+    """Whether the job still owes its current period. Periods before the switch-over belong to the old jobs."""
+    p = period(job, at)
+    if p < started_on:
+        return False
+    if job["when"] != "daily" and p == at.date().isoformat() and at.strftime("%H:%M") < settings()["tuesday_at"]:
+        return False
+    return not (row and row.get("period") == p and row.get("state") == "done")
+
+
+def days_back(job, row, at):
+    """How many days a job has to read to reach back to the last day it covered, with that day read again."""
+    last = (row or {}).get("covered")
+    gap = (at.date() - dt.date.fromisoformat(last)).days + 1 if last else 0
+    return max(job.get("days", 2), min(gap, 60))
+
+
+# ── Usage ───────────────────────────────────────────────────────────────────
+
+def held_by_usage(at=None):
+    """Why model calls must wait, or None. The weekly reading decides; one from before the last reset says nothing."""
+    d, limit = read_json(LIMITS, {}), float(settings()["usage_limit"])
+    clock = (at or now()).timestamp()
+    try:
+        pct = float((d.get("week") or {})["pct"])
+    except (KeyError, TypeError, ValueError):
+        return None      # no weekly limit is being reported, so there is nothing to hold for
+    try:
+        reset = float(d.get("resets_at_weekly") or 0)
+    except ValueError:
+        reset = 0
+    if 0 < reset <= clock:
+        return None
+    if pct > limit:
+        return "weekly usage is %.1f%%, over your %g%% limit" % (pct, limit)
+    age = clock - float((d.get("week") or {}).get("src_at") or os.path.getmtime(LIMITS))
+    if age > STALE_S and pct > limit - NEAR_LIMIT:
+        return "weekly usage was %.1f%% when last read %d min ago, too close to %g%% to trust" % (pct, age // 60, limit)
+    return None
+
+
+# ── Running one job ─────────────────────────────────────────────────────────
+
+def stop_leftover(row):
+    """End a job whose manager was killed, so the retry never runs beside it. The id may belong to something new by now, so the command has to match."""
+    pid = row.get("pid")
+    if not pid:
+        return
+    seen = subprocess.run(["ps", "-o", "command=", "-p", str(pid)], capture_output=True, text=True).stdout
+    if row.get("command") and row["command"] in seen:
+        os.killpg(pid, signal.SIGKILL)
+
+
+def run_command(command, limit_s, log, env, started):
+    """(exit code, timed out). The job gets its own process group, so nothing it started outlives its time limit."""
+    with open(log, "a") as out:
+        out.write("\n== %s  %s\n" % (now().strftime("%F %T"), command))
+        out.flush()
+        p = subprocess.Popen(["/bin/bash", "-c", command], stdout=out, stderr=out, stdin=subprocess.DEVNULL,
+                             start_new_session=True, env=env, cwd=HOME)
+        started(p.pid)
+        try:
+            return p.wait(timeout=limit_s), False
+        except subprocess.TimeoutExpired:
+            for sig, wait in ((signal.SIGTERM, 10), (signal.SIGKILL, 5)):
+                try:
+                    os.killpg(p.pid, sig)
+                    p.wait(timeout=wait)
+                    break
+                except ProcessLookupError:
+                    break
+                except subprocess.TimeoutExpired:
+                    continue
+            return p.returncode if p.returncode is not None else -9, True
+
+
+def proof_missing(job, started, at):
+    """What shows the job really did its work, checked after it exits 0. None when it holds."""
+    path = job.get("proof_file")
+    if path:
+        path = os.path.expanduser(at.strftime(path))
+        if not os.path.exists(path):
+            return "it ended, but %s was not written" % os.path.basename(path)
+        if os.path.getmtime(path) < started - 1:
+            return "it ended, but %s was not updated" % os.path.basename(path)
+        want = job.get("proof_text")
+        if want:
+            with open(path, errors="replace") as f:
+                f.seek(max(0, os.path.getsize(path) - 20000))
+                if not re.search(at.strftime(want), f.read()):
+                    return "it ended, but its log does not say it finished"
+    return None
+
+
+def do_job(job, row, at, cfg):
+    """Run one job and return its new row."""
+    started = time.time()
+    new = {"period": period(job, at), "state": "running", "started": at.isoformat(timespec="seconds"), "reason": "",
+           "covered": (row or {}).get("covered"), "tries": ((row or {}).get("tries", 0) if (row or {}).get("period") == period(job, at) else 0) + 1}
+    save_row(job["name"], new)
+    meta = "%s/%s.meta" % (STATE, job["name"])
+    if os.path.exists(meta):
+        os.unlink(meta)
+    # A day read on an earlier try still counts as covered only once the job is done.
+    cap = int(cfg["triage_cap"])
+    n = days_back(job, row, at)
+    command = job["run"].replace("{days}", str(n)).replace("{cap}", str(cap * 3 if n > job.get("days", 2) else cap))
+    command = command.replace("{gcc-daily}", os.path.realpath(__file__))
+    env = {**os.environ, "PATH": PATH, "GCC_SCHED_META": meta, "GCC_DAILY_RUN": "1"}
+    os.makedirs(STATE + "/logs", exist_ok=True)
+    log = "%s/logs/%s.log" % (STATE, job["name"])
+    code, late = run_command(command, job.get("limit", 600), log, env,
+                             lambda pid: save_row(job["name"], {**new, "pid": pid, "command": command}))
+    said = {}
+    if os.path.exists(meta):
+        with open(meta) as f:
+            said = dict(line.rstrip("\n").split("=", 1) for line in f if "=" in line)
+        os.unlink(meta)
+    if late:
+        state, reason = "failed", "stopped after its %d min limit" % (job.get("limit", 600) // 60)
+    elif "held" in said.get("reason", "") or said.get("reason") == "gated":
+        state, reason = "held", said.get("detail") or "waiting for usage"
+    elif code or said.get("outcome") == "failed":
+        state, reason = "failed", said.get("detail") or "exit code %d" % code
+    else:
+        missing = proof_missing(job, started, at)
+        state, reason = ("failed", missing) if missing else ("done", said.get("detail", ""))
+    new.update(state=state, reason=reason, seconds=round(time.time() - started), log=log)
+    if state == "done":
+        new["covered"] = at.date().isoformat()
+    save_row(job["name"], new)
+    with open(STATE + "/history.jsonl", "a") as f:
+        f.write(json.dumps({"job": job["name"], **new}) + "\n")
+    return new
+
+
+def save_row(name, row):
+    rec = read_json(STATE + "/record.json", {})
+    rec[name] = row
+    write_json(STATE + "/record.json", rec)
+
+
+# ── The run ─────────────────────────────────────────────────────────────────
+
+def snoozed(at, cfg):
+    return bool(cfg["snooze_until"]) and at.date().isoformat() < cfg["snooze_until"]
+
+
+def cmd_run(tuesday=False):
+    """One pass over the jobs. Another pass already running means this one has nothing to add."""
+    os.makedirs(STATE, exist_ok=True)
+    lock = open(STATE + "/run.lock", "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        print("gcc-daily: a run is already going")
+        return 0
+    at, cfg, jobs = now(), settings(), load_jobs()
+    if not jobs:
+        print("gcc-daily: no jobs in %s" % JOBS_FILE, file=sys.stderr)
+        return 2
+    if not cfg.get("started_on"):
+        cfg["started_on"] = at.date().isoformat()
+        write_json(STATE + "/settings.json", {**read_json(STATE + "/settings.json", {}), "started_on": cfg["started_on"]})
+    rec = read_json(STATE + "/record.json", {})
+    for name, row in rec.items():      # the lock is ours, so nothing marked running still is
+        if row.get("state") == "running":
+            stop_leftover(row)
+            row = {k: v for k, v in row.items() if k not in ("pid", "command")}
+            row.update(state="failed", reason="cut off halfway, so it starts again")
+            save_row(name, row)
+    asleep, ran = snoozed(at, cfg), []
+    for job in jobs:
+        rec = read_json(STATE + "/record.json", {})
+        row = rec.get(job["name"])
+        if not due(job, row, at, cfg["started_on"]) or (asleep and not job.get("backup")):
+            continue
+        base = {"period": period(job, at), "covered": (row or {}).get("covered"),
+                "tries": (row or {}).get("tries", 0) if (row or {}).get("period") == period(job, at) else 0}
+        short = [n for n in job.get("needs", []) if not ready(n, jobs, rec, at)]
+        if short:
+            new = {**base, "state": "waiting", "reason": "needs %s first" % ", ".join(say(n, jobs) for n in short)}
+            save_row(job["name"], new)
+        elif job.get("model") and held_by_usage():
+            new = {**base, "state": "held", "reason": held_by_usage()}
+            save_row(job["name"], new)
+        else:
+            new = do_job(job, row, at, cfg)
+        ran.append((job, new))
+        print("%-9s %s%s" % (new["state"], job["says"], "  (%s)" % new["reason"] if new["reason"] else ""))
+    if asleep:
+        print("snoozed until %s; only the backups ran" % cfg["snooze_until"])
+    else:
+        tell(at, jobs, ran)
+    return 1 if any(r["state"] == "failed" for _, r in ran) else 0
+
+
+def ready(name, jobs, rec, at):
+    """Whether the job another one depends on has delivered for its own current period."""
+    job = next((j for j in jobs if j["name"] == name), None)
+    row = rec.get(name) or {}
+    return bool(job) and row.get("state") == "done" and row.get("period") == period(job, at)
+
+
+def say(name, jobs):
+    return next((j["says"] for j in jobs if j["name"] == name), name).lower()
+
+
+# ── Telling the owner ───────────────────────────────────────────────────────
+
+def rows_now(jobs, at, started_on):
+    """[(job, its row for the current period)] for every job owed something or finished today."""
+    rec, out = read_json(STATE + "/record.json", {}), []
+    for j in jobs:
+        row = rec.get(j["name"]) or {}
+        if row.get("period") != period(j, at):
+            if not due(j, row, at, started_on):
+                continue
+            row = {"state": "waiting", "reason": "not started"}
+        elif row.get("state") == "done" and not str(row.get("started", "")).startswith(at.date().isoformat()):
+            continue
+        out.append((j, row))
+    return out
+
+
+def summary(rows):
+    """(title, body lines). A failure leads the title; a clean day is one line."""
+    by = {s: [(j, r) for j, r in rows if r["state"] == s] for s in ("failed", "held", "waiting", "done")}
+    if by["failed"]:
+        j, r = by["failed"][0]
+        more = len(by["failed"]) - 1
+        title = "Daily run: %s failed%s" % (j["says"].lower(), " and %d more" % more if more else "")
+    elif by["held"] or by["waiting"]:
+        title = "Daily run: %d done, %d waiting" % (len(by["done"]), len(by["held"]) + len(by["waiting"]))
+    else:
+        title = "Daily run: all %d done" % len(by["done"])
+    body = ["%s: %s" % (j["says"], r.get("reason") or s) for s in ("failed", "held", "waiting") for j, r in by[s]]
+    body += ["%s: %s" % (j["says"], r["reason"]) for j, r in by["done"] if r.get("reason")]
+    return title, body
+
+
+def tell(at, jobs, ran):
+    """One inbox message per day, rewritten by the later pass, and the full list in a file. No page server involved."""
+    if not ran:
+        return
+    rows = rows_now(jobs, at, settings().get("started_on", ""))
+    title, body = summary(rows)
+    day = at.date().isoformat()
+    page = "%s/days/%s.md" % (STATE, day)
+    os.makedirs(os.path.dirname(page), exist_ok=True)
+    words = {"failed": "Failed", "held": "Held", "waiting": "Waiting", "done": "Done"}
+    table = ["| Job | Result | Detail |", "|---|---|---|"] + [
+        "| %s | %s | %s |" % (j["says"], words.get(r["state"], r["state"]), str(r.get("reason") or "").replace("|", "/")) for j, r in rows]
+    logs = ["- %s: `%s`" % (j["says"], r["log"]) for j, r in rows if r["state"] == "failed" and r.get("log")]
+    nxt = next_try(at)
+    with open(page, "w") as f:
+        f.write("# %s, %s\n\n%s\n%s" % (title, at.strftime("%-d %B"), "\n".join(table), "\n\n## Logs\n\n%s\n" % "\n".join(logs) if logs else "\n"))
+    stamp = [title, list(body)]
+    if any(r["state"] != "done" for _, r in rows):
+        body.append("Next try: %s" % nxt)
+    body.append("Full list: %s" % page)
+    key = "daily-run-" + day
+    unseen = read_json(STATE + "/told.json", {})
+    if unseen.get(key) == stamp:
+        return       # the later pass changed nothing, so a message already read stays read
+    call = lambda *a: subprocess.run([sys.executable, INBOX, *a], capture_output=True, text=True)
+    r = call("add", title, "--key", key, "--source", "gcc-daily", "--body=" + "\n".join(body))
+    if r.returncode:
+        print("gcc-daily: the inbox did not take the message: %s" % (r.stderr or r.stdout).strip()[:200], file=sys.stderr)
+        return
+    if title.endswith("failed") or " failed and " in title:
+        call("unsnooze", key)     # a snoozed message must not hide a new failure
+    write_json(STATE + "/told.json", {key: stamp})
+
+
+def next_try(at):
+    cfg, t = settings(), at.strftime("%H:%M")
+    later = [x for x in (cfg["first_at"], cfg["second_at"]) if x > t]
+    return "today at %s" % min(later) if later else "tomorrow at %s" % min(cfg["first_at"], cfg["second_at"])
+
+
+def cmd_status(as_json):
+    at, cfg, jobs = now(), settings(), load_jobs()
+    rows = rows_now(jobs, at, cfg.get("started_on") or "9999")
+    if as_json:
+        print(json.dumps({"schema": 1, "settings": cfg, "on": bool(cfg.get("on")), "held": held_by_usage(), "next": next_try(at),
+                          "jobs": [{"name": j["name"], "says": j["says"], **r} for j, r in rows]}))
+        return 0
+    print("Daily run: %s%s" % ("on" if cfg.get("on") else "off", ", snoozed until " + cfg["snooze_until"] if snoozed(at, cfg) else ""))
+    print("Times: %s, then %s. Tuesdays from %s. Usage limit %s%%." % (cfg["first_at"], cfg["second_at"], cfg["tuesday_at"], cfg["usage_limit"]))
+    for j, r in rows:
+        print("  %-8s %s%s" % (r["state"], j["says"], "  (%s)" % r["reason"] if r.get("reason") else ""))
+    print("Next: " + next_try(at))
+    return 0
+
+
+# ── Settings and the switch ─────────────────────────────────────────────────
+
+SLOTS = {  # gcc-schedule name -> (setting, schedule flags, command tail, description)
+    "gcc-daily": ("first_at", ["--daily-at"], "run", "Runs the day's upkeep one job at a time: backups, counts, the keep-warm check, i-dream's daily read, triage, the mistake review and tidying. The result lands in the zterminal inbox."),
+    "gcc-daily-second": ("second_at", ["--daily-at"], "run", "The second try of the day. Runs only what the first try did not finish."),
+    "gcc-tuesday": ("tuesday_at", ["--weekly", "tue"], "run --tuesday", "All weekly and monthly upkeep, with that day's daily run first, so the results are ready for the Tuesday review."),
+}
+
+
+def save_settings(**kw):
+    write_json(STATE + "/settings.json", {**read_json(STATE + "/settings.json", {}), **kw})
+
+
+def schedule(*args):
+    r = subprocess.run(["bash", SCHEDULE, *args], capture_output=True, text=True)
+    if r.returncode:
+        raise SystemExit("gcc-daily: the scheduler refused %s: %s" % (args[0], (r.stderr or r.stdout).strip()[-300:]))
+
+
+def put_slot(name, cfg):
+    key, flags, tail, text = SLOTS[name]
+    schedule("add", "--name", name, *flags, cfg[key], "--command", "%s %s" % (os.path.realpath(__file__), tail), "--description", text, "--alert", "0", "--force")
+
+
+def cmd_set(key, value):
+    if key in ("first_at", "second_at", "tuesday_at"):
+        if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", value):
+            raise SystemExit("gcc-daily: %s takes a time such as 11:00" % key)
+    elif key == "usage_limit":
+        if not (value.isdigit() and 10 <= int(value) <= 100):
+            raise SystemExit("gcc-daily: usage_limit takes a percent from 10 to 100")
+        value = int(value)
+    elif key == "triage_cap":
+        if not (value.isdigit() and int(value) <= 50):
+            raise SystemExit("gcc-daily: triage_cap takes a number from 0 to 50")
+        value = int(value)
+    else:
+        raise SystemExit("gcc-daily: no setting %s; there are first_at, second_at, tuesday_at, usage_limit, triage_cap" % key)
+    cfg = {**settings(), key: value}
+    if cfg["second_at"] <= cfg["first_at"]:
+        raise SystemExit("gcc-daily: the second try has to be later than the first (%s, then %s)" % (cfg["first_at"], cfg["second_at"]))
+    if cfg.get("on"):      # the schedule first, so a refusal leaves the old setting in place
+        for name, (k, *_) in SLOTS.items():
+            if k == key:
+                put_slot(name, cfg)
+    save_settings(**{key: value})
+    print("%s is now %s" % (key, value))
+    return 0
+
+
+def cmd_snooze(until):
+    at = now().date()
+    m = re.fullmatch(r"(\d+)d?", until)
+    try:
+        day = at + dt.timedelta(days=int(m.group(1))) if m else dt.date.fromisoformat(until)
+    except ValueError:
+        raise SystemExit("gcc-daily: say how many days (5) or a date (2026-12-24)")
+    if day <= at:
+        raise SystemExit("gcc-daily: that is not in the future")
+    save_settings(snooze_until=day.isoformat())
+    print("Snoozed until %s. The backups still run." % day.strftime("%a %-d %b"))
+    return 0
+
+
+def cmd_switch(on):
+    """Start the three slots and switch the jobs they replace off, or the reverse. Nothing is deleted."""
+    cfg, replaced = settings(), sorted({n for j in load_jobs() for n in j.get("replaces", [])})
+    reg = read_json(os.path.join(G, "scheduled/registry.json"), {})
+    if on:
+        for name in SLOTS:
+            put_slot(name, cfg)
+        was = [n for n in replaced if n in reg and reg[n].get("enabled") is not False]
+        for n in was:
+            schedule("disable", n)
+        save_settings(on=True, switched_off=sorted(set(was) | set(cfg.get("switched_off", []))), started_on=cfg.get("started_on") or now().date().isoformat())
+    else:
+        for n in cfg.get("switched_off", []):
+            schedule("enable", n)
+        for name in SLOTS:
+            if name in reg:
+                schedule("disable", name)
+        save_settings(on=False, switched_off=[])
+    print("The daily run is %s." % ("on" if on else "off, and the old jobs are back"))
+    return 0
+
+
+def main(argv):
+    p = argparse.ArgumentParser(prog="gcc-daily", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = p.add_subparsers(dest="cmd", metavar="COMMAND")
+    r = sub.add_parser("run"); r.add_argument("--tuesday", action="store_true")
+    s = sub.add_parser("status"); s.add_argument("--json", action="store_true")
+    z = sub.add_parser("snooze"); z.add_argument("until")
+    c = sub.add_parser("set"); c.add_argument("key"); c.add_argument("value")
+    for name in ("resume", "on", "off", "may-spend"):
+        sub.add_parser(name)
+    a = p.parse_args(argv)
+    if a.cmd == "run":
+        return cmd_run(a.tuesday)
+    if a.cmd == "snooze":
+        return cmd_snooze(a.until)
+    if a.cmd == "set":
+        return cmd_set(a.key, a.value)
+    if a.cmd == "resume":
+        save_settings(snooze_until="")
+        print("The daily run is back. It catches up from each job's last covered day.")
+        return 0
+    if a.cmd in ("on", "off"):
+        return cmd_switch(a.cmd == "on")
+    if a.cmd == "may-spend":
+        why = held_by_usage()
+        print(why or "ok")
+        return 1 if why else 0
+    return cmd_status(getattr(a, "json", False))
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

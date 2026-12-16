@@ -7,7 +7,7 @@
 Each answer is a score from 0 to 3, tags from a closed list, one line of why, and quotes. A quote the
 owner never typed throws the whole answer away. Answers go to triage.jsonl beside this file, one per
 session day, and a day is asked about again only when it has more of the owner's messages than before.
-Nothing schedules this: each day costs one small model call. The design: PLAN.md, layer 1, in
+Each day costs one small model call; the daily run (scripts/daily-run) sets how many. The design: PLAN.md, layer 1, in
 assets/reports/20261215-idream-mining/.
 """
 from __future__ import annotations
@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import os
 import re
 import subprocess
 import sys
@@ -113,6 +114,20 @@ def call_model(prompt):
     return last["result"], last.get("total_cost_usd") or 0
 
 
+def held():
+    """Why the next model call has to wait, when the daily run started this. Checked before every call."""
+    if not os.environ.get("GCC_DAILY_RUN"):
+        return None
+    p = subprocess.run([str(Path.home() / ".claude/scripts/daily-run/gcc-daily"), "may-spend"], capture_output=True, text=True)
+    return p.stdout.strip() if p.returncode == 1 else None
+
+
+def report(outcome, reason, detail):
+    """Tell the scheduler what really happened, since a run that judged nothing also ends quietly."""
+    if os.environ.get("GCC_SCHED_META"):
+        Path(os.environ["GCC_SCHED_META"]).write_text("outcome=%s\nreason=%s\ndetail=%s\n" % (outcome, reason, detail))
+
+
 def squash(t):
     return re.sub(r"\s+", " ", t).strip()
 
@@ -161,10 +176,15 @@ def run(root, projects, most, days, key=None, dry=False, model=call_model):
     done = {r["key"]: r for r in read_lines(store)}
     todo = due(read_lines(root / "days.jsonl"), done, days, key)
     asked = kept = dropped = 0
-    cost = 0.0
-    for row in todo[:most]:
+    cost, gone, stopped = 0.0, 0, None
+    for row in todo:
+        if asked >= most:
+            break
         path = projects / row["project"] / (row["session"] + ".jsonl")
         if not path.is_file():
+            path = Path.home() / ".claude/archive/transcripts" / row["project"] / path.name
+        if not path.is_file():
+            gone += 1
             continue
         messages = owner_messages(path, row["date"], count, hookpop)
         if not messages:
@@ -172,11 +192,16 @@ def run(root, projects, most, days, key=None, dry=False, model=call_model):
         if dry:
             print("%s  %d message(s), about %d words" % (row["key"], len(messages), len(ask(row, messages).split())))
             continue
+        wait = held()
+        if wait:
+            stopped = ("ok", "held", wait)
+            break
         asked += 1
         try:
             answer, spent = model(ask(row, messages))
         except (RuntimeError, OSError, subprocess.TimeoutExpired) as e:
             print("warn: %s: %s" % (row["key"], e), file=sys.stderr)
+            stopped = ("failed", "model_error", "stopped after %d: %s" % (kept, str(e)[:120]))
             break   # the next call would meet the same wall
         cost += spent
         good, why = check(answer, messages)
@@ -190,8 +215,15 @@ def run(root, projects, most, days, key=None, dry=False, model=call_model):
         # saved after each one, so a run that stops halfway keeps what it paid for
         count.write_atomic(store, "".join(json.dumps(done[k], ensure_ascii=False) + "\n" for k in sorted(done)))
     if not dry:
-        print("triage-days: %d asked, %d kept, %d dropped, %d still due, $%.3f" % (asked, kept, dropped, max(0, len(todo) - asked), cost))
-    return 0
+        left = max(0, len(todo) - asked - gone)
+        said = "%d judged, %d waiting, $%.3f" % (kept, left, cost)
+        if dropped:
+            said += ", %d answers thrown away" % dropped
+        if gone:
+            said += ", %d with no transcript left" % gone
+        print("triage-days: " + said)
+        report(*(stopped or ("ok", "judged", said)))
+    return 1 if stopped and stopped[0] == "failed" else 0
 
 
 def show(root, days, least):
