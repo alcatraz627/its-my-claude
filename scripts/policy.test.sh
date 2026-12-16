@@ -30,6 +30,10 @@ h5 95 "$(( $(date +%s) - 60 ))"; out=$(run 5h); [[ "$out" == UNKNOWN*predates* ]
 printf '{"week":{"pct":10}}' > "$T/limits.json"; out=$(run 5h); rc=$?; [[ "$out" == UNKNOWN* ]] && [ "$rc" -eq 0 ] && ok "a plan with no 5h window is UNKNOWN" || bad "no 5h: $out ($rc)"
 
 echo "== codex =="
+printf '{"rateLimits":{"primary":{"usedPercent":85,"windowDurationMins":10080,"resetsAt":%s},"secondary":null}}' "$(( $(date +%s) + 90000 ))" > "$T/codex.json"
+out=$(run codex); rc=$?; [ "$rc" -eq 1 ] && ok "a week sent as the only window is read" || bad "codex week alone: $out ($rc)"
+printf '{"rateLimits":{"primary":{"usedPercent":85,"windowDurationMins":300},"secondary":null}}' > "$T/codex.json"
+out=$(run codex); printf '%s' "$out" | rg -q UNKNOWN && ok "a 5-hour window is never taken for the week" || bad "codex 5h alone: $out"
 cdx 30; out=$(run codex); rc=$?; [ "$rc" -eq 0 ] && ok "30%: OK" || bad "codex 30: $out"
 cdx 85; out=$(run codex); rc=$?; [ "$rc" -eq 1 ] && printf '%s' "$out" | rg -q 'worth' && ok "85%: WARN, asks about value" || bad "codex 85: $out ($rc)"
 

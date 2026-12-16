@@ -80,9 +80,11 @@ case "$LANE" in
     else say OK "5h window at ${h5}%"; fi;;
   codex|astra)
     fresh "$CODEX" || say UNKNOWN "no fresh codex limits at $CODEX (run codex-usage-gate.py --fresh)"
-    used=$(jq -r '.rateLimits.secondary.usedPercent // empty' "$CODEX" 2>/dev/null)
+    # Codex sends its week as "secondary" beside a 5-hour window, and as "primary" when it is alone.
+    week='[.rateLimits.secondary, .rateLimits.primary] | map(select(. != null and (.windowDurationMins // 10080) >= 10080)) | first'
+    used=$(jq -r "$week | .usedPercent // empty" "$CODEX" 2>/dev/null)
     [[ "$used" =~ ^[0-9]+$ ]] || say UNKNOWN "no weekly usedPercent in $CODEX"
-    rs=$(reset_in "$(jq -r '.rateLimits.secondary.resetsAt // 0' "$CODEX" 2>/dev/null)")
+    rs=$(reset_in "$(jq -r "$week | .resetsAt // 0" "$CODEX" 2>/dev/null)")
     if [ "$LANE" = astra ]; then
       pol="${POL_SH:-$HOME/.claude/scripts/pol/pol.sh}"
       aw=$(bash "$pol" get ops.astra_warn_pct 2>/dev/null); [[ "$aw" =~ ^[0-9]+$ ]] || aw=80

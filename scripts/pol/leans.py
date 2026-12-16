@@ -82,7 +82,11 @@ def meter(name):
         with open(path) as f:
             d = json.load(f)
         if name == "codex":
-            return int(float(d["rateLimits"]["secondary"]["usedPercent"]))
+            # Codex sends its week as "secondary" beside a 5-hour window, and as "primary" when it is alone.
+            r = d["rateLimits"]
+            week = next((w for w in (r.get("secondary"), r.get("primary"))
+                         if w and (w.get("windowDurationMins") or 10080) >= 10080), None)
+            return int(float(week["usedPercent"]))
         if name == "5h" and 0 < float(d.get("resets_at") or 0) <= now():
             return None   # it describes a window that is over
         return int(float(d[name]["pct"]))
