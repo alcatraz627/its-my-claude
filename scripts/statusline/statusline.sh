@@ -1370,7 +1370,7 @@ fi
 # Decision pages waiting for the owner (this project only)
 if seg_on decwait "$has_decwait" && (( has_decwait )); then
   _dw="decisions"; (( decwait_n == 1 )) && _dw="decision"
-  _link "http://localhost:5106/?view=decisions" "${decwait_n} ${_dw}"
+  _link "file://$HOME/.claude/scripts/statusline/decisions.html" "${decwait_n} ${_dw}"
   _chip "${C_INFO}${G_DEC} ${_LNK}"; _sg dec "$_CHIP"
 fi
 

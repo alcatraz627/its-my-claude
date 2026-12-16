@@ -117,6 +117,26 @@ cd "$SB/repo-a" || exit 1
 "$GS" list > "$SB/out" 2>&1; rg -q "$G2" "$SB/out" && ok "a stranger session in the goal's repo: listed by project" || bad "not listed from its repo"
 cd "$SB/repo-b" || exit 1
 "$GS" link "$G2" >/dev/null 2>&1; "$GS" list > "$SB/out" 2>&1; rg -q "$G2" "$SB/out" && ok "a linked session sees its goal from any directory" || bad "link did not bring the goal into scope"
+# A goal made with its repo's bare name, inside that repo, belongs to that repo and its worktrees.
+export CLAUDE_CODE_SESSION_ID="66666666-0000-0000-0000-000000000000"
+mkdir -p "$SB/named" "$SB/other"; git -C "$SB/named" init -q; git -C "$SB/other" init -q
+git -C "$SB/named" -c user.name=t -c user.email=t@t commit -q --allow-empty -m x
+git -C "$SB/named" worktree add -q "$SB/named-wt" >/dev/null 2>&1
+cd "$SB/named" || exit 1
+"$GS" new "Named by its folder" --accept "functional: it lists" --project named >/dev/null 2>&1
+# Older goals stored that name as a folder inside the repo, which never existed.
+python3 - "$HOME/.claude/goals/by-id" <<'PY'
+import glob, json, os, sys
+for p in glob.glob(sys.argv[1] + "/*.json"):
+    r = json.load(open(p))
+    if r["outcome"] == "Named by its folder":
+        print("stored", r["projects"] == [os.path.realpath("../named")], file=open("../stored", "w"))
+        r["projects"] = [os.path.join(os.path.realpath("../named"), "named")]; json.dump(r, open(p, "w"))
+PY
+rg -q "stored True" "$SB/stored" && ok "a project given by name is stored as its real repo" || bad "name stored as a path that does not exist"
+export CLAUDE_CODE_SESSION_ID="55555555-0000-0000-0000-000000000000"
+for d in named named-wt; do cd "$SB/$d" || exit 1; "$GS" list > "$SB/out" 2>&1; rg -q "Named by its folder" "$SB/out" && ok "$d sees its own goal" || bad "$d cannot see its own goal"; done
+cd "$SB/other" || exit 1; "$GS" list > "$SB/out" 2>&1; rg -q "Named by its folder" "$SB/out" && bad "another repo sees it" || ok "another repo does not"
 export CLAUDE_CODE_SESSION_ID="77777777-0000-0000-0000-000000000000"
 mkdir -p "$HOME/.claude/x"; cd "$HOME/.claude" || exit 1
 "$GS" list > "$SB/out" 2>&1; rg -q "$G2" "$SB/out" && bad "from ~/.claude a product goal leaked into scope" || ok "from ~/.claude only gcc and linked goals are in scope (a repo like any other)"

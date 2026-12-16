@@ -14,6 +14,7 @@ Layout under $HOME/.claude/goals/:
 
 Design v2, 2026-09-23: assets/reports/20260923-tasks-rebuild/design.md
 """
+import functools
 import hashlib, json, os, re, time, uuid
 
 ROOT = os.path.join(os.environ.get("HOME", os.path.expanduser("~")), ".claude", "goals")
@@ -514,9 +515,45 @@ def repo_root(path=None):
     return path
 
 
+@functools.lru_cache(maxsize=None)
+def home_repo(path):
+    """The main checkout a folder belongs to: a worktree answers with the repo it was cut from."""
+    import subprocess
+    root = repo_root(path)
+    try:
+        r = subprocess.run(["git", "-C", root, "rev-parse", "--path-format=absolute", "--git-common-dir"],
+                           capture_output=True, text=True, timeout=5)
+        common = r.stdout.strip()
+        if r.returncode == 0 and os.path.basename(common) == ".git": return os.path.realpath(os.path.dirname(common))
+    except Exception: pass
+    return root
+
+
+def find_project(ref, cwd=None):
+    """The repo a project name or path means, or the bare name when no such repo is here.
+
+    Names are looked up from where the goal was made: that repo itself, then the
+    folders beside it, then the usual code folders."""
+    ref = ref.rstrip("/")
+    if os.path.isabs(os.path.expanduser(ref)) and os.path.isdir(os.path.expanduser(ref)): return home_repo(os.path.expanduser(ref))
+    name = os.path.basename(ref)
+    here = home_repo(cwd or os.getcwd())
+    if name in (os.path.basename(here), "." if ref == "." else None): return here
+    code = os.path.join(os.path.expanduser("~"), "Code")
+    for base in (here, os.path.dirname(here), code, os.path.join(code, "Versable"), os.path.join(code, "Claude")):
+        if os.path.isdir(os.path.join(base, name, ".git")): return home_repo(os.path.join(base, name))
+    return name
+
+
+def goal_repos(g):
+    """Every repo a goal belongs to: where it was made, and each project it names."""
+    cwd = g.get("cwd")
+    return ({home_repo(cwd)} if cwd else set()) | {find_project(p, cwd) for p in g["projects"]}
+
+
 def in_scope(sid=None, cwd=None, project=None, all_goals_flag=False):
     """Goals a view shows by default: this session's, plus live ones touching the CWD repo.
-    From ~/.claude every live goal. Never a resolver: nothing here guesses a session."""
+    Never a resolver: nothing here guesses a session."""
     goals = all_goals()
     if all_goals_flag: return goals
     if project:
@@ -525,13 +562,13 @@ def in_scope(sid=None, cwd=None, project=None, all_goals_flag=False):
     # ~/.claude is a project like any other (the gcc), never a window onto every
     # goal: a gcc session showing a product session's goal is the wrong-queue defect
     # again (owner, 2026-09-24). --all is the only way to see everything.
-    root = repo_root(cwd)
+    root = home_repo(cwd or os.getcwd())
     mine = session_goal(sid) if sid else None
     out = []
     for g in goals:
         if g["id"] == mine or (sid and sid in g["sessions"]):
             out.append(g); continue
-        if g["status"] == "live" and any(os.path.realpath(x) == root for x in g["projects"]):
+        if g["status"] == "live" and root in goal_repos(g):
             out.append(g)
     return out
 

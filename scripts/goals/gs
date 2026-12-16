@@ -54,9 +54,9 @@ def say(rec, what):
 
 
 def cmd_new(a):
-    projects = [G.repo_root(p) if p != "gcc" else os.path.join(os.path.expanduser("~"), ".claude")
+    projects = [G.find_project(p) if p != "gcc" else os.path.join(os.path.expanduser("~"), ".claude")
                 for p in (a.project.split(",") if a.project else [])]
-    if not projects: projects = [G.repo_root()]
+    if not projects: projects = [G.home_repo(os.getcwd())]
     # Filing is not arming: arming a goal is the owner's move (ruling 2026-10-13), so no pointer is written here.
     # The session is still recorded on the goal (provenance; drift reads it), which is not the goal.sh pointer.
     try:
