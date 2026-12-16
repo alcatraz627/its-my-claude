@@ -201,13 +201,21 @@ esac
 
 [ -n "$key" ] || exit 0
 cwd=$(printf '%s' "$input" | jq -r '.cwd // empty' 2>/dev/null)
-val=$(bash "$POL" get "$key" --cwd "$cwd" 2>/dev/null) || exit 0
+. "${BASH_SOURCE[0]%/*}/../pol/when-on.sh" 2>/dev/null || when_on() { return 1; }
+why=""
+if when_on; then
+  decision=$(bash "$POL" get "$key" --cwd "$cwd" --decision 2>/dev/null) || exit 0
+  IFS=$'\t' read -r val why <<<"$decision"
+  why="${why:+ $why.}"
+else
+  val=$(bash "$POL" get "$key" --cwd "$cwd" 2>/dev/null) || exit 0
+fi
 
 case "$key:$val" in
   git.push_main:ask)
     # The one-time approval flow lives in guard-git-push.sh for git pushes; an
     # MCP push has no nonce channel, so ask means the owner does it this once.
-    printf '⛔ %s needs the owner'"'"'s fresh approval (policy git.push_main = ask), and the GitHub MCP has no approval channel. Push with git instead, where guard-git-push.sh runs the one-time approval, or ask the owner to set git.push_main to allow in the menu bar policy panel.\n' "$what" >&2
+    printf '⛔ %s needs the owner'"'"'s fresh approval (policy git.push_main = ask), and the GitHub MCP has no approval channel.%s Push with git instead, where guard-git-push.sh runs the one-time approval, or ask the owner to set git.push_main to allow in the menu bar policy panel.\n' "$what" "$why" >&2
     exit 2;;
   *:ask)
     # One owner OK per call, through the same typed-line channel the push gate
@@ -231,15 +239,15 @@ case "$key:$val" in
       jq -cn --arg n "$nonce" --arg k "$key" --arg w "$what" --argjson ts "$(date +%s)" \
         '{nonce:$n, key:$k, what:$w, ts:$ts}' > "$base.nonce" 2>/dev/null || true
     fi
-    printf '⛔ %s needs the owner'"'"'s OK first (policy %s = ask). Print this line to the owner, bare on its own line, then keep working on other things; do not call AskUserQuestion for it:\n     approve %s %s\nWhen a [policy-ask] line says it is approved, run the same call again; do not retry before that. Until then, hold the owner to it in your own words whenever you report to them. One approval covers one call. The owner can also type: deny %s\n' "$what" "$key" "$key" "$nonce" "$key" >&2
+    printf '⛔ %s needs the owner'"'"'s OK first (policy %s = ask).%s Print this line to the owner, bare on its own line, then keep working on other things; do not call AskUserQuestion for it:\n     approve %s %s\nWhen a [policy-ask] line says it is approved, run the same call again; do not retry before that. Until then, hold the owner to it in your own words whenever you report to them. One approval covers one call. The owner can also type: deny %s\n' "$what" "$key" "$why" "$key" "$nonce" "$key" >&2
     bash "$HOME/.claude/scripts/hooks/warn-log.sh" --hook guard-policy --action ask-blocked --heeded unknown --detail "$key" >/dev/null 2>&1 || true
     exit 2;;
   model.heavy_local:warn)
-    msg="[policy · model.heavy_local = warn] RAM will be tight while $what runs, and other work on the machine may slow down. Run it anyway when the output quality justifies it: do not swap in a smaller model, split it into weaker calls, or skip a check to save memory. One strong model call beats a dozen weak ones."
+    msg="[policy · model.heavy_local = warn] RAM will be tight while $what runs, and other work on the machine may slow down.${why} Run it anyway when the output quality justifies it: do not swap in a smaller model, split it into weaker calls, or skip a check to save memory. One strong model call beats a dozen weak ones."
     jq -cn --arg c "$msg" '{hookSpecificOutput: {hookEventName: "PreToolUse", additionalContext: $c}}'
     exit 0;;
   *:block)
-    printf '⛔ The owner has switched off %s (policy %s = block). Do not ask the owner to approve it: tell them it is off, and that they can turn it on in the menu bar policy panel if they want it. Carry on with the rest of the work.\n' "$what" "$key" >&2
+    printf '⛔ The owner has switched off %s (policy %s = block).%s Do not ask the owner to approve it: tell them it is off, and that they can turn it on in the menu bar policy panel if they want it. Carry on with the rest of the work.\n' "$what" "$key" "$why" >&2
     bash "$HOME/.claude/scripts/hooks/warn-log.sh" --hook guard-policy --action block --heeded unknown --detail "$key" >/dev/null 2>&1 || true
     exit 2;;
 esac

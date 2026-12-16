@@ -16,8 +16,12 @@ def reading(window, resets_at):
     """`src_at` is when a session last confirmed the figure, which can be long before the file was written."""
     if not isinstance(window, dict) or window.get("pct") is None:
         return None
-    return {"value": round(float(window["pct"])), "unit": "percent", "at": float(window.get("src_at") or written),
-            "resets_at": float(resets_at) if resets_at else None}
+    pct = float(window["pct"])
+    answer = {"value": round(pct), "unit": "percent", "at": float(window.get("src_at") or written),
+              "resets_at": float(resets_at) if resets_at else None}
+    if os.environ.get("GCC_WHEN") == "1":
+        answer["more"] = {"raw_percent": pct}
+    return answer
 
 
 week = reading(kept.get("week"), kept.get("resets_at_weekly"))

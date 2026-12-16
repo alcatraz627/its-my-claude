@@ -59,6 +59,7 @@ cmd_add() {
   echo "snoozed: $target ($hooks) $scope until $(iso "$until") · $reason · id $id"
 }
 
+. "${BASH_SOURCE[0]%/*}/../pol/when-on.sh" 2>/dev/null || when_on() { return 1; }
 cmd_check() {
   local hook="${1:-}"; shift || true
   local project="$PWD" session="${CLAUDE_CODE_SESSION_ID:-}"
@@ -68,6 +69,24 @@ cmd_check() {
   row=$(live | jq -c --arg h "$hook" --arg p "$project" --arg s "session:${session:0:8}" '
     select(.hook == $h)
     | select(.scope == "global" or .scope == $s or ((.scope | startswith("project:")) and (.scope[8:] as $pre | $p | startswith($pre))))' | head -1)
+  if when_on && [ -f "${POL_ROOT:-$HOME/.claude/policy}/when.json" ]; then
+    local field=level active=suppressed inactive=enabled plain decision value reason
+    case "$hook" in
+      fable-restrict-*) field=restriction; active=enabled; inactive=disabled;;
+    esac
+    plain="\"$inactive\""
+    [ -n "$row" ] && plain="\"$active\""
+    decision=$(POL_NOW="$NOW" python3 "${BASH_SOURCE[0]%/*}/../pol/when.py" why "hook.$hook.$field" \
+      --scope "session:${session:0:8}" --also-scope "$project" --plain "$plain" --decision 2>/dev/null) || decision=""
+    if [ -n "$decision" ]; then
+      IFS=$'\t' read -r value reason <<<"$decision"
+      if [ "$value" = "$active" ] && [ -n "$reason" ]; then
+        printf '%s: %s\n' "$hook" "$reason"
+        return 0
+      fi
+      [ "$value" = "$inactive" ] && return 1
+    fi
+  fi
   [ -n "$row" ] || exit 1
   printf '%s' "$row" | jq -r '"\(.hook) snoozed by \(.by) until \(.until): \(.reason)"'
   exit 0

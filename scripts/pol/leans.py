@@ -27,6 +27,9 @@ import shutil
 import sys
 import time
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "."))
+import when_on  # noqa: E402
+
 HOME = os.path.expanduser("~")
 REAL_ROOT = os.path.join(HOME, ".claude", "policy")
 ROOT = os.environ.get("POL_ROOT", REAL_ROOT)
@@ -107,7 +110,9 @@ def applies(row):
 def spoken(row):
     when = row.get("when") or {}
     notes = []
-    if "meter" in when:
+    if row.get("reason"):
+        notes.append(row["reason"])
+    elif "meter" in when:
         notes.append("while %s is above %d%%" % (METERS.get(when["meter"], when["meter"]), when["above"]))
     if row.get("words"):
         notes.append('"%s"' % row["words"])
@@ -119,9 +124,48 @@ def unread():
     return any("meter" in (r.get("when") or {}) and r["way"] != "usual" and meter(r["when"]["meter"]) is None for r in read())
 
 
+def evaluated_rows():
+    rows = read()
+    if not when_on.on():
+        return [dict(r, applies=applies(r)) for r in rows]
+    import when
+    try:
+        configured = {r["target"]: r for r in when.document(when.root())["rows"]
+                      if r["target"].startswith("appetite.") and r.get("scope", "global") == "global"}
+    except (when.Invalid, KeyError, TypeError):
+        configured = {}
+    if not configured:
+        return [dict(r, applies=applies(r)) for r in rows]
+    snapshot, trusted = when.read_answers(at=now())
+    emitted = set()
+    output = []
+    for row in rows:
+        target = "appetite." + row["id"]
+        entry = configured.get(target)
+        if entry is None:
+            output.append(dict(row, applies=applies(row)))
+            continue
+        plain = row["way"] if applies(row) else "usual"
+        answer = when.select(snapshot, target, "global", plain, None, trusted)
+        output.append(dict(row, way=answer["value"], applies=answer["value"] != "usual",
+                           reason=answer["reason"] if answer["rule"] else None))
+        emitted.add(target)
+    for target, row in configured.items():
+        if target in emitted:
+            continue
+        answer = when.select(snapshot, target, "global", "usual", None, trusted)
+        output.append({"id": row["id"], "about": row.get("about") or target.removeprefix("appetite."),
+                       "words": row.get("words"), "way": answer["value"], "applies": answer["value"] != "usual",
+                       "reason": answer["reason"] if answer["rule"] else None})
+    return output
+
+
 def say():
     """What agents hear now, or nothing when every row is as usual or out of its time."""
-    live = [r for r in read() if r["way"] != "usual" and applies(r)]
+    if when_on.on():
+        live = [r for r in evaluated_rows() if r["way"] != "usual" and r["applies"]]
+    else:
+        live = [r for r in read() if r["way"] != "usual" and applies(r)]
     parts = ["%s: %s." % (word, "; ".join(spoken(r) for r in live if r["way"] == way))
              for way, word in (("less", "Less"), ("more", "More")) if any(r["way"] == way for r in live)]
     return " ".join([HEAD] + parts + [TAIL]) if parts else ""
@@ -339,13 +383,13 @@ def main(argv):
             print(text)
         return 0
     if cmd == "json":
-        print(json.dumps({"leans": [dict(r, applies=applies(r)) for r in read()], "says": say(),
+        print(json.dumps({"leans": evaluated_rows(), "says": say(),
                           "meters": {m: meter(m) for m in METERS}}, ensure_ascii=False))
         return 0
     if cmd == "list":
-        rows = read()
+        rows = evaluated_rows()
         for r in rows:
-            print("%-24s %-6s %-8s %s" % (r["id"], r["way"], "now" if applies(r) else "not now", r.get("words") or ""))
+            print("%-24s %-6s %-8s %s" % (r["id"], r["way"], "now" if r["applies"] else "not now", r.get("words") or ""))
         if not rows:
             print("No leans.")
         return 0

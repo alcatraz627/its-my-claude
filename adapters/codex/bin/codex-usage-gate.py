@@ -31,11 +31,23 @@ import sys
 import time
 from pathlib import Path
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../../../scripts/pol"))
+import when_on  # noqa: E402
+
 HOME = Path.home()
+POLICY_REASON = ""
+
+
 def _policy_pct():
     """The owner's threshold from the policy store (ops.codex_gate_pct), or None."""
     pol = os.environ.get("POL_SH") or str(HOME / ".claude/scripts/pol/pol.sh")
     try:
+        if when_on.on():
+            global POLICY_REASON
+            r = subprocess.run(["bash", pol, "get", "ops.codex_gate_pct", "--decision"],
+                               capture_output=True, text=True, timeout=5)
+            threshold, _, POLICY_REASON = r.stdout.rstrip("\n").partition("\t")
+            return int(threshold) if r.returncode == 0 else None
         r = subprocess.run(["bash", pol, "get", "ops.codex_gate_pct"], capture_output=True, text=True, timeout=5)
         return int(r.stdout.strip()) if r.returncode == 0 else None
     except Exception:
@@ -51,6 +63,8 @@ MUTE = HOME / ".claude/.no-codex-usage-gate"
 
 
 def say(verdict, detail, code):
+    if POLICY_REASON:
+        detail += ". " + POLICY_REASON
     print(f"{verdict}\t{detail}")
     sys.exit(code)
 

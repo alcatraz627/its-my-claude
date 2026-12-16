@@ -22,11 +22,18 @@ set -uo pipefail
 
 LIMITS="${USAGE_GATE_FILE:-$HOME/.claude/widgets/.limits.json}"
 # An explicit env value wins (tests, one-off runs); otherwise the owner's policy.
-THRESHOLD="${USAGE_GATE_PCT:-$(bash "${POL_SH:-$HOME/.claude/scripts/pol/pol.sh}" get ops.usage_gate_pct 2>/dev/null)}"
+. "${BASH_SOURCE[0]%/*}/../pol/when-on.sh" 2>/dev/null || when_on() { return 1; }
+why=""
+if when_on && [ -z "${USAGE_GATE_PCT:-}" ]; then
+  answer=$(bash "${POL_SH:-$HOME/.claude/scripts/pol/pol.sh}" get ops.usage_gate_pct --decision 2>/dev/null) || answer=""
+  IFS=$'\t' read -r THRESHOLD why <<<"$answer"
+else
+  THRESHOLD="${USAGE_GATE_PCT:-$(bash "${POL_SH:-$HOME/.claude/scripts/pol/pol.sh}" get ops.usage_gate_pct 2>/dev/null)}"
+fi
 THRESHOLD="${THRESHOLD:-90}"
 MAX_AGE="${USAGE_GATE_MAX_AGE_S:-1800}"
 
-say() { printf '%s\t%s\n' "$1" "$2"; }
+say() { printf '%s\t%s%s\n' "$1" "$2" "${why:+. $why}"; }
 
 case "$THRESHOLD" in ''|*[!0-9]*) THRESHOLD=90 ;; esac
 [ "${#THRESHOLD}" -gt 3 ] && THRESHOLD=90

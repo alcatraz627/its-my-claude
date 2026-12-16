@@ -27,6 +27,9 @@ import sys
 import tempfile
 import time
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../pol"))
+import when_on  # noqa: E402
+
 HERE = os.path.dirname(os.path.realpath(__file__))
 HOME = os.path.expanduser("~")
 ROOT = os.environ.get("FACTS_ROOT", os.path.join(HOME, ".claude", "facts"))
@@ -349,7 +352,10 @@ def cmd_put(a):
         value = None if a.value == "none" else json.loads(a.value)
     except ValueError:
         value = a.value
-    store(a.name, {"value": value, "at": a.at, "resets_at": a.resets_at, "unit": a.unit, "why": a.why}, name, d["stale_min"], d.get("history"))
+    changed = store(a.name, {"value": value, "at": a.at, "resets_at": a.resets_at, "unit": a.unit, "why": a.why},
+                    name, d["stale_min"], d.get("history"))
+    if changed:
+        refresh_when(force=True)
     return 0
 
 
@@ -357,13 +363,16 @@ def cmd_tick(_):
     todo = [(n, d) for n, d in sources().items() if not d["bad"] and not d.get("pushed") and due(n, d)]
     resting = quiet() if any(d.get("rests") for _, d in todo) else False
     bad = 0
+    ran = False
     for n, d in todo:
         if resting and d.get("rests"):
             continue
         why = run_source(n, d, only_if_due=True)
+        ran = True
         if why:
             bad += 1
             print("%s: %s" % (n, why), file=sys.stderr)
+    refresh_when(force=ran)
     return 1 if bad else 0
 
 
@@ -373,6 +382,7 @@ def cmd_run(a):
         print("facts: %s" % ("no source called " + a.source if not d else d["bad"][0] if d["bad"] else a.source + " pushes its readings; nothing to run"), file=sys.stderr)
         return 2
     why = run_source(a.source, d)
+    refresh_when(force=True)
     if why:
         print("%s: %s" % (a.source, why), file=sys.stderr)
     return 1 if why else 0
@@ -384,6 +394,20 @@ def cmd_check(_):
         bad += bool(d["bad"])
         print("%-4s %s%s" % ("FAIL" if d["bad"] else "ok", n, ": " + "; ".join(d["bad"]) if d["bad"] else ""))
     return 1 if bad else 0
+
+
+def refresh_when(force):
+    if not when_on.on():
+        return
+    sys.path.insert(0, os.path.join(HERE, "../pol"))
+    import when
+    try:
+        when.owner_only(when.root())
+        when.refresh(when.root(), when.Path(ROOT), now(), force)
+    except when.OwnerOnly:
+        pass
+    except (OSError, ValueError, TypeError, KeyError):
+        print("facts: could not refresh When answers", file=sys.stderr)
 
 
 def main(argv):

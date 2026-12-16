@@ -50,6 +50,11 @@ project_root() {
   local d="${1:-}" common top
   [ -n "$d" ] && [ -d "$d" ] || return 0
   common=$(git -C "$d" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || return 0
+  if [[ "$common" == */.git ]]; then
+    local root="${common%/.git}"
+    printf '%s\n' "${root:-/}"
+    return 0
+  fi
   if [ "$(basename "$common")" = ".git" ]; then
     dirname "$common"
   else
@@ -93,6 +98,20 @@ def resolve($r; $store; $proj; $now):
     else {value: $r.default, source: "default"} end;
 '
 
+WHEN_JQ='
+def when_answer($w; $r; $resolved; $proj; $now):
+  ($w.targets[$r.key] // {}) as $scopes
+  | (if $proj != "" and project_ok($r) then $scopes[$proj] else null end) as $project
+  | ([$project, (if $resolved.source != "project" then $scopes.global else null end)]
+     | map(select(. != null) | $w.answers[.] | select(valid($r; .value))) | first // null) as $answer
+  | if $w.version != 1 or ($w.valid_from | type) != "number" or ($w.valid_until | type) != "number"
+       or $now < $w.valid_from or $now >= $w.valid_until or ($answer.uncertain == true)
+    then {recheck: true, plain: ($resolved.value | tojson), source: $resolved.source}
+    elif $answer != null then $answer
+    else {value: $resolved.value, rule: null, reason: "Plain value", stale: false, next_change: null}
+    end;
+'
+
 agent_shell() {
   [ -n "${CLAUDECODE:-}${AI_AGENT:-}${CODEX_SANDBOX:-}${CODEX_THREAD_ID:-}${GCC_DISPATCH:-}" ]
 }
@@ -125,6 +144,7 @@ reg_entry() { # key -> registry entry JSON, or exit 3
   local e
   registry_ok || die "registry missing or unreadable: $REG" 3
   e=$(jq -c --arg k "$1" 'first(.[] | select(.key == $k)) // empty' "$REG")
+  [ "$1" != ops.weekpace_schedule ] || die "Use pace-apply with the revision you reviewed"
   [ -n "$e" ] || die "unknown policy: $1" 3
   printf '%s' "$e"
 }
@@ -140,7 +160,8 @@ typed_value() { # regentry value -> JSON literal
 mutate() { # jq-filter [--arg ...]
   local filter="$1"; shift
   mkdir -p "$ROOT" || die "cannot create $ROOT"
-  local lock="$ROOT/.lock" n=0
+  lock="$ROOT/.lock"
+  local n=0
   until mkdir "$lock" 2>/dev/null; do
     n=$((n + 1)); [ "$n" -gt 60 ] && die "store is locked ($lock); remove it if no pol.sh is running"
     sleep 0.05
@@ -149,7 +170,19 @@ mutate() { # jq-filter [--arg ...]
   # The temp file sits beside the store so the final mv is a same-volume rename,
   # which is atomic: a reader sees the old file or the new one, never half.
   local tmp="$ROOT/.policy.json.tmp"
-  if ! { store_json | jq "$@" '.global //= {} | .projects //= {} | '"$filter" > "$tmp" 2>/dev/null \
+  if [ "$filter" = pace ]; then
+    local helper="$(dirname "$0")/../usage/pace_store.py"
+    local result="$ROOT/.pace-transform"
+    umask 077
+    python3 "$helper" "$NOW" > "$ROOT/.pace-transform" || die "Schedule unchanged"
+    jq -ce .store "$result" > "$tmp" &&
+      jq -ce .previous "$result" > "$ROOT/.previous.tmp" &&
+      mv -f "$ROOT/.previous.tmp" "$ROOT/pace.previous" || die "Cannot preserve previous Pace"
+    : > "$ROOT/.pace-transform"
+    touch "$ROOT/pace.active" || die "Cannot mark Pace activation"
+  elif [ -f "$STORE" ] && ! jq -e 'type == "object"' "$STORE" >/dev/null; then
+    die "Repair unreadable policy before editing"
+  elif ! { store_json | jq "$@" '.global //= {} | .projects //= {} | '"$filter" > "$tmp" 2>/dev/null \
          && jq -e 'type == "object"' "$tmp" >/dev/null 2>&1; }; then
     rmdir "$lock" 2>/dev/null; trap - EXIT
     die "write failed; store unchanged"
@@ -164,6 +197,11 @@ mutate() { # jq-filter [--arg ...]
     cp -f "$STORE" "$STORE.bak.1" 2>/dev/null
   fi
   mv -f "$tmp" "$STORE" || { rmdir "$lock" 2>/dev/null; trap - EXIT; die "write failed; store unchanged"; }
+  if [ "$filter" = pace ]; then
+    jq -c '.global["ops.weekpace_schedule"].value' "$STORE" > "$ROOT/.last.tmp" &&
+      mv -f "$ROOT/.last.tmp" "$ROOT/pace.last" || die "Saved Pace. Recovery copy unavailable."
+    cat "$ROOT/pace.last"
+  fi
   rmdir "$lock" 2>/dev/null; trap - EXIT
 }
 
@@ -191,17 +229,64 @@ duration_end() { # 30m|4h|2d|today|<epoch> -> epoch
 iso_now() { date -u -r "$NOW" +%FT%TZ 2>/dev/null || date -u +%FT%TZ; }
 
 cmd_get() {
-  local key="${1:-}" cwd=""; shift || true
-  [ "${1:-}" = "--cwd" ] && cwd="${2:-}"
+  local key="${1:-}" cwd="" explain=""; shift || true
+  [ "${1:-}" = "--cwd" ] && { cwd="${2:-}"; shift 2 || true; }
+  case "${1:-}" in --why) explain=json;; --decision) explain=decision;; esac
   [ -n "$key" ] || die "usage: pol.sh get <key> [--cwd <dir>]"
+  local proj out use_when=0
+  proj=$(project_root "$cwd")
+  if when_on && { [ -f "$ROOT/when.json" ] || [ -n "$explain" ]; }; then
+    use_when=1
+  fi
+  cmd_lookup "$key" "$proj" "$explain" "$use_when" && return 0
+  # Preserve the old recovery path for an unreadable policy store.
   registry_ok || exit 3
-  local proj; proj=$(project_root "$cwd")
-  local out
   out=$(store_json | jq -r --slurpfile reg "$REG" --arg k "$key" --arg p "$proj" --argjson now "$NOW" "$JQ_LIB"'
     . as $s | (first($reg[0][] | select(.key == $k)) // null) as $r
     | if $r == null then empty else resolve($r; $s; $p; $now).value end' 2>/dev/null)
   [ -n "$out" ] || exit 3
   printf '%s\n' "$out"
+}
+
+cmd_lookup() {
+  local key="$1" proj="$2" explain="$3" use_when="$4" out snapshot=/dev/null policy="$STORE"
+  if [ "$use_when" = 1 ] && [ -r "$ROOT/when.answers.json" ]; then
+    snapshot="$ROOT/when.answers.json"
+  fi
+  [ -f "$policy" ] || policy=/dev/null
+  out=$(jq -nr --slurpfile reg "$REG" --rawfile policy "$policy" --rawfile answers "$snapshot" \
+    --arg k "$key" --arg p "$proj" --argjson now "$NOW" --arg explain "$explain" --arg when "$use_when" "$JQ_LIB$WHEN_JQ"'
+    (if $policy == "" then {} else $policy | fromjson | objects end) as $s
+    | (first($reg[0] | arrays | .[] | select(.key == $k)) // null) as $r
+    | if $r == null then empty else
+        resolve($r; $s; $p; $now) as $plain
+        | if $when == "0" then $plain.value else
+          (try when_answer(($answers | fromjson); $r; $plain; $p; $now)
+           catch {recheck: true, plain: ($plain.value | tojson), source: $plain.source})
+        | if .recheck then "recheck\t\(.source)\t\(.plain)"
+          elif $explain == "json" then tojson
+          elif $explain == "decision" then [.value, (if .rule then .reason else "" end)] | @tsv
+          else .value end end
+      end' 2>/dev/null)
+  [ -n "$out" ] || return 3
+  case "$out" in
+    recheck$'\t'*)
+      local tag source plain
+      IFS=$'\t' read -r tag source plain <<<"$out"
+      if [ "$explain" = json ]; then
+        POL_NOW="$NOW" python3 "${BASH_SOURCE[0]%/*}/when.py" --json why "$key" \
+          --scope "${proj:-global}" --source "$source" --plain "$plain" && return 0
+      elif [ "$explain" = decision ]; then
+        POL_NOW="$NOW" python3 "${BASH_SOURCE[0]%/*}/when.py" why "$key" \
+          --scope "${proj:-global}" --source "$source" --plain "$plain" --decision && return 0
+      else
+        POL_NOW="$NOW" python3 "${BASH_SOURCE[0]%/*}/when.py" why "$key" \
+          --scope "${proj:-global}" --source "$source" --plain "$plain" --value-only && return 0
+      fi
+      jq -r . <<<"$plain"
+      ;;
+    *) printf '%s\n' "$out";;
+  esac
 }
 
 cmd_set() {
@@ -307,7 +392,7 @@ cmd_clear() {
 
 # Everything the panel renders for one scope, resolved here so the panel and
 # the hooks can never disagree about a value.
-cmd_json() {
+cmd_plain_json() {
   local cwd=""; [ "${1:-}" = "--cwd" ] && cwd="${2:-}"
   registry_ok || die "registry missing or unreadable: $REG" 3
   local proj; proj=$(project_root "$cwd")
@@ -317,7 +402,7 @@ cmd_json() {
       now: $now,
       project: (if $p == "" then null else $p end),
       projects: ([$s.projects | keys[]] + (if $p == "" then [] else [$p] end) | unique),
-      policies: [ $reg[0][] as $r
+      policies: [ ($reg[0][] | select(.type != "pace")) as $r
         | ($s.global[$r.key] // null) as $ge
         | (if $p != "" and project_ok($r) then ($s.projects[$p][$r.key] // null) else null end) as $pe
         | resolve($r; $s; $p; $now) as $res
@@ -329,6 +414,21 @@ cmd_json() {
             project_scoped: project_ok($r)
           } ]
     }'
+}
+
+. "${BASH_SOURCE[0]%/*}/./when-on.sh" 2>/dev/null || when_on() { return 1; }
+cmd_json() {
+  if ! when_on || [ ! -f "$ROOT/when.json" ]; then
+    cmd_plain_json "$@"
+    return $?
+  fi
+  local plain enriched
+  plain=$(cmd_plain_json "$@") || return $?
+  if enriched=$(POL_NOW="$NOW" python3 "${BASH_SOURCE[0]%/*}/when.py" policy-json <<<"$plain"); then
+    printf '%s\n' "$enriched"
+  else
+    printf '%s\n' "$plain"
+  fi
 }
 
 cmd_list() {
@@ -349,7 +449,8 @@ cmd_inject() {
   registry_ok || exit 0
   local j; j=$(cmd_json --cwd "$cwd" 2>/dev/null) || exit 0
   local changed codex
-  changed=$(jq -r '[.policies[] | select(.value != .default) | "\(.key)=\(.value)\(if .source == "project" then " (this project)" else "" end)"] | join(", ")' <<<"$j")
+  changed=$(jq -r '[.policies[] | select(.value != .default or .when_reason)
+    | "\(.key)=\(.value)\(if .source == "project" then " (this project)" else "" end)\(if .when_reason then " (" + .when_reason + ")" else "" end)"] | join(", ")' <<<"$j")
   codex=$(jq -r '.policies[] | select(.key == "model.codex") | .value' <<<"$j")
   # On the defaults there is nothing to tell the session: the hooks enforce the
   # policy either way, and `pol.sh get` answers if it is ever asked.
@@ -362,7 +463,16 @@ cmd_inject() {
 
 sub="${1:-}"; shift || true
 case "$sub" in
-  get) cmd_get "$@";;
+  pace-batch|pace-replay)
+    python3 "$(dirname "$0")/../usage/weekpace.py" "${sub#pace-}";;
+  pace-apply)
+    refuse_agent_writes
+    jq -e 'any(.[]; .key=="ops.weekpace_schedule" and .type=="pace")' "$REG" >/dev/null || die "Pace registry missing"
+    mutate pace;;
+  get)
+    if [ "${1:-}" = ops.weekpace_schedule ]; then
+      POL_ROOT="$ROOT" python3 "$(dirname "$0")/../usage/weekpace.py" load "${2:-UTC}"
+    else cmd_get "$@"; fi;;
   set) cmd_set "$@";;
   request) cmd_request "$@";;
   snooze) cmd_snooze "$@";;

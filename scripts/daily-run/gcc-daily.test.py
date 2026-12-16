@@ -82,6 +82,24 @@ class Day(unittest.TestCase):
         self.assertEqual(self.log(), ["tidy 2"])
         self.assertEqual(self.rec()["triage"]["state"], "waiting")
 
+    def test_when_defers_a_due_job_without_deferring_the_backup(self):
+        self.jobs({"name": "review", "model": True}, {"name": "backup", "backup": True})
+        policy = self.t + "/policy"
+        os.makedirs(policy)
+        end = dt.datetime.fromisoformat("2026-12-17T18:00").timestamp()
+        rows = [{"id": name, "target": "job." + name + ".admission", "rules": [
+            {"id": "wait", "value": "defer", "end": {"until": end}}]}
+                for name in ("review", "backup")]
+        with open(policy + "/when.json", "w") as output:
+            json.dump({"version": 1, "revision": 1, "rows": rows}, output)
+        self.env.update(GCC_WHEN="1", POL_ROOT=policy, FACTS_ROOT=self.t + "/facts")
+        self.assertEqual(self.go("2026-12-17T11:00").returncode, 0)
+        self.assertEqual(self.log(), ["backup 2"])
+        self.assertEqual(self.rec()["review"]["state"], "held")
+        self.usage(40, at="2026-12-17T19:00")
+        self.assertEqual(self.go("2026-12-17T19:00").returncode, 0)
+        self.assertEqual(self.log(), ["backup 2", "review 2"])
+
     def test_a_run_killed_halfway_starts_that_job_again_and_not_the_finished_one(self):
         self.jobs({"name": "good"}, {"name": "slow", "run": "echo slow >> %s; test -f %s/fixed || { sleep 3; echo leftover >> %s; }" % (self.ran, self.t, self.ran)})
         p = subprocess.Popen([sys.executable, TOOL, "run"], env={**self.env, "DAILY_RUN_NOW": "2026-12-17T11:00"}, stdout=subprocess.DEVNULL)

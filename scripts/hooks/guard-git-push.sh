@@ -160,16 +160,29 @@ fi
 # store stays authoritative until the owner retires it. Otherwise git.push_main
 # decides main/master (allow skips the approval, block refuses, ask is the flow
 # below) and git.push decides every other branch.
-pol_get() { bash "${POL_SH:-$HOME/.claude/scripts/pol/pol.sh}" get "$1" --cwd "$target" 2>/dev/null; }
+. "${BASH_SOURCE[0]%/*}/../pol/when-on.sh" 2>/dev/null || when_on() { return 1; }
+pol_get() {
+  if when_on; then
+    local answer
+    answer=$(bash "${POL_SH:-$HOME/.claude/scripts/pol/pol.sh}" get "$1" --cwd "$target" --decision 2>/dev/null) || return
+    IFS=$'\t' read -r pol_value pol_reason <<<"$answer"
+  else
+    pol_value=$(bash "${POL_SH:-$HOME/.claude/scripts/pol/pol.sh}" get "$1" --cwd "$target" 2>/dev/null)
+  fi
+}
+pol_reason=""
+pol_value=""
 pol_off() {
   bash "$HOME/.claude/scripts/hooks/warn-log.sh" --hook push-gate --action block-policy --heeded unknown --detail "$1" >/dev/null 2>&1 || true
-  blockjson "⛔ The owner has switched off $2 for this repo (policy $1 = block). Do not ask the owner to approve it: tell them the push is off, and that they can turn it on in the menu bar policy panel. The commits stay local; carry on with the rest of the work."
+  blockjson "⛔ The owner has switched off $2 for this repo (policy $1 = block).${pol_reason:+ $pol_reason.} Do not ask the owner to approve it: tell them the push is off, and that they can turn it on in the menu bar policy panel. The commits stay local; carry on with the rest of the work."
 }
 case "$why" in
   "protected repo"*) ;;
-  "") [ "$(pol_get git.push)" = "block" ] && pol_off git.push "pushing branches"
+  "") pol_get git.push
+      [ "$pol_value" = "block" ] && pol_off git.push "pushing branches"
       exit 0 ;;   # feature-branch push in an unprotected repo → allow
-  *) case "$(pol_get git.push_main)" in
+  *) pol_get git.push_main
+     case "$pol_value" in
        allow) bash "$HOME/.claude/scripts/hooks/warn-log.sh" --hook push-gate --action allow-policy --heeded yes >/dev/null 2>&1 || true
               exit 0 ;;
        block) pol_off git.push_main "pushing to main" ;;

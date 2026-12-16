@@ -31,6 +31,9 @@ import plistlib
 import subprocess
 import sys
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../pol"))
+import when_on  # noqa: E402
+
 HOME = os.path.expanduser("~")
 SCHED = os.path.join(HOME, ".claude", "scheduled")
 REGISTRY = os.path.join(SCHED, "registry.json")
@@ -41,6 +44,7 @@ DOW = {"mon": 0, "tue": 1, "wed": 2, "thu": 3, "fri": 4, "sat": 5, "sun": 6}
 FACTS = os.environ.get("GCC_CRON_FACTS", os.path.join(HOME, ".claude", "scripts", "facts", "facts"))
 FACTS_LOG = os.path.join(HOME, ".claude", "logs", "facts.log")
 TIMED_KINDS = ("hourly", "daily", "weekly", "monthly", "one-shot")
+DAILY_PASSES = {"gcc-daily", "gcc-daily-second", "gcc-tuesday"}
 
 
 def parse_fire_at(kind, fire_at):
@@ -166,6 +170,18 @@ def cmd_tick(shadow):
     except OSError:
         return 0
     now = dt.datetime.now()
+    when = None
+    if when_on.on():
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../pol"))
+        import when
+        if not shadow:
+            try:
+                when.owner_only(when.root())
+                when.refresh(when.root(), when.facts_root(), now.timestamp())
+            except when.OwnerOnly:
+                pass
+            except (OSError, ValueError, KeyError, TypeError):
+                print("gcc-cron: could not refresh When answers", file=sys.stderr)
     state = load_json(STATE, {})
     if "last_tick" not in state:
         save_state(now)          # first wake: start the clock, never backfill
@@ -180,8 +196,15 @@ def cmd_tick(shadow):
     due = due_jobs(registry, since, now)
     save_state(now)              # before starting anything: a failing job must never re-fire the others
     failed = 0
+    answers, trusted = when.read_answers(at=now.timestamp()) if when else ({}, False)
     for name, slot in due:
         try:
+            # The daily runner admits its own jobs so its backups can still run.
+            if when and name not in DAILY_PASSES:
+                verdict = when.select(answers, "job." + name + ".admission", "global", "admit", None, trusted)
+                if verdict["value"] == "defer":
+                    print("gcc-cron: deferred %s (%s)" % (name, verdict["reason"]))
+                    continue
             if shadow:
                 with open(SHADOW_LOG, "a") as f:
                     f.write(json.dumps({"job": name, "slot": slot.strftime("%Y-%m-%dT%H:%M"),

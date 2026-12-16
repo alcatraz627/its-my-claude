@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 HOOKS = os.path.join(HERE, "usage5h.py")
 PACE = os.path.join(HERE, "weekpace.py")
 POL = os.path.join(HERE, "..", "pol", "pol.sh")
-REGISTRY = os.path.expanduser("~/.claude/policy/registry.json")
+REGISTRY = os.path.join(HERE, "../../policy/registry.json")
 fails = []
 
 
@@ -33,6 +33,9 @@ def at(hour, minute=0):
 class Env:
     def __init__(self):
         self.root = tempfile.mkdtemp(prefix="weekpace-test-")
+        local = os.path.join(self.root, ".claude/scripts/pol")
+        os.makedirs(local)
+        os.symlink(os.path.abspath(POL), os.path.join(local, "pol.sh"))
         self.limits = os.path.join(self.root, "limits.json")
         self.history = os.path.join(self.root, "history.log")
         self.dir = os.path.join(self.root, "state")
@@ -45,7 +48,7 @@ class Env:
         self.reset = 0
 
     def env(self):
-        return dict(os.environ, USAGE5H_LIMITS=self.limits, USAGE5H_DIR=self.dir, USAGE5H_TURN_STATE=self.turn,
+        return dict(os.environ, HOME=self.root, POL_NOW=str(int(self.now)), USAGE5H_LIMITS=self.limits, USAGE5H_DIR=self.dir, USAGE5H_TURN_STATE=self.turn,
                     POL_ROOT=self.pol, WEEKPACE_NOW=str(self.now), WEEKPACE_HISTORY=self.history)
 
     def policy(self, **kv):
@@ -68,7 +71,8 @@ class Env:
         with open(self.limits, "w") as f:
             json.dump(d, f)
         # The pinned clock is a day ahead of the real one, so the 5h reader sees this file as fresh too.
-        os.utime(self.limits, (self.now - age_s, self.now - age_s))
+        stamp = time.time() if five_hour is not None else self.now - age_s
+        os.utime(self.limits, (stamp, stamp))
         with open(self.history, "w") as f:
             for hours_ago, p in past:
                 stamp = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(self.now - hours_ago * 3600))
@@ -272,6 +276,214 @@ check("a date that is over leaves the next block in charge", stop("18-23:65@2026
 check("a block for one night lies over the nightly one, wherever it is written", [stop("18-23:90,18-23:65@2026-12-16", "2026-12-%d 19:00" % d)[1] for d in (16, 17)] == [65, 90])
 check("the old plain form reads as before", stop("23-11:95", "2026-12-17 09:00") == (90, 95, 97.0), stop("23-11:95", "2026-12-17 09:00"))
 check("a part that does not read is left out, the rest stands", [tuple(b)[:3] for b in wp.blocks_of("22-8:50>200,9-12:40,x")] == [(9, 12, 40)], wp.blocks_of("22-8:50>200,9-12:40,x"))
+
+sys.path.insert(0, os.path.join(HERE, "../pol"))
+import copy
+import statistics
+from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
+import pace_rules as rules
+import pace_preview
+import pace_formula
+
+def writer(env, request):
+    return subprocess.run(["bash", POL, "pace-apply"], env=env.env(), text=True,
+                          input=json.dumps(request), capture_output=True, timeout=10)
+
+
+def loaded(env, zone="America/New_York"):
+    doc = json.loads(env.run(PACE, ["load", zone]))
+    return dict(zone=zone, token=doc["token"], bank=doc["bank"])
+
+
+before = os.environ.get("TZ")
+os.environ["TZ"] = "America/New_York"
+time.tzset()
+for text, daily in [("14-23:w36,23-11:w38/2", 15), ("18-23:65,23-11:95", 0)]:
+    env = Env()
+    env.policy(mode="overnight", aim_pct=96, ramp_pct=2, daily_pct=daily, blocks=text)
+    request = loaded(env)
+    result = writer(env, request)
+    check("import through the writer", result.returncode == 0, result.stderr)
+    doc = json.loads(result.stdout)
+    old = dict(mode="overnight", aim=96, ramp=2, daily=daily, day_aim=0,
+               blocks=wp.blocks_of(text), **{"from": 22, "to": 8})
+    for end in ("2026-03-11 12:00", "2026-11-04 12:00"):
+        reset = when(end)
+        errors = []
+        for minute in range(10080):
+            ts = reset-wp.WEEK_S+minute*60
+            prior = wp.band(old, reset, ts)
+            after = rules.evaluate(doc, ts, reset, 75)
+            if any(prior[k] != after[k] for k in ("active", "aim", "start", "limit")):
+                errors.append((ts, prior, after))
+        check("%s %s · 10080 minutes · %d differences" % (text, end, len(errors)), not errors, errors[:1])
+    sample = when("2026-03-08 03:30")
+    a = rules.evaluate(doc, sample, reset=sample+86400)
+    os.environ["TZ"] = "Asia/Tokyo"
+    time.tzset()
+    check("travel keeps original clock", a == rules.evaluate(doc, sample, sample+86400))
+    os.environ["TZ"] = "America/New_York"
+    time.tzset()
+if before is None:
+    del os.environ["TZ"]
+else:
+    os.environ["TZ"] = before
+time.tzset()
+
+s = dict(name="Test", zone="America/New_York", mode="always", aim_range=[1, 100],
+         base=dict(aim=dict(shape="fixed", value=30), slowdown=dict(width=2, power=2)), rules=[])
+bank = dict(version=1, revision=0, active="one", schedules={"one": s})
+r = dict(id="night", name="Night", enabled=True, when=dict(hours=["22:00", "08:00"]),
+         aim=dict(shape="line", op="add", basis="block", points=[[0, 0], [1, 10]]))
+s["rules"].append(r)
+rules.validate(bank)
+for day, hours in (("2026-03-08T03:30:00-04:00", 9), ("2026-11-01T02:30:00-05:00", 11)):
+    ts = rules.datetime.fromisoformat(day).timestamp()
+    row = rules.evaluate(bank, ts, ts+86400, 34)
+    tr = row["trace"][-1]
+    check("actual %dh night" % hours, tr["last"]-tr["first"] == hours*3600 and row["aim"] == 35 and row["pressure"] == .25, row)
+r["when"] = {"ahead_pp": {"min": 5, "max_exclusive": 20}}
+r["aim"] = dict(op="add", shape="fixed", value=10)
+t = int(time.time())
+end = t+302400
+def point(p=60, age=0):
+    return rules.evaluate(bank, t, end, p, age)
+check("unknown reading leaves lower value", point(60, 2000)["aim"] == point(None)["aim"] == 30 and point()["aim"] == 40)
+r["when"] = {"until_reset_hours": {"max_exclusive": 84}}
+check("strict reset edge", point()["aim"] == 30)
+r["when"] = {"until_reset_hours": {"max_exclusive": 85, "min": 83}}
+r["blend"] = {"in_minutes": 120, "out_minutes": 120}
+check("overlapping blends multiply", point()["aim"] == 32.5)
+r.pop("blend")
+s["rules"].insert(0, dict(id="cap", name="Cap", enabled=True, when={}, aim=dict(op="min", shape="fixed", value=38)))
+check("cap sees the lower addition", point()["aim"] == 38)
+s["rules"].reverse()
+check("higher rule can exceed a lower cap", point()["aim"] == 40)
+s["rules"] = [r]
+r["aim"] = dict(op="set", shape="formula", text="if(known(used_pct), used_pct+5, even_pct+6)", fallback=45)
+check("formula handles missing meter", point(None)["aim"] == 56 and point()["aim"] == 65)
+r["aim"]["text"] = "1/0"
+check("runtime error keeps the band", point()["aim"] == 45 and point()["errors"])
+for expr in ["week", "open(1)", "1**3", "1<2<3", "1 and 2", "1<2", "known(1)", "1"*513, "-"*20+"2", "abs(2,3)"]:
+    try:
+        pace_formula.parse(expr)
+        check("reject "+expr[:20], False)
+    except ValueError:
+        check("reject "+expr[:20], True)
+r["aim"]["text"] = "if(not (1>2) and (1==1 or 1/0>0), clamp(lerp(0,80,0.5)+min(abs(-5),max(1,2)),0,90),1/0)"
+check("short circuit, clamp and interpolation", point()["aim"] == 42)
+s["stop"] = False
+check("stop disabled", point()["limit"] is None and point()["zone"] == "over")
+s["stop"] = True
+req = loaded(env)
+req["bank"]["schedules"]["one"] = s
+req["bank"]["active"] = "one"
+with ThreadPoolExecutor(2) as pool:
+    race = list(pool.map(lambda _: writer(env, req), range(2)))
+check("only one competing revision wins", sorted(x.returncode for x in race) == [0, 2], [x.stderr for x in race])
+env.week(80, reset_in_days=3.5)
+check("new revision reaches actual hook", "done by 42%" in env.post("rev"), env.run(PACE, ["status"]))
+check("preview follows the committed rule", json.loads(env.run(PACE, ["preview","--json"]))["hours"][12]["aim"] == 42)
+check("new dispatch bump once", "deny" in env.pre_agent("new") and not env.pre_agent("new"))
+req = loaded(env)
+req["bank"]["override"] = dict(schedule=dict(s, mode="off"), start_at=env.now-1, end_at=env.now+3600)
+result = writer(env, req)
+check("explicit off", result.returncode == 0 and env.post("paused") == "", result.stderr)
+env.now += 3600
+check("expiry at exact endpoint", "weekly-pace" in env.post("past"))
+request = loaded(env)
+wrong = copy.deepcopy(request)
+wrong["bank"]["schedules"]["one"]["rules"][0]["aim"]["text"] = "1/0"
+check("formula fixture blocks Apply", writer(env,wrong).returncode != 0)
+for key, value in (("zone", "No/Such_Zone"), ("aim_range", [80,20]), ("rules", [r]*65)):
+    wrong = copy.deepcopy(request)
+    wrong["bank"]["schedules"]["one"][key] = value
+    check("writer rejects invalid "+key, writer(env,wrong).returncode != 0)
+path = Path(env.pol)/"policy.json"
+actual_store = json.loads(path.read_text())
+corrupt = copy.deepcopy(actual_store)
+corrupt["global"]["ops.weekpace_schedule"]["value"]["version"] = 2
+path.write_text(json.dumps(corrupt))
+check("unsupported version names recovery", json.loads(env.run(PACE,["load","UTC"]))["warning"])
+check("recovery never adds a denial", env.pre_agent("recovery") == "")
+
+path.write_text("{")
+fallback = json.loads(env.run(PACE, ["status", "--json"]))
+check("broken store uses last committed and reports it", fallback["revision"] == 3 and fallback["warning"] and fallback["zone"] == "stop", fallback)
+path.write_text('{"global":{}}')
+check("missing value after activation still recovers", json.loads(env.run(PACE, ["load", "UTC"]))["warning"])
+check("generic setter refused", subprocess.run(["bash", POL, "clear", "ops.weekpace_schedule", "--global"],
+      env=env.env(), capture_output=True).returncode != 0)
+env2 = Env()
+fake = dict(env2.env(), POL_ROOT=os.path.join(env2.root, ".claude/policy"), AI_AGENT="test")
+os.makedirs(fake["POL_ROOT"])
+check("agent refusal in temporary home", subprocess.run(["bash", POL, "pace-apply"], env=fake, input=b"{}",
+      capture_output=True).returncode == 4)
+q = dict(bank=bank, cursor=t, reset=end, now=t, trial=60)
+actual = json.loads(env.run(PACE, ["batch"], q))
+check("CLI and hook library agree", actual["current"] == point(), actual["current"])
+zone = rules.ZoneInfo("America/New_York")
+for day, h, expected in (("2026-03-08","02:30","03:00 -0400"), ("2026-11-01","01:30","01:30 -0400")):
+    edge = rules.edge(zone,rules.date.fromisoformat(day),h)
+    check(day+" shares a resolved endpoint",rules.datetime.fromtimestamp(edge,zone).strftime("%H:%M %z")==expected)
+r["when"] = {}
+r["aim"] = dict(shape="curve",op="set",basis="week",points=[[0,10],[.5,50],[1,90]],easing=["straight","round"])
+check("rounded final segment", rules.evaluate(rules.validate(bank),t+151200,end)["aim"]==70)
+r["aim"] = dict(shape="share",op="set",fraction=.25,fallback=40)
+check("share left and fallback",point()["aim"] == 70 and point(None)["aim"] == 40)
+r["aim"] = dict(shape="line",op="set",basis="week",start=6,rate_per_hour=.25,step_minutes=1440)
+s["aim_range"] = [1,40]
+check("daily step rate and final ceiling", [rules.evaluate(bank,end-wp.WEEK_S+86400*d,end)["aim"] for d in range(7)] == [6,12,18,24,30,36,40])
+for count in (12, 64):
+    s["rules"] = [dict(r, id=str(i), aim=dict(shape="fixed", op="add", value=1), when={}) for i in range(count)]
+    speeds = []
+    for _ in range(5):
+        started = time.perf_counter()
+        pace_preview.batch(q)
+        speeds.append(1000*(time.perf_counter()-started))
+    started = time.perf_counter()
+    for _ in range(200):
+        point()
+    print("%d rules · point %.3f ms · batch median %.2f ms" % (count, 5*(time.perf_counter()-started), statistics.median(speeds)))
+
+import when as shared_when
+
+zone = os.environ.get("TZ")
+os.environ["TZ"] = "UTC"
+time.tzset()
+try:
+    blocks = wp.blocks_of("9-12:60,22-8:70@wd,20-6:85@2026-12-16,0-0:90")
+    spans = [{"zone": "UTC", "hours": ["09:00", "12:00"]},
+             {"zone": "UTC", "hours": ["22:00", "08:00"], "weekdays": ["mon", "tue", "wed", "thu", "fri"]},
+             {"zone": "UTC", "hours": ["20:00", "06:00"], "dates": ["2026-12-16", "2026-12-16"]},
+             {"zone": "UTC", "all_day": True}]
+    start = when("2026-12-14 00:00")
+    differences = 0
+    for stamp in range(int(start), int(start) + 14 * 86400, 60):
+        differences += sum((wp.begins(block, stamp) is not None) != shared_when.match_schedule(span, stamp).applies
+                           for block, span in zip(blocks, spans))
+    check("two weeks at every minute: four Pace clock forms, %d differences" % differences,
+          len(blocks) == len(spans) and differences == 0)
+finally:
+    if zone is None:
+        os.environ.pop("TZ")
+    else:
+        os.environ["TZ"] = zone
+    time.tzset()
+
+e.policy(mode="always", aim_pct=75, ramp_pct=3, blocks="none", daily_pct=0, day_aim_pct=0)
+e.week(17)
+before_when = e.post("when-off")
+original_env = e.env
+e.env = lambda: {**original_env(), "GCC_WHEN": "1", "POL_NOW": str(e.now),
+                 "FACTS_ROOT": os.path.join(e.root, "facts")}
+with open(os.path.join(e.pol, "when.json"), "w") as f:
+    json.dump({"version": 1, "revision": 1, "rows": [
+        {"id": "pace", "target": "ops.weekpace_aim_pct", "rules": [{"id": "quiet", "value": 18}]}]}, f)
+with_when = e.post("when-on")
+check("the real usage hook reads Pace's conditional aim and appends one reason",
+      before_when == "" and "done by 18%" in with_when and with_when.endswith(" Always."), with_when)
 
 shutil.rmtree(e.root, ignore_errors=True)
 print("\n%d failed" % len(fails) if fails else "\nall passed")

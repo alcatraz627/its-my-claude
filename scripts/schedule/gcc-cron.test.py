@@ -100,4 +100,25 @@ with open(gc.STATE, "w") as f:
     f.write('{"last_tick": "garbage"}')
 expect("an unreadable clock restarts instead of failing", gc.cmd_tick(False) == 0
        and gc.load_json(gc.STATE, {}).get("last_tick", "garbage") != "garbage")
+
+from pathlib import Path
+policy = Path(tmp) / "policy"
+policy.mkdir()
+(policy / "when.json").write_text(json.dumps({"version": 1, "revision": 1, "rows": [
+    {"id": "job", "target": "job.b-good.admission", "base": "admit", "rules": [
+        {"id": "wait", "value": "defer"}]}]}))
+old_env = {key: os.environ.get(key) for key in ("GCC_WHEN", "POL_ROOT", "FACTS_ROOT")}
+os.environ.update(GCC_WHEN="1", POL_ROOT=str(policy), FACTS_ROOT=str(Path(tmp) / "facts"))
+with open(gc.STATE, "w") as f:
+    json.dump({"last_tick": (now - dt.timedelta(minutes=1)).strftime("%Y-%m-%dT%H:%M:%S")}, f)
+calls = []
+gc.start_job = lambda job: calls.append(job["script"])
+gc.cmd_tick(False)
+expect("the gateway consults When once a slot is due and defers only the matching job",
+       calls == ["/no/such/script"] and (policy / "when.answers.json").is_file())
+for key, previous in old_env.items():
+    if previous is None:
+        os.environ.pop(key)
+    else:
+        os.environ[key] = previous
 finish()

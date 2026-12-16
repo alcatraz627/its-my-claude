@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Tests for facts, in a scratch folder with made-up sources. Run: python3 facts.test.py"""
 import json
+import fcntl
 import os
 import shutil
 import subprocess
@@ -44,6 +45,26 @@ def says(reading):
     return "import json\nprint(json.dumps(%r))" % reading
 
 
+when_root = os.path.join(T, "when")
+os.makedirs(when_root)
+when_path = os.path.join(when_root, "when.json")
+answers_path = os.path.join(when_root, "when.answers.json")
+with open(when_path, "w") as f:
+    json.dump({"version": 1, "revision": 1, "rows": [
+        {"id": "fixture", "target": "appetite.fixture", "base": "usual", "rules": [
+            {"id": "hot", "value": "less", "when": {"meter": {"id": "codex.week", "gt": 70}},
+             "end": {"until": T0 + 180}}]}]}, f)
+source("fixture", "", pushed=True, facts=["codex.week"])
+hook = {"GCC_WHEN": "1", "POL_ROOT": when_root}
+ok("a pushed reading publishes the finished answer", run("put", "codex.week", "72", **hook)[0] == 0
+   and json.load(open(answers_path))["answers"]["fixture"]["value"] == "less")
+with open(answers_path, "w") as f:
+    f.write("{incomplete")
+ok("the next facts tick repairs a missed answer publication and records expiry",
+   run("tick", at=T0 + 180, **hook)[0] == 0
+   and json.load(open(answers_path))["answers"]["fixture"]["value"] == "usual"
+   and json.load(open(when_path))["rows"][0]["rules"][0]["enabled"] is False)
+
 source("one", says({"a.b": {"value": 7}}), history=True)
 ok("a fact nobody has read is not known, never zero", run("get", "a.b") == (4, "", "a.b: nothing has read it yet"), run("get", "a.b"))
 ok("a wake reads a source that is due", run("tick")[0] == 0 and run("get", "a.b")[:2] == (0, "7"), run("get", "a.b"))
@@ -79,13 +100,21 @@ ok("and still keep it after more of them", json.loads(run("get", "a.b", "--json"
 ok("three failures in a row show in the list", "! one: failed" in run("list", at=T0 + 7301)[1], run("list", at=T0 + 7301)[1])
 shutil.rmtree(ROOT)
 
-pidfile = os.path.join(T, "child")
-source("one", "import subprocess,time\np=subprocess.Popen(['sleep','60'])\nopen(%r,'w').write(str(p.pid))\ntime.sleep(60)" % pidfile, timeout_s=1)
+child_lock = os.path.join(T, "child.lock")
+source("one", "import fcntl,os,subprocess,time\n"
+       "lock=os.open(%r, os.O_CREAT|os.O_WRONLY, 0o600)\n"
+       "fcntl.flock(lock, fcntl.LOCK_EX)\n"
+       "subprocess.Popen(['sleep','60'], pass_fds=(lock,))\n"
+       "os.close(lock)\ntime.sleep(60)" % child_lock, timeout_s=1)
 began = time.time()
 ok("a source that hangs is ended", run("tick")[0] == 1 and time.time() - began < 10)
-time.sleep(0.2)
-alive = subprocess.run(["ps", "-p", open(pidfile).read()], capture_output=True).returncode == 0
-ok("with everything it started", not alive)
+with open(child_lock) as lock:
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        gone = True
+    except BlockingIOError:
+        gone = False
+ok("with everything it started", gone)
 for what, code in (("nothing", "print('{}')"), ("words", "print('hello')"), ("a fact it never declared", says({"a.b": {"value": 1}, "a.c": {"value": 1}, "c.d": {"value": 2}})), ("only part", says({"a.c": {"value": 1}}))):
     shutil.rmtree(ROOT)
     source("one", code, facts=["a.b", "a.c"])

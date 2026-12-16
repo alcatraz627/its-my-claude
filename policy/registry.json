@@ -54,6 +54,7 @@
    "help": "On: keep-warm stops warming and dumps when the 5h window passes the stand-down level, and sessions get a usage warning. Off: both ignore it. The 95% record dump still runs."},
   {"key": "ops.usage_watch_7d", "group": "Limits", "label": "Watch the weekly window", "type": "enum", "options": ["on", "off"], "default": "on", "scopes": ["global"],
    "help": "On: keep-warm stops warming and dumps when the weekly window passes the stand-down level, and sessions get a usage warning. Off: both ignore it. The warden is not affected."},
+  {"key": "ops.weekpace_schedule", "group": "Limits", "label": "Pace schedules", "type": "pace", "default": null, "scopes": ["global"], "help": "Choose and edit a weekly schedule in Usage → Pace."},
   {"key": "ops.weekpace", "group": "Limits", "label": "Weekly pace", "type": "enum", "options": ["off", "overnight", "always"], "default": "off", "scopes": ["global"],
    "help": "Agents slow down as weekly usage nears Done by. Nothing is blocked. Overnight applies it only between the two hours below; Always applies it all day."},
   {"key": "ops.weekpace_aim_pct", "group": "Limits", "label": "Pace: done by", "type": "number", "min": 2, "max": 100, "step": 1, "unit": "%", "default": 70, "scopes": ["global"],

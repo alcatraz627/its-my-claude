@@ -73,6 +73,9 @@ CARRY_TEXT = "[usage-carry] keep the cache warm"
 # Prompts nobody typed: they never cancel a hibernation.
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "hooks"))
 import hookpop  # noqa: E402
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../pol"))
+import when_on  # noqa: E402
 SYSTEM_PREFIXES = hookpop.PREFIXES
 LIMIT_HIT = re.compile(r"\[Usage limit reached|hit your session limit", re.I)
 KEEPWARM_DIR = os.environ.get("KEEPWARM_DIR", os.path.join(HOME, ".claude", "keepwarm"))
@@ -91,7 +94,30 @@ def now():
     return time.time()
 
 
+WHEN_REASONS = {}
+
+
 def pol_get(key, default):
+    if not when_on.on():
+        return plain_pol_get(key, default)
+    if "when" not in sys.modules:
+        sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../pol"))
+    import when
+    plain = plain_pol_get(key, default, legacy=True)
+    answer = when.resolve(key, int(plain) if str(plain).isdigit() else plain)
+    if answer["rule"]:
+        WHEN_REASONS[key] = answer["reason"]
+    else:
+        WHEN_REASONS.pop(key, None)
+    return str(answer["value"]) if answer["value"] is not None else default
+
+
+def when_reason(prefix):
+    reasons = dict.fromkeys(reason for key, reason in WHEN_REASONS.items() if key.startswith(prefix))
+    return (" " + ". ".join(reasons) + ".") if reasons else ""
+
+
+def plain_pol_get(key, default, legacy=False):
     """The owner's policy value for a key, cached for a few minutes on disk."""
     cache = os.path.join(DIR, "pol-cache.json")
     try:
@@ -103,7 +129,8 @@ def pol_get(key, default):
     if hit and now() - hit[1] < POL_CACHE_S:
         return hit[0] if hit[0] != "" else default
     try:
-        out = subprocess.run(["bash", POL, "get", key], capture_output=True, text=True, timeout=3).stdout.strip()
+        env = dict(os.environ, GCC_WHEN="0") if legacy else None
+        out = subprocess.run(["bash", POL, "get", key], capture_output=True, text=True, timeout=3, env=env).stdout.strip()
     except Exception:
         out = ""
     c[key] = [out, now()]
@@ -367,6 +394,7 @@ def nudge_text(p, sid, subagent, armed):
     pct, rin, n, share = p["pct"], fmt_min(p.get("reset_min")), p["agents"], p["share"]
     head = "The 5-hour usage window is %d%% used and resets in %s. %d agent%s live, so your rough share is about %s points." % (
         pct, rin, n, "s are" if n != 1 else " is", share)
+    head += when_reason("ops.usage5h")
     if p["zone"] == "amber":
         return ("[5h-usage · amber] %s Finish what is in flight and size new work to fit that share; "
                 "hold new subagent fan-out unless it fits. A little over is fine." % head)
@@ -447,7 +475,7 @@ def week_nudge(inp):
         return 0
     log(inp.get("session_id") or "unknown", "week-nudge", zone=p["zone"], pct=p["pct"], aim=p["aim"], burn=p["burn"],
         subagent=bool(inp.get("agent_id")))
-    return context("PostToolUse", text)
+    return context("PostToolUse", text + when_reason("ops.weekpace"))
 
 
 def hook_pre_agent(inp):
@@ -464,7 +492,7 @@ def hook_pre_agent(inp):
             return 0
         log(inp.get("session_id") or "unknown", "week-agent-bump", pct=wp["pct"], aim=wp["aim"])
         return emit({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
-                                            "permissionDecisionReason": reason}})
+                                            "permissionDecisionReason": reason + when_reason("ops.weekpace")}})
     sid = inp.get("session_id") or "unknown"
     with locked(sid):
         st = load(sid)
@@ -478,7 +506,7 @@ def hook_pre_agent(inp):
               "it will go through; otherwise put it in your hibernation note as work for after the reset."
               % (p["pct"], fmt_min(p.get("reset_min"))))
     return emit({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
-                                        "permissionDecisionReason": reason}})
+                                        "permissionDecisionReason": reason + when_reason("ops.usage5h")}})
 
 
 def tail_lines(transcript, size=400000):

@@ -1,0 +1,170 @@
+"""Read-only Pace requests. A batch pins both the clock and the reading."""
+import bisect
+import glob
+import gzip
+import json
+import sys
+import time
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+
+import pace_rules as rules
+import pace_store as store
+import weekpace as wp
+
+
+def replay():
+    streams = {}
+    with open("/etc/localtime", "rb") as source:
+        clock = ZoneInfo.from_file(source)
+    for path in [wp.HISTORY]+glob.glob(wp.HISTORY+"*.gz"):
+        try:
+            with (gzip.open if path.endswith(".gz") else open)(path, "rt", errors="replace") as f:
+                for line in f:
+                    m = wp.HISTORY_ROW.match(line)
+                    if not m:
+                        continue
+                    try:
+                        civil = datetime.fromisoformat(m[1])
+                        local = civil.replace(tzinfo=clock)
+                        if local.utcoffset() != local.replace(fold=1).utcoffset():
+                            continue
+                        at = int(local.timestamp())
+                        used, end = int(m[2]), int(m[3])
+                        if end-wp.WEEK_S <= at < end and 0 <= used <= 150:
+                            rows = streams.setdefault(end, {})
+                            rows[at] = max(rows.get(at, 0), used)
+                    except (OverflowError, ValueError):
+                        continue
+        except (OSError, EOFError):
+            continue
+    for end, rows in streams.items():
+        high = 0
+        samples = []
+        for at, used in sorted(rows.items()):
+            high = max(high, used)
+            samples.append((at, high))
+        yield dict(reset=end, rows=samples)
+
+
+def boundaries(bank, reset):
+    start = reset-wp.WEEK_S
+    for i in range(8):
+        yield start+86400*i
+    o = bank.get("override")
+    if o:
+        yield o["start_at"]
+        yield o["end_at"]
+    for s in [bank["schedules"][bank["active"]]] + ([o["schedule"]] if o else []):
+        zone = ZoneInfo(s["zone"])
+        day = datetime.fromtimestamp(start, zone).date()
+        clocks = {"00:00"}
+        if "legacy" in s:
+            for h in range(24):
+                clocks.add("%02d:00" % h)
+            for t in s.get("timers", {}).values():
+                yield t["until"]
+        for r in s.get("rules", []):
+            w = r["when"]
+            clocks.update(w.get("hours", []))
+            for x in w.get("since_reset_hours", {}).values():
+                yield start+3600*x
+            for x in w.get("until_reset_hours", {}).values():
+                yield reset-3600*x
+        for i in range(9):
+            for clock in clocks:
+                yield rules.edge(zone, day+timedelta(days=i), clock)
+
+
+def batch(q):
+    bank = rules.validate(q["bank"])
+    saved = rules.validate(q["saved"]) if q.get("saved") else None
+    now = q.get("now", wp.now())
+    meter = q.get("meter") if "now" in q else wp.week()
+    reset = q.get("reset") or (meter and meter["reset"]) or int(now//86400+4)*86400
+    if not q.get("replay") and "cursor" in q:
+        reset += int((q["cursor"]-(reset-wp.WEEK_S))//wp.WEEK_S)*wp.WEEK_S
+    if meter and meter["reset"] != reset:
+        meter = None
+    rows = q.get("rows", [])
+    rate = q.get("rate")
+    if meter and "now" not in q and not q.get("replay"):
+        rows = wp.history(reset, wp.PREVIEW_TAIL)
+        rate = wp.burn(rows, meter["pct"])
+    rows = sorted((t, p) for t, p in rows if reset-wp.WEEK_S <= t < reset and 0 <= p <= 150)
+    times = [r[0] for r in rows]
+    cursor = min(reset-1, max(reset-wp.WEEK_S, q.get("cursor", now)))
+    lo, hi = max(reset-wp.WEEK_S, q.get("from", reset-wp.WEEK_S)), min(reset, q.get("to", reset))
+    if hi <= lo:
+        raise ValueError("These dates are outside the reset week.")
+    cursor = min(hi-1, max(lo, cursor))
+    dates = {lo+(hi-lo)*i/320 for i in range(320)} | {cursor, hi-1}
+    for doc in [bank, saved]:
+        if doc:
+            for t in boundaries(doc, reset):
+                dates.update(x for x in [t-1, t, t+1] if lo <= x < hi)
+    if q.get("replay"):
+        for (a, _), (b, _) in zip(rows, rows[1:]):
+            if b-a > wp.STALE_S:
+                dates.update(t for t in (a, a+wp.STALE_S+1, b) if lo <= t < hi)
+    if lo <= now < hi:
+        dates.add(now)
+
+    def reading(t):
+        if meter and t >= now and not q.get("replay"):
+            return (meter["pct"] if t == now else None if rate is None else
+                    min(100, meter["pct"]+rate*(t-now)/3600)), meter["age_s"]
+        idx = bisect.bisect_right(times, t)-1
+        if idx >= 0 and t-times[idx] <= wp.STALE_S:
+            return rows[idx][1], 0
+        return None, 0
+
+    points, issues = [], set()
+    try:
+        rules.trial_formulas(bank)
+    except ValueError as exc:
+        issues.add(str(exc))
+    for at in sorted(dates):
+        p, age = reading(at)
+        trial = q.get("trial") if at == cursor else None
+        b = rules.evaluate(bank, at, reset, p if trial is None else trial, age if trial is None else 0)
+        if at == cursor:
+            current = b
+        old = rules.evaluate(saved, at, reset, p, age) if saved else None
+        show = b["active"] or b["mode"] == "off"
+        points.append(dict(at=at, aim=b["aim"] if show else None, start=b["start"] if show else None,
+                           limit=b["limit"] if b["active"] else None, pct=p, projected=at > now,
+                           saved=old["aim"] if old and old["active"] else None))
+        issues.update(b["errors"])
+    result = dict(points=points, current=current, reset=reset, now=now, lo=lo, hi=hi,
+                  assumed=not meter and not q.get("replay"), age=meter and meter["age_s"], errors=sorted(issues))
+    if q.get("replay") and rows:
+        result["history"] = []
+        for doc in (saved or bank, bank):
+            first, stop, left = None, None, None
+            for at, p in rows:
+                z = rules.evaluate(doc, at, reset, p)["zone"]
+                if z in ("slow", "over", "stop") and first is None:
+                    first = at
+                if z == "stop":
+                    stop, left = at, max(0, 100-p)
+                    break
+            result["history"].append(dict(first=first, stop=stop, left=left, last=rows[-1][0],
+                                          unused=max(0, 100-rows[-1][1]),
+                                          gaps=sum(b-a > 1800 for a, b in zip(times, times[1:]))))
+    return result
+
+
+def main(argv):
+    try:
+        if argv[0] == "load":
+            result = store.load(argv[1], wp.now())
+        elif argv[0] == "replay":
+            result = sorted(replay(), key=lambda s: -s["reset"])
+        else:
+            result = batch(json.load(sys.stdin))
+        print(json.dumps(result, allow_nan=False, separators=(",", ":")))
+    except store.ERRORS as err:
+        print(str(err)[:400], file=sys.stderr)
+        return 2
+    return 0

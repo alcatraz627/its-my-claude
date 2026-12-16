@@ -5,6 +5,7 @@ Run: python3 ~/.claude/scripts/keepwarm/keepwarm-idle.test.py
 """
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -390,5 +391,27 @@ reg = [h for g in live for h in g["hooks"] if "keepwarm.py hook-idle" in h.get("
 expect("the waiter is registered once", len(reg) == 1)
 expect("as asyncRewake, the only form that can wake the model and stay quiet", reg and reg[0].get("asyncRewake") is True)
 expect("with a limit longer than the wait", reg and reg[0].get("timeout", 0) >= 3600)
+
+policy_env = {key: value for key, value in ENV.items() if key != "KEEPWARM_DIR"}
+policy = os.path.join(T, "band-policy")
+os.makedirs(policy)
+shutil.copy(os.path.join(HERE, "../../policy/registry.json"), policy)
+with open(os.path.join(policy, "when.json"), "w") as f:
+    json.dump({"version": 1, "revision": 1, "rows": [
+        {"id": "band", "target": "keepwarm.band_weight_pct", "rules": [{"id": "lower", "value": 40}]}]}, f)
+policy_env.update(HOME=os.path.join(T, "band-home"), POL_ROOT=policy, FACTS_ROOT=os.path.join(T, "facts"),
+                  POL_SH=os.path.join(HERE, "../pol/pol.sh"))
+os.makedirs(policy_env["HOME"])
+
+
+def band_preview(flag):
+    result = subprocess.run([sys.executable, KW, "preview", "--json"],
+                            env={**policy_env, "GCC_WHEN": flag}, capture_output=True, text=True, check=True)
+    return json.loads(result.stdout)
+
+
+expect("Keep-warm's real preview applies the conditional band only with When enabled",
+       band_preview("0")["settings"]["band_weight_pct"] == 100
+       and band_preview("1")["settings"]["band_weight_pct"] == 40)
 
 finish()

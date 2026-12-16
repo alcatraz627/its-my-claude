@@ -23,6 +23,9 @@ import subprocess
 import sys
 import time
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../pol"))
+import when_on  # noqa: E402
+
 HOME = os.path.expanduser("~")
 G = os.path.join(HOME, ".claude")
 STATE = os.environ.get("DAILY_RUN_STATE", os.path.join(G, "state/daily-run"))
@@ -282,6 +285,10 @@ def cmd_run(tuesday=False):
             row.update(state="failed", reason="cut off halfway, so it starts again")
             save_row(name, row)
     asleep, ran = snoozed(at, cfg), []
+    when = None
+    if when_on.on():
+        sys.path.insert(0, os.path.join(HERE, "../pol"))
+        import when
     for job in jobs:
         rec = read_json(STATE + "/record.json", {})
         row = rec.get(job["name"])
@@ -290,8 +297,16 @@ def cmd_run(tuesday=False):
         base = {"period": period(job, at), "covered": (row or {}).get("covered"),
                 "tries": (row or {}).get("tries", 0) if (row or {}).get("period") == period(job, at) else 0}
         short = [n for n in job.get("needs", []) if not ready(n, jobs, rec, at)]
+        when_hold = None
+        if when and not short and not job.get("backup"):
+            answer = when.resolve("job." + job["name"] + ".admission", "admit", at=now().timestamp())
+            if answer["value"] == "defer":
+                when_hold = answer["reason"]
         if short:
             new = {**base, "state": "waiting", "reason": "needs %s first" % ", ".join(say(n, jobs) for n in short)}
+            save_row(job["name"], new)
+        elif when_hold:
+            new = {**base, "state": "held", "reason": when_hold}
             save_row(job["name"], new)
         elif job.get("model") and held_by_usage():
             new = {**base, "state": "held", "reason": held_by_usage()}

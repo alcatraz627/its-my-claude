@@ -42,7 +42,11 @@ def windows(limit):
 
 
 def reading(w, at):
-    return {"value": round(float(w["usedPercent"])), "unit": "percent", "at": at, "resets_at": w.get("resetsAt")}
+    pct = float(w["usedPercent"])
+    answer = {"value": round(pct), "unit": "percent", "at": at, "resets_at": w.get("resetsAt")}
+    if os.environ.get("GCC_WHEN") == "1":
+        answer["more"] = {"raw_percent": pct}
+    return answer
 
 
 fixed = os.environ.get("FACTS_CODEX_FILE")
@@ -59,5 +63,5 @@ for lid, limit in (got.get("rateLimitsByLimitId") or {}).items():
         out["codex.week." + re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")] = reading(windows(limit)["week"], at)
 # Codex can refuse work for a reason the percentages do not show, so that travels with the week.
 if got["rateLimits"].get("rateLimitReachedType") or got.get("ordinaryUsageAllowed") is False:
-    out["codex.week"]["more"] = {"refused": got["rateLimits"].get("rateLimitReachedType") or "usage not allowed"}
+    out["codex.week"].setdefault("more", {})["refused"] = got["rateLimits"].get("rateLimitReachedType") or "usage not allowed"
 print(json.dumps(out))

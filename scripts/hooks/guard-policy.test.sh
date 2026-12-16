@@ -441,6 +441,20 @@ run "$GP" "$(mcp_payload mcp__github__push_files '{"branch":"main"}')"
 expect_text "git.push_main keeps its own ask (the push gate), not the generic one" "no approval channel"
 reset_pol; trash "$T/.claude/.policy-ask" 2>/dev/null
 
+echo "== When store authority =="
+run "$PS" "$(ft Write file_path "$T/.claude/policy/when.json")"; expect_block "When rules cannot be written with Write"
+run "$PS" "$(ft mcp__file-tools__write_structured path "$T/.claude/policy/when.answers.json")"; expect_block "When answers cannot be replaced with File Tools"
+run "$PS" "$(bash_payload 'echo bad > when.json.bak' "$T/.claude/policy")"; expect_block "When backups cannot be redirected over"
+run "$PS" "$(bash_payload 'mv /tmp/fixture .when.answers.json.tmp' "$T/.claude/policy")"; expect_block "When publish temp files are protected"
+run "$PS" "$(bash_payload 'touch .when.lock' "$T/.claude/policy")"; expect_block "When lock is protected"
+run "$PS" "$(bash_payload 'python3 scripts/pol/when.py --json --revision 1 off example --rule first')"; expect_block "When writer verbs are guarded"
+run "$PS" "$(bash_payload 'python3 scripts/pol/when.py --json list')"; expect_silent "When list remains readable"
+run "$PS" "$(bash_payload 'python3 scripts/pol/when.py --dry-run add "{}"')"; expect_silent "When preview remains readable"
+run "$PS" "$(ft Write file_path "$T/.claude/policy/pace.last")"; expect_block "Pace's recovery copy cannot be written"
+run "$PS" "$(bash_payload 'trash pace.active' "$T/.claude/policy")"; expect_block "Pace's switch cannot be removed"
+run "$PS" "$(bash_payload 'bash ~/.claude/scripts/pol/pol.sh pace-apply < /tmp/plan.json')"; expect_block "an agent cannot apply a Pace schedule"
+run "$PS" "$(bash_payload 'bash ~/.claude/scripts/pol/pol.sh get ops.weekpace_schedule UTC')"; expect_silent "the Pace schedule stays readable"
+
 echo
 echo "guard-policy: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

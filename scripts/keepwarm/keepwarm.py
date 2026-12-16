@@ -60,6 +60,9 @@ RESOLVE_STORE = os.path.join(HOME, ".claude", "scripts", "task-table", "resolve-
 # purpose: the owner has just acted, so that one does count as the owner being here.
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "hooks"))
 import hookpop  # noqa: E402
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../pol"))
+import when_on  # noqa: E402
 NOT_OWNER = hookpop.PREFIXES
 # Jobs that run until someone stops them: servers, a keep-awake, a log tail, or a wait for the
 # owner's own answer on a decision page. None is work that will finish, so none makes a session busy.
@@ -150,6 +153,7 @@ KNOBS = {"keepwarm.friction_m": ("FRICTION", 1e6), "keepwarm.due_min": ("IDLE_DU
          "keepwarm.band_from_hour": ("BAND_FROM", 1), "keepwarm.band_to_hour": ("BAND_TO", 1),
          "keepwarm.band_weight_pct": ("BAND_WEIGHT_PCT", 1)}
 KNOB_CACHE_S = 300
+KNOB_DEFAULTS = {name: globals()[name] for name, _ in KNOBS.values()}
 # A run pointed at a scratch state folder is a test, and a test never reads the owner's policy.
 KNOBS_LIVE = "KEEPWARM_DIR" not in os.environ
 # The cold-session gate.
@@ -636,6 +640,7 @@ def apply_knobs(trial=None):
         return
     if not KNOBS_LIVE:
         return
+    shared = when_on.on()
     cache = os.path.join(DIR, "knobs.json")
     try:
         with open(cache) as f:
@@ -646,7 +651,9 @@ def apply_knobs(trial=None):
         vals = {}
         for key in KNOBS:
             try:
-                out = subprocess.run(["bash", POL_SH, "get", key], capture_output=True, text=True, timeout=3).stdout.strip()
+                env = dict(os.environ, GCC_WHEN="0") if shared else None
+                out = subprocess.run(["bash", POL_SH, "get", key], capture_output=True, text=True, timeout=3,
+                                     env=env).stdout.strip()
                 vals[key] = float(out)
             except (OSError, ValueError, subprocess.SubprocessError):
                 pass
@@ -658,9 +665,17 @@ def apply_knobs(trial=None):
             os.replace(cache + ".tmp", cache)
         except OSError:
             pass
-    for key, (name, scale) in KNOBS.items():
-        if key in c.get("vals", {}):
-            g[name] = c["vals"][key] * scale
+    if shared:
+        sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../pol"))
+        import when
+        answers, trusted = when.read_answers()
+        for key, (name, scale) in KNOBS.items():
+            plain = c.get("vals", {}).get(key, KNOB_DEFAULTS[name] / scale)
+            g[name] = when.select(answers, key, "global", plain, None, trusted)["value"] * scale
+    else:
+        for key, (name, scale) in KNOBS.items():
+            if key in c.get("vals", {}):
+                g[name] = c["vals"][key] * scale
     whole()
     # A ping due at or past the cold line could never fire.
     g["IDLE_DUE_MIN"] = min(g["IDLE_DUE_MIN"], COLD_CACHE_MIN - 5)

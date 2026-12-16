@@ -94,7 +94,7 @@ eq "json reports the live snooze" "$(p json | jq -r '.policies[] | select(.key =
 
 echo "== json for the panel =="
 j=$(p json --cwd "$T/repo")
-eq "every registry entry is present" "$(jq '.policies | length' <<<"$j")" "$(jq length "$POL_ROOT/registry.json")"
+eq "every plain setting is present, and the Pace schedule is left to its own reader" "$(jq ".policies | length" <<<"$j")" "$(jq "map(select(.type != \"pace\")) | length" "$POL_ROOT/registry.json")"
 eq "project scope reported" "$(jq -r .project <<<"$j")" "$(cd "$T/repo" && pwd -P)"
 eq "source is global for a global value" "$(jq -r '.policies[] | select(.key == "github.comment") | .source' <<<"$j")" "global"
 eq "source is default otherwise" "$(jq -r '.policies[] | select(.key == "linear.write") | .source' <<<"$j")" "default"

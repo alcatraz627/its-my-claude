@@ -37,7 +37,10 @@ def main():
     for w in limits(text):
         if w.get("group") != "weekly" or w.get("percent") is None:
             continue
-        r = {"value": round(float(w["percent"])), "unit": "percent"}
+        pct = float(w["percent"])
+        r = {"value": round(pct), "unit": "percent"}
+        if os.environ.get("GCC_WHEN") == "1":
+            r["more"] = {"raw_percent": pct}
         if w.get("resets_at"):
             r["resets_at"] = dt.datetime.fromisoformat(w["resets_at"]).timestamp()
         model = ((w.get("scope") or {}).get("model") or {}).get("display_name")
