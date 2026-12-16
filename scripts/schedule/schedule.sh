@@ -1355,7 +1355,8 @@ cmd_doctor() {
       entry_issues+="    plist gone but agent still loaded: $label  (suggest: 'launchctl bootout gui/$USER_UID/$label')"$'\n'
     fi
     # Calendar event existence (optional)
-    if (( check_cal )) && [[ -n "$cal_uid" ]]; then
+    # A switched-off job needs no entry: it would announce a run that will not happen.
+    if (( check_cal )) && [[ -n "$cal_uid" ]] && [[ "$(jq -r .enabled <<<"$entry")" != false ]]; then
       local cal_exists; cal_exists=$(osascript -e "tell application \"Calendar\" to tell calendar \"Automations\" to return (count of (every event whose uid is \"$cal_uid\"))" 2>/dev/null || echo 0)
       if [[ "$cal_exists" == "0" ]]; then
         entry_issues+="    Calendar event missing (UID $cal_uid)  (manually deleted in Calendar.app?)"$'\n'

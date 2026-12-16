@@ -68,7 +68,7 @@ def load_jobs():
     return read_json(JOBS_FILE, [])
 
 
-# ── When a job is due ───────────────────────────────────────────────────────
+# When a job is due
 
 def period(job, at):
     """The stretch a job is owed for: today, this week's Tuesday, or this month's first Tuesday. None before the first one."""
@@ -99,7 +99,7 @@ def days_back(job, row, at):
     return max(job.get("days", 2), min(gap, 60))
 
 
-# ── Usage ───────────────────────────────────────────────────────────────────
+# Usage
 
 def held_by_usage(at=None):
     """Why model calls must wait, or None. The weekly reading decides; one from before the last reset says nothing."""
@@ -123,7 +123,7 @@ def held_by_usage(at=None):
     return None
 
 
-# ── Running one job ─────────────────────────────────────────────────────────
+# Running one job
 
 def stop_leftover(row):
     """End a job whose manager was killed, so the retry never runs beside it. The id may belong to something new by now, so the command has to match."""
@@ -224,7 +224,7 @@ def save_row(name, row):
     write_json(STATE + "/record.json", rec)
 
 
-# ── The run ─────────────────────────────────────────────────────────────────
+# The run
 
 def snoozed(at, cfg):
     return bool(cfg["snooze_until"]) and at.date().isoformat() < cfg["snooze_until"]
@@ -290,7 +290,7 @@ def say(name, jobs):
     return next((j["says"] for j in jobs if j["name"] == name), name).lower()
 
 
-# ── Telling the owner ───────────────────────────────────────────────────────
+# Telling the owner
 
 def rows_now(jobs, at, started_on):
     """[(job, its row for the current period)] for every job owed something or finished today."""
@@ -378,7 +378,7 @@ def cmd_status(as_json):
     return 0
 
 
-# ── Settings and the switch ─────────────────────────────────────────────────
+# Settings and the switch
 
 SLOTS = {  # gcc-schedule name -> (setting, schedule flags, command tail, description)
     "gcc-daily": ("first_at", ["--daily-at"], "run", "Runs the day's upkeep one job at a time: backups, counts, the keep-warm check, i-dream's daily read, triage, the mistake review and tidying. The result lands in the zterminal inbox."),
@@ -452,10 +452,14 @@ def cmd_switch(on):
         was = [n for n in replaced if n in reg and reg[n].get("enabled") is not False]
         for n in was:
             schedule("disable", n)
+            # its calendar entry would go on announcing a run that no longer happens
+            subprocess.run(["osascript", "-l", "JavaScript", os.path.join(os.path.dirname(SCHEDULE), "cal-eventkit.js"), "delete-named", n], capture_output=True)
         save_settings(on=True, switched_off=sorted(set(was) | set(cfg.get("switched_off", []))), started_on=cfg.get("started_on") or now().date().isoformat())
     else:
         for n in cfg.get("switched_off", []):
             schedule("enable", n)
+        if cfg.get("switched_off"):
+            schedule("calendar-sync", *cfg["switched_off"])
         for name in SLOTS:
             if name in reg:
                 schedule("disable", name)
