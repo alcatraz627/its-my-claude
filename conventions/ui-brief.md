@@ -89,6 +89,7 @@ Serve the page's API from a stand-in in the browser test and induce them: crash,
 - Keep the checks in a script beside the project, so a later change can fail them.
 - Break two things on purpose and watch the checks go red. A check written after a bug was seen is the one most likely to pass by accident.
 - Read the render. A green script missed text running into the next button at 820 wide, and a screenshot caught it.
+- If it scrolls, animates or loads, record it and have the recording watched. Two screenshots cannot show a stutter (`conventions/smoothness-testing.md`).
 - Make a check measure what it claims. A row named "a crash stays the loudest thing" only tested that no button was blue, and it passed while the crash was one small dot.
 - Have someone who did not write it read it: `/ui-categorical-check`, or one review seat told to say what the owner would reject.
 - Report what you looked at and name the states you did not.
