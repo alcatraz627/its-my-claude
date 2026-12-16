@@ -1,9 +1,9 @@
 # `~/.claude/i-dream/`: data dir for the i-dream system
 
 This is the **runtime data** directory. The source code lives at
-`~/Code/Claude/i-dream/`. The full primer lives at:
+`~/Code/Claude/i-dream/`. What it does, and where its docs are:
 
-> **`~/Code/Claude/i-dream/docs/19-quick-primer.md`**
+> **`~/Code/Claude/i-dream/README.md`**
 
 Quick orientation for what's here:
 
@@ -28,5 +28,5 @@ Quick orientation for what's here:
 └── _runtime.json           per-domain enable/disable state
 ```
 
-For the user-facing how-to, read the primer linked above.
-For per-stage status, see `~/Code/Claude/i-dream/docs/15-roadmap.md`.
+For what the widget shows, read `~/Code/Claude/i-dream/docs/36-reading-the-widget.md`.
+For whether each stage works, run `i-dream verify`.

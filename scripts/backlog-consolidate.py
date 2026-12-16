@@ -9,7 +9,7 @@ backlog stops being a write-only graveyard.
 
 This is that step. It:
   - reads the canonical store (proposals.jsonl; override with PROPOSE_STORE),
-  - clusters OPEN items by shared `link:*` provenance (connected components),
+  - clusters OPEN items that share a `link:*` tag and have similar text,
   - enriches atone-linked items with severity / recurrence from atone's derived triggers,
   - applies the anti-churn triage gate (below),
   - writes ONE ranked, human-facing file: ~/.claude/topics/backlog-triage-YYYY-MM-DD.md.
@@ -200,6 +200,14 @@ MIN_TOKENS = 8
 # moving it; the number is evidence, not taste.
 PHRASE_SUPPORT_MIN = 0.06
 
+# A shared link tag joins two proposals only when their text is at least this
+# alike. A tag like link:atone:<slug> names a broad kind of mistake, so on its own
+# it put unrelated items on one card, where one answer closed them all.
+#
+# Measured on 163 open proposals (2026-12-16): all 11 pairs sharing a tag were
+# different items and scored 0.096 or less; the known real duplicate scores 0.116.
+LINK_SUPPORT_MIN = 0.11
+
 
 def tokens(item):
     """Content tokens for similarity: title + body, lowercased, stopworded.
@@ -306,7 +314,7 @@ def content_edges(items, jaccard_min=0.55, rare_max_df=0.05):
 
 
 def cluster(items, use_content=True, explain=False):
-    """Connected components over shared link targets, plus content-similarity edges."""
+    """Groups of proposals that ask for the same thing: alike in text, or sharing a link tag and alike enough."""
     parent = list(range(len(items)))
 
     def find(x):
@@ -324,9 +332,12 @@ def cluster(items, use_content=True, explain=False):
     for i, it in enumerate(items):
         for tgt in link_targets(it):
             target_to_idx[tgt].append(i)
+    words = [tokens(it) for it in items]
     for idxs in target_to_idx.values():
-        for j in range(1, len(idxs)):
-            union(idxs[0], idxs[j])
+        for n, i in enumerate(idxs):
+            for j in idxs[n + 1:]:
+                if len(words[i] & words[j]) >= LINK_SUPPORT_MIN * max(1, len(words[i] | words[j])):
+                    union(i, j)
 
     if use_content:
         edges, why = content_edges(items)

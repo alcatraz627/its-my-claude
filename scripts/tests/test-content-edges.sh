@@ -30,6 +30,10 @@ cat > "$STORE" <<'EOF'
 {"id":"far-b","ts":"2026-05-17T17:44:53Z","title":"[follow-up] Migrate 98 ref-points from old symlink paths","body":"Ninety-eight references still point at the pre-migration symlink paths and must be rewritten before the back-compat symlinks can be removed.","category":"scripts","effort":"medium","status":"open","tags":["src:session-contrib"]}
 {"id":"tmpl-a","ts":"2026-05-31T08:59:25Z","title":"[atone] rules/batched-past-explicit-stop-checkpoints.md entry","body":"Auto-drafted from atone pattern. Suggested target: ~/.claude/rules/batched-past-explicit-stop-checkpoints.md (or merge into an existing rules file). Body (expand from precheck/what-not-to-do): precheck empty - read latest event for context.","category":"hooks","effort":"small","status":"open","tags":["link:atone:batched-past-explicit-stop-checkpoints","src:atone-graduation"]}
 {"id":"tmpl-b","ts":"2026-05-31T08:59:26Z","title":"[atone] rules/over-corrected-tuning-request-into-disable.md entry","body":"Auto-drafted from atone pattern. Suggested target: ~/.claude/rules/over-corrected-tuning-request-into-disable.md (or merge into an existing rules file). Body (expand from precheck/what-not-to-do): precheck empty - read latest event for context.","category":"hooks","effort":"small","status":"open","tags":["link:atone:over-corrected-tuning-request-into-disable","src:atone-graduation"]}
+{"id":"tag-a","ts":"2026-11-10T06:34:22Z","title":"Audit every terminal tool against the latest kit","body":"Run the linter over each picker, fix unquoted self paths in binds and add the missing preflight.","category":"scripts","effort":"large","status":"open","tags":["link:atone:shared-slug"]}
+{"id":"tag-b","ts":"2026-12-10T08:34:03Z","title":"Require entry-point proof before a seat says tested","body":"A seat claimed success from a stubbed token file. Demand captured output from the real binary.","category":"hooks","effort":"medium","status":"open","tags":["link:atone:shared-slug"]}
+{"id":"same-a","ts":"2026-11-01T06:34:22Z","title":"Warn when a migration lacks a rollback step","body":"Migrations shipped without any rollback step twice, so the release checker should warn before merging.","category":"hooks","effort":"small","status":"open","tags":["link:atone:other-slug"]}
+{"id":"same-b","ts":"2026-11-02T08:34:03Z","title":"Release checker should warn about a migration with no rollback step","body":"Another migration merged without a rollback step; the release checker said nothing.","category":"hooks","effort":"small","status":"open","tags":["link:atone:other-slug"]}
 EOF
 
 edges=$(PROPOSE_STORE="$STORE" python3 "$BC" --read-only --explain --force 2>&1 >/dev/null | grep -c "content-edge" || true)
@@ -79,6 +83,20 @@ if [ "$none" = "0" ]; then
   ok "--no-content disables content edges"
 else
   bad "--no-content still drew $none edges"
+fi
+
+# 7. A shared mistake tag alone must not put two different asks on one card.
+if echo "$report" | grep -q "tag-a, tag-b"; then
+  bad "different proposals merged because they share a mistake tag"
+else
+  ok "different proposals sharing a mistake tag stayed separate"
+fi
+
+# 8. The same ask filed twice under one tag still merges.
+if echo "$report" | grep -q "same-a, same-b"; then
+  ok "the same ask filed twice under one tag merged"
+else
+  bad "the same ask filed twice under one tag did NOT merge"
 fi
 
 echo
