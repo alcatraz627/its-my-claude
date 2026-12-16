@@ -139,7 +139,7 @@ export function isNewMail(m: Msg, enabledAt: number): boolean {
 }
 
 // Every path opens natively as a file, notes included; the OS default handler decides.
-export const linkFor = (full: string) => 'file://' + encodeURI(full)
+export const linkFor = (full: string) => 'file://' + encodeURI(full).replace(/#/g, '%23').replace(/\?/g, '%3F')
 
 // The images a draft names, in order and without repeats.
 export function imageNumsOf(draft: string): number[] {
@@ -716,14 +716,13 @@ export function unpinPath(base: Ledger, path: string, scope: PinScope | null, ro
 export function pathOfHref(href: string): string | null {
   if (!href.startsWith('file://')) return null
   try {
-    const path = decodeURI(href.slice('file://'.length))
+    const path = decodeURIComponent(href.slice('file://'.length))
     return path.startsWith('/') ? path : null
   } catch {
     return null
   }
 }
 
-export const viewUrl = (hub: string, route: string, path: string) => hub + route + '?p=' + encodeURIComponent(path)
 
 // The desk tab. GET /api/waiting holds answered cards (replies), questions asked
 // of the owner, cards no project claims, and cards an agent says wait on the owner.

@@ -6,7 +6,7 @@ import type { On } from 'claude-code'
 import { describe, expect, mock, test } from 'claude-code/testing'
 
 import { deskWords } from './desk'
-import { FILES_LEDGER, fileRows, filesView, isoWeek, modRows, normalizeLedger, outputPathIn, pathOfHref, pathsIn, viewUrl } from './lib'
+import { FILES_LEDGER, fileRows, filesView, isoWeek, modRows, normalizeLedger, outputPathIn, pathOfHref, pathsIn, linkFor } from './lib'
 
 const NOW = 1_790_000_000_000
 // The mod starts off by default; most tests drive it on.
@@ -76,16 +76,12 @@ type World = {
   statFail: string | null
   envFail: boolean
   agents: number
-  // What GET /api/recent and /api/projects answer, and the hub: its status per route, whether it is down, what was asked.
+  // What GET /api/recent and /api/projects answer.
   recentBody: () => string
   projectsBody: () => string
-  hub: Record<string, number>
-  hubDown: boolean
-  hubAsks: string[]
 }
 
 const DESK_PORT_FILE = '/Users/alcatraz627/.frontdesk/port'
-const HUB = 'http://127.0.0.1:5400'
 const HOME_LOGS = '/Users/alcatraz627/.claude/logs/mods'
 const deskCard = (state: string, ref = 1) => ({ card: { id: 'c' + ref, ref, state }, last: null, thread: [] })
 const deskBody = (...states: string[]) => JSON.stringify({ replies: states.map((s, i) => deskCard(s, i + 1)), asks: [], unsorted: [], gates: [], hints: {} })
@@ -102,18 +98,10 @@ function world(on: On) {
     deskBody: () => deskBody(), deskFail: null, deskAsks: [], writes: {},
     env: {}, sizes: {}, statFail: null, envFail: false, agents: 0,
     recentBody: () => JSON.stringify({ recent: [] }), projectsBody: () => JSON.stringify({ projects: [] }),
-    hub: { '/md': 200, '/f': 200 }, hubDown: false, hubAsks: [],
   }
   // A desk that is running and has nothing waiting, unless a test says otherwise.
   w.files[DESK_PORT_FILE] = '5127\n'
   on('http.fetch', ($, e) => {
-    // The hub that shows a file: answered by route, apart from the desk.
-    if (e.url.startsWith(HUB)) {
-      w.hubAsks.push(e.url)
-      if (w.hubDown) throw new Error('hub down')
-      const status = w.hub[e.url.slice(HUB.length).split('?')[0]!] ?? 404
-      return { value: { status, ok: status === 200, headers: {}, text: '' } }
-    }
     w.deskAsks.push({ url: e.url, method: e.init?.method, body: e.init?.body })
     if (w.deskFail) throw new Error(w.deskFail)
     const route = e.url.replace(/^http:\/\/127\.0\.0\.1:\d+/, '')
@@ -1562,7 +1550,8 @@ describe('the side pane', () => {
       expect(pathsIn('See ~/a/b.md, `/Users/x/y.ts`. And (/opt/z/q.json) /hub /tmp https://e.com/a/b.md ../r/s.md /a/../b/c.md')).toEqual(['/Users/alcatraz627/a/b.md', '/Users/x/y.ts', '/opt/z/q.json'])
       expect(pathOfHref('file:///a/b%20c.md')).toBe('/a/b c.md')
       expect(pathOfHref('https://x.dev/a.md')).toBeNull()
-      expect(viewUrl(HUB, '/md', '/a/b c.md')).toBe(HUB + '/md?p=%2Fa%2Fb%20c.md')
+      expect(linkFor('/a/b c#1?.md')).toBe('file:///a/b%20c%231%3F.md')
+      expect(pathOfHref(linkFor('/a/b c#1?.md'))).toBe('/a/b c#1?.md')
       const ledger = normalizeLedger({ projects: { '/p': { files: { '/p/a': { at: 5, src: 'edit', n: 2, sid: 's' }, '/p/bad': { src: 'edit' } } }, '/q': 7 }, pins: { global: ['/p/a', 3] } })
       expect(Object.keys(ledger.projects['/p']!.files)).toEqual(['/p/a'])
       expect(fileRows(ledger, '/p').map(r => [r.path, r.pin])).toEqual([['/p/a', 'global']])
@@ -1585,25 +1574,13 @@ describe('the side pane', () => {
       return m
     }
 
-    test('claims only the file links, and opens the file on the hub', ON, async ($, on) => {
+    test('claims only the file links, and opens the file itself in Chrome, asking no local server', ON, async ($, on) => {
       const w = world(on)
       await $.classic.SessionStart({ source: 'startup' })
       const m = await press($, w)
       expect((await m.find({ type: 'Markdown' }))?.props.pressableLinks).toEqual([HREF])
-      expect(opened(w)).toEqual([['open', viewUrl(HUB, '/md', FILE)]])
-      expect(w.hubAsks).toEqual([viewUrl(HUB, '/md', FILE)])
-    })
-
-    test('falls back to the next hub route, then to the native app, and never throws', ON, async ($, on) => {
-      const w = world(on)
-      await $.classic.SessionStart({ source: 'startup' })
-      w.hub['/md'] = 404
-      await press($, w)
-      w.hub['/f'] = 404
-      await press($, w)
-      w.hubDown = true
-      await press($, w)
-      expect(opened(w)).toEqual([['open', viewUrl(HUB, '/f', FILE)], ['open', FILE], ['open', FILE]])
+      expect(opened(w)).toEqual([['open', '-a', 'Google Chrome', HREF]])
+      expect(w.deskAsks.filter(a => a.url.includes('p='))).toEqual([])
     })
 
     test('a reply with no file link, or with the mod off, is left to the engine', async ($, on) => {

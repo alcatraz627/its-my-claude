@@ -35,6 +35,7 @@
 - [Proactive question ownership](feedback_proactive_question_ownership.md): Own meta-questions (project ceiling, user-stories, safety nets); ASK + RE-ASK + save answers; user explicitly endorses re-asking
 - [Outside sources with a grain of salt](feedback_outside-sources-grain-of-salt.md): literature, vendor pages and existing tools are leads with a stated trust level, never authority
 - [Print the image folder path](feedback_print-image-folder-path.md): when showing images, also print the full path of their folder in the reply (owner 2026-12-14)
+- [Files as links only](feedback_files-as-links-only.md): print a file's clickable path and stop; never a sidebar, never a localhost viewer; it opens as file:// in Chrome (owner 2026-12-16)
 - [/tag files without asking](feedback_tag-file-without-asking.md): on /tag, pick the home and file it; report after; never re-raise an unanswered tag ask
 
 ## Feedback: Task Framing & Scope

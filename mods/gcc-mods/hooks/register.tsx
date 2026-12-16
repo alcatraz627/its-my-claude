@@ -12,7 +12,7 @@ import type { EngineInterface, Register, UiPressArgument } from 'claude-code'
 import type { Catchup, Decide, DecideSet, Desk, DeskCard, DeskCards, FileRow, FileSrc, SidePage, GoalView, GoalsSnap, Images, Mail, McpRow, Meter, ModRow, Msg, Place, Preset, Seat, Side, SideTab, SideTask, TaskRow } from '../types'
 import {
   CLAUDE_BIN, DP_REG, DP_URL, FILES_LEDGER, GCC, HOME, IMAGE_ID, LOGS, PATH_RE, SIDE_ID, SIDE_TABS, TRAIL_RE, VIEWS,
-  BAR_COLS, abs, absPathOf, ago, agoPhrase, appendWire, betterSrc, emptyDeskCards, fileRows, filesView, mailRows, mergeFiles, normalizeLedger, parsePinArgs, pathOfHref, pathsIn, pinPath, placesFrom, projectName, rootOf, unpinPath, viewUrl, resumeLines, alignRows, blockBar, clip, contextCategoryRows, topMemoryFiles, costFrom, cut, deliveryStateOf, dur, emptyDecide, emptyIdle, emptyImages, emptyMail, emptyMeter, emptySide, estTokens, fileSize, firstLine, goalCounts, headOf, hookScripts, human, imageNumsOf, initialView, isNewMail, isSideTab, isoWeek, jsonOr, linkFor, mcpFileMap, mergeFires, modNameOf, modRows, outputPathIn, overviewItems, parseMcpList, plural, pluginCost, pluginRows, serverCost, sharePct, sid8, summarizeFires, switchesOf, taskView, tilde,
+  BAR_COLS, abs, absPathOf, ago, agoPhrase, appendWire, betterSrc, emptyDeskCards, fileRows, filesView, mailRows, mergeFiles, normalizeLedger, parsePinArgs, pathOfHref, pathsIn, pinPath, placesFrom, projectName, rootOf, unpinPath, resumeLines, alignRows, blockBar, clip, contextCategoryRows, topMemoryFiles, costFrom, cut, deliveryStateOf, dur, emptyDecide, emptyIdle, emptyImages, emptyMail, emptyMeter, emptySide, estTokens, fileSize, firstLine, goalCounts, headOf, hookScripts, human, imageNumsOf, initialView, isNewMail, isSideTab, isoWeek, jsonOr, linkFor, mcpFileMap, mergeFires, modNameOf, modRows, outputPathIn, overviewItems, parseMcpList, plural, pluginCost, pluginRows, serverCost, sharePct, sid8, summarizeFires, switchesOf, taskView, tilde,
 } from './lib'
 import type { El, FoundFile, Ledger, MailRow, PinScope, Switches, WireRow } from './lib'
 import { deskGet, deskLine, deskView, emptyDesk, deskTurnEnded, deskTurnStarted, refreshDesk, refreshDeskRecent, startDeskPoll } from './desk'
@@ -154,11 +154,8 @@ const cwdOf = ($: $T) => $.session.cwd().catch(() => HOME)
 
 // Files: what Claude wrote, edited or named, kept per project.
 
-// The hub page that shows a file. The first route in the list the hub answers is
-// the one opened; flip the order, or drop '/md', if the hub changes. With the hub
-// down the file opens natively.
-const HUB = 'http://127.0.0.1:5400'
-const HUB_VIEW_ROUTES = ['/md', '/f']
+// A clicked file opens here as its own file:// address, where better-file-browser draws it.
+const BROWSER = 'Google Chrome'
 
 // A file found, held in memory until the minute timer verifies it and writes the
 // ledger, so a handler never touches a file. `soft` is a re-sighting (a message
@@ -264,24 +261,11 @@ async function fileFromTool($: $T, ran: { deny?: string; isError?: boolean }, fi
   }
 }
 
-// A link in a reply was clicked: show the file on the hub, else open it natively.
+// A link in a reply was clicked: open the file itself in the browser, never a local page about it.
 async function openFileLink($: $T, href: string) {
   const path = pathOfHref(href)
   if (!path) return
-  let target = path
-  for (const route of HUB_VIEW_ROUTES) {
-    const url = viewUrl(HUB, route, path)
-    try {
-      if ((await $.http.fetch(url, { timeoutMs: 1_500 })).ok) {
-        target = url
-        break
-      }
-    } catch {
-      // The hub is down: no route will answer.
-      break
-    }
-  }
-  const r = await run($, ['open', target], { timeoutMs: 8_000 })
+  const r = await run($, ['open', '-a', BROWSER, linkFor(path)], { timeoutMs: 8_000 })
   if (!r.ok) $.ui.toast('Could not open ' + path + ': ' + clip(r.err || 'open failed', 80))
 }
 
@@ -1880,7 +1864,7 @@ export const register: Register = (on, options) => {
       const hrefs = fileHrefsIn(rewritten)
       if (!hrefs.length) return rewritten === text ? next(e) : next({ ...e, props: { ...e.props, text: rewritten } })
       // A reply with file links is drawn here so a plain click on one is ours: the
-      // hub shows the file. The links are the only ones claimed; web links stay the
+      // file opens in the browser. The links are the only ones claimed; web links stay the
       // engine's, and so does a ctrl, alt or cmd click.
       const { Box, Text, Markdown } = $.ui.resolve(e) as El
       return (

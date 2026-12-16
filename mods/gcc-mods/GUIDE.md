@@ -71,7 +71,7 @@ The pane is not read while it is closed. The Context tab refreshes with the othe
 
 ## Clicking a file link
 
-With the mod on, a reply that holds file links is drawn by the mod, so a plain click on one of those links opens the file on the hub (`http://127.0.0.1:5400/md?p=<absolute path>`). If the hub does not serve `/md` yet it tries `/f?p=...`, and if the hub is down the file opens in its own app. The list of routes is `HUB_VIEW_ROUTES` in `hooks/register.tsx`. Web links stay the engine's, and a ctrl, alt or cmd click still goes to the engine's own viewer, which the mods API cannot turn off.
+With the mod on, a reply that holds file links is drawn by the mod, so a plain click on one of those links opens the file itself in Chrome (`file:///...`), where better-file-browser draws it. No local server is involved. The browser is `BROWSER` in `hooks/register.tsx`. Web links stay the engine's, and a ctrl, alt or cmd click still goes to the engine's own viewer, which the mods API cannot turn off.
 
 ## Keys and the prompt box
 
