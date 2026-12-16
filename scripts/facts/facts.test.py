@@ -225,6 +225,30 @@ with open(P + "/a.jsonl", "a") as f:
 c, d = real("claude-tokens", **kw)
 ok("a model with no price is never counted as free", c == 0 and d["claude.point"]["value"] is None and "price" in d["claude.point"]["why"], d)
 
+# what keeping a session warm costs: ten sessions, each left alone, pinged, pinged into work, then come back to cold
+kw_root, kw_log = os.path.join(T, "kwp"), os.path.join(T, "events.jsonl")
+os.makedirs(os.path.join(kw_root, "p"))
+wall = time.time() - 2 * 86400
+def row(at, kind, n="", **u):
+    stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(at))
+    if kind == "user":
+        return {"type": "user", "timestamp": stamp, "message": {"content": "x"}}
+    return {"type": "assistant", "timestamp": stamp, "message": {"id": n, "model": "claude-opus-5-5", "content": [{"type": "tool_use"}] if kind == "tool" else [], "usage": u}}
+with open(kw_log, "w") as log_f:
+    for i in range(10):
+        with open(os.path.join(kw_root, "p", "s%d.jsonl" % i), "w") as f:
+            for r in (row(wall, "user"), row(wall + 5, "reply", "a%d" % i, cache_read_input_tokens=10),
+                      row(wall + 3300, "user"), row(wall + 3305, "reply", "b%d" % i, cache_read_input_tokens=1_000_000),
+                      row(wall + 6600, "user"), row(wall + 6605, "tool", "c%d" % i, output_tokens=1_000_000), row(wall + 6700, "reply", "d%d" % i, output_tokens=1_000_000),
+                      row(wall + 20000, "user"), row(wall + 20005, "reply", "e%d" % i, cache_creation_input_tokens=1_000_000, cache_creation={"ephemeral_1h_input_tokens": 1_000_000})):
+                f.write(json.dumps(r) + "\n")
+        for at in (3300, 6600):
+            log_f.write(json.dumps({"ts": time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(wall + at)), "sid": "s%d" % i, "ev": "wake", "action": "warm"}) + "\n")
+c, d = real("keepwarm-costs", FACTS_PROJECTS=kw_root, FACTS_KEEPWARM=kw_log)
+ok("a ping that turned into work is not priced as a ping", c == 0 and d["keepwarm.ping"]["more"]["models"]["claude-opus-5-5"] == {"mid": .2, "low": .2, "high": .2, "n": 10}, d)
+ok("a cold start is the context written again after an hour away", d["keepwarm.cold"]["value"] == 8.0 and d["keepwarm.cold"]["more"]["models"]["claude-opus-5-5"]["n"] == 10, d)
+ok("with too few to judge it says so", d["keepwarm.checkpoint"]["value"] is None and "fewer than" in d["keepwarm.checkpoint"]["why"], d)
+
 cx, t = os.path.join(T, "codex"), time.time()
 folder = time.strftime(cx + "/%Y/%m/%d", time.localtime(t - 86400)); os.makedirs(folder)
 open(folder + "/a.jsonl", "w").close()

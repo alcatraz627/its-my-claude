@@ -1,0 +1,15 @@
+{
+  "about": "What a cold start, a keep-warm ping and its checkpoint cost on this Mac over the last 14 days, per model",
+  "facts": [
+    "keepwarm.cold",
+    "keepwarm.ping",
+    "keepwarm.checkpoint"
+  ],
+  "run": [
+    "./keepwarm-costs.py"
+  ],
+  "every_min": 360,
+  "stale_min": 2880,
+  "timeout_s": 120,
+  "rests": true
+}
