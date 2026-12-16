@@ -225,6 +225,11 @@ def when_cases():
                                         (81, 74, reset_at - 216001), (81, 74, reset_at - 216000))]
        == ["usual", "usual", "less", "more", "usual"])
 
+    import re
+    ending = {"target": "appetite.x", "base": "usual", "rules": [rule("a", "more", end={"until": at + 180})]}
+    ok("a choice with only an end says when it ends, as a day and a clock",
+       re.fullmatch(r"Until (\w{3}|\d+ \w{3} \d{4}) \d\d:\d\d", when.evaluate_row(ending, {}, at)["reason"]))
+
     fixture = Path(T) / "when-home"
     root = fixture / ".claude/policy"
     root.mkdir(parents=True)

@@ -96,7 +96,10 @@ def instant(value):
 
 
 def fmt_instant(epoch):
-    return dt.datetime.fromtimestamp(epoch, UTC).isoformat(timespec="seconds")
+    """A moment as the owner would say it on this Mac: the day and the clock, with a date once the day is ambiguous."""
+    when = dt.datetime.fromtimestamp(epoch)
+    near = abs(epoch - clock()) < 6 * DAY
+    return when.strftime("%a %H:%M" if near else "%-d %b %Y %H:%M")
 
 
 def meter_name(name):
@@ -347,7 +350,8 @@ def evaluate_row(row, facts, at, previous=None):
             unknown = unknown or match
             unknown_ids.add(rule["id"])
         if match.applies is True:
-            result.update(value=rule["value"], rule=rule["id"], reason=match.reason, stale=match.stale)
+            why = match.reason if rule.get("when") or end is None else "Until " + fmt_instant(end)
+            result.update(value=rule["value"], rule=rule["id"], reason=why, stale=match.stale)
             break
     retain_until = None
     if unknown:

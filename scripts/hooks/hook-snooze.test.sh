@@ -41,7 +41,7 @@ python3 "$WHEN" add '{"id":"review","target":"hook.codex-review.level","scope":"
 python3 "$WHEN" add '{"id":"quiet","value":"suppressed","end":{"for_s":60}}' --row review >/dev/null
 GCC_WHEN=0 bash "$S" check codex-review --session fixturea >/dev/null && bad "switch off admitted a mute" || ok "switch off uses the old ledger"
 out=$(bash "$S" check codex-review --session fixturea)
-[[ "$out" == *Always* ]] && ok "a saved rule counts without a switch, and says why" || bad "missing mute reason"
+[[ "$out" == *Until* ]] && ok "a saved rule counts without a switch, and says why" || bad "missing mute reason"
 GCC_WHEN=1 bash "$S" check codex-review --session fixtureb >/dev/null && bad "conditional mute crossed sessions" || ok "a conditional mute stays in its session"
 GCC_WHEN=1 SNOOZE_NOW=$((SNOOZE_NOW + 60)) bash "$S" check codex-review --session fixturea >/dev/null &&
     bad "conditional mute outlived its end" || ok "a conditional mute stops at its end"
