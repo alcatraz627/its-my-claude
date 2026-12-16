@@ -666,7 +666,10 @@ if (( has_rate || has_week )); then
   fi
   _limits_json="${_limits_json%,}}"
   mkdir -p "$HOME/.claude/widgets" 2>/dev/null || true
-  printf '%s' "$_limits_json" > "$HOME/.claude/widgets/.limits.json" 2>/dev/null || true
+  # Written beside and moved into place: every session reads these while others write them, and one
+  # that met an emptied file had nothing to weigh its own stale number against, so it published it.
+  _limits_new="$HOME/.claude/widgets/.limits.$$.new"
+  { printf '%s' "$_limits_json" > "$_limits_new" && mv -f "$_limits_new" "$HOME/.claude/widgets/.limits.json"; } 2>/dev/null || true
   # The whole rate_limits object as Claude Code sent it, so the Switchboard can
   # show any per-model window (fable, opus) the moment one appears.
   # The five_hour and seven_day figures are the merged ones, not this session's own stdin:
@@ -678,7 +681,7 @@ if (( has_rate || has_week )); then
     | .rate_limits // empty
     | if (.five_hour | type) == "object" and $n5 != null then .five_hour.used_percentage = $n5 else . end
     | if (.seven_day | type) == "object" and $n7 != null then .seven_day.used_percentage = $n7 else . end
-  ' > "$HOME/.claude/widgets/.rate-limits-raw.json" 2>/dev/null || true
+  ' > "$_limits_new" 2>/dev/null && mv -f "$_limits_new" "$HOME/.claude/widgets/.rate-limits-raw.json" 2>/dev/null || true
 fi
 # Effort level word (low, medium, high, xhigh, max) from stdin effort.level.
 # Persist the last seen level for 10 minutes so the marker stays visible between

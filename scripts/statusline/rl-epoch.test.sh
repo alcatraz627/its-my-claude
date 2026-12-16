@@ -203,6 +203,31 @@ got=$(render_frozen 98 20 7200)
 [ "$got" = "98 98" ] && ok "a frozen LOWER reading still gives way to a fresh higher cache, and the raw file agrees (-> $got)" \
                      || bad "a frozen LOWER reading still gives way to a fresh higher cache, and the raw file agrees: got '$got'"
 
+echo "== nobody can read the limits half-written =="
+# 2026-12-16: a session frozen at 20% read the file in the instant another had emptied it, wrote its 20%
+# over a live 62%, and the owner's 65% cap went blind. A file replaced whole leaves the old one intact,
+# which a second name for the old file shows.
+whole() { # -> "<.limits.json kept|torn> <raw kept|torn> <files left behind>"
+  local T R a b
+  T=$(mktemp -d); mkdir -p "$T/.claude/widgets"; R=$((NOW + 86400))
+  printf '{"week":{"pct":61,"src_at":%s},"resets_at_weekly":"%s"}' "$((NOW - 30))" "$R" > "$T/.claude/widgets/.limits.json"
+  printf 'before' > "$T/.claude/widgets/.rate-limits-raw.json"
+  ln "$T/.claude/widgets/.limits.json" "$T/old"; ln "$T/.claude/widgets/.rate-limits-raw.json" "$T/oldraw"
+  jq -nc --arg cwd "$T" --arg r7 "$R" '{
+    session_id:"aaaabbbb-1111-2222-3333-444455556666", model:{display_name:"Test"},
+    workspace:{current_dir:$cwd}, transcript_path:"/dev/null",
+    rate_limits:{ seven_day:{used_percentage:62, resets_at:$r7} }}' > "$T/payload.json"
+  PJ="$T/payload.json" SL="$SL" HOME="$T" perl -e 'my $p=fork; if($p==0){setpgrp(0,0); open(STDIN,"<",$ENV{PJ}); exec("bash",$ENV{SL}) or exit 127}
+               local $SIG{ALRM}=sub{kill "KILL",-$p; exit 9}; alarm 25; waitpid($p,0); exit($?>>8)' >/dev/null 2>&1
+  [ "$(jq -r '.week.pct' "$T/old")" = 61 ] && [ "$(jq -r '.week.pct' "$T/.claude/widgets/.limits.json")" = 62 ] && a=kept || a=torn
+  [ "$(cat "$T/oldraw")" = before ] && [ "$(jq -r '.seven_day.used_percentage' "$T/.claude/widgets/.rate-limits-raw.json")" = 62 ] && b=kept || b=torn
+  printf '%s %s %s\n' "$a" "$b" "$(ls -A "$T/.claude/widgets" | rg -c 'new$' || echo 0)"
+  rm -rf "$T"
+}
+got=$(whole)
+[ "$got" = "kept kept 0" ] && ok "both files are replaced whole and nothing is left behind (-> $got)" \
+                           || bad "both files are replaced whole and nothing is left behind: got '$got'"
+
 echo
 printf 'passed %d, failed %d\n' "$PASS" "$FAIL"
 [ "$FAIL" -eq 0 ]
