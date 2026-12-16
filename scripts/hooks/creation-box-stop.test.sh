@@ -60,5 +60,11 @@ transcript "$T/s2.jsonl" "bash ~/.claude/scripts/atone.sh add --slug x" "recorde
 out=$(runm s8 "$T/s2.jsonl" "$(printf '┌─ 🙏 atone · x ──\n│ %s · S2\n└──' "$ID")")
 [ -z "$out" ] && ok "stale tail: an unboxed old row does not block a boxed real reply" || ko "judged the old transcript row: $out"
 
+# The same turn ends again after a background notice: a record already shown is not asked for twice.
+out=$(runm s8 "$T/s2.jsonl" "The build finished.")
+[ -z "$out" ] && ok "a record shown at an earlier stop of the turn is not asked for again" || ko "asked twice: $out"
+out=$(runm s9 "$T/s2.jsonl" "The build finished.")
+case "$out" in *'"decision": "block"'*) ok "another session's showing does not count" ;; *) ko "no block: $out" ;; esac
+
 trash "$T" >/dev/null 2>&1
 echo "---- pass=$pass fail=$fail"; [ $fail -eq 0 ]

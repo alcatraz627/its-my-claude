@@ -162,10 +162,20 @@ def main():
     # The Stop input carries the reply just sent; the transcript lags one message
     # at Stop time, so its copy is only the fallback. The tool pairs still come from it.
     reply = inp.get("last_assistant_message") or reply
-    miss = missing(created(pairs), reply)
+    sid = str(inp.get("session_id"))[:8]
+    made = created(pairs)
+    miss = missing(made, reply)
+    # A background task's notice wakes the agent without opening a new turn, so the same
+    # turn can end many times. A record the owner has already been shown is not asked for again.
+    seen = lambda i: os.path.join(STATE, f"creation-box-{sid}-shown-{i}")
+    for _, i in [m for m in made if m not in miss]:
+        try:
+            open(seen(i), "w").close()
+        except OSError:
+            pass
+    miss = [m for m in miss if not os.path.exists(seen(m[1]))]
     if not miss:
         return
-    sid = str(inp.get("session_id"))[:8]
     sig = hashlib.sha1(reply.encode()).hexdigest()[:16]
     mark = os.path.join(STATE, f"creation-box-{sid}-{sig}")
     names = ", ".join(f"{k} {i}" for k, i in miss)
