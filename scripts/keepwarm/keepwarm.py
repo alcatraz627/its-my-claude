@@ -120,6 +120,8 @@ WAKE_DIR = os.environ.get("KEEPWARM_WAKE_DIR", "/tmp")
 # pay to rebuild it for nobody.
 COLD_CACHE_MIN = float(os.environ.get("KEEPWARM_COLD_CACHE_MIN", "65"))
 MAX_PINGS = 6
+# The longest the owner can hold one session from Switchboard.
+KEEP_MAX_MIN = 24 * 60
 # Wakes a declared "If no reply: hold" may use: the challenge wake plus two warm ticks. A hold
 # the owner has not answered by then is checkpointed, not warmed for hours.
 MAX_HOLD_TICKS = 3
@@ -557,6 +559,65 @@ def weighted_chance(away_min, hour):
     return chance
 
 
+def keep_path(sid):
+    return os.path.join(DIR, "keep", "%s.json" % sid)
+
+
+def read_keep(sid):
+    """What the owner set for this session's absence: "off", minutes left until its end, or None.
+    It has a file of its own because the waiter rewrites the session's state while it waits."""
+    try:
+        with open(keep_path(sid)) as f:
+            k = json.load(f)
+        return "off" if k.get("off") else (float(k["until"]) - now_s()) / 60.0
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
+
+
+def forget_keep(sid):
+    try:
+        os.unlink(keep_path(sid))
+    except OSError:
+        pass
+
+
+def cmd_keep(args):
+    """keepwarm.py keep SESSION --until EPOCH | --for MINUTES | --off | --auto
+    The owner's word on one idle session, from Switchboard: hold it to a time, let it go cold, or leave it
+    to keep-warm again. It ends when the owner next writes there."""
+    usage = cmd_keep.__doc__
+    if len(args) < 2 or not re.match(r"^[\w-]{4,64}$", args[0]):
+        print(usage)
+        return 2
+    sid, how = args[0], args[1]
+    if not os.path.exists(state_path(sid)):
+        print("no such session: %s" % sid)
+        return 1
+    if how == "--auto":
+        forget_keep(sid)
+        log(sid, "keep", how="auto")
+        return 0
+    if how == "--off":
+        row = {"off": True}
+    else:
+        try:
+            until = {"--until": lambda v: v, "--for": lambda v: now_s() + v * 60}[how](float(args[2]))
+        except (KeyError, IndexError, ValueError):
+            print(usage)
+            return 2
+        if not now_s() - 60 < until <= now_s() + KEEP_MAX_MIN * 60:
+            print("the end must be within the next %d hours" % (KEEP_MAX_MIN / 60))
+            return 2
+        row = {"until": until}
+    os.makedirs(os.path.dirname(keep_path(sid)), exist_ok=True)
+    tmp = keep_path(sid) + ".tmp%d" % os.getpid()
+    with open(tmp, "w") as f:
+        json.dump(row, f)
+    os.replace(tmp, keep_path(sid))
+    log(sid, "keep", how=how.strip("-"), until=row.get("until"))
+    return 0
+
+
 def apply_knobs(trial=None):
     """Load the owner's tuning into this module: from `trial` when a preview hands values
     over, else from policy, read at most once every few minutes."""
@@ -607,7 +668,7 @@ def apply_knobs(trial=None):
 
 def next_step(ctx_tokens, pct, reset_min, spent_pct, gated, wakes, away_min, cache_age_min, hour, hint, now,
               tasks_left, dumped, due_min=WARM_DUE_MIN, declared_done=False, busy=False, finish="finish",
-              held_ticks=0, still=0):
+              held_ticks=0, still=0, keep=None):
     """What a keep-warm fire should do, given plain numbers. Returns (action, why).
 
     Actions: warm, dump, mini, wait (no turn, look again later), stop (finished until the
@@ -620,6 +681,11 @@ def next_step(ctx_tokens, pct, reset_min, spent_pct, gated, wakes, away_min, cac
         return "stop", "the cache has already gone cold"
     if dumped:
         return "stop", "a checkpoint exists, so the session halts"
+    # The owner's own word on this session, for this absence: let it go cold, or hold it to a set time.
+    # It stands over what a ping is worth, never over a window that is spent or closing, or a full context.
+    if keep == "off":
+        return ("wait", "not due") if cache_age_min < due_min else ("stop", "the owner let it go")
+    kept = keep is not None and keep > 0
     if away_min >= OWNER_NEARBY_MIN:
         reading = {"pct": pct, "reset_min": reset_min, "spent_pct": spent_pct} if pct is not None else None
         forced = window_dump(reading, due_min)
@@ -636,7 +702,7 @@ def next_step(ctx_tokens, pct, reset_min, spent_pct, gated, wakes, away_min, cac
         return "wait", "not due"
     # Nothing has happened for two pings, so another buys nothing. A running job does not hold
     # this back: it carries on after the checkpoint, and `expect` lets its report through.
-    if still >= STILL_PINGS:
+    if still >= STILL_PINGS and keep is None:
         return record(STILL_WHY)
     # A dump that is only a choice, never a need, waits while the session still has a
     # background job running or an ipc ask unanswered: it is not idle, so not done.
@@ -650,13 +716,17 @@ def next_step(ctx_tokens, pct, reset_min, spent_pct, gated, wakes, away_min, cac
     # alone until it is due, and a busy session is not dumped out from under its work.
     if gated and away_min >= OWNER_NEARBY_MIN:
         return choose(GATE_WHY)
+    if keep is not None and not kept:
+        return choose("the time the owner set for it has come")
     # An empty task list only says the agent's checklist is empty, and the owner may be
     # mid-conversation. Only the agent saying "If no reply: nothing" makes the first wake a dump.
-    if wakes == 0 and declared_done and tasks_left is not True:
+    if wakes == 0 and declared_done and tasks_left is not True and not kept:
         return choose("the agent said nothing is left for it to do")
     # away.finish "through": the work drives through compaction, so a full context is no reason to stop.
     if wakes >= 1 and finish != "through" and ctx_tokens >= (AUTOCOMPACT_PCT - NEAR_COMPACT_MARGIN_PCT) / 100.0 * CTX_WINDOW:
         return record("the context is near its auto-compact point")
+    if kept:
+        return "warm", "the owner set it to stay warm"
     if held_ticks >= MAX_HOLD_TICKS:
         return choose(HOLD_WHY)
     if wakes >= MAX_PINGS:
@@ -1201,6 +1271,7 @@ def hook_prompt(inp):
         st.pop("declines", None)
         st.pop("dump_asked", None)
         st.pop("hint", None)
+        forget_keep(sid)
         relink = (not dumping and os.path.exists(SWITCH) and os.environ.get("CLAUDE_CODE_ENTRYPOINT") == "cli"
                   and not idle_mode(st) and chain_broken(st))
         text = None
@@ -1231,7 +1302,7 @@ def hook_prompt(inp):
     return recurring_wake(sid, st, inp, reading)
 
 
-def session_numbers(st, inp, reading):
+def session_numbers(sid, st, inp, reading):
     """The inputs next_step() reads, gathered in one place so `plan` sees what a wake sees."""
     last = st.get("last_activity", now_s())
     work = st.get("work_at", last)
@@ -1249,6 +1320,7 @@ def session_numbers(st, inp, reading):
         "declared_done": bool((st.get("declared") or {}).get("done")),
         "held_ticks": held_ticks(st),
         "still": st.get("still", 0),
+        "keep": read_keep(sid),
     }
 
 
@@ -1314,7 +1386,7 @@ def decide(sid, st, inp, reading, due_min):
     differs, because the cron fires on a 20 minute grid.
     """
     apply_knobs()
-    nums = session_numbers(st, inp, reading)
+    nums = session_numbers(sid, st, inp, reading)
     transcript = inp.get("transcript_path") or ""
     ctx_tokens = context_used_pct(transcript) * CTX_WINDOW / 100.0 if transcript else float(st.get("ctx") or 0)
     due = nums["cache_age_min"] >= due_min
@@ -1994,20 +2066,24 @@ def lanes(trial):
                 or not st.get("ctx") or not 0 <= age < COLD_CACHE_MIN:
             continue
         at, wakes, still = away + max(IDLE_DUE_MIN - age, 0), st.get("wakes", 0), st.get("still", 0)
-        pings, end = [], ("cold", "")
-        while len(pings) < 24:
+        pings, end, keep = [], ("cold", ""), read_keep(sid)
+        while len(pings) < 30:
             hour = (local_hour() + (at - away) / 60.0) % 24
             action, why = next_step(st["ctx"], None, None, 98, False, wakes, at, IDLE_DUE_MIN, hour, None, now_s(), None, False,
-                                    due_min=IDLE_DUE_MIN, still=still,
+                                    due_min=IDLE_DUE_MIN, still=still, keep=keep if keep in (None, "off") else keep - (at - away),
                                     declared_done=bool((st.get("declared") or {}).get("done")))
             if action != "warm":
                 end = (action, why)
                 break
             pings.append(round(at))
             at, wakes, still = at + IDLE_DUE_MIN, wakes + 1, still + 1
+        if keep == "off":   # nothing more happens to it; it ends where its cache does
+            at, end = away + COLD_CACHE_MIN - age, ("cold", end[1])
         rows.append({"session": sid, "cwd": st.get("cwd", ""), "ctx": st["ctx"], "away_min": round(away),
                      "pinged": st.get("wakes", 0), "next_min": round(away + max(IDLE_DUE_MIN - age, 0)), "pings": pings,
-                     "end_min": round(at), "end": end[0], "why": end[1]})
+                     "end_min": round(at), "end": end[0], "why": end[1],
+                     "keep": keep if keep in (None, "off") else "until",
+                     "keep_min": None if keep in (None, "off") else round(keep)})
     return {"on": os.path.exists(SWITCH), "due_min": IDLE_DUE_MIN, "sessions": sorted(rows, key=lambda r: r["away_min"])}
 
 
@@ -2075,6 +2151,8 @@ def main(argv):
         return cmd_away(argv[1:])
     if cmd == "plan":
         return cmd_plan()
+    if cmd == "keep":
+        return cmd_keep(argv[1:])
     if cmd == "expect":
         return cmd_expect(argv[1:])
     if cmd == "held":

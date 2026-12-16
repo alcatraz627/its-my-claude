@@ -485,6 +485,20 @@ is green where a session of the chosen size would be pinged and red where it
 would be left, and stronger where a return is more likely. A green cell past
 about three hours away is reached only by a session that worked between pings.
 
+### One session's own end
+
+On the board the owner can drag the end of a session's line, press its flame to let it go
+cold, or set every listed session at once. Each writes `keepwarm/keep/<session>.json`
+through `keepwarm.py keep SESSION --for MINUTES | --until EPOCH | --off | --auto`, and takes
+effect at once. It lasts for this absence: the owner's next message there removes it.
+
+- A held session is pinged until its time, then checkpointed, whatever a ping is worth.
+- It still yields to a cold cache, a spent or closing window, the usage gate, an `/away`,
+  and a nearly full context.
+- A session let go gets no ping and no checkpoint. Its cache runs out by itself.
+
+Only the owner sets these. An agent that wants its session held says so in its reply.
+
 The same picture in text, with values to try that are not saved:
 
     python3 ~/.claude/scripts/keepwarm/keepwarm.py preview --ctx 500000 --set keepwarm.band_from_hour=23,keepwarm.band_to_hour=7,keepwarm.band_weight_pct=40

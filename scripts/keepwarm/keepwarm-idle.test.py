@@ -357,6 +357,33 @@ row = r["sessions"][0]
 expect("its next ping follows the last one by the interval being tried", row["away_min"] == 62 and row["next_min"] == 92)
 expect("and a second still ping in a row ends the run", row["pings"] == [92] and row["end"] == "dump" and row["end_min"] == 132)
 
+# The owner's word on one session: held to a time, let go, and back to keep-warm when they return.
+def lane(sid):
+    v = json.loads(subprocess.run([sys.executable, KW, "lanes"], capture_output=True, text=True, env=ENV).stdout)["sessions"]
+    return next((x for x in v if x["session"] == sid), None)
+def keep(*a):
+    return subprocess.run([sys.executable, KW, "keep", *a], capture_output=True, text=True, env=ENV).returncode
+state("held-2", last_activity=ago(10), work_at=ago(10), ctx=90000, cwd="/x")
+before = lane("held-2")
+expect("a held session is pinged up to the time set and no further", keep("held-1", "--for", "300") == 0
+       and len(lane("held-1")["pings"]) == 5 and lane("held-1")["keep"] == "until")
+expect("and no other session changes", lane("held-2") == before)
+state("held-3", last_activity=ago(53), work_at=ago(160), wakes=2, still=2, ctx=90000)
+keep("held-3", "--for", "120")
+r = idle("held-3")
+expect("the waiter pings a held session where it would have given up", r.returncode == 2 and "core-dump" not in r.stderr)
+state("gone-1", last_activity=ago(53), work_at=ago(53), ctx=90000)
+keep("gone-1", "--off")
+expect("a session let go has no pings left and ends cold", lane("gone-1")["pings"] == [] and lane("gone-1")["end"] == "cold")
+r = idle("gone-1")
+expect("and the waiter leaves it without a word", r.returncode == 0 and not r.stderr and read_state("gone-1")["stopped"])
+hook("hook-prompt", session_id="held-1", prompt="back")
+state("held-1", last_activity=ago(10), work_at=ago(62), wakes=1, still=1, ctx=90000)
+expect("the owner writing there ends it", lane("held-1")["keep"] is None)
+keep("held-2", "--off")
+expect("it can be handed back to keep-warm", keep("held-2", "--auto") == 0 and lane("held-2") == before)
+expect("a time out of reach or an unknown session is refused", keep("held-2", "--for", "9000") == 2 and keep("nobody-1", "--off") == 1 and lane("held-2") == before)
+
 with open(os.path.expanduser("~/.claude/settings.json")) as f:
     live = json.load(f)["hooks"]["Stop"]
 reg = [h for g in live for h in g["hooks"] if "keepwarm.py hook-idle" in h.get("command", "")]

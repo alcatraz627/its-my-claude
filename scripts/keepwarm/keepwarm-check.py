@@ -100,12 +100,12 @@ def grid():
                         "busy", "due", "finish"), cell))
 
 
-def decide(mod, c, still=0):
+def decide(mod, c, still=0, keep=None):
     pct, reset = c["window"] if c["window"] else (None, None)
     return mod.next_step(c["ctx"], pct=pct, reset_min=reset, spent_pct=98, gated=c["gated"], wakes=c["wakes"],
                          away_min=c["away"], cache_age_min=c["cache"], hour=15.0, hint=hint_of(c["hint"]),
                          now=NOW, tasks_left=None, dumped=c["dumped"], due_min=c["due"],
-                         declared_done=c["declared_done"], busy=c["busy"], finish=c["finish"], still=still)
+                         declared_done=c["declared_done"], busy=c["busy"], finish=c["finish"], still=still, keep=keep)
 
 
 def violations(mod, c, action, why):
@@ -142,6 +142,26 @@ def violations(mod, c, action, why):
     return bad
 
 
+def kept_violations(mod, c, fired):
+    """The owner's own word on a session: what it may change, and what it may not."""
+    bad, usual = [], decide(mod, c)
+    held, over, off = (decide(mod, c, still=mod.STILL_PINGS, keep=k) for k in (120, -5, "off"))
+    fired.update(family(a[1]) for a in (held, over, off))
+    if off[0] not in ("wait", "stop"):
+        bad.append("a session the owner let go is never pinged or asked for a checkpoint")
+    if held[0] == "warm" and (c["cache"] >= mod.COLD_CACHE_MIN or c["cache"] < c["due"] or c["dumped"]):
+        bad.append("a held session is still not pinged cold, early or after its checkpoint")
+    guards = (WHY_WINDOW, WHY_AWAY, "the window is spent", "the usage gate is closed, so no more warm pings",
+              "the context is near its auto-compact point")
+    if family(usual[1]) in guards and held != usual:
+        bad.append("holding a session never gets past the window, the gate or a full context")
+    if held[0] in ("dump", "mini") and family(held[1]) not in guards:
+        bad.append("a held session is never given up for what a ping is worth")
+    if over[0] == "warm" and not c["busy"]:
+        bad.append("an idle session is not pinged past the time the owner set")
+    return bad
+
+
 def main(argv):
     path = argv[argv.index("--module") + 1] if "--module" in argv else os.path.join(HERE, "keepwarm.py")
     mod = load(path)
@@ -155,7 +175,7 @@ def main(argv):
         key = json.dumps(c, sort_keys=True)
         answers[key] = [action, family(why)]
         fired.add(family(why))
-        for name in violations(mod, c, action, why):
+        for name in violations(mod, c, action, why) + kept_violations(mod, c, fired):
             broken.setdefault(name, []).append(c)
     ok = True
     print("invariants: %d states" % len(answers))
