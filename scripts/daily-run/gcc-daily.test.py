@@ -160,6 +160,19 @@ class Day(unittest.TestCase):
         self.go("2027-01-05T06:00")
         self.assertIn("month 2", self.log())
 
+    def test_a_run_missed_while_the_mac_was_off_waits_and_says_when(self):
+        self.jobs({"name": "good"})
+        self.env.update(GCC_SCHED_META=self.t + "/meta", DAILY_RUN_SETTLE="2")
+        def titles(at, *args):
+            t = time.time(); self.go(at, *args)
+            return time.time() - t >= 2, [m[1] for m in self.inbox() if m[0] == "add"]
+        self.assertEqual(titles("2026-12-17T11:03"), (False, ["Daily run: all 1 done"]), "on time: no wait")
+        waited, said = titles("2026-12-18T14:10")
+        self.assertTrue(waited and said[1] == "Daily run: starts at 14:10" and said[2] == "Daily run: all 1 done", said)
+        self.assertTrue(titles("2026-12-23T09:00", "run", "--tuesday")[0], "back on Wednesday, Tuesday's run still waits")
+        del self.env["GCC_SCHED_META"]
+        self.assertFalse(titles("2026-12-24T14:10")[0], "by hand: no wait")
+
     def test_two_runs_at_once_do_the_work_once(self):
         self.jobs({"name": "one", "run": "sleep 1; echo one >> %s" % self.ran})
         ps = [subprocess.Popen([sys.executable, TOOL, "run"], env={**self.env, "DAILY_RUN_NOW": "2026-12-17T20:00"}, stdout=subprocess.DEVNULL) for _ in range(2)]

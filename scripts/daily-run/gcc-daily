@@ -35,6 +35,8 @@ DEFAULTS = {"first_at": "11:00", "second_at": "19:00", "tuesday_at": "06:00", "u
 TUESDAY = 1
 # A usage reading this old may miss work done since, so near the limit it is not enough to spend on.
 STALE_S, NEAR_LIMIT = 1800, 10
+# A run this late means the Mac was off or asleep at its time. It then waits, so the Mac is usable first.
+LATE_MIN, SETTLE_S = 15, int(os.environ.get("DAILY_RUN_SETTLE", 1800))
 # The scheduler starts jobs with a bare search path; these are where the tools the jobs call live.
 PATH = ":".join([HOME + "/.local/bin", "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin", "/usr/sbin", "/sbin"])
 
@@ -230,9 +232,35 @@ def snoozed(at, cfg):
     return bool(cfg["snooze_until"]) and at.date().isoformat() < cfg["snooze_until"]
 
 
+def minutes_late(at, cfg, tuesday):
+    """How long after its own time a scheduled run has started."""
+    times = [cfg["tuesday_at"]] if tuesday else [cfg["first_at"], cfg["second_at"]]
+    slots = []
+    for back in range(8):
+        day = at.date() - dt.timedelta(days=back)
+        if tuesday and day.weekday() != TUESDAY:
+            continue
+        slots += [s for s in (dt.datetime.combine(day, dt.time.fromisoformat(t)) for t in times) if s <= at]
+    return (at - max(slots)).total_seconds() / 60 if slots else 0
+
+
+def settle(at, cfg, tuesday):
+    """Let a Mac that has just come back settle before a missed run starts, and say in the inbox when it will.
+
+    Only the scheduler's own runs wait; one started by hand goes at once."""
+    if not os.environ.get("GCC_SCHED_META") or snoozed(at, cfg) or minutes_late(at, cfg, tuesday) < LATE_MIN:
+        return
+    start = (at + dt.timedelta(seconds=SETTLE_S)).strftime("%H:%M")
+    subprocess.run([sys.executable, INBOX, "add", "Daily run: starts at %s" % start, "--key", "daily-run-" + at.date().isoformat(),
+                    "--source", "gcc-daily", "--body=The Mac was off or asleep at the usual time.\nTo start now: ~/.claude/scripts/daily-run/gcc-daily run\nTo skip today: ~/.claude/scripts/daily-run/gcc-daily snooze %s"
+                    % (at.date() + dt.timedelta(days=1)).isoformat()], capture_output=True, text=True)
+    time.sleep(SETTLE_S)
+
+
 def cmd_run(tuesday=False):
     """One pass over the jobs. Another pass already running means this one has nothing to add."""
     os.makedirs(STATE, exist_ok=True)
+    settle(now(), settings(), tuesday)
     lock = open(STATE + "/run.lock", "w")
     try:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)

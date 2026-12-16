@@ -62,6 +62,12 @@ A job can say how it went by writing `outcome=`, `reason=` and `detail=` lines t
 `$GCC_SCHED_META`. `reason=held` means it is waiting for usage, and it is tried again later. A job that
 makes many model calls asks `gcc-daily may-spend` before each one.
 
+## When the Mac was off
+
+Nothing wakes the Mac. A run whose time passed while it was off or asleep starts once the Mac is back, after a
+30 minute wait. A message in the inbox says when it will start and how to start now or skip. Away for days,
+it still runs once. A run started by hand never waits.
+
 ## Tuesday
 
 Weekly jobs run on Tuesday and monthly ones on the first Tuesday, after that day's daily jobs. One that
