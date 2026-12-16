@@ -1,0 +1,13 @@
+{
+  "about": "When the Claude week would run out on the owner's usual days, from the meter's own history",
+  "facts": [
+    "claude.outlook"
+  ],
+  "run": [
+    "./claude-outlook.py"
+  ],
+  "every_min": 30,
+  "stale_min": 180,
+  "timeout_s": 40,
+  "rests": true
+}

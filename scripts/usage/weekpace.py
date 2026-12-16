@@ -11,6 +11,7 @@ its hooks whenever the 5h window has nothing to say.
   weekpace.py preview [--hours 12] [--at -3] [--set aim=18,ramp=3,mode=always,day_aim=40] [--json]
 Guide: ~/.claude/features/usage-weekpace.md
 """
+import collections
 import contextlib
 import fcntl
 import json
@@ -40,7 +41,13 @@ SLOW_EVERY = (40, 12)     # tool calls between reminders at the start and the en
 OVER_EVERY, STOP_EVERY = 8, 5
 FORMULA = ("start = aim - ramp;  pressure = (meter - start) / ramp;  hard line = aim + max(2, ramp / 3);  "
            "aim today = min(aim, daily step x day of the window) when a daily step is set")
-BLOCK = re.compile(r"^(\d{1,2})-(\d{1,2}):(\d{1,3})$")
+# One stretch of the day: hours, then where it stops, then up to two extras. All extras are optional, so the
+# plain "22-8:56" of old still reads the same.
+#   22-8:56         stop at 56%            22-8:50>70   rise from 50% to 70% across the stretch
+#   22-8:w10        stay 10 above an even week         .../4   ease off over the last 4 points
+#   ...@wd          only nights that begin Monday to Friday      ...@2026-12-16   only the one beginning that day
+BLOCK = re.compile(r"^(\d{1,2})-(\d{1,2}):(?:(\d{1,3})(?:>(\d{1,3}))?|w(\d{1,2}))(?:/(\d{1,2}))?(?:@(wd|\d{4}-\d\d-\d\d))?$")
+Block = collections.namedtuple("Block", "frm to aim end week ease when")
 HISTORY_ROW = re.compile(r"^\[(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)\].*rate_7d=(\d+) rate_7d_resets=(\d+)")
 
 
@@ -107,8 +114,36 @@ def blocks_of(text):
     """The owner's stretches of the day, each with its own aim, from "22-8:56,9-14:64".
     A stretch may run past midnight. A part that does not read is left out."""
     found = [BLOCK.match(part.strip()) for part in str(text or "").replace("+", ",").split(",")]
-    rows = [tuple(int(x) for x in m.groups()) for m in found if m]
-    return [r for r in rows if r[0] < 24 and r[1] < 24 and 0 < r[2] <= 100]
+    rows = [Block(*[int(x) if x and x.isdigit() else x for x in m.groups()]) for m in found if m]
+    return [r for r in rows if r.frm < 24 and r.to < 24 and (r.week is not None or 0 < r.aim <= 100) and not (r.end and r.end > 100)]
+
+
+def begins(b, at):
+    """When the stretch covering this moment began, or None when the block does not cover it."""
+    t = time.localtime(at)
+    if not in_hours(b.frm, b.to, t.tm_hour):
+        return None
+    late = b.frm > t.tm_hour or (b.frm == b.to and t.tm_hour < b.frm)      # it began the evening before
+    start = time.mktime((t.tm_year, t.tm_mon, t.tm_mday - (1 if late else 0), b.frm, 0, 0, 0, 0, -1))
+    day = time.localtime(start)
+    if b.when == "wd" and day.tm_wday > 4 or b.when and b.when != "wd" and b.when != time.strftime("%Y-%m-%d", day):
+        return None
+    return start
+
+
+def ceiling(b, reset, at):
+    """Where one block stops at a moment: flat, rising through its hours, or a set distance above an even week."""
+    if b.week is not None:
+        return min(100.0, 100.0 * (at - (reset - WEEK_S)) / WEEK_S + b.week)
+    if b.end is None:
+        return b.aim
+    length = ((b.to - b.frm) % 24 or 24) * 3600.0
+    return b.aim + (b.end - b.aim) * min(1.0, max(0.0, (at - begins(b, at)) / length))
+
+
+def block_words(b):
+    stop = "%d%%" % b.aim if b.week is None and b.end is None else "%d%% rising to %d%%" % (b.aim, b.end) if b.week is None else "an even week plus %d" % b.week
+    return "%02d:00 to %02d:00 by %s%s" % (b.frm, b.to, stop, "" if not b.when else ", weeknights" if b.when == "wd" else ", %s only" % b.when)
 
 
 def settings(pol_get, pol_int):
@@ -138,18 +173,21 @@ def band(s, reset, at):
     """The three marks on the meter at one moment: where pressure starts, where the
     owner wants the fleet to end up, and the line it should not cross. The hours outside
     the overnight window can have an aim of their own; with none, only "always" covers them.
-    Once the owner has drawn blocks, those say which hours count and for how much."""
-    hour = time.localtime(at).tm_hour
+    Once the owner has drawn blocks, those say which hours count and for how much. A block stands on its own:
+    neither the daily rise nor the usual number holds it down, so setting one never means raising another."""
+    hour, ramp, own = time.localtime(at).tm_hour, s["ramp"], None
     if s.get("blocks"):
-        own = [b[2] for b in s["blocks"] if in_hours(b[0], b[1], hour)]
-        covered, aim = bool(own), own[0] if own else s["aim"]
+        own = next((b for b in s["blocks"] if begins(b, at) is not None), None)
+        covered, aim = own is not None, ceiling(own, reset, at) if own else s["aim"]
+        ramp = own.ease if own and own.ease else ramp
     else:
         night = in_hours(s["from"], s["to"], hour)
         by_day = not night and s.get("day_aim", 0) > 0
         covered, aim = night or by_day, s["day_aim"] if by_day else s["aim"]
-    if s["daily"] > 0:
+    if s["daily"] > 0 and not own:
         aim = min(aim, s["daily"] * day_of_window(reset, at))
-    return {"start": max(aim - s["ramp"], 0), "aim": aim, "limit": round(aim + max(2.0, s["ramp"] / 3.0), 1),
+    aim = round(aim, 1) if isinstance(aim, float) else aim
+    return {"start": round(max(aim - ramp, 0), 1), "aim": aim, "limit": round(aim + max(2.0, ramp / 3.0), 1),
             "active": s["mode"] == "always" or (s["mode"] == "overnight" and covered)}
 
 
@@ -389,7 +427,7 @@ def main(argv):
     if "--json" in argv:
         print(json.dumps(p))
         return 0
-    drawn = ", ".join("%02d:00 to %02d:00 by %d%%" % b for b in p.get("blocks") or [])
+    drawn = ", ".join(block_words(b) for b in p.get("blocks") or [])
     hours = drawn if drawn and p["mode"] == "overnight" else "all day" if p["mode"] != "overnight" or p.get("day_aim", 0) > 0 else "%02d:00 to %02d:00" % (p["from"], p["to"])
     print("weekly pace: %s (%s), zone %s" % (p["mode"], hours, p["zone"]))
     if "limit" in p:

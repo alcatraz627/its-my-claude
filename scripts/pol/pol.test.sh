@@ -37,6 +37,8 @@ eq "number stored as a number" "$(jq -r '.global["ops.usage_gate_pct"].value | t
 
 p set ops.weekpace_blocks "22-8:56,9-14:64" >/dev/null
 eq "blocks of hours are stored as written" "$(p get ops.weekpace_blocks)" "22-8:56,9-14:64"
+p set ops.weekpace_blocks "22-8:50>70/4@wd,18-21:65@2026-12-16,9-12:w10" >/dev/null
+eq "with a rise, an easing, weeknights, one date and the even week" "$(p get ops.weekpace_blocks)" "22-8:50>70/4@wd,18-21:65@2026-12-16,9-12:w10"
 p set ops.weekpace_blocks none >/dev/null
 eq "and can be taken away" "$(p get ops.weekpace_blocks)" "none"
 
@@ -60,7 +62,7 @@ for bad_case in "github.comment yes" "git.push_main maybe" "ops.usage_gate_pct 1
   bash "$POL" set "$1" "$2" >/dev/null 2>&1; rc=$?
   eq "refuses $1=$2" "$rc" "2"
 done
-for bad_hours in "22-8" "24-8:50" "22-8:101" "22-8:50," "22-8:50;9-10:4" "a-b:c"; do
+for bad_hours in "22-8" "24-8:50" "22-8:101" "22-8:50," "22-8:50;9-10:4" "a-b:c" "22-8:50>" "22-8:50>101" "22-8:50@we" "22-8:50@2026-13-01" "22-8:w" "22-8:50/0"; do
   bash "$POL" set ops.weekpace_blocks "$bad_hours" >/dev/null 2>&1; rc=$?
   eq "refuses the hours $bad_hours" "$rc" "2"
 done

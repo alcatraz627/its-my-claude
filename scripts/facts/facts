@@ -31,6 +31,8 @@ HERE = os.path.dirname(os.path.realpath(__file__))
 HOME = os.path.expanduser("~")
 ROOT = os.environ.get("FACTS_ROOT", os.path.join(HOME, ".claude", "facts"))
 SOURCES = os.environ.get("FACTS_SOURCES", os.path.join(HERE, "sources"))
+CODEX = os.environ.get("FACTS_CODEX_SESSIONS", os.path.join(HOME, ".codex", "sessions"))
+CLAUDE = os.environ.get("FACTS_CLAUDE_SESSIONS", os.path.join(HOME, ".claude", "sessions"))
 SHAPE = 1                # the fact file's version; a reader refuses one it does not know
 QUIET_MIN = 30           # nobody typing and no agent working for this long counts as quiet
 KEEP_LINES = 5000        # history kept per fact
@@ -99,7 +101,9 @@ def standing(fact, at=None):
 def store(name, reading, source, stale_min, history=False):
     """Keep one reading. An older reading never replaces a newer one."""
     path, at = fact_path(name), float(reading.get("at") or now())
-    with Lock(name):
+    with Lock(name) as mine:
+        if not mine:
+            return False
         old = read_json(path) or {}
         if old.get("state") in (GOOD, NONE) and at < (old.get("at") or 0) <= now() + 300:
             return False
@@ -120,7 +124,9 @@ def store(name, reading, source, stale_min, history=False):
 
 def lose(name, source, why):
     """A failed read: the fact is not known. The last good reading stays beside it, under its own name."""
-    with Lock(name):
+    with Lock(name) as mine:
+        if not mine:
+            return
         old = read_json(fact_path(name)) or {}
         if standing(old) != UNKNOWN:
             return            # still inside its time, so one failed read changes nothing
@@ -221,11 +227,15 @@ def run_source(name, decl, only_if_due=False):
                     raise RuntimeError("it returned %s, which it does not declare" % fact)
                 if not isinstance(reading, dict):
                     raise RuntimeError("%s is not a reading" % fact)
-            for fact, reading in found.items():
-                store(fact, reading, name, decl["stale_min"], decl.get("history"))
             missing = [f for f in decl["facts"] if not f.endswith(".*") and f not in found]
             if missing:
                 raise RuntimeError("it did not return " + ", ".join(missing))
+            for fact, reading in found.items():
+                store(fact, reading, name, decl["stale_min"], decl.get("history"))
+            for path in glob.glob(os.path.join(ROOT, "now", "*.json")):
+                old = read_json(path) or {}
+                if old.get("source") == name and old.get("state") == GOOD and old["name"] not in found:
+                    store(old["name"], {"value": None, "why": "it is no longer reported"}, name, decl["stale_min"])
         except (OSError, ValueError, RuntimeError) as e:
             why = str(e)[:300] or e.__class__.__name__
         fails = (log.get("fails") or 0) + 1 if why else 0
@@ -263,13 +273,14 @@ def minutes_since_agent():
     if fixed:
         return float(fixed)
     last = 0
-    for p in glob.glob(os.path.join(HOME, ".claude", "sessions", "*.json")):
+    for p in glob.glob(os.path.join(CLAUDE, "*.json")):
         s = read_json(p) or {}
         if s.get("status") == "busy":
             return 0.0
         last = max(last, (s.get("statusUpdatedAt") or 0) / 1000)
-    for p in glob.glob(time.strftime(HOME + "/.codex/sessions/%Y/%m/%d/*.jsonl", time.localtime(now()))):
-        last = max(last, os.path.getmtime(p))
+    for day in (now(), now() - 86400):      # a session begun before midnight stays in yesterday's folder
+        for p in glob.glob(time.strftime(CODEX + "/%Y/%m/%d/*.jsonl", time.localtime(day))):
+            last = max(last, os.path.getmtime(p))
     return max(0.0, (now() - last) / 60) if last else None
 
 

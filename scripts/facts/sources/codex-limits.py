@@ -57,4 +57,7 @@ for lid, limit in (got.get("rateLimitsByLimitId") or {}).items():
     if lid != (got["rateLimits"] or {}).get("limitId") and "week" in windows(limit):
         name = limit.get("limitName") or lid
         out["codex.week." + re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")] = reading(windows(limit)["week"], at)
+# Codex can refuse work for a reason the percentages do not show, so that travels with the week.
+if got["rateLimits"].get("rateLimitReachedType") or got.get("ordinaryUsageAllowed") is False:
+    out["codex.week"]["more"] = {"refused": got["rateLimits"].get("rateLimitReachedType") or "usage not allowed"}
 print(json.dumps(out))

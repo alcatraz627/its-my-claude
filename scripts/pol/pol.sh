@@ -75,9 +75,9 @@ def valid($r; $v):
   elif $r.type == "bool" then ($v == "allow" or $v == "block")
   elif $r.type == "enum" then any(($r.options // [])[]; . == $v)
   elif $r.type == "number" then (($v | type) == "number" and $v >= $r.min and $v <= $r.max)
-  # stretches of the day, each with a percent: "22-8:56,9-14:64", or the word none
+  # stretches of the day and where each stops: "22-8:56,9-14:64", or the word none. weekpace.py has the extras.
   elif $r.type == "hours" then (($v | type) == "string" and ($v | length) <= 200
-    and ($v | test("^(none|(([01]?[0-9]|2[0-3])-([01]?[0-9]|2[0-3]):(100|[1-9]?[0-9])(,(?=.)|$))+)$")))
+    and ($v | test("^(none|(([01]?[0-9]|2[0-3])-([01]?[0-9]|2[0-3]):((100|[1-9]?[0-9])(>(100|[1-9]?[0-9]))?|w[0-9]{1,2})(/[1-9][0-9]?)?(@(wd|20[0-9]{2}-(0[1-9]|1[0-2])-([0-2][0-9]|3[01])))?(,(?=.)|$))+)$")))
   else false end;
 def project_ok($r): any(($r.scopes // ["global"])[]; . == "project");
 def snooze_of($e; $scope; $now):

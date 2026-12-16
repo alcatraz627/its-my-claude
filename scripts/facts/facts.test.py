@@ -86,10 +86,19 @@ ok("a source that hangs is ended", run("tick")[0] == 1 and time.time() - began <
 time.sleep(0.2)
 alive = subprocess.run(["ps", "-p", open(pidfile).read()], capture_output=True).returncode == 0
 ok("with everything it started", not alive)
-for what, code in (("nothing", "print('{}')"), ("words", "print('hello')"), ("a fact it never declared", says({"a.b": {"value": 1}, "c.d": {"value": 2}})), ("only part", says({"a.c": {"value": 1}}))):
+for what, code in (("nothing", "print('{}')"), ("words", "print('hello')"), ("a fact it never declared", says({"a.b": {"value": 1}, "a.c": {"value": 1}, "c.d": {"value": 2}})), ("only part", says({"a.c": {"value": 1}}))):
     shutil.rmtree(ROOT)
     source("one", code, facts=["a.b", "a.c"])
     ok("a source that returns %s is a failure" % what, run("tick")[0] == 1 and run("get", "a.b")[0] == 4)
+shutil.rmtree(ROOT)
+
+source("one", says({"a.b": {"value": 1}, "m.x": {"value": 91}}), facts=["a.b", "m.*"])
+run("tick")
+source("one", says({"a.b": {"value": 1}}), facts=["a.b", "m.*"])
+run("run", "one", at=T0 + 60)
+ok("a model's limit that is no longer sent stops counting", run("get", "m.x", at=T0 + 61)[0] == 3, run("get", "m.x", at=T0 + 61))
+source("one", says({"a.b": {"value": 2}}), facts=["a.b", "a.c"])
+ok("an incomplete answer changes nothing", run("run", "one", at=T0 + 120)[0] == 1 and run("get", "a.b", at=T0 + 121)[1] == "1")
 shutil.rmtree(ROOT)
 
 tally = os.path.join(T, "tally")
@@ -171,13 +180,60 @@ ok("Fable's own week is read", c == 0 and d["claude.week.fable"]["value"] == 6 a
 c, d = real("claude-usage", FACTS_USAGE_FILE=given("us", '{"type":"result","result":"Current week: 60%"}'))
 ok("a report whose shape changed fails instead of guessing", c != 0, d)
 W = os.path.join(T, "w"); os.makedirs(W)
-for fh in (None, {"used_percentage": 22, "resets_at": 9}):
-    json.dump({"seven_day": {"used_percentage": 61, "resets_at": 5}, **({"five_hour": fh} if fh else {})}, open(W + "/.rate-limits-raw.json", "w"))
-    json.dump({"week": {"pct": 61, "src_at": 123}}, open(W + "/.limits.json", "w"))
+for fh in (None, {"pct": 22, "src_at": 124}):
+    json.dump({"week": {"pct": 61, "src_at": 123}, "resets_at_weekly": "5", **({"5h": fh, "resets_at": "9"} if fh else {})}, open(W + "/.limits.json", "w"))
     c, d = real("claude-live", FACTS_WIDGETS=W)
     ok("the status line's week keeps the time it was confirmed%s" % (", with 5 hours" if fh else ", without 5 hours"),
        c == 0 and d["claude.week"]["at"] == 123 and d["claude.five_hour"]["value"] == (22 if fh else None), d)
 
+
+day, log = 86400, os.path.join(T, "meter.log")
+def meter(rows):
+    with open(log, "w") as f:
+        f.writelines("[%s] rate_7d=%d rate_7d_resets=%d\n" % (time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(at)), p, r) for at, p, r in rows)
+noon = time.mktime(time.strptime(time.strftime("%Y-%m-%d") + " 12", "%Y-%m-%d %H"))
+this, other = int(noon + 5 * day), int(noon + 4 * day)
+past = [(noon - k * day, p, int(noon - 3 * day)) for k, p in ((10, 5), (9, 25), (8, 65), (7, 95), (6, 99), (5, 99))]
+meter(past + [(noon - 2 * day, 10, this), (noon - 1.9 * day, 90, other), (noon - day, 30, this), (noon - day + 60, 12, this), (noon, 50, this)])
+c, d = real("claude-outlook", FACTS_METER_LOG=log)
+ok("the outlook needs five days of use before it speaks", c == 0 and d["claude.outlook"]["value"] is None, d)
+meter([(noon - 13 * day, 1, int(noon - 11 * day)), (noon - 12 * day, 11, int(noon - 11 * day))] + past + [(noon - 2 * day, 10, this), (noon - 1.9 * day, 90, other), (noon - day, 30, this), (noon - day + 60, 12, this), (noon, 50, this)])
+c, d = real("claude-outlook", FACTS_METER_LOG=log)
+o = d["claude.outlook"].get("more") if c == 0 else {}
+ok("it uses the owner's own slowest and quickest days, keeps accounts apart, and leaves out days after a week ran out",
+   (o.get("from"), o.get("slow_day"), o.get("quick_day"), o.get("days")) == (50, 10, 40, 5), d)
+
+P = os.path.join(T, "projects", "p"); os.makedirs(P)
+def reply(mid, at, model, out, **u):
+    return json.dumps({"type": "assistant", "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(at)), "message": {"id": mid, "model": model, "usage": dict(u, output_tokens=out)}}) + "\n"
+start = time.time() - 2 * day
+meter([(start + k * 3600, k * 5, this) for k in range(7)])
+rows = [reply("m%d" % k, start + k * 3600 + 60, "claude-opus-5-5", 1_000_000) for k in range(6)]
+with open(P + "/a.jsonl", "w") as f:
+    f.writelines(rows + [rows[0], rows[1][:40]])
+kw = dict(FACTS_METER_LOG=log, FACTS_PROJECTS=os.path.join(T, "projects"), FACTS_ROOT=ROOT)
+c, d = real("claude-tokens", **kw)
+ok("a reply written twice is counted once, and a half-written one waits", c == 0 and d["claude.tokens"]["value"] == 6_000_000, d)
+ok("a point is worth what was spent while the meter rose", c == 0 and d["claude.point"]["value"] == 4.0, d)
+with open(P + "/a.jsonl", "a") as f:
+    f.write(rows[1][40:] + reply("new", start + 7 * 3600, "claude-opus-5-5", 5))
+shutil.copy(P + "/a.jsonl", P + "/b.jsonl")
+c, d = real("claude-tokens", **kw)
+ok("the next run adds only what is new, and a resumed copy adds nothing", c == 0 and d["claude.tokens"]["value"] == 6_000_005, d)
+with open(P + "/a.jsonl", "a") as f:
+    f.write(reply("odd", start + 8 * 3600, "claude-newer-9", 900_000))
+c, d = real("claude-tokens", **kw)
+ok("a model with no price is never counted as free", c == 0 and d["claude.point"]["value"] is None and "price" in d["claude.point"]["why"], d)
+
+cx, t = os.path.join(T, "codex"), time.time()
+folder = time.strftime(cx + "/%Y/%m/%d", time.localtime(t - 86400)); os.makedirs(folder)
+open(folder + "/a.jsonl", "w").close()
+source("one", says({"a.b": {"value": 1}}), rests=True)
+for f in ("bad", "pushy"):
+    os.remove(os.path.join(SRC, f + ".json"))
+e = {k: v for k, v in env(int(t), FACTS_IDLE_MIN=500, FACTS_CODEX_SESSIONS=cx, FACTS_CLAUDE_SESSIONS=T).items() if k != "FACTS_AGENT_MIN"}
+subprocess.run([sys.executable, F, "tick"], env=e)
+ok("Codex work begun before midnight still counts as work", subprocess.run([sys.executable, F, "get", "a.b"], env=e, capture_output=True).returncode == 0)
 shutil.rmtree(T)
 print("\n%d failed" % fails)
 sys.exit(1 if fails else 0)
