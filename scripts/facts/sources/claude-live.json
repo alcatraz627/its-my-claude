@@ -1,0 +1,15 @@
+{
+  "about": "The Claude week and 5 hours, from what the status line last saw",
+  "facts": [
+    "claude.week",
+    "claude.five_hour"
+  ],
+  "shares": true,
+  "run": [
+    "./claude-live.py"
+  ],
+  "every_min": 1,
+  "stale_min": 180,
+  "timeout_s": 10,
+  "history": true
+}

@@ -38,6 +38,8 @@ STATE = os.path.join(SCHED, ".gcc-cron-state.json")
 SHADOW_LOG = os.path.join(SCHED, "gcc-cron-shadow.jsonl")
 HISTORY = os.path.join(SCHED, "history.jsonl")
 DOW = {"mon": 0, "tue": 1, "wed": 2, "thu": 3, "fri": 4, "sat": 5, "sun": 6}
+FACTS = os.environ.get("GCC_CRON_FACTS", os.path.join(HOME, ".claude", "scripts", "facts", "facts"))
+FACTS_LOG = os.path.join(HOME, ".claude", "logs", "facts.log")
 TIMED_KINDS = ("hourly", "daily", "weekly", "monthly", "one-shot")
 
 
@@ -144,6 +146,17 @@ def start_job(job):
                      start_new_session=True, cwd=job.get("working_dir") or HOME, env=job_env(job))
 
 
+def wake_facts():
+    """Hand this wake to the shared facts reader, which decides for itself what is due. It runs on its
+    own, so a slow read never holds up a job. A file at ~/.claude/.no-facts turns it off."""
+    if not os.path.exists(FACTS) or os.path.exists(os.path.join(HOME, ".claude", ".no-facts")):
+        return
+    if os.path.exists(FACTS_LOG) and os.path.getsize(FACTS_LOG) > 500000:
+        os.replace(FACTS_LOG, FACTS_LOG + ".1")
+    with open(FACTS_LOG, "a") as log:
+        subprocess.Popen([sys.executable, FACTS, "tick"], stdout=log, stderr=log, stdin=subprocess.DEVNULL, start_new_session=True)
+
+
 def cmd_tick(shadow):
     # One tick at a time: a manual tick overlapping launchd's would read the
     # same last_tick and start the due jobs twice.
@@ -178,6 +191,11 @@ def cmd_tick(shadow):
         except Exception as e:   # one bad job must not stop the rest
             failed += 1
             print("%s could not start %s: %r" % (now.strftime("%F %T"), name, e), file=sys.stderr)
+    if not shadow:
+        try:
+            wake_facts()
+        except OSError as e:
+            print("%s could not wake facts: %r" % (now.strftime("%F %T"), e), file=sys.stderr)
     return 1 if failed else 0
 
 

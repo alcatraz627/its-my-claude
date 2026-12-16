@@ -1,0 +1,16 @@
+{
+  "about": "The week and each model's own week, from `claude -p /usage`, which spends no tokens",
+  "facts": [
+    "claude.week",
+    "claude.week.*"
+  ],
+  "shares": true,
+  "run": [
+    "./claude-usage.py"
+  ],
+  "every_min": 30,
+  "stale_min": 120,
+  "timeout_s": 60,
+  "rests": true,
+  "history": true
+}

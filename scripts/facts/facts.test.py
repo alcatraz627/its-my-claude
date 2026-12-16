@@ -1,0 +1,183 @@
+#!/usr/bin/env python3
+"""Tests for facts, in a scratch folder with made-up sources. Run: python3 facts.test.py"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+F = os.environ.get("FACTS_BIN", os.path.join(HERE, "facts"))
+T = tempfile.mkdtemp(prefix="facts-test-")
+SRC, ROOT = os.path.join(T, "src"), os.path.join(T, "root")
+os.makedirs(SRC)
+T0, fails = 1_800_000_000, 0
+
+
+def ok(name, good, got=""):
+    global fails
+    fails += not good
+    print("%s  %s%s" % ("pass" if good else "FAIL", name, "" if good else "  (got: %s)" % (got,)))
+
+
+def env(at=T0, **kw):
+    base = dict(os.environ, FACTS_ROOT=ROOT, FACTS_SOURCES=SRC, FACTS_NOW=str(at), FACTS_IDLE_MIN="0", FACTS_AGENT_MIN="0")
+    return {**base, **{k: str(v) for k, v in kw.items()}}
+
+
+def run(*a, at=T0, **kw):
+    r = subprocess.run([sys.executable, F, *a], capture_output=True, text=True, env=env(at, **kw))
+    return r.returncode, r.stdout.strip(), r.stderr.strip()
+
+
+def source(name, code, **decl):
+    with open(os.path.join(SRC, name + ".py"), "w") as f:
+        f.write(code)
+    d = dict(about="test", facts=["a.b"], run=[sys.executable, os.path.join(SRC, name + ".py")], every_min=30, stale_min=60, timeout_s=3)
+    with open(os.path.join(SRC, name + ".json"), "w") as f:
+        json.dump(dict(d, **decl), f)
+
+
+def says(reading):
+    return "import json\nprint(json.dumps(%r))" % reading
+
+
+source("one", says({"a.b": {"value": 7}}), history=True)
+ok("a fact nobody has read is not known, never zero", run("get", "a.b") == (4, "", "a.b: nothing has read it yet"), run("get", "a.b"))
+ok("a wake reads a source that is due", run("tick")[0] == 0 and run("get", "a.b")[:2] == (0, "7"), run("get", "a.b"))
+source("one", says({"a.b": {"value": 8}}), history=True)
+run("tick", at=T0 + 600)
+ok("a source is left alone until its time", run("get", "a.b", at=T0 + 600)[1] == "7")
+run("tick", at=T0 + 1800)
+ok("and read again at its time", run("get", "a.b", at=T0 + 1800)[1] == "8")
+ok("a reading stops counting once it is too old", run("get", "a.b", at=T0 + 1800 + 3601)[0] == 4)
+ok("a clock that jumped back does not freeze a source", run("tick", at=T0 - 86400)[0] == 0 and run("get", "a.b", at=T0 - 86400)[0] == 0)
+shutil.rmtree(ROOT)
+
+source("one", says({"a.b": {"value": 50, "resets_at": T0 + 600}}))
+run("tick")
+ok("a limit that has reset is not reported as the old figure", run("get", "a.b", at=T0 + 601)[0] == 4)
+source("one", says({"a.b": {"value": None, "why": "this plan has none"}}))
+run("run", "one")
+ok("'there is none' differs from 'not known'", run("get", "a.b") == (3, "", "a.b: this plan has none"), run("get", "a.b"))
+shutil.rmtree(ROOT)
+
+source("one", says({"a.b": {"value": 7}}))
+run("tick")
+source("one", "raise SystemExit('the account is signed out')")
+ok("a failed read is loud", run("tick", at=T0 + 1800)[0] == 1)
+ok("one failure inside a reading's time changes nothing", run("get", "a.b", at=T0 + 1801)[1] == "7")
+for k in (3700, 5500):
+    run("tick", at=T0 + k)
+code, out, err = run("get", "a.b", "--json", at=T0 + 5501)
+d = json.loads(out)
+ok("later failures say why and keep the last good reading apart", code == 4 and d["value"] is None and d["last"]["value"] == 7 and "signed out" in d["why"], out)
+run("tick", at=T0 + 7300)
+ok("and still keep it after more of them", json.loads(run("get", "a.b", "--json", at=T0 + 7301)[1])["last"]["value"] == 7)
+ok("three failures in a row show in the list", "! one: failed" in run("list", at=T0 + 7301)[1], run("list", at=T0 + 7301)[1])
+shutil.rmtree(ROOT)
+
+pidfile = os.path.join(T, "child")
+source("one", "import subprocess,time\np=subprocess.Popen(['sleep','60'])\nopen(%r,'w').write(str(p.pid))\ntime.sleep(60)" % pidfile, timeout_s=1)
+began = time.time()
+ok("a source that hangs is ended", run("tick")[0] == 1 and time.time() - began < 10)
+time.sleep(0.2)
+alive = subprocess.run(["ps", "-p", open(pidfile).read()], capture_output=True).returncode == 0
+ok("with everything it started", not alive)
+for what, code in (("nothing", "print('{}')"), ("words", "print('hello')"), ("a fact it never declared", says({"a.b": {"value": 1}, "c.d": {"value": 2}})), ("only part", says({"a.c": {"value": 1}}))):
+    shutil.rmtree(ROOT)
+    source("one", code, facts=["a.b", "a.c"])
+    ok("a source that returns %s is a failure" % what, run("tick")[0] == 1 and run("get", "a.b")[0] == 4)
+shutil.rmtree(ROOT)
+
+tally = os.path.join(T, "tally")
+source("one", "import json,time\nopen(%r,'a').write('x')\ntime.sleep(1)\nprint(json.dumps({'a.b':{'value':1}}))" % tally)
+ps = [subprocess.Popen([sys.executable, F, "tick"], env=env()) for _ in range(4)]
+[p.wait() for p in ps]
+ok("four wakes at once read a source once", open(tally).read() == "x", open(tally).read())
+os.remove(tally)
+ps = [subprocess.Popen([sys.executable, F, "run", "one"], env=env()) for _ in range(4)]
+[p.wait() for p in ps]
+ok("and so do four runs asked for by hand", open(tally).read() == "x", open(tally).read())
+shutil.rmtree(ROOT)
+
+source("one", says({"a.b": {"value": 1}}), rests=True)
+run("tick", FACTS_IDLE_MIN=500, FACTS_AGENT_MIN=2)
+ok("the owner being away does not stop reading while agents work", run("get", "a.b")[0] == 0)
+shutil.rmtree(ROOT)
+run("tick", FACTS_IDLE_MIN=2, FACTS_AGENT_MIN=500)
+ok("nor does idle agents while the owner is here", run("get", "a.b")[0] == 0)
+shutil.rmtree(ROOT)
+run("tick", FACTS_IDLE_MIN=500, FACTS_AGENT_MIN=500)
+ok("with both quiet it rests", run("get", "a.b")[0] == 4)
+run("tick", at=T0 + 60)
+ok("and reads on the first wake after", run("get", "a.b", at=T0 + 60)[0] == 0)
+stored = subprocess.run(["grep", "-rilE", "idle|input", ROOT], capture_output=True, text=True).stdout
+ok("input idle time is never written down", stored == "", stored)
+shutil.rmtree(ROOT)
+
+source("one", says({"a.b": {"value": 60, "at": T0 - 100}}), shares=True)
+source("two", says({"a.b": {"value": 61, "at": T0 - 10}}), shares=True)
+run("tick")
+run("run", "one")
+ok("with two sources the newest reading stands", run("get", "a.b")[1] == "61", run("get", "a.b"))
+source("two", says({"a.b": {"value": 61}}))
+ok("two sources must agree to share a fact", run("check")[0] == 1 and "both must say" in run("check")[1], run("check")[1])
+os.remove(os.path.join(SRC, "two.json"))
+shutil.rmtree(ROOT)
+
+source("one", says({"a.b": {"value": 1}}), history=True)
+for k, v in enumerate((1, 1, 2)):
+    source("one", says({"a.b": {"value": v}}), history=True)
+    run("run", "one", at=T0 + k * 60)
+h = [json.loads(x)["value"] for x in open(os.path.join(ROOT, "history", "a.b.jsonl"))]
+ok("history keeps changes, not repeats", h == [1, 2], h)
+shutil.rmtree(ROOT)
+
+source("pushy", "", pushed=True, facts=["p.q"], run=None, every_min=None)
+ok("a pushed reading is kept", run("put", "p.q", "5")[0] == 0 and run("get", "p.q")[1] == "5", run("get", "p.q"))
+ok("only a source that pushes may hand one over", run("put", "a.b", "5")[0] == 2)
+ok("a name cannot leave the folder", run("get", "../../x")[0] not in (0, 3))
+source("bad", "", about="", stale_min=0)
+ok("a bad declaration is named and the rest still run", run("check")[0] == 1 and run("tick")[0] == 0 and run("get", "a.b")[0] == 0, run("check")[1])
+
+
+def real(name, **kw):
+    r = subprocess.run([sys.executable, os.path.join(HERE, "sources", name + ".py")], capture_output=True, text=True, env=dict(os.environ, **kw))
+    return r.returncode, json.loads(r.stdout) if r.returncode == 0 else r.stderr
+
+
+def given(name, data):
+    p = os.path.join(T, name)
+    with open(p, "w") as f:
+        f.write(data if isinstance(data, str) else json.dumps(data))
+    return p
+
+
+week, five = {"usedPercent": 41, "windowDurationMins": 10080, "resetsAt": 5}, {"usedPercent": 9, "windowDurationMins": 300, "resetsAt": 6}
+for what, a, b, has5 in (("second, beside 5 hours", five, week, True), ("first, alone", week, None, False)):
+    c, d = real("codex-limits", FACTS_CODEX_FILE=given("cx", {"rateLimits": {"limitId": "codex", "primary": a, "secondary": b}}))
+    ok("Codex's week is found when it comes " + what, c == 0 and d["codex.week"]["value"] == 41 and (d["codex.five_hour"]["value"] == 9) == has5, d)
+c, d = real("codex-limits", FACTS_CODEX_FILE=given("cx", {"rateLimits": {"limitId": "codex", "primary": five, "secondary": None}}))
+ok("Codex's 5 hours are never taken for its week", c != 0, d)
+c, d = real("codex-limits", FACTS_CODEX_FILE=given("cx", {"rateLimits": {"limitId": "codex", "primary": week}, "rateLimitsByLimitId": {"codex": {"primary": week}, "x": {"limitName": "GPT Astra", "primary": dict(week, usedPercent=3)}}}))
+ok("a second Codex limit gets its own name", c == 0 and d.get("codex.week.gpt-astra", {}).get("value") == 3, d)
+rep = {"usage_report": {"rate_limits": {"limits": [{"kind": "weekly_all", "group": "weekly", "percent": 60, "resets_at": "2026-12-21T17:00:00+00:00", "scope": None},
+       {"kind": "weekly_scoped", "group": "weekly", "percent": 6, "resets_at": None, "scope": {"model": {"display_name": "Fable"}}}]}}}
+c, d = real("claude-usage", FACTS_USAGE_FILE=given("us", '{"type":"system"}\n' + json.dumps(rep)))
+ok("Fable's own week is read", c == 0 and d["claude.week.fable"]["value"] == 6 and d["claude.week"]["resets_at"] == 1797872400, d)
+c, d = real("claude-usage", FACTS_USAGE_FILE=given("us", '{"type":"result","result":"Current week: 60%"}'))
+ok("a report whose shape changed fails instead of guessing", c != 0, d)
+W = os.path.join(T, "w"); os.makedirs(W)
+for fh in (None, {"used_percentage": 22, "resets_at": 9}):
+    json.dump({"seven_day": {"used_percentage": 61, "resets_at": 5}, **({"five_hour": fh} if fh else {})}, open(W + "/.rate-limits-raw.json", "w"))
+    json.dump({"week": {"pct": 61, "src_at": 123}}, open(W + "/.limits.json", "w"))
+    c, d = real("claude-live", FACTS_WIDGETS=W)
+    ok("the status line's week keeps the time it was confirmed%s" % (", with 5 hours" if fh else ", without 5 hours"),
+       c == 0 and d["claude.week"]["at"] == 123 and d["claude.five_hour"]["value"] == (22 if fh else None), d)
+
+shutil.rmtree(T)
+print("\n%d failed" % fails)
+sys.exit(1 if fails else 0)

@@ -75,6 +75,10 @@ tmp = tempfile.mkdtemp()
 gc.STATE = os.path.join(tmp, "state.json")
 gc.REGISTRY = os.path.join(tmp, "registry.json")
 marker = os.path.join(tmp, "good-ran")
+woke = os.path.join(tmp, "facts-woke")
+gc.FACTS, gc.FACTS_LOG = os.path.join(tmp, "facts.py"), os.path.join(tmp, "facts.log")
+with open(gc.FACTS, "w") as f:
+    f.write("import sys\nopen(%r, 'a').write(sys.argv[1])\n" % woke)
 now = dt.datetime.now().replace(second=0, microsecond=0)
 slot = "daily@%02d:%02d" % (now.hour, now.minute)
 with open(gc.REGISTRY, "w") as f:
@@ -89,6 +93,7 @@ import time  # noqa: E402
 time.sleep(0.5)
 expect("a job that cannot start does not stop the next one", os.path.exists(marker))
 expect("the tick reports the failure", rc == 1)
+expect("each wake is handed to the facts reader once", os.path.exists(woke) and open(woke).read() == "tick")
 expect("the clock still advances after a failed job",
        gc.load_json(gc.STATE, {}).get("last_tick", "") >= now.strftime("%Y-%m-%dT%H:%M"))
 with open(gc.STATE, "w") as f:
