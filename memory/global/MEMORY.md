@@ -6,24 +6,24 @@
 - [User Profile](user_profile.md): Terminal-first macOS developer; vim-style nav; prefers CLI tools and dark mode
 
 ## Feedback: PR Reviews
-- [Stingy with Clanky, local GPT reviews](feedback_stingy-clanky-local-gpt-reviews.md): few Clanky rounds; astra for broad local reviews, sol for cheap ones; one astra adversarial review once ALL is done (owner 2026-12-07)
-- [Clanky local trigger](feedback_clanky-local-trigger.md): start Clanky reviews with local clanky-review.py; a /claude-bot review PR comment is discouraged, not banned
+- [Stingy with Clanky, local GPT reviews](feedback_stingy-clanky-local-gpt-reviews.md): few Clanky rounds; astra for broad local reviews, sol for cheap ones; one astra adversarial review once ALL is done (owner 2026-12-07) <!-- for: ~/Code/Versable, ~/Code/_wt -->
+- [Clanky local trigger](feedback_clanky-local-trigger.md): start Clanky reviews with local clanky-review.py; a /claude-bot review PR comment is discouraged, not banned <!-- for: ~/Code/Versable, ~/Code/_wt -->
 - [PR title: start from pr-title.py](feedback_pr-title-start-from-tool.md): run the tool before gh pr create and edit its title; never hand-roll first; tags are free (owner 2026-12-03)
 
 ## Feedback: UI
 - [Design system before look work](feedback_design-system-before-look-work.md): Frontdesk and Switchboard looks are stopped until a basic design system is planned with the owner; feature fixes are fine (owner 2026-12-16)
-- [Kit releases bump the last number only](feedback_kit-patch-bumps-only.md): versable-builder kit goes 0.8.0 to 0.8.1; the middle number only on the owner's word (owner 2026-12-07)
+- [Kit releases bump the last number only](feedback_kit-patch-bumps-only.md): versable-builder kit goes 0.8.0 to 0.8.1; the middle number only on the owner's word (owner 2026-12-07) <!-- for: ~/Code/Versable, ~/Code/_wt -->
 - [Internal tools get real UI](feedback_internal-tools-get-real-ui.md): small tools get a full design pass; the page check is not enough; start from conventions/ui-brief.md
 - [Home is the one index](feedback_home-is-the-one-index.md): every device's pages list on <device>:5000 via app files; never build another hub page (owner 2026-12-11)
 
 ## Team Decisions
-- [Forge and foundry paused](project_forge_foundry_paused.md): owner 2026-10-30, no new work on versable-forge-v6 or versable-foundry; only basic docs cleanup and pruning
+- [Forge and foundry paused](project_forge_foundry_paused.md): owner 2026-10-30, no new work on versable-forge-v6 or versable-foundry; only basic docs cleanup and pruning <!-- for: ~/Code/Versable, ~/Code/_wt -->
 
 ## Reference
 - [Repo census 2026-09-30](reference_repo_census.md): every versable-git and alcatraz627 repo classified with evidence. Reuse it before surveying repos.
-- [Test logins](reference_test-logins.md): Speedway FLIP and F3 accounts, Walmart test account. Read before any browser test or login ask.
-- [Versable team](reference_versable-team.md): who is on the team, role and technical level (Divyam: PM, onboarded 2026-11-30). Read before writing setup docs or answering a teammate's how-to.
-- [PIES and ACES data classes](reference_pies_aces_data_classes.md): what data classes an auto part needs for a PIM, and what stayed unconfirmed. Read before defining "PIM ready".
+- [Test logins](reference_test-logins.md): Speedway FLIP and F3 accounts, Walmart test account. Read before any browser test or login ask. <!-- for: ~/Code/Versable, ~/Code/_wt -->
+- [Versable team](reference_versable-team.md): who is on the team, role and technical level (Divyam: PM, onboarded 2026-11-30). Read before writing setup docs or answering a teammate's how-to. <!-- for: ~/Code/Versable, ~/Code/_wt -->
+- [PIES and ACES data classes](reference_pies_aces_data_classes.md): what data classes an auto part needs for a PIM, and what stayed unconfirmed. Read before defining "PIM ready". <!-- for: ~/Code/Versable, ~/Code/_wt -->
 
 ## Feedback: Communication & Autonomy
 - [Challenge user requests](feedback_challenge_user_asks.md): Push back on suboptimal asks; be opinionated, not a yes-machine

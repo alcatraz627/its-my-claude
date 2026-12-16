@@ -33,6 +33,7 @@ MUTE = os.path.join(HOME, ".claude/.no-memory-reach")
 GENERIC = {"claude", "code", "versable", "users", "home", "work", "src", "app", "test", "tests", "docs",
            "automation", "scripts", "codex", "private-tmp", "resumes", "portfolio"}
 MAX_PROJECTS = 3
+SCOPE = re.compile(r"\s*<!--\s*for:\s*(.*?)\s*-->\s*$")
 # Short names the owner really uses for a project, beyond its full directory name.
 # Only add one after checking it in real prompts: a guessed word (the first word of
 # a name, say) loads the wrong project whenever the word is common.
@@ -49,6 +50,29 @@ def index_text(path):
     except OSError:
         return ""
     return "\n".join(l for l in lines if l.strip())
+
+
+def scoped(text, cwd):
+    """The index as one session should see it: a line marked for other folders is left out.
+
+    A line ending in "<!-- for: ~/Code/Versable, ~/Code/_wt -->" shows only to
+    sessions inside one of those folders. An unmarked line shows everywhere."""
+    here = os.path.realpath(cwd) if cwd else ""
+    kept, left_out = [], 0
+    for line in text.split("\n"):
+        m = SCOPE.search(line)
+        if m:
+            roots = [os.path.realpath(os.path.expanduser(r.strip())) for r in m.group(1).split(",") if r.strip()]
+            if here and not any(here == r or here.startswith(r + os.sep) for r in roots):
+                left_out += 1
+                continue
+            line = line[:m.start()].rstrip()
+        kept.append(line)
+    # A heading whose lines were all left out goes too.
+    out = [l for i, l in enumerate(kept) if not (l.startswith("## ") and (i + 1 == len(kept) or kept[i + 1].startswith("## ")))]
+    if left_out:
+        out.append(f"({left_out} lines for other projects are not shown.)")
+    return "\n".join(out)
 
 
 def slug_of(cwd):
@@ -79,7 +103,7 @@ def mentioned(prompt, name):
 
 
 def session_start(inp):
-    text = index_text(GLOBAL)
+    text = scoped(index_text(GLOBAL), inp.get("cwd"))
     if text:
         emit("SessionStart", "[global memory] Cross-project memory index; read a file when its line applies ("
              + os.path.dirname(GLOBAL) + "):\n" + text)

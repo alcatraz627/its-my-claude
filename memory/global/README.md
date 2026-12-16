@@ -31,6 +31,9 @@ type: {{user, feedback, project, reference}}
 `MEMORY.md` in this directory is the index: one line per entry, under 150 chars:
 `- [Title](file.md): one-line hook`
 
+A line about one group of repos ends with the folders it is for, and only sessions
+inside them see it at start: `<!-- for: ~/Code/Versable, ~/Code/_wt -->`
+
 ## Promoting a per-project memory
 
 When a memory proves universal:

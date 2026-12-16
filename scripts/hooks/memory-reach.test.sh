@@ -25,6 +25,15 @@ none "only once per session" "$(ask "speedway again" "$FOUNDRY")"
 none "a session's own project is not re-injected" "$(ask "versable-foundry work" "$FOUNDRY")"
 none "a prompt naming no project injects nothing" "$(jq -cn '{session_id:"s2", cwd:"/x", prompt:"update the readme"}' | python3 "$H" prompt)"
 
+# A line marked for some folders reaches only sessions inside them.
+printf '# Global\n## Everyone\n- [Plain](a.md): for all\n## One group\n- [Product](b.md): product only <!-- for: ~/Code/Versable, ~/Code/_wt -->\n' > "$T/global/MEMORY.md"
+start() { jq -cn --arg c "$1" '{cwd:$c}' | python3 "$H" session-start; }
+inside=$(start "$FOUNDRY") outside=$(start "$HOME/.claude") lookalike=$(start "$HOME/Code/Versable-old")
+check "a marked line shows inside its folder, without its mark" "$( [[ "$inside" == *"product only"* && "$inside" != *"for:"* ]] && echo yes )" "yes"
+check "elsewhere the line and its empty heading go, the rest stays" "$( [[ "$outside" == *"for all"* && "$outside" != *"product only"* && "$outside" != *"One group"* ]] && echo yes )" "yes"
+check "and the session is told lines were left out" "$outside" "1 lines for other projects"
+check "a folder whose name only starts the same is outside" "$( [[ "$lookalike" == *"product only"* ]] && echo leaked || echo out )" "out"
+
 # A project is named by its full name or a listed alias, never by a word borrowed from it.
 for p in better-file-browser local-models landing-app switchboard-mac slack-automation; do
   mkdir -p "$T/projects/-Users-alcatraz627-Code-$p/memory"
