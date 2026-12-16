@@ -69,6 +69,14 @@ stamped "a second run adds nothing" "$T/pr.md" "gh pr create --title t --body-fi
 printf '%s\n' "$OLD_MARKER" "text" > "$T/old.md"
 stamped "a wrong bracket is replaced" "$T/old.md" "gh pr comment 12 -F $T/old.md"
 grep -q 'he got lazy' "$T/old.md" && bad "the retired phrase is still there" || ok "the retired phrase is gone"
+for order in "$MARKER|$OLD_MARKER" "$OLD_MARKER|$MARKER"; do
+  printf '%s\n\n%s\n\n%s\n' "${order%%|*}" "${order##*|}" "text" > "$T/double.md"
+  stamped "two lines become one" "$T/double.md" "gh pr comment 12 -F $T/double.md"
+  [ "$(grep -c 'Generated via' "$T/double.md")" = 1 ] && [ "$(sed -n 3p "$T/double.md")" = text ] && ok "only one line is left" || bad "a second line or a gap is left"
+done
+allowed "gh pr comment 12 --body \"$MARKER
+$MARKER
+text\""
 printf '```\na\n\nb\n```\n' > "$T/code.md"
 stamped "gh api body=@file" "$T/code.md" "gh api repos/o/r/issues/1/comments -X POST -F body=@$T/code.md"
 [ "$(sed -n 3p "$T/code.md")" = '```' ] && ok "a code block opening is left whole" || bad "a code block was split"

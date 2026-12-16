@@ -85,6 +85,11 @@ if [ -n "$marker_line" ]; then
   problem="bracket"
   printf '%s' "$marker_line" | grep -qE "$BRACKET_RE" && problem=""
 fi
+# One file that carries the line twice gets cleaned up too, but is never refused:
+# a review with several comments rightly has one line in each.
+if [ -z "$problem" ] && [ "$(printf '%s\n' "$body" | grep -cE "^(> ?)?$MARKER_HEAD")" -gt 1 ]; then
+  problem="double"
+fi
 [ -z "$problem" ] && exit 0
 
 # The agent's name: its ipc alias for this session, else the first part of the session id.
@@ -148,8 +153,14 @@ with open(path, encoding="utf-8", newline="") as f:
 line, lines = os.environ["LINE"], text.split("\n")
 old = next((n for n, l in enumerate(lines) if os.environ["MARKER_HEAD"] in l), None)
 if old is not None:
-    lines[old] = line
-    new = "\n".join(lines)
+    kept = lines[:old] + [line]
+    for l in lines[old + 1:]:
+        if re.match("(> ?)?" + re.escape(os.environ["MARKER_HEAD"]), l):
+            continue
+        if not l.strip() and len(kept) > 1 and not kept[-1].strip() and kept[-2] == line:
+            continue      # the gap a dropped second line leaves
+        kept.append(l)
+    new = "\n".join(kept)
 else:
     # Under the opening words, where a notification preview looks. A long or
     # structured opening is left whole, with the line above it.
@@ -170,6 +181,7 @@ if [ "$GH_LOGIN" != "the-logged-in-gh-user" ] && printf '%s' "$LINE" | grep -qE 
     ("The hook added the owner'"'"'s agent marker line to " + $f + ". Leave it in. Never add Claude session attribution.")}}'
   exit 0
 fi
+[ "$problem" = "double" ] && exit 0
 if [ "$problem" = "bracket" ]; then
   echo "⛔ AGENT MARKER BRACKET IS WRONG: it must name the agent and a readable date and time, not a phrase. Replace the whole marker line with the one below." >&2
 fi
