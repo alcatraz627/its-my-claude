@@ -51,6 +51,10 @@ Codex astra 6.3 watches video natively (`codex-gcc exec --no-brief -m gpt-6.3-as
 
 On 2026-12-16 it found 10 of 11 with no false alarms, down to a 50 ms hitch. It missed a list jerking backwards for two frames in mid-scroll. One run is not a score to lean on: run the check again each time.
 
+What it gets from the tool is timed stills, so a fault shorter than the gap between them is invisible. It missed that jerk because it looked at that scroll at 30 a second. Ask for 60 on every scroll and drag. It reads wrong words and double content better than any timing does, and it cannot judge the wait after a click or how far a control lags an unseen pointer.
+
+Made-up data loads at once, so clips cannot show slow loading. For that, read the app's own log of stuck moments on the real data.
+
 ## Recording on macOS
 
 - `CGVirtualDisplay` makes a screen that nobody sees. The owner's main display stays as it is.

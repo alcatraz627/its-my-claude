@@ -14,7 +14,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 NEAR = 0.15          # seconds a reported start may be off; a fault's own span also counts as near
 PROMPT = """Watch clip.mp4 with your native video tool only. Do not extract frames yourself, read file data, or look at any other file.
-It records somebody using an app panel. Judge it as a person would, and look at fast parts closely at a high frame rate.
+It records somebody using an app panel. Judge it as a person would. Look at every scroll, drag and change at 60 frames a second, not only the parts that look wrong.
 List everything that is not smooth or does not load cleanly: freezes, choppy stretches, jumps, lag behind the pointer, late or uneven or wrong content, things that shift.
 Things that are only slow, still or animated on purpose are not faults; a wrong report counts against you as much as a miss.
 End with one JSON list in a json code block, one item per fault:
