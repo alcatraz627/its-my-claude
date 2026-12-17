@@ -12,14 +12,16 @@ Events, all handled here: PreToolUse on Agent, PreToolUse on Bash (codex-gcc or
 
 Total = an estimate per dispatch (UNIT_USD, by model and effort), replaced by real token
 cost once the seat's transcript is found and has gone quiet. Transcripts are read like
-telemetry.py reads them: a reply spans several lines, so it is counted once. Dispatches
-pair with transcripts by start order. Approval is single-use and raises the line by one
-more line, so a long run is asked about once per line's worth of spend, not per seat.
+telemetry.py reads them: a reply spans several lines, so it is counted once. A dispatch
+pairs with the transcript that carries its description and started after it. Approval is
+single-use, bound to the one dispatch that was held, and raises the line by one more line,
+so a long run is asked about once per line's worth of spend, not per seat.
 UNIT_USD and PRICE_PER_MTOK are estimates to correct from `seat weekly`.
 """
 import datetime as dt
 import fcntl
 import glob
+import hashlib
 import importlib.util
 import json
 import os
@@ -36,6 +38,10 @@ WARN_LOG = os.path.join(HERE, "warn-log.sh")
 POLICY_KEY = "seats.spend_ask_usd"
 DEFAULT_LIMIT_USD = 20.0
 QUIET_SECONDS = 90   # a seat transcript untouched this long counts as landed
+START_SLACK = 2      # seconds a transcript may predate its dispatch's recorded time and still be its seat
+# codex-gcc verbs that only read (see the case list in codex-gcc): everything else
+# (exec, a bare TUI, passthrough) starts a Codex run and is charged.
+CODEX_READ_ONLY = ("status", "gate", "map")
 
 # Estimated USD for one seat, by model family and reasoning effort. Tuned so the
 # six-seat run that slipped past the rule (2 opus, 3 sonnet, 1 codex) lands near its
@@ -101,7 +107,8 @@ def fresh_usage(o, seen):
 
 
 def read_transcript(path):
-    """(start_epoch, real_usd, last_write_epoch, family) for one seat transcript, or None."""
+    """(start_epoch, real_usd, last_write_epoch, family, description) for one seat
+    transcript, or None. The description is the Agent call's, kept in the meta file."""
     meta = {}
     try:
         with open(path[:-6] + ".meta.json") as f:
@@ -134,7 +141,7 @@ def read_transcript(path):
         return None
     i, out, cr, cc = tot
     usd = (i * pin + out * pout + cr * pin * 0.1 + cc * pin * 1.25) / 1e6
-    return (start if start is not None else mtime), usd, mtime, fam
+    return (start if start is not None else mtime), usd, mtime, fam, str(meta.get("description") or meta.get("name") or "")
 
 
 def session_transcripts(sid):
@@ -154,22 +161,32 @@ def running_total(state, sid, now):
     agents = sorted((d for d in state.get("dispatches", []) if d.get("kind") == "agent"), key=lambda d: d["ts"])
     codex = [d for d in state.get("dispatches", []) if d.get("kind") != "agent"]
     total = sum(d["est"] for d in codex)
-    for n, d in enumerate(agents):
-        if n >= len(transcripts):
+    used = set()
+    for d in agents:
+        # A dispatch owns the earliest unclaimed transcript carrying its description that
+        # started after it. With no such transcript yet, it is still charged its estimate.
+        ident = d.get("desc") or ""
+        hit = next((i for i, t in enumerate(transcripts)
+                    if ident and i not in used and t[4] == ident and t[0] >= d["ts"] - START_SLACK), None)
+        if hit is None:
             total += d["est"]
             continue
-        _, real, mtime, _ = transcripts[n]
+        used.add(hit)
+        _, real, mtime, _, _ = transcripts[hit]
         total += real if now - mtime > QUIET_SECONDS else max(real, d["est"])
-    total += sum(t[1] for t in transcripts[len(agents):])   # seats this hook never saw dispatched
+    total += sum(t[1] for i, t in enumerate(transcripts) if i not in used)   # seats this hook never saw dispatched
     return total
 
 
 
 # Policy, and telling whether a call is a seat dispatch.
 
-def spend_limit():
+def spend_limit(cwd=""):
+    """The owner's ask line in USD, read for the project the hook fired in so a project
+    override applies (the same --cwd every other policy-reading hook passes)."""
+    cmd = ["bash", POL_SH, "get", POLICY_KEY, "--cwd", cwd or os.getcwd()]
     try:
-        r = subprocess.run(["bash", POL_SH, "get", POLICY_KEY], capture_output=True, text=True, timeout=5)
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=5)
         if r.returncode == 0:
             v = float(r.stdout.strip().split()[0])
             if v > 0:
@@ -198,6 +215,8 @@ def codex_dispatch(cmd):
             continue
         names = [os.path.basename(a) for a in argv[:3]]
         if names[0] == "codex-gcc":
+            if len(argv) > 1 and argv[1] in CODEX_READ_ONLY:
+                continue
             return True
         if "review-lane.py" in names and "review" in argv[1:]:
             return True
@@ -261,6 +280,16 @@ def block(reason):
     print(json.dumps({"decision": "block", "reason": reason}))
 
 
+def fingerprint(inp):
+    """Short hash naming one dispatch (its kind, description and model), so an approval
+    can be tied to the seat the owner was told about and to no other."""
+    ti = inp.get("tool_input") if isinstance(inp.get("tool_input"), dict) else {}
+    kind, fam, eff = describe(inp)
+    ident = ti.get("description") or ti.get("name") or (ti.get("prompt") or ti.get("command") or "")[:200]
+    raw = "\x1f".join([kind, fam, eff, str(ident), str(ti.get("model") or "")])
+    return hashlib.sha256(raw.encode("utf-8", "replace")).hexdigest()[:16]
+
+
 def gate_dispatch(inp):
     kind_model_effort = describe(inp)
     if not kind_model_effort:
@@ -268,46 +297,65 @@ def gate_dispatch(inp):
     kind, fam, eff = kind_model_effort
     sid = inp.get("session_id") or ""
     est = UNIT_USD[fam][eff]
+    fp = fingerprint(inp)
+    ti = inp.get("tool_input") if isinstance(inp.get("tool_input"), dict) else {}
+    ident = str(ti.get("description") or ti.get("name") or "") if kind == "agent" else ""
     state_p, sentinel = paths(sid)
     os.makedirs(STATE_DIR, exist_ok=True)
     with open(state_p + ".lock", "w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)   # parallel dispatches count one after another
         state = load(state_p)
         now = time.time()
-        limit = spend_limit()
+        limit = spend_limit(inp.get("cwd") or "")
         ceiling = float(state.get("ceiling") or limit)
         running = running_total(state, sid, now)
         would = running + est
         approved = False
         if would > ceiling:
             if os.path.exists(sentinel):
+                granted_fp = load(sentinel).get("fp")
                 os.remove(sentinel)
-                state["ceiling"] = would + limit
-                state.pop("nonce", None)
-                approved = True
-            else:
+                if granted_fp == fp:
+                    state["ceiling"] = would + limit
+                    state.pop("nonce", None)
+                    approved = True
+                else:
+                    # The owner approved a different seat than this one. Their approval is spent,
+                    # and this dispatch has to be asked about on its own.
+                    state.pop("nonce", None)
+            if not approved:
                 nonce = state.get("nonce")
-                if not nonce:
+                if not nonce or (state.get("pending") or {}).get("fp") != fp:
                     nonce = os.urandom(4).hex()
                     state["nonce"] = nonce
-                    state["pending"] = {"would": round(would, 2)}
+                    state["pending"] = {"would": round(would, 2), "fp": fp}
                     save(state_p, state)
                 log("block", sid, "running %.2f + %.2f > %.2f" % (running, est, ceiling))
                 block("SEAT SPEND GATE: this %s %s/%s seat takes the session's seat spend to about $%.2f "
                       "(running $%.2f + this ~$%.2f, ask line $%.2f). Tell the owner that total and print this "
                       "line once, bare: approve spend %s ; then keep working on other things. Their typed line is "
-                      "the only approval: a speed ask (blitz, faster) or your own price line is not, and do not "
-                      "create the sentinel yourself. If they would rather go cheaper, drop a seat or a model tier "
-                      "and dispatch again." % (kind, fam, eff, would, running, est, ceiling, nonce))
+                      "the only approval, and it covers only this seat: a speed ask (blitz, faster) or your own "
+                      "price line is not one, and do not create the sentinel yourself. If they would rather go "
+                      "cheaper, drop a seat or a model tier and dispatch again."
+                      % (kind, fam, eff, would, running, est, ceiling, nonce))
                 return
-        state.setdefault("dispatches", []).append({"ts": now, "kind": kind, "model": fam, "effort": eff, "est": est})
+        state.setdefault("dispatches", []).append({"ts": now, "kind": kind, "model": fam, "effort": eff, "est": est,
+                                                   "desc": ident})
         save(state_p, state)
         if approved:
             log("allow-approved", sid, "total %.2f" % would)
 
 
+def typed_line(low, nonce):
+    """True when the owner's message is exactly the approval phrase, or holds it alone on
+    a line. A sentence that merely contains it ("do not approve spend ...") is not consent."""
+    want = "approve spend %s" % nonce
+    return any(line.strip() == want for line in low.splitlines())
+
+
 def approve_prompt(inp):
-    """The owner's typed "approve spend <nonce>" writes the single-use sentinel."""
+    """The owner's typed "approve spend <nonce>" writes the single-use sentinel, tied to
+    the dispatch that was held."""
     prompt = inp.get("prompt") or inp.get("user_prompt") or ""
     if not isinstance(prompt, str):
         return
@@ -317,16 +365,18 @@ def approve_prompt(inp):
         return
     sid = inp.get("session_id") or ""
     state_p, sentinel = paths(sid)
-    nonce = load(state_p).get("nonce")
+    state = load(state_p)
+    nonce = state.get("nonce")
     if not nonce:
         return
     low = prompt.lower()
-    if "approve spend %s" % nonce in low:
-        open(sentinel, "w").close()
+    if typed_line(low, nonce):
+        with open(sentinel, "w") as f:
+            json.dump({"nonce": nonce, "fp": (state.get("pending") or {}).get("fp")}, f)
         log("prompt-approved", sid)
         msg = ("[seat-spend-gate] the owner typed \"approve spend %s\"; the single-use approval is written. "
                "Dispatch the held seat again now." % nonce)
-    elif "approve spend" in low:
+    elif any(line.strip().startswith("approve spend") for line in low.splitlines()):
         msg = ("[seat-spend-gate] the owner typed an approval whose nonce is not the pending one (%s). "
                "Show the line again, bare: approve spend %s" % (nonce, nonce))
     else:

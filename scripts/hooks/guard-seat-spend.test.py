@@ -31,6 +31,8 @@ def fake_pol(name, body):
 POL_UNKNOWN = fake_pol("pol-unknown.sh", "exit 3\n")        # the real answer for a key not yet registered
 POL_FIVE = fake_pol("pol-five.sh", "echo 5\n")
 POL_BROKEN = fake_pol("pol-broken.sh", "echo not-a-number\n")
+FIVE_DIR = os.path.join(tmp, "proj-five")   # a project whose own override sets the line to 5 (global is 20)
+POL_BY_CWD = fake_pol("pol-by-cwd.sh", 'case "$*" in *"--cwd %s"*) echo 5;; *) echo 20;; esac\n' % FIVE_DIR)
 passed = failed = 0
 
 
@@ -51,12 +53,15 @@ def check(name, ok, detail=""):
         print("FAIL %s %s" % (name, detail))
 
 
-def seat(sid, model, effort):
+def seat(sid, model, effort, desc="work", cwd=None):
     """An Agent dispatch as the harness sends it, with the seat header the seat tool writes."""
     prompt = "[seat s-20261218-031827-7795] role=worker persona=none provider=claude model=%s effort=%s " \
              "output=/tmp/x.md\n\nGoal: do the thing." % (model, effort)
-    return {"hook_event_name": "PreToolUse", "session_id": sid, "tool_name": "Agent",
-            "tool_input": {"description": "work", "prompt": prompt, "model": model}}
+    p = {"hook_event_name": "PreToolUse", "session_id": sid, "tool_name": "Agent",
+         "tool_input": {"description": desc, "prompt": prompt, "model": model}}
+    if cwd:
+        p["cwd"] = cwd
+    return p
 
 
 def bash(sid, command):
@@ -92,13 +97,14 @@ state = json.load(open(os.path.join(STATE, ".seat-spend-%s.json" % s)))
 check("a held seat is not counted", len(state["dispatches"]) == 2, state)
 
 # 3. Only the owner's exact typed line approves: speed asks and wrong nonces do not.
-for text in ("blitz, go faster and just run them all", "approve spend deadbeef", "yes approve it"):
+for text in ("blitz, go faster and just run them all", "approve spend deadbeef", "yes approve it",
+             "do not approve spend %s" % nonce, "ok, approve spend %s" % nonce):
     run(typed(s, text))
     check("not an approval: %r" % text, not os.path.exists(os.path.join(STATE, ".seat-spend-approved-%s" % s)))
 rc, out = run(seat(s, "opus", "high"))
 check("still held after non-approvals", blocked(out), out)
-rc, out = run(typed(s, "ok, approve spend %s" % nonce))
-check("typed nonce writes the sentinel", os.path.exists(os.path.join(STATE, ".seat-spend-approved-%s" % s)), out)
+rc, out = run(typed(s, "thanks\napprove spend %s\n" % nonce))
+check("typed nonce alone on a line writes the sentinel", os.path.exists(os.path.join(STATE, ".seat-spend-approved-%s" % s)), out)
 rc, out = run(seat(s, "opus", "high"))
 check("approved nonce lets the seat through", rc == 0 and out == "", out)
 check("approval is consumed", not os.path.exists(os.path.join(STATE, ".seat-spend-approved-%s" % s)))
@@ -131,11 +137,11 @@ run(seat(s, "opus", "high"))                       # estimate 10, will be replac
 sub = os.path.join(PROJ, "p", s, "subagents")
 os.makedirs(sub)
 with open(os.path.join(sub, "agent-a.meta.json"), "w") as f:
-    json.dump({"model": "sonnet"}, f)
+    json.dump({"model": "sonnet", "description": "work"}, f)
 usage = {"input_tokens": 200000, "output_tokens": 20000, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0}
 with open(os.path.join(sub, "agent-a.jsonl"), "w") as f:
     for _ in range(3):   # one reply written as three lines, each repeating the usage
-        f.write(json.dumps({"type": "assistant", "timestamp": "2026-12-18T01:00:00Z",
+        f.write(json.dumps({"type": "assistant", "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                             "message": {"id": "m1", "usage": usage}}) + "\n")
 old = time.time() - 1000
 os.utime(os.path.join(sub, "agent-a.jsonl"), (old, old))
@@ -143,6 +149,54 @@ run(seat(s, "opus", "xhigh"))                      # 0.90 real + 16 estimate = 1
 rc, out = run(seat(s, "opus", "xhigh"))
 check("landed seat counts at real cost, once per reply",
       blocked(out) and "running $16.90" in json.loads(out)["reason"], out)
+
+# 5b. An approval covers the one seat it was asked about, not a dearer one.
+# (The phrase itself must be alone on a line: see the "do not approve spend" case in section 3.)
+s = "sess-bound"
+run(seat(s, "opus", "xhigh", desc="first"))                          # 16, under the line
+rc, out = run(seat(s, "opus", "medium", desc="small"))               # 22 > 20, held
+check("bound: the small seat is held", blocked(out), out)
+n1 = (re.search(r"approve spend ([0-9a-f]{8})", json.loads(out)["reason"]) or [None, ""])[1] if blocked(out) else ""
+run(typed(s, "approve spend %s" % n1))
+rc, out = run(seat(s, "fable", "xhigh", desc="big"))                 # a dearer seat tries to use that approval
+check("an approval does not release a different, dearer seat", blocked(out), out)
+check("the dearer seat gets its own nonce", blocked(out) and ("approve spend " + n1) not in json.loads(out)["reason"], out)
+state = json.load(open(os.path.join(STATE, ".seat-spend-%s.json" % s)))
+check("the dearer seat was not counted", len(state["dispatches"]) == 1, state)
+n2 = (re.search(r"approve spend ([0-9a-f]{8})", json.loads(out)["reason"]) or [None, ""])[1] if blocked(out) else ""
+run(typed(s, "approve spend %s" % n2))
+rc, out = run(seat(s, "fable", "xhigh", desc="big"))
+check("the dearer seat runs on its own approval", rc == 0 and out == "", out)
+
+# 5c. The project's own policy line applies: global 20, this project 5.
+s = "sess-cwd"
+rc, out = run(seat(s, "opus", "high", cwd=FIVE_DIR), pol=POL_BY_CWD)
+check("a project line of 5 blocks a 10 seat", blocked(out) and "ask line $5.00" in json.loads(out)["reason"], out)
+rc, out = run(seat("sess-cwd2", "opus", "high", cwd=os.path.join(tmp, "other")), pol=POL_BY_CWD)
+check("another project keeps the global line of 20", out == "", out)
+
+# 5d. A finished seat nobody dispatched must not stand in for a new dispatch's reservation.
+s = "sess-identity"
+sub = os.path.join(PROJ, "p", s, "subagents")
+os.makedirs(sub)
+with open(os.path.join(sub, "agent-old.meta.json"), "w") as f:
+    json.dump({"model": "sonnet", "description": "old untracked seat"}, f)
+with open(os.path.join(sub, "agent-old.jsonl"), "w") as f:
+    f.write(json.dumps({"type": "assistant", "timestamp": "2026-12-18T00:00:00Z",
+                        "message": {"id": "o1", "usage": {"input_tokens": 200000, "output_tokens": 20000}}}) + "\n")
+old = time.time() - 1000
+os.utime(os.path.join(sub, "agent-old.jsonl"), (old, old))
+run(seat(s, "opus", "xhigh", desc="new seat"))                       # 16 reserved, no transcript yet
+rc, out = run(seat(s, "sonnet", "xhigh", desc="another"))            # 0.90 + 16 + 6 = 22.90
+check("an older seat's transcript does not replace a new reservation",
+      blocked(out) and "running $16.90" in json.loads(out)["reason"], out)
+
+# 5e. Read-only codex-gcc verbs are not seats.
+s = "sess-codex-ro"
+for verb in ("status", "gate --fresh", "map", "status --hours 3", "status", "status"):
+    rc, out = run(bash(s, "codex-gcc " + verb))
+    check("codex-gcc %s is not charged" % verb, out == "", out)
+check("no codex seat was recorded", not os.path.exists(os.path.join(STATE, ".seat-spend-%s.json" % s)))
 
 # 6. Unreadable input never blocks.
 for name, kw in (("empty stdin", {"payload": None, "raw": ""}), ("not json", {"payload": None, "raw": "{oops"}),

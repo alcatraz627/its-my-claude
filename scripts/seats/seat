@@ -92,8 +92,12 @@ WORKER_RULE = ("One PR, expected diff under about 800 lines; if the work will no
                "never \"all tests pass\".")
 ENTRY_RULE = ("Report one captured run of the built entry point as the owner would launch it, with no stubs and no "
               "seeded state: a line `Entry-point run: <command>` followed by a fenced block holding the output. If "
-              "you cannot run it, write `UNCONFIRMED: <entry path> not run`.")
+              "you cannot run it, write `UNCONFIRMED: <entry path> not run`, naming the entry point in the brief's own "
+              "words (cli, verb, tui, screen, hook or page).")
 ENTRY_RE = re.compile(r"\b(cli|verbs?|sub-?commands?|tui|screens?|hooks?|pages?|dashboards?|pickers?)\b", re.I)
+TEST_DOC_RE = re.compile(r"^(?:and\s+|plus\s+|with\s+)?(?:(?:add|write|update|include)\s+)?"
+                         r"(?:(?:the|its|their|a|new|matching|regression|unit|integration)\s+)*"
+                         r"(?:tests?|docs?|documentation|readme|changelog|help text)\b", re.I)
 MAX_FEATURES = 2
 RECEIPT_STUB_HEAD = "## Read receipts"
 QUOTE_RE = re.compile(r'"([^"\n]+)"|“([^”\n]+)”|`([^`\n]+)`')
@@ -233,6 +237,15 @@ def source_keys(src):
     return keys
 
 
+def row_has_text(row, names):
+    """True when a receipt row holds something besides the source's own name and table
+    punctuation: five letters or digits, a quote or a NOT OPENED reason."""
+    rest = row
+    for k in sorted(names, key=len, reverse=True):
+        rest = rest.replace(k, "")
+    return len(re.findall(r"[A-Za-z0-9]", rest)) >= 5
+
+
 def check_receipts(rec):
     """Checks the finished report against the sources the seat had to read.
 
@@ -252,10 +265,11 @@ def check_receipts(rec):
             if not any(k in line for k in keys[src]):
                 continue
             win = [line]
-            for nxt in report[i + 1:i + 4]:
-                if not nxt.strip() or any(k in nxt for ks in keys.values() for k in ks):
-                    break
-                win.append(nxt)
+            if not line.lstrip().startswith("|"):   # a table row is one line; text under it is not its quote
+                for nxt in report[i + 1:i + 4]:
+                    if not nxt.strip() or any(k in nxt for ks in keys.values() for k in ks):
+                        break
+                    win.append(nxt)
             rows.append(" ".join(win))
         if not rows:
             fails.append("%s: no receipt row names this source" % src)
@@ -266,6 +280,8 @@ def check_receipts(rec):
             fails.append("%s: marked NOT OPENED (%s)" % (src, _norm(why.split("NOT OPENED", 1)[1])[:80] or "no reason"))
             continue
         if source_kind(src) == "url":
+            if not any(row_has_text(r, keys[src] + [src]) for r in opened):
+                fails.append("%s: receipt row has an empty quote cell" % src)
             continue
         quotes = []
         for r in opened:
@@ -311,7 +327,9 @@ def precreate_receipts(out, sources):
             "report.\n\n| source | quoted line |\n|---|---|\n%s\n" % (RECEIPT_STUB_HEAD, rows))
     try:
         os.makedirs(os.path.dirname(out), exist_ok=True)
-        with open(out, "w") as f:
+        # O_EXCL: a report another seat finished writing since the check above is never truncated.
+        fd = os.open(out, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
+        with os.fdopen(fd, "w") as f:
             f.write(stub)
     except OSError:
         return None
@@ -351,15 +369,22 @@ def unsigned_receipts(rec):
                     if not nxt.strip() or any(k in nxt for k in all_keys):
                         break
                     win.append(nxt)
-            rest = " ".join(win)
-            for k in keys:
-                rest = rest.replace(k, "")
-            if len(re.findall(r"[A-Za-z0-9]", rest)) >= 5:
+            if row_has_text(" ".join(win), keys + [src]):   # src too: "git show" is not a quote
                 signed = True
                 break
         if not signed:
             unsigned.append(src)
     return unsigned
+
+
+def _entry_stem(word):
+    w = word.lower().replace("-", "")
+    return w[:-1] if w.endswith("s") and len(w) > 3 else w
+
+
+def entry_terms(b):
+    """The entry-point words (stemmed) a brief's Goal or Scope uses."""
+    return sorted({_entry_stem(m.group(0)) for m in ENTRY_RE.finditer(b.get("Goal", "") + "\n" + b.get("Scope", ""))})
 
 
 def names_entry_point(b):
@@ -377,8 +402,11 @@ def check_proof(rec):
     if not rec.get("entry_proof") or not rec.get("output") or not os.path.exists(rec["output"]):
         return []
     text = _read(rec["output"])
-    if re.search(r"^\W*UNCONFIRMED:", text, re.M):
-        return []
+    terms = set(rec.get("entry_terms") or [])
+    for m in re.finditer(r"^\W*UNCONFIRMED:(.*)$", text, re.M):
+        said = {_entry_stem(w.group(0)) for w in ENTRY_RE.finditer(m.group(1))}
+        if re.search(r"entry.?point", m.group(1), re.I) or (said & terms if terms else said):
+            return []
     lines = text.splitlines()
     for i, line in enumerate(lines):
         if re.search(r"entry.?point run", line, re.I):
@@ -392,7 +420,8 @@ def check_proof(rec):
                     if any(l.strip() for l in body):
                         return []
                     break
-    return ["entry point: no captured run (an 'Entry-point run:' line with a fenced block) and no UNCONFIRMED: line"]
+    return ["entry point: no captured run (an 'Entry-point run:' line with a fenced block) and no UNCONFIRMED: line "
+            "naming the entry point"]
 
 
 def scope_features(scope):
@@ -415,7 +444,8 @@ def scope_features(scope):
     parts = []
     for it in items:
         parts += re.split(r";|\(\d+\)|\b\d+\)\s", it)
-    return [p.strip(" ,.-*") for p in parts if len(p.split()) >= 3]
+    parts = [p.strip(" ,.-*") for p in parts]
+    return [p for p in parts if len(p.split()) >= 3 and not TEST_DOC_RE.match(p)]
 
 
 def check_one_pr(b):
@@ -607,6 +637,7 @@ def cmd_compose(a):
             rec["stub_sha"] = stub
     if entry_proof:
         rec["entry_proof"] = True
+        rec["entry_terms"] = entry_terms(b)
     save(rec)
     domain_event("dispatch", rec)
     if a.provider == "codex":

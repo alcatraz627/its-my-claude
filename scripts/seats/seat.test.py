@@ -12,7 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "zrecover"))
 from testlib import expect, finish  # noqa: E402
 
-SEAT = os.path.join(HERE, "seat")
+SEAT = os.environ.get("SEAT_BIN") or os.path.join(HERE, "seat")   # SEAT_BIN: run the checks against a mutated copy
 T = tempfile.mkdtemp(prefix="seat-test-")
 ENV = dict(os.environ, SEATS_DIR=os.path.join(T, "seats"), SEATS_DOMAIN=os.path.join(T, "domain"))
 TARGET = os.path.join(T, "target.py")
@@ -250,4 +250,49 @@ r, _ = worker_seat(TWO, "two.md")
 expect("two features compose", r.returncode == 0)
 r = run_seat("compose", brief_file("three-r.md", THREE), "--role", "reviewer", "--model", "sonnet", "--no-cold-read")
 expect("a reviewer brief is not held to the feature limit", r.returncode == 0)
+# Review fixes: each pins one way a seat could skip a receipt or a proof.
+RACE_OUT = os.path.join(T, "race-out.md")
+with open(RACE_OUT, "w") as f:
+    f.write("finished report\n")
+_real_exists = os.path.exists
+os.path.exists = lambda p_, _r=_real_exists: False if p_ == RACE_OUT else _r(p_)   # the report lands after the check
+try:
+    race_stub = _mod.precreate_receipts(RACE_OUT, [GUIDE])
+finally:
+    os.path.exists = _real_exists
+expect("a report that appears after the existence check is not truncated by the stub",
+       race_stub is None and open(RACE_OUT).read() == "finished report\n")
+
+URL = "https://example.com/guide"
+ubrief = brief_file("url.md", GOOD.replace("## Return", "## Must read\n%s\n\n## Return" % URL))
+r = run_seat("compose", ubrief, "--role", "reviewer", "--model", "sonnet", "--no-cold-read")
+usid = r.stdout.split()[1].rstrip("]")
+with open(ROUT, "w") as f:
+    f.write("## Read receipts\n\n| source | quoted line |\n|---|---|\n| %s | |\n# Findings\nThe loop exits cleanly on every path.\n" % URL)
+l = run_seat("land", usid, "--outcome", "ok")
+expect("a URL row with a blank quote cell does not satisfy landing, even with a report under it",
+       l.returncode == 1 and "empty quote cell" in l.stdout)
+with open(ROUT, "w") as f:
+    f.write("| %s | the page says to run the migration first |\n" % URL)
+expect("a URL row with something in the quote cell lands ok", run_seat("land", usid, "--outcome", "ok").returncode == 0)
+
+GITSRC = "git show HEAD:guide.md"
+GIT_OUT = os.path.join(T, "git-out.md")
+rec_g = {"must_read": [GITSRC], "output": GIT_OUT}
+with open(GIT_OUT, "w") as f:
+    f.write("| %s | |\n" % GITSRC)
+expect("a git show row with an empty quote cell is still unsigned", _mod.unsigned_receipts(rec_g) == [GITSRC])
+with open(GIT_OUT, "w") as f:
+    f.write('| %s | "Never skip the smoke test after a release." |\n' % GITSRC)
+expect("a git show row with a quote is signed", _mod.unsigned_receipts(rec_g) == [])
+
+r, wsid = worker_seat(WGOAL)
+l = land_report(wsid, "Built it.\nUNCONFIRMED: Windows build not run\n")
+expect("an UNCONFIRMED line about something else does not stand in for the entry-point run",
+       l.returncode == 1 and ": partial" in l.stdout and "entry point" in l.stdout)
+
+ONE = GOOD.replace("Do: read the code and run probes against a dummy child.",
+                   "Do: add the export command to the relay; write regression tests for it; update the documentation for it.")
+r, _ = worker_seat(ONE, "one-export.md")
+expect("tests and docs for one feature are not separate features", r.returncode == 0)
 finish()
