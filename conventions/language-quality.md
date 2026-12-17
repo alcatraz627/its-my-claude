@@ -13,7 +13,7 @@ related:
   - skills/ste-writing/SKILL.md
 tier: 2
 category: conventions
-updated: 2026-07-28
+updated: 2026-12-18
 stale_after_days: 365
 ---
 
@@ -36,6 +36,17 @@ tell mention from use. Read those scores accordingly.
 The headline finding: the classic banned-word tells are extinct here (3 hits in
 2.5M words). The surviving slop is structural. Its two worst genera are
 invisible to any word ban.
+
+## What good prose looks like here
+
+Read this before the defects below; they are departures from it.
+
+Dense, evidenced, code-referenced prose is the house style and is NOT a
+defect. The line: each sentence parses in one pass, facts precede conclusions,
+the reader never has to guess an antecedent, and no claim outruns its
+evidence. Chat replies keep a voice (`rules/audience-aware-writing.md` stays
+the router). Strict controlled English (`/ste-writing`, strict mode) is for
+docs, error messages, runbooks, and hook text only.
 
 ## The categories (kept after adversarial vet)
 
@@ -169,15 +180,6 @@ steering a subjective deliverable. The drafting-side companion lives in
   review-time check in /skeptical-review's lane, not a linter category. The
   fleet's mechanical proxies for it (sentence-initial this/it counts) were 97%
   noise; treat such counts as unreliable evidence.
-
-## The register this taxonomy protects
-
-Dense, evidenced, code-referenced prose is the house style and is NOT a
-defect. The line: each sentence parses in one pass, facts precede conclusions,
-the reader never has to guess an antecedent, and no claim outruns its
-evidence. Chat replies keep a voice (`rules/audience-aware-writing.md` stays
-the router). Strict controlled English (`/ste-writing`, strict mode) is for
-docs, error messages, runbooks, and hook text only.
 
 ## Coverage map: every surface agent language ships through
 

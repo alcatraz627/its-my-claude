@@ -295,7 +295,6 @@ def review_codex(a, prompt):
     rc, log = run(argv + [prompt], a.timeout)
     try:
         text = open(a.out + ".last").read().strip()
-        os.remove(a.out + ".last")
     except OSError:
         text = ""
     return rc, text, log, model
@@ -327,9 +326,12 @@ def cmd_review(a):
     a.repo = os.path.abspath(a.repo)
     # A smart Codex run is counted apart from sol's; a Gemini lane already names its model.
     label = CODEX_SMART_LANE if a.lane == "codex" and a.tier == "smart" else a.lane
+    stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
     if not a.out:
-        stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
         a.out = os.path.join("/tmp", f"review-{label}-{stamp}.md")
+    elif a.out.endswith("/") or os.path.isdir(a.out):
+        # A folder gets a file inside it; writing to the folder itself once cost a whole paid review.
+        a.out = os.path.join(a.out, f"review-{label}-{stamp}.md")
     focus = f" Focus: {a.focus}" if a.focus else ""
     if a.paths:
         focus += " Review only the changes to these paths: " + ", ".join(a.paths) + "."
@@ -340,13 +342,23 @@ def cmd_review(a):
     rc, text, log, model = (review_codex if a.lane == "codex" else review_gemini)(a, prompt)
     secs = round(time.time() - t0)
     outcome = "timeout" if rc == 124 else "gated" if rc == 3 and a.lane == "codex" else "ok" if text else "empty"
-    with open(a.out, "w") as f:
-        f.write(f"<!-- review-lane: {label} ({model}) on {a.range} in {a.repo}, {secs}s, {outcome} -->\n\n")
-        f.write(text + "\n" if text else f"No final message. Exit {rc}. Last output:\n\n{log.strip() if outcome == 'gated' else why(log)}\n")
+    report = (f"<!-- review-lane: {label} ({model}) on {a.range} in {a.repo}, {secs}s, {outcome} -->\n\n"
+              + (text + "\n" if text else f"No final message. Exit {rc}. Last output:\n\n{log.strip() if outcome == 'gated' else why(log)}\n"))
+    # The archive copy is written first, so the answer survives a bad --out.
     os.makedirs(ARCHIVE, exist_ok=True)
     kept = os.path.join(ARCHIVE, f"{dt.datetime.now():%Y%m%d-%H%M%S}-{label}-{os.path.basename(a.repo)}.md")
-    with open(a.out) as src, open(kept, "w") as dst:
-        dst.write(src.read())
+    with open(kept, "w") as dst:
+        dst.write(report)
+    try:
+        with open(a.out, "w") as f:
+            f.write(report)
+    except OSError as e:
+        print(f"could not write {a.out} ({e.strerror}); the review is kept at {kept}", file=sys.stderr)
+        a.out = kept
+    try:
+        os.remove(a.out + ".last" if a.out != kept else "")
+    except OSError:
+        pass
     # The commit that was read, so the check before `gh pr create` knows this branch was reviewed.
     end = a.range.split("..")[-1].lstrip(".") or "HEAD"
     _, head = run(["git", "-C", a.repo, "rev-parse", "--verify", "--quiet", end + "^{commit}"], 10)

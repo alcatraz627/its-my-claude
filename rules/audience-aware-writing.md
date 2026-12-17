@@ -64,8 +64,10 @@ their place too (`personas/doc-writer.md`).
 Scan a draft for a human and cut these tells before sending:
 
 - **Em-dashes.** Budget zero. Use commas, periods, parentheses, or "and".
-- **Label:fragment rows** ("Must change: nothing required"). A human writes a
-  sentence; reserve `Label:` for genuine key/value data.
+- **Label:fragment rows** ("Must change: nothing required"). In prose a human writes a
+  sentence; reserve `Label:` for genuine key/value data. UI surfaces are the exception,
+  where terse rows help: mark the label by weight, brightness or an icon, not a colon,
+  and in text-only output use one short capitalised word as a visual pin (`DONE`, `WAIT`).
 - **Over-bulleting and bold-spam.** If every line is a bolded bullet, nothing is
   emphasized. Prefer prose; cap bold near one phrase per message.
 - **Decoration as rigor.** No star insight boxes, traffic-light or section emoji to
@@ -74,9 +76,12 @@ Scan a draft for a human and cut these tells before sending:
   the same boundary `dense-briefing-direct-answer.md` draws. The emitter emoji in a
   `conventions/callout-boxes.md` box is part of that box's anatomy, not decoration.)
   See [[pushback-and-self-criticism]].
-- **Distrust after a settled decision.** If the user explicitly confirmed a call, do
-  not re-file it as a "blocker" or "confirm this". Say it once if a doc needs the
-  update, then drop it.
+- **Distrust after a settled decision, and reporting gossip.** If the user explicitly
+  confirmed a call, do not re-file it as a "blocker" or "confirm this". Say it once if
+  a doc needs the update, then drop it. The same goes for anything the reader already
+  has or did not ask about: re-reporting last turn's result, which hooks fired, what a
+  sub-agent was told, the steps taken to get here, side events nobody acts on. Report
+  what changed and what is owed; leave out the rest.
 - **Headlining a self-introduced fix.** A problem this same session created and then
   fixed is a side-effect found during development, not a trophy. Fold it in low.
   The stronger form: a self-correction that consumes the reply while the actual

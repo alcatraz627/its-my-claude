@@ -36,6 +36,15 @@ has "report sums a lane's reviews and precision" "$(python3 "$RL" report)" "sonn
 python3 "$RL" record --lane nobody --change x --found 1 --confirmed 1 --false-positive 0 >/dev/null 2>&1
 eq "an unknown lane is refused" "$?" "2"
 
+# A stand-in codex that answers into its -o file, so a paid review's answer can be followed.
+mkdir -p "$T/bin" "$T/out"
+printf '#!/usr/bin/env bash\nwhile [ $# -gt 0 ]; do [ "$1" = -o ] && { echo "FINDING: the answer" > "$2"; shift; }; shift; done\n' > "$T/bin/codex"
+chmod +x "$T/bin/codex"
+PATH="$T/bin:$PATH" python3 "$RL" review --lane codex --repo "$T" --range HEAD~1..HEAD --out "$T/out" >/dev/null 2>&1
+has "a folder as --out gets the review inside it" "$(cat "$T"/out/review-*.md 2>/dev/null)" "FINDING: the answer"
+PATH="$T/bin:$PATH" python3 "$RL" review --lane codex --repo "$T" --range HEAD~1..HEAD --out /dev/null/x.md >/dev/null 2>&1
+has "an unwritable --out still keeps the answer" "$(cat "$T"/.claude/review-lane/runs/*.md)" "FINDING: the answer"
+
 if [ -f "$T/probe.keep" ]; then cp "$T/probe.keep" /tmp/review-lane-probe.json; else trash /tmp/review-lane-probe.json >/dev/null 2>&1; fi
 export HOME="$REAL_HOME"; trash "$T" >/dev/null 2>&1
 printf '\n%d passed, %d failed\n' "$pass" "$fail"

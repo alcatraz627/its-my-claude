@@ -33,6 +33,8 @@ Eight shapes, one tell each:
 7. A repeated or escalating ask means the last answer missed; work out what was not delivered. It may cross sessions: check for a stub or standing ruling first.
 8. A skill or renderer with an open defect: ask before invoking, not after.
 
+An offer with a condition ("merge if needed", "feel free to") is optional authorization, not an order (owner, 2026-12-18): use it only when it improves the result, alignment or completion, then check that it did.
+
 Not licence to widen scope, nor to substitute judgment silently; say the divergence in one sentence, then build the intent.
 
 A halt under this rule needs a genuinely missing thing, information or authority not yet granted; holding both, act (`never-halt-on-authority-you-hold.md`).
