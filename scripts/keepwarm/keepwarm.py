@@ -92,8 +92,10 @@ MINI_PCT = 95
 REFUSED_PCT = 100
 # Below this fresh 5h reading, a gate closed on the 5h window alone is not believed.
 TIGHT_PCT = 85
-# A cached warm-up costs about 0.75 of a point of the window (measured 2026-10-22).
-PING_COST_PCT = 0.75
+# A warm ping costs about 0.05 of a point of the window (median of 1,140 pings, p90 about
+# 0.07, measured 2026-12-18 in assets/reports/20261218-hibernate-cost/NUMBERS.md); 0.1
+# leaves room above p90. The old 0.75 was a cold rebuild's price and dumped far too early.
+PING_COST_PCT = 0.1
 # Allowance for other idle sessions pinging from the same window. A fixed guess, not a
 # count: counting sessions was wrong twice and the owner ruled it out (2026-12-06).
 PING_MARGIN = 3
