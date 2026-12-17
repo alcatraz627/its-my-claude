@@ -72,7 +72,9 @@ transcript, which lags behind.
 
 - [ ] **Fail-safe:** `exit 0` on malformed, empty or missing input, missing `jq`,
       and missing helper files. A hook must never break the tool it gates.
-- [ ] **Mute hatch:** an env var (one-shot) AND a touch-file (persistent).
+- [ ] **Mute hatch:** an env var (one-shot) AND a touch-file (persistent). A heuristic
+      gate that blocks is built as a soft rail instead: a per-call, reasoned, logged
+      skip and no agent mute (`conventions/soft-rails.md`).
 - [ ] **Stop hooks are loop-safe:** block once per trigger-signature (hash to
       `/tmp/…-<sid8>`), then step aside to a non-blocking `systemMessage`. A
       Stop-hook without this can trap the session.
