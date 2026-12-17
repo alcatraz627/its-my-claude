@@ -33,6 +33,10 @@ check "first day compaction passes" 0 auto s3
 check "second day compaction passes" 0 auto s3
 check "third day compaction is refused" 2 auto s3
 COMPACT_GATE_HOUR=02 check "the same chain at night passes" 0 auto s3
+CLAUDE_CODE_SESSION_ID=s5 bash "$G" on >/dev/null
+COMPACT_GATE_HOUR=01 check "night compaction one" 0 auto s5
+COMPACT_GATE_HOUR=03 check "night compaction two" 0 auto s5
+check "night compactions do not use up the daytime cap" 0 auto s5
 CLAUDE_CODE_SESSION_ID=s3 bash "$G" on >/dev/null
 check "a fresh opt-in starts a new count" 0 auto s3
 CLAUDE_CODE_SESSION_ID=s4 bash "$G" on >/dev/null

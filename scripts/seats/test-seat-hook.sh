@@ -67,6 +67,14 @@ has "the log records clauses" "$(head -n 1 "$SEATS_DIR/dispatch.jsonl")" '"nesti
 has "weekly shows the seated share" "$(python3 "$HERE/seat" weekly)" "Agent dispatches, last 7 days: 5, seated 4 (80%)"
 eq "the next unseated dispatch in that session gets no hint" "$(printf '%s' "$bare" | hook)" ""
 
+hdr5=$(python3 "$HERE/seat" header --role researcher --model sonnet --output "$SEATS_DIR/out5.md" --goal "stub only" --must-read "$HERE/seat")
+sid5=$(printf '%s' "$hdr5" | sed -E 's/^\[seat (s-[0-9]{8}-[0-9]{6}-[0-9a-f]{4})\].*/\1/')
+has "a must-read seat starts with its receipt table in the output file" "$(cat "$SEATS_DIR/out5.md")" "| $HERE/seat | |"
+python3 -c 'import json,sys;print(json.dumps({"hook_event_name":"PreToolUse","tool_name":"Agent","tool_input":{"prompt":sys.argv[1],"model":"sonnet","run_in_background":True}}))' "$hdr5
+go" | hook >/dev/null
+python3 "$HERE/seat" sweep >/dev/null
+eq "sweep does not land a background seat whose output is still only the receipt table" "$(field "$sid5" state)" "dispatched"
+
 trash "$SEATS_DIR" "$SEATS_DOMAIN" >/dev/null 2>&1
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

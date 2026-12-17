@@ -33,27 +33,30 @@ pol_num() {
 # Why a daytime compaction should be refused, or nothing. By day an opt-in lasts a
 # set number of compactions or owner turns, whichever comes first; nights are free.
 # The night is the owner's Overnight hours from the pace settings.
-day_cap() { # sid transcript
-  local hour from to night=0
+is_night() {
+  local hour from to
   hour=$((10#${COMPACT_GATE_HOUR:-$(date +%H)}))
   from=$(pol_num ops.weekpace_from_hour 22); to=$(pol_num ops.weekpace_to_hour 8)
-  if (( from == to )); then night=1
-  elif (( from > to )); then (( hour >= from || hour < to )) && night=1
-  else (( hour >= from && hour < to )) && night=1
+  if (( from == to )); then return 0
+  elif (( from > to )); then (( hour >= from || hour < to ))
+  else (( hour >= from && hour < to ))
   fi
-  (( night )) && return 0
+}
+
+day_cap() { # sid transcript
+  is_night && return 0
   local max_c max_t done turns since
   max_c=$(pol_num compact_gate.day_max_compactions 3); max_t=$(pol_num compact_gate.day_max_turns 20)
-  # Compactions this opt-in has already allowed: `allowed` lines after its last `on`.
+  # Daytime compactions this opt-in has already allowed: `allowed` lines marked day after its last `on`.
   done=$(jq -rs --arg s "$1" '[.[] | select(.sid == $s)] | (map(.ev) | rindex("on")) as $i
-           | if $i == null then 0 else (.[$i:] | map(select(.ev == "allowed")) | length) end' "$LOG" 2>/dev/null)
+           | if $i == null then 0 else (.[$i:] | map(select(.ev == "allowed" and .day == "1")) | length) end' "$LOG" 2>/dev/null)
   if (( max_c > 0 && ${done:-0} >= max_c )); then
     echo "$done compactions already by day since the opt-in (cap $max_c)"; return 0
   fi
   if (( max_t > 0 )) && [[ -r "$2" ]]; then
     since=$(date -u -r "$(marker "$1")" +%FT%TZ)
     turns=$(jq -r --arg since "$since" 'select(.type == "user" and (.origin.kind? == "human") and (.isMeta | not)
-              and (.isSidechain | not) and (.timestamp // "") > $since) | 1' "$2" 2>/dev/null | wc -l | tr -d ' ')
+              and (.isSidechain | not) and ((.timestamp // "")[0:19] >= $since[0:19])) | 1' "$2" 2>/dev/null | wc -l | tr -d ' ')
     if (( ${turns:-0} >= max_t )); then
       echo "$turns owner turns by day since the opt-in (cap $max_t)"; return 0
     fi
@@ -91,7 +94,8 @@ case "${1:-}" in
         echo "Auto-compaction refused: $capped. Finish the current step, then offer the owner /core-dump; nights are not capped." >&2
         exit 2
       fi
-      log allowed "$sid" why opted-in transcript "$tp"; exit 0
+      if is_night; then day=0; else day=1; fi
+      log allowed "$sid" why opted-in day "$day" transcript "$tp"; exit 0
     fi
     log refused "$sid" transcript "$tp"
     echo "Auto-compaction refused: this session was not told to keep going through compaction. Run /compact yourself, or tell the agent to keep going (it runs compact-gate.sh on)." >&2

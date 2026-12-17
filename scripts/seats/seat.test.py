@@ -168,4 +168,86 @@ expect("an input path followed by a colon or in backticks is read without them",
        [(i["path"], i["why"], i["start"]) for i in _ins] == [
            ("/tmp/x/a.md", "the rules it must follow", None), ("/tmp/x/a.md", "the rules it must follow", None),
            ("/tmp/x/a.md", "the rules it must follow", "3")])
+
+# The receipt table is waiting in the output file before the seat starts.
+STUB_OUT = os.path.join(T, "stub-out", "report.md")
+stub_brief = brief_file("stub.md", GOOD.replace(OUT, STUB_OUT).replace("## Return", "## Must read\n%s\n%s\n\n## Return" % (GUIDE, TARGET)))
+r = run_seat("compose", stub_brief, "--role", "reviewer", "--model", "sonnet", "--no-cold-read")
+stub_sid = r.stdout.split()[1].rstrip("]")
+stub_text = open(STUB_OUT).read() if os.path.exists(STUB_OUT) else ""
+expect("compose pre-creates the output with one empty receipt row per source",
+       "## Read receipts" in stub_text and "| %s | |" % GUIDE in stub_text and "| %s | |" % TARGET in stub_text)
+l = run_seat("land", stub_sid, "--outcome", "ok")
+expect("a file still holding only the receipt table is not a finished report",
+       l.returncode == 1 and "output file missing" in l.stdout)
+KEEP_OUT = os.path.join(T, "keep-out.md")
+with open(KEEP_OUT, "w") as f:
+    f.write("earlier work\n")
+run_seat("compose", brief_file("keep.md", open(stub_brief).read().replace(STUB_OUT, KEEP_OUT)), "--role", "reviewer",
+         "--model", "sonnet", "--no-cold-read")
+expect("an output file that already exists is left alone", open(KEEP_OUT).read() == "earlier work\n")
+hdr = run_seat("header", "--role", "researcher", "--model", "sonnet", "--output", os.path.join(T, "hdr-out.md"),
+               "--goal", "g", "--must-read", GUIDE)
+expect("seat header --must-read pre-creates the table too", "| %s | |" % GUIDE in open(os.path.join(T, "hdr-out.md")).read())
+rec_a = {"must_read": [GUIDE, TARGET], "output": STUB_OUT}
+expect("every source is unsigned while its quote cell is empty", _mod.unsigned_receipts(rec_a) == [GUIDE, TARGET])
+with open(STUB_OUT, "w") as f:
+    f.write(stub_text.replace("| %s | |" % GUIDE, '| %s | "Never skip the smoke test after a release." |' % GUIDE))
+expect("a filled row is signed and an empty one is still named", _mod.unsigned_receipts(rec_a) == [TARGET])
+with open(STUB_OUT, "w") as f:
+    f.write("A report that dropped the table and wrote no receipts.\n")
+expect("a report with no table at all leaves every source unsigned", _mod.unsigned_receipts(rec_a) == [GUIDE, TARGET])
+
+# A build brief that names a launched thing must show one run of it.
+WGOAL = GOOD.replace("Find every way the relay loop", "Add a new verb to the relay CLI that shows every way the relay loop")
+WOUT = os.path.join(T, "worker-out.md")
+
+
+def worker_seat(text, name="w.md", out=WOUT):
+    r = run_seat("compose", brief_file(name, text.replace(OUT, out)), "--role", "worker", "--model", "sonnet",
+                 "--scope", T, "--no-cold-read")
+    return r, (r.stdout.split()[1].rstrip("]") if r.returncode == 0 else "")
+
+
+def land_report(sid_, report, out=WOUT):
+    with open(out, "w") as f:
+        f.write(report)
+    return run_seat("land", sid_, "--outcome", "ok")
+
+
+r, wsid = worker_seat(WGOAL)
+expect("a worker brief that names a CLI verb gets the entry-point rule", "Entry-point run" in r.stdout)
+l = land_report(wsid, "Built it. All tests pass.\n```\n3 passed\n```\n")
+expect("a report with only test output and no entry-point run lands partial",
+       l.returncode == 1 and ": partial" in l.stdout and "entry point" in l.stdout)
+r, wsid = worker_seat(WGOAL)
+l = land_report(wsid, "Entry-point run: relay verb --list\n```\nrelay: 2 rows\n```\n")
+expect("a labelled fenced run lands ok", l.returncode == 0 and ": ok" in l.stdout)
+r, wsid = worker_seat(WGOAL)
+l = land_report(wsid, "UNCONFIRMED: relay verb --list not run\n")
+expect("an UNCONFIRMED line lands ok", l.returncode == 0 and ": ok" in l.stdout)
+r, wsid = worker_seat(GOOD)
+expect("a worker brief naming no entry point gets no entry-point rule", "Entry-point run" not in r.stdout)
+expect("landing it needs no captured run", land_report(wsid, "Changed the loop.\n").returncode == 0)
+expect("every worker brief carries the one-PR and honest-tests rule",
+       "author tests pass, not reviewed" in r.stdout and "under about 800 lines" in r.stdout)
+r = run_seat("compose", good, "--role", "reviewer", "--model", "sonnet", "--no-cold-read")
+expect("a reviewer brief does not get the worker rules", "author tests pass" not in r.stdout)
+
+# One PR per build seat: more than two separate features is refused.
+THREE = GOOD.replace("Do: read the code and run probes against a dummy child.",
+                     "Do: add the list verb to the relay; add the stop verb to the relay; add the status page to the relay.")
+r, _ = worker_seat(THREE, "three.md")
+expect("a worker brief listing three features is refused", r.returncode == 1 and "one PR per build seat" in r.stderr)
+expect("the refusal is logged", "separate features" in open(os.path.join(T, "seats", "refusals.jsonl")).read())
+BULLETS = GOOD.replace("Do: read the code and run probes against a dummy child.",
+                       "Do:\n- add the list verb to the relay\n- add the stop verb to the relay\n  with a confirm prompt first\n- add the status page")
+r, _ = worker_seat(BULLETS, "bullets.md")
+expect("bulleted features are counted, and a wrapped line belongs to the bullet above it", r.returncode == 1)
+TWO = GOOD.replace("Do: read the code and run probes against a dummy child.",
+                   "Do: add the list verb to the relay; add the stop verb to the relay.")
+r, _ = worker_seat(TWO, "two.md")
+expect("two features compose", r.returncode == 0)
+r = run_seat("compose", brief_file("three-r.md", THREE), "--role", "reviewer", "--model", "sonnet", "--no-cold-read")
+expect("a reviewer brief is not held to the feature limit", r.returncode == 0)
 finish()

@@ -19,6 +19,10 @@ Usage:
   A seat with must-read sources (a `## Must read` brief section or --must-read) lands partial, and
   `seat land` exits 1, when its report lacks a receipt per source, says NOT OPENED, or quotes a line
   that is not in the source (or is in the brief).
+  Compose and header also leave an empty receipt table in the output file (unless it exists), and
+  seat-hook.py on SubagentStop holds a finishing seat once while its rows are empty.
+  A worker brief naming a CLI verb, TUI screen, hook or page must show one captured run of it (or
+  UNCONFIRMED:) or lands partial; a worker Scope listing more than two features is refused.
   seat sweep [--stale-hours N]             land finished background seats
   seat land ID --outcome ok|partial|failed [--note TEXT]
   seat feedback ID --prompt ok|thin|wrong --persona fit|misfit|none [--note TEXT]
@@ -28,6 +32,7 @@ Roles: reviewer, adversary, judge, researcher, worker. Exit 0 ok, 1 refused/fail
 import argparse
 import datetime as dt
 import glob
+import hashlib
 import json
 import os
 import re
@@ -76,7 +81,21 @@ HINTS["Must read"] = ("Optional. One source per line: a file, a directory, a URL
                       "The report must open with a read receipt per source; `seat land` checks each one.")
 RECEIPT_CLAUSE = ("Open your report with a read receipt for each source under 'Sources you must read': the source "
                   "path, then one line quoted verbatim from it in quotes or backticks (20+ characters), or "
-                  "`NOT OPENED: <reason>`. A missing, NOT OPENED or unverifiable receipt makes the report incomplete.")
+                  "`NOT OPENED: <reason>`. A missing, NOT OPENED or unverifiable receipt makes the report incomplete. "
+                  "If your output file already holds a '## Read receipts' table, fill each quote cell and keep the "
+                  "table at the top of your report.")
+# A build seat's report is only as good as what it ran. These lines go to every worker
+# brief, and the entry-point line only to a brief that builds something the owner launches.
+WORKER_RULE = ("One PR, expected diff under about 800 lines; if the work will not fit, stop and return a split "
+               "proposal. Before the PR, write and run an end-to-end check on empty and odd input (empty list, "
+               "missing field, malformed row) and paste its output. Report \"author tests pass, not reviewed\", "
+               "never \"all tests pass\".")
+ENTRY_RULE = ("Report one captured run of the built entry point as the owner would launch it, with no stubs and no "
+              "seeded state: a line `Entry-point run: <command>` followed by a fenced block holding the output. If "
+              "you cannot run it, write `UNCONFIRMED: <entry path> not run`.")
+ENTRY_RE = re.compile(r"\b(cli|verbs?|sub-?commands?|tui|screens?|hooks?|pages?|dashboards?|pickers?)\b", re.I)
+MAX_FEATURES = 2
+RECEIPT_STUB_HEAD = "## Read receipts"
 QUOTE_RE = re.compile(r'"([^"\n]+)"|“([^”\n]+)”|`([^`\n]+)`')
 MIN_QUOTE = 20
 VAGUE = re.compile(r"^(look into|check|handle|review|fix|see|investigate|deal with)\b", re.I)
@@ -270,6 +289,144 @@ def check_receipts(rec):
     return fails
 
 
+def _sha(path):
+    try:
+        with open(path, "rb") as f:
+            return hashlib.sha256(f.read()).hexdigest()
+    except OSError:
+        return ""
+
+
+def precreate_receipts(out, sources):
+    """Puts an empty receipt table at the seat's output path, so the seat starts with
+    the rows it owes in front of it. Does nothing when the file already exists.
+
+    Returns the stub's hash (so a file still holding only the stub is not mistaken for
+    a finished report), or None when nothing was written."""
+    if not sources or not out or os.path.exists(out):
+        return None
+    rows = "\n".join("| %s | |" % s for s in sources)
+    stub = ("%s\n\nFill the quote cell of each row with one line quoted verbatim from that source "
+            "(20+ characters), or write NOT OPENED: and the reason. Keep this table at the top of the "
+            "report.\n\n| source | quoted line |\n|---|---|\n%s\n" % (RECEIPT_STUB_HEAD, rows))
+    try:
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        with open(out, "w") as f:
+            f.write(stub)
+    except OSError:
+        return None
+    return _sha(out)
+
+
+def output_written(rec):
+    """True when the seat's output file exists and is more than the empty receipt table
+    `precreate_receipts` left there."""
+    out = rec.get("output")
+    if not out or not os.path.exists(out):
+        return False
+    return not (rec.get("stub_sha") and _sha(out) == rec["stub_sha"])
+
+
+def unsigned_receipts(rec):
+    """The must-read sources whose receipt row is still empty: a bare minimum
+    signature check, not the full verification `check_receipts` does at landing.
+
+    A source counts as signed when some line of the report names it and carries at
+    least five letters or digits besides the name itself (a quote, or NOT OPENED and
+    a reason). A missing or unwritten output file leaves every source unsigned."""
+    sources = rec.get("must_read") or []
+    out = rec.get("output")
+    lines = _read(out).splitlines() if out and os.path.exists(out) else []
+    all_keys = [k for s in sources for k in source_keys(s)]
+    unsigned = []
+    for src in sources:
+        keys = sorted(source_keys(src), key=len, reverse=True)
+        signed = False
+        for i, line in enumerate(lines):
+            if not any(k in line for k in keys):
+                continue
+            win = [line]
+            if not line.lstrip().startswith("|"):
+                for nxt in lines[i + 1:i + 4]:
+                    if not nxt.strip() or any(k in nxt for k in all_keys):
+                        break
+                    win.append(nxt)
+            rest = " ".join(win)
+            for k in keys:
+                rest = rest.replace(k, "")
+            if len(re.findall(r"[A-Za-z0-9]", rest)) >= 5:
+                signed = True
+                break
+        if not signed:
+            unsigned.append(src)
+    return unsigned
+
+
+def names_entry_point(b):
+    """True when a brief's Goal or Scope names something the owner launches: a CLI
+    verb, a TUI screen, a hook or a page."""
+    return bool(ENTRY_RE.search(b.get("Goal", "") + "\n" + b.get("Scope", "")))
+
+
+def check_proof(rec):
+    """Checks a build seat's report for one captured run of the entry point.
+
+    Returns a list of failures, empty when the brief did not ask for proof or the
+    report carries either an `UNCONFIRMED:` line or an `Entry-point run` label right
+    before a fenced block with something in it."""
+    if not rec.get("entry_proof") or not rec.get("output") or not os.path.exists(rec["output"]):
+        return []
+    text = _read(rec["output"])
+    if re.search(r"^\W*UNCONFIRMED:", text, re.M):
+        return []
+    lines = text.splitlines()
+    for i, line in enumerate(lines):
+        if re.search(r"entry.?point run", line, re.I):
+            for j in range(i, min(i + 4, len(lines))):
+                if lines[j].lstrip().startswith("```"):
+                    body = []
+                    for nxt in lines[j + 1:]:
+                        if nxt.lstrip().startswith("```"):
+                            break
+                        body.append(nxt)
+                    if any(l.strip() for l in body):
+                        return []
+                    break
+    return ["entry point: no captured run (an 'Entry-point run:' line with a fenced block) and no UNCONFIRMED: line"]
+
+
+def scope_features(scope):
+    """The separate pieces of work a Scope's 'Do:' line lists, split on semicolons,
+    numbered markers and bullet lines. A wrapped line continues the piece before it."""
+    items, in_do = [], False
+    for raw in scope.splitlines():
+        s = raw.strip()
+        low = s.lower()
+        if low.startswith("do:"):
+            in_do, s = True, s[3:].strip()
+        elif low.startswith(("do not:", "don't:", "not:")):
+            in_do = False
+        if not in_do or not s:
+            continue
+        if re.match(r"^([-*]|\d+[.)])\s", s) or not items:
+            items.append(s)
+        else:
+            items[-1] += " " + s
+    parts = []
+    for it in items:
+        parts += re.split(r";|\(\d+\)|\b\d+\)\s", it)
+    return [p.strip(" ,.-*") for p in parts if len(p.split()) >= 3]
+
+
+def check_one_pr(b):
+    """Refusals for a build brief that asks for more than one PR's worth of features."""
+    feats = scope_features(b.get("Scope", ""))
+    if len(feats) > MAX_FEATURES:
+        return ["Scope: 'Do:' lists %d separate features (%s); one PR per build seat, so split it into briefs of "
+                "at most %d." % (len(feats), "; ".join(f[:40] for f in feats), MAX_FEATURES)]
+    return []
+
+
 def output_path(b):
     """The deliverable's file path: the first path with a file extension, else the first path."""
     # A path written "…/audit.md: the table, the ranked list" ends in a colon that is prose, not part of the name.
@@ -378,6 +535,8 @@ def cmd_compose(a):
     if sources:
         b["Must read"] = "\n".join(sources)
     refusals = gate(b)
+    if a.role == "worker":
+        refusals += check_one_pr(b)
     sid = "s-%s-%s" % (dt.datetime.now().strftime("%Y%m%d-%H%M%S"), secrets.token_hex(2))
     persona_text = ""
     if a.persona:
@@ -404,6 +563,8 @@ def cmd_compose(a):
         die("a worker seat needs --scope with the paths it may write")
     header = "[seat %s] role=%s persona=%s provider=%s model=%s effort=%s output=%s" % (
         sid, a.role, a.persona or "none", a.provider, a.model, a.effort, out)
+    entry_proof = a.role == "worker" and names_entry_point(b)
+    worker_rules = ([WORKER_RULE] + ([ENTRY_RULE] if entry_proof else [])) if a.role == "worker" else []
     parts = [header, "",
              "# Who you are",
              (persona_text + "\n\n" if persona_text else "") +
@@ -421,7 +582,7 @@ def cmd_compose(a):
     parts += ["# Scope", b["Scope"] + "\nWrite access: %s." % scope,
               "# How to work", b["Method"] + "\n\nRole rules: " + ROLES[a.role],
               "# What to deliver", b["Deliverable"], "## Done when", b["Done when"],
-              "# Rules", "\n".join("- " + c for c in CLAUSES + ([RECEIPT_CLAUSE] if sources else [])),
+              "# Rules", "\n".join("- " + c for c in CLAUSES + ([RECEIPT_CLAUSE] if sources else []) + worker_rules),
               "# What to return", b["Return"]]
     prompt ="\n\n".join(parts).strip() + "\n"
     os.makedirs(SEATS, exist_ok=True)
@@ -441,6 +602,11 @@ def cmd_compose(a):
            "cold_read": cr, "feedback": []}
     if sources:
         rec["must_read"] = sources
+        stub = precreate_receipts(out, sources)
+        if stub:
+            rec["stub_sha"] = stub
+    if entry_proof:
+        rec["entry_proof"] = True
     save(rec)
     domain_event("dispatch", rec)
     if a.provider == "codex":
@@ -481,6 +647,9 @@ def cmd_header(a):
            "source": "header", "cold_read": None, "feedback": []}
     if a.must_read:
         rec["must_read"] = [s if s.startswith("git show ") else os.path.expanduser(s) for s in a.must_read]
+        stub = precreate_receipts(a.output, rec["must_read"])
+        if stub:
+            rec["stub_sha"] = stub
     save(rec)
     domain_event("dispatch", rec)
     print(header)
@@ -515,14 +684,14 @@ def cmd_sweep(a):
             continue
         if rec.get("state") != "dispatched" or not rec.get("background"):
             continue
-        has_out = bool(rec.get("output")) and os.path.exists(rec["output"])
+        has_out = output_written(rec)
         if not has_out and age_h < a.stale_hours:
             continue
         outcome, note = ("ok", "landed by sweep: output exists") if has_out else \
             ("partial", "landed by sweep: no output after %.0fh" % age_h)
-        fails = check_receipts(rec)
+        fails = check_receipts(rec) + check_proof(rec)
         if fails:
-            outcome, note = "partial", note + "; receipts failed: " + "; ".join(fails)
+            outcome, note = "partial", note + "; checks failed: " + "; ".join(fails)
         rec["receipt_failures"] = fails
         rec.update(state="landed", outcome=outcome, ended=now.isoformat(timespec="seconds"),
                    output_exists=has_out, land_note=note)
@@ -538,19 +707,19 @@ def cmd_sweep(a):
 
 def cmd_land(a):
     rec = load(a.id)
-    exists = bool(rec.get("output")) and os.path.exists(rec["output"])
-    fails = check_receipts(rec)
+    exists = output_written(rec)
+    fails = check_receipts(rec) + check_proof(rec)
     outcome = "partial" if fails and a.outcome == "ok" else a.outcome
     note = a.note or ""
     if fails:
-        note = (note + "; " if note else "") + "receipts failed: " + "; ".join(fails)
+        note = (note + "; " if note else "") + "checks failed: " + "; ".join(fails)
     rec.update(state="landed", outcome=outcome, ended=dt.datetime.now().isoformat(timespec="seconds"),
                output_exists=exists, land_note=note, receipt_failures=fails)
     save(rec)
     domain_event("land", rec, outcome=outcome, output_exists=exists)
     print("landed %s: %s%s" % (a.id, outcome, "" if exists else "  (WARNING: output file missing: %s)" % rec.get("output")))
     for f in fails:
-        print("  receipt failed: " + f)
+        print("  check failed: " + f)
     return 0 if (exists or a.outcome == "failed") and not (fails and a.outcome != "failed") else 1
 
 
