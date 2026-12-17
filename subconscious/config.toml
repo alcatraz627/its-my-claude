@@ -10,8 +10,8 @@ activity_signal = "~/.claude/subconscious/.last-activity"
 [budget]
 max_tokens_per_cycle = 70000
 max_runtime_minutes = 10
-model = "claude-sonnet-4-6"
-model_heavy = "claude-opus-4-6"
+model = "claude-sonnet-5-5"
+model_heavy = "claude-opus-5-5"
 # Use the local claude CLI instead of the Anthropic API directly.
 # Billing goes through your Claude.ai subscription rather than API credits.
 use_claude_code_cli = true
