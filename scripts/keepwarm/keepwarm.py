@@ -258,24 +258,35 @@ def declared_default(text):
     return d
 
 
-def warm_text(n, st):
+def ledger_text(n, items, d):
+    """The wake for a session whose ledger of open work is not empty: it names the work and
+    never allows a bare "warm". An action the agent declared and has not yet been handed rides along."""
+    shown = "; ".join(items[:LEDGER_SHOWN]) + ("; and %d more" % (len(items) - LEDGER_SHOWN) if len(items) > LEDGER_SHOWN else "")
+    said = ' Your last reply said you would: "%s".' % d["text"] if d and d.get("kind") == "act" and not d.get("served") else ""
+    return LEDGER_WAKE.format(n=n, items=shown, said=said)
+
+
+def warm_text(n, st, items=()):
     """The words of a warm ping, following the agent's declared default when it gave one.
 
     A declared action is handed back once; after that the ping is the plain one-word
-    kind, so a wake never repeats work the agent already did or chose to drop.
+    kind, so a wake never repeats work the agent already did or chose to drop. While the
+    session's ledger of open work (items) is not empty, the one-word kind is never offered.
     """
     d = st.get("declared")
+    text = ledger_text(n, items, d) if items else None
+    empty = " Ledger of open work: empty."
     if d is None:
-        return UNDECLARED_WAKE.format(n=n)
+        return text or UNDECLARED_WAKE.format(n=n) + empty
     if d.get("kind") == "act" and not d.get("served"):
         d["served"] = True
-        return DECLARED_WAKE.format(n=n, action=d.get("text", ""))
+        return text or DECLARED_WAKE.format(n=n, action=d.get("text", "")) + empty
     if d.get("kind") == "hold" and not d.get("done"):
         d["ticks"] = d.get("ticks", 0) + 1
         if not d.get("challenged"):
             d["challenged"] = True
-            return HOLD_WAKE.format(n=n, action=d.get("text", ""))
-    return UPKEEP["warm"].format(n=n)
+            return text or HOLD_WAKE.format(n=n, action=d.get("text", "")) + empty
+    return text or UPKEEP["warm"].format(n=n) + empty
 
 
 def held_ticks(st):
@@ -447,6 +458,28 @@ def context_used_pct(transcript):
 
 GATE_WHY = "the usage gate is closed, so no more warm pings"
 AWAY_WHY = "the owner said they are away and the session's own work is done"
+WINDOW_WHY = "the 5h window will not last until its reset"
+COMPACT_WHY = "the context is near its auto-compact point"
+# A project memory that forbids unasked dumps ends the asking, with this as the reason.
+BAN_WHY = "no-dump memory in this project"
+# Keep-warm never orders a chosen dump within this long of the owner's last typed message (2026-12-18).
+RECENT_OWNER_MIN = 60
+# The dumps nothing may hold back: the owner asked for them, or the window or context leaves no other way.
+UNHELD_DUMPS = (AWAY_WHY, WINDOW_WHY, COMPACT_WHY)
+# A feedback memory whose name or description says "no core dumps", "never dump", "don't core-dump".
+NO_DUMP_MEMORY = re.compile(r"(?<![a-z])(?:no|never|don'?t|do[ _-]not)[\s_-]+(?:[\w']+[\s_-]+){0,3}?(?:core[\s_-]?)?dumps?\b", re.I)
+PROJECTS_DIR = os.environ.get("KEEPWARM_PROJECTS_DIR") or os.path.join(HOME, ".claude", "projects")
+# Decision pages "handed off, awaiting the human". A test names its own, and otherwise reads none.
+DP_SH = os.environ.get("KEEPWARM_DP_SH") or ("" if "KEEPWARM_DIR" in os.environ else
+                                             os.path.join(HOME, ".claude", "scripts", "decision-page", "decision-page.sh"))
+DP_REG = os.environ.get("KEEPWARM_DP_REG") or os.path.join(HOME, ".claude", "assets", "decision-pages")
+# What a wake says when the session's ledger of open work is not empty: never a bare "warm".
+LEDGER_WAKE = ("Keep-warm wake {n}: the owner is away and this turn keeps the cache warm. Your ledger of open work "
+               "is not empty: {items}.{said} "
+               "Do the first item that is reversible and yours to do now, then end with a fresh \"If no reply:\" "
+               "line. A bare \"warm\" is not an answer here; if every item waits on the owner, name each gate in "
+               "one line instead.")
+LEDGER_SHOWN = 3
 # What the last closed gate read, so a dump wake can name the window that closed it.
 LAST_GATE = {"detail": ""}
 GATE_DETAIL = re.compile(r"5h=(\d+|\?)%\s+wk=(\d+|\?)%.*threshold (\d+)%")
@@ -705,7 +738,7 @@ def next_step(ctx_tokens, pct, reset_min, spent_pct, gated, wakes, away_min, cac
         reading = {"pct": pct, "reset_min": reset_min, "spent_pct": spent_pct} if pct is not None else None
         forced = window_dump(reading, due_min)
         if forced:
-            return forced, "the 5h window will not last until its reset"
+            return forced, WINDOW_WHY
     if pct is not None and pct >= spent_pct:
         return "wait", "the window is spent"
     # The owner said they are leaving (/away with a time, or done): once the session's own
@@ -739,7 +772,7 @@ def next_step(ctx_tokens, pct, reset_min, spent_pct, gated, wakes, away_min, cac
         return choose("the agent said nothing is left for it to do")
     # away.finish "through": the work drives through compaction, so a full context is no reason to stop.
     if wakes >= 1 and finish != "through" and ctx_tokens >= (AUTOCOMPACT_PCT - NEAR_COMPACT_MARGIN_PCT) / 100.0 * CTX_WINDOW:
-        return record("the context is near its auto-compact point")
+        return record(COMPACT_WHY)
     if kept:
         return "warm", "the owner set it to stay warm"
     if held_ticks >= MAX_HOLD_TICKS:
@@ -1110,6 +1143,21 @@ def background_live(inp):
         j for j in jobs if isinstance(j, dict) and not endless_job(str(j.get("command") or ""))]})
 
 
+def running_jobs(inp):
+    """Short names of this session's background jobs that are running and will finish. A seat has no
+    command, so it is named by its description; the inbox watcher and endless jobs are not listed."""
+    jobs = inp.get("background_tasks")
+    out = []
+    for j in jobs if isinstance(jobs, list) else []:
+        if not isinstance(j, dict) or j.get("status") != "running" or "watch-inbox" in str(j.get("command", "")):
+            continue
+        command = str(j.get("command") or "")
+        if command and endless_job(command):
+            continue
+        out.append(command or str(j.get("description") or j.get("summary") or "a background seat"))
+    return out[:5]
+
+
 def window_dump(reading, due_min=None):
     """Should this wake checkpoint now because the usage window will not last?
 
@@ -1145,11 +1193,8 @@ def hibernating(sid):
     return bool(mod and mod.hibernating(sid))
 
 
-def work_left(sid):
-    """Does this session still have its own work to do? True or False from its
-    task list (pending or in-progress tasks), None when there is no list to read.
-    A session whose tasks are all done is only waiting on the owner, and warming
-    it bought nothing in the 2026-10-22 measurement (9% of the 5h window)."""
+def task_rows(sid):
+    """The session's task rows as (status, subject), or None when there is no list to read."""
     store = os.environ.get("KEEPWARM_TASK_STORE")
     if not store:
         try:
@@ -1157,16 +1202,76 @@ def work_left(sid):
                                    text=True, timeout=20).stdout.strip()
         except (OSError, subprocess.SubprocessError):
             return None
-    statuses = []
-    for p in glob.glob(os.path.join(store, "*.json")) if store else []:
+    rows = []
+    for p in sorted(glob.glob(os.path.join(store, "*.json"))) if store else []:
         try:
             with open(p) as f:
-                statuses.append(json.load(f).get("status"))
+                row = json.load(f)
+            rows.append((row.get("status"), str(row.get("subject") or "a task without a name")))
         except (OSError, ValueError, AttributeError):
             continue
-    if not statuses:
+    return rows or None
+
+
+def work_left(sid):
+    """Does this session still have its own work to do? True or False from its
+    task list (pending or in-progress tasks), None when there is no list to read.
+    A session whose tasks are all done is only waiting on the owner, and warming
+    it bought nothing in the 2026-10-22 measurement (9% of the 5h window)."""
+    rows = task_rows(sid)
+    if rows is None:
         return None
-    return any(s in ("pending", "in_progress") for s in statuses)
+    return any(s in ("pending", "in_progress") for s, _ in rows)
+
+
+def short(text, size=60):
+    text = " ".join(str(text).split())
+    return text if len(text) <= size else text[:size - 1].rstrip() + "..."
+
+
+def pending_pages(sid, st):
+    """Slugs of decision pages this session handed to the owner and nobody has cleared.
+
+    The shared pending list holds every session's pages, so a page counts only when its
+    origin names this session or this session's project folder.
+    """
+    if not DP_SH or not os.path.exists(DP_SH):
+        return []
+    try:
+        out = subprocess.run(["bash", DP_SH, "pending", "list"], capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.SubprocessError):
+        return []
+    mine = []
+    for slug in (line.strip() for line in out.splitlines()):
+        if not slug or " " in slug:
+            continue   # a blank, or the "no pages awaiting an answer" line
+        try:
+            with open(os.path.join(DP_REG, slug, "config.json")) as f:
+                origin = json.load(f).get("origin") or {}
+        except (OSError, ValueError, AttributeError):
+            continue
+        if origin.get("session") in (sid, sid[:8]) or (st.get("cwd") and origin.get("project") == st.get("cwd")):
+            mine.append(slug)
+    return mine
+
+
+def ledger(sid, st):
+    """What this session still has open, in a few words each: the machine's answer to "is there
+    anything left to do?", read at every wake so a wrong guess at the first one cannot idle the rest.
+
+    Open task rows, decision pages handed to the owner and not cleared, background jobs the last
+    Stop hook saw running, and an ipc ask owed. A source that cannot be read adds nothing.
+    """
+    items = []
+    for status, subject in task_rows(sid) or []:
+        if status in ("pending", "in_progress"):
+            items.append("task (%s): %s" % ("doing" if status == "in_progress" else "open", short(subject)))
+    items += ["decision page %s awaits the owner (apply your drafted defaults if they are reversible)" % s
+              for s in pending_pages(sid, st)]
+    items += ["job running: %s" % short(j, 40) for j in st.get("bg_jobs") or []]
+    if ipc_owed(sid):
+        items.append("an ipc ask is owed an answer")
+    return items
 
 
 def created_tasks(transcript):
@@ -1279,8 +1384,8 @@ def hook_prompt(inp):
         # /core-dump (clanky-opus's selfwake, 2026-10-14) must not stop keep-warm.
         dumping = (re.match(r"/core-dump\b", prompt) is not None
                    or "<command-name>/core-dump</command-name>" in prompt)
-        st.update(last_activity=now_s(), work_at=now_s(), wakes=0, still=0, stopped=dumping, dumped=False,
-                  turn_open=True)
+        st.update(last_activity=now_s(), work_at=now_s(), typed_at=now_s(), wakes=0, still=0, stopped=dumping,
+                  dumped=False, turn_open=True)
         st.pop("fresh", None)
         st.pop("in_wake", None)
         st.pop("declines", None)
@@ -1393,7 +1498,62 @@ def apply_precheck(sid, st, pre):
     return PRECHECK_TEXT[why]
 
 
-def decide(sid, st, inp, reading, due_min):
+def memory_folder(inp, st):
+    """The memory folder of the project this session runs in, or None. The transcript sits in the
+    project's own folder; failing that, the folder is named for the working directory."""
+    transcript = inp.get("transcript_path") or st.get("transcript") or ""
+    if transcript and os.path.basename(os.path.dirname(os.path.dirname(transcript))) == "projects":
+        return os.path.join(os.path.dirname(transcript), "memory")
+    cwd = inp.get("cwd") or st.get("cwd")
+    return os.path.join(PROJECTS_DIR, re.sub(r"[/.]", "-", cwd), "memory") if cwd else None
+
+
+def dump_ban(inp, st):
+    """The feedback memory in this project that forbids dumps nobody asked for, or None.
+
+    Matches on a memory's name and description, never its body, so a memory that merely
+    mentions a dump does not count.
+    """
+    folder = memory_folder(inp, st)
+    for p in sorted(glob.glob(os.path.join(folder, "feedback*.md"))) if folder else []:
+        try:
+            with open(p, errors="replace") as f:
+                head = f.read(2000)
+        except OSError:
+            continue
+        for key in ("name", "description"):
+            m = re.search(r"^%s:\s*(.+)$" % key, head.split("\n---", 1)[0], re.M)
+            if m and NO_DUMP_MEMORY.search(m.group(1)):
+                return p
+        if NO_DUMP_MEMORY.search(os.path.basename(p)):
+            return p
+    return None
+
+
+def hold_dump(sid, st, inp, action, why, record=True):
+    """Last check on a dump about to be ordered: (action, why) unchanged, or what to do instead.
+
+    A project memory that forbids unasked dumps ends the asking, since the session is then
+    not worth another ping (stop). A dump within an hour of the owner's last typed message
+    becomes a warm tick, because they may still be working here. Dumps the owner asked for,
+    or that the window or the context forces, are never held.
+    """
+    if action not in ("dump", "mini") or why == AWAY_WHY:
+        return action, why
+    ban = dump_ban(inp, st)
+    if ban:
+        if record:
+            log(sid, "dump-banned", why=why, memory=os.path.basename(ban))
+        return "stop", BAN_WHY
+    typed = st.get("typed_at")
+    if typed and why not in UNHELD_DUMPS and (now_s() - typed) / 60.0 < RECENT_OWNER_MIN:
+        if record:
+            log(sid, "dump-held", why=why, typed_min=round((now_s() - typed) / 60))
+        return "warm", "the owner wrote less than %d minutes ago" % RECENT_OWNER_MIN
+    return action, why
+
+
+def decide(sid, st, inp, reading, due_min, record=True):
     """Weigh one check of a session: (action, why, nums, ctx_tokens).
 
     Both delivery paths call this, the background waiter and the cron fallback, so the
@@ -1420,6 +1580,7 @@ def decide(sid, st, inp, reading, due_min):
     finish = owner_setting("away.finish", inp.get("cwd") or st.get("cwd"), FINISH_OVERRIDE, "finish") if weigh else "finish"
     action, why = next_step(ctx_tokens, gated=gated, tasks_left=left,
                             due_min=due_min, busy=busy, finish=finish, **nums)
+    action, why = hold_dump(sid, st, inp, action, why, record)
     return action, why, nums, ctx_tokens
 
 
@@ -1428,15 +1589,19 @@ def recurring_wake(sid, st, inp, reading):
     if not st.get("recurring_at"):
         st["in_wake"] = True
         wake_marker(sid, True)
+        items = ledger(sid, st)
+        then = (" Then reply with exactly one word: warm. Start nothing else." if not items else
+                " Then do the first item on your ledger that is reversible and yours to do (%s); a bare \"warm\" "
+                "is not an answer." % short("; ".join(items[:LEDGER_SHOWN]), 200))
         if os.path.exists(CRON_FILE):
             # The fallback was switched on after this session started: arm its job.
-            text = ("Keep-warm: %s Then reply with exactly one word: warm. Start nothing else." % arm_text(sid, st))
+            text = "Keep-warm: %s%s" % (arm_text(sid, st), then)
             log(sid, "migrate")
         else:
             # A stray job in a session the waiter runs, such as one an older hibernation
             # resume asked for. Two things must not ping one cache, so it goes.
             text = ("Keep-warm: this session is kept warm without a job. Run CronList and CronDelete any job "
-                    "whose prompt starts with [keepwarm]. Then reply with exactly one word: warm. Start nothing else.")
+                    "whose prompt starts with [keepwarm]." + then)
             log(sid, "stray-job")
         save(sid, st)
         return emit({"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": text}})
@@ -1461,8 +1626,10 @@ def begin_wake(sid, st, nums, action, why, ctx_tokens, due_min, closing):
               armed_at=now_s() + due_min * 60)
     wake_marker(sid, True)
     pct = nums["pct"] if nums["pct"] is not None else "?"
+    items = []
     if action == "warm":
-        text = warm_text(n, st)
+        items = ledger(sid, st)
+        text = warm_text(n, st, items)
     else:
         hint = st.get("hint") or {}
         # Asked, not done: hook-stop marks the session dumped only once the wake turn
@@ -1483,7 +1650,7 @@ def begin_wake(sid, st, nums, action, why, ctx_tokens, due_min, closing):
                      % dt.datetime.fromtimestamp(hint["until"]).strftime("%H:%M"))
     save(sid, st)
     log(sid, "wake", n=n, action=action, why=why, chance=round(chance, 3), ctx_k=round(ctx_tokens / 1000),
-        pct=pct, hour=round(nums["hour"], 1), away_min=round(nums["away_min"]))
+        pct=pct, hour=round(nums["hour"], 1), away_min=round(nums["away_min"]), ledger=len(items))
     return text
 
 
@@ -1690,7 +1857,7 @@ def cmd_plan():
     # The same decision the session's own waiter or cron fire makes, with its own due time.
     apply_knobs()
     due_min = due_after(st)
-    action, why, nums, _ = decide(sid, st, {}, reading, due_min)
+    action, why, nums, _ = decide(sid, st, {}, reading, due_min, record=False)
     print("next check: %s (%s); mode %s, pings from %d min of cache age" % (
         action, why, "waiter" if idle_mode(st) else "cron fallback", due_min))
     print("away %d min, cache age %d min, %d pings so far, context %dk, chance of return in the next hour %.0f%%" % (
@@ -1849,6 +2016,9 @@ def hook_stop(inp):
     # Whether a background job of this session is still running, kept so a cron fire,
     # whose own input carries no job list, judges "busy" the same way the waiter does.
     st["bg_live"] = background_live(inp)
+    st["bg_jobs"] = running_jobs(inp)
+    if inp.get("transcript_path"):
+        st["transcript"] = inp["transcript_path"]   # names the project, for checks with no input of their own
     if inp.get("cwd"):
         st["cwd"] = inp["cwd"]   # the project whose policy applies, for checks with no input of their own
     if st.pop("in_wake", False):

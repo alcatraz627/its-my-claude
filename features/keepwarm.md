@@ -8,7 +8,7 @@ triggers:
 related: [features/usage-speedbumps.md, features/context-retention.md]
 tier: 2
 category: features
-updated: 2026-12-15
+updated: 2026-12-18
 stale_after_days: 90
 ---
 
@@ -39,6 +39,10 @@ These come from the owner. A change that breaks one is wrong, however the tests 
   list proves something happened. A tool name or a phrase does not.
 - **Finish, checkpoint, halt** (6 December). When the owner leaves, the session finishes its
   own work, writes one checkpoint, and halts. Nothing warms after the checkpoint.
+- **No bare warm while work is open** (18 December). Every wake reads the session's ledger of
+  open work, and a wake text offers the one-word reply only when that ledger is empty.
+- **No unasked dump where the project forbids it, or an hour after the owner wrote** (18
+  December). See the two guards below.
 
 Why one session at a time: being at the desk says nothing about coming back to this chat.
 Coming back means loading its context and writing the next prompt, and with several
@@ -234,6 +238,9 @@ Each guard exists because a session was dumped too early. The incidents are unde
 | The first wake is a warm tick | it dumps only for a declared "nothing", the owner's done, or the window |
 | The usage gate is cross-checked | a 5h-only gate is not believed against a fresh low reading |
 | A busy session gets no chosen dump | a running job or open ipc ask turns a chosen dump into a warm tick |
+| A wake reads the ledger | open work means the wake names it, and never allows a bare "warm" |
+| A no-dump memory ends the order | a project memory saying "never dump" stops the dump, and the session ends |
+| A dump waits an hour after the owner wrote | a chosen dump within 60 minutes of their last typed message is a warm tick |
 | The dump text says why now | the agent may decline in one line if its own work is running |
 | Each window has an off switch | a window switched off in Switchboard no longer gates |
 | A dump counts once it ran | proven by the checkpoint index row or the skill call |
@@ -272,6 +279,42 @@ decision page (`ENDLESS_JOB` in `keepwarm.py`).
   The job keeps running. Its report waits for the owner, unless the agent ran `expect`.
 - The job list comes from the last turn's Stop input, kept as `bg_live`. So both delivery
   paths judge busy the same way.
+
+### A wake reads the ledger
+
+`ledger()` is read at every warm wake, the first and every later one, so one wrong call at the
+first wake cannot idle the whole absence (winhere-export, 9 December: 8 wakes on the word
+warm while a PR drifted into a conflict). It lists:
+
+- this session's task rows that are pending or in progress,
+- decision pages handed to the owner and not cleared (`decision-page.sh pending list`),
+  counted only when the page's `origin` names this session or its project folder, since that
+  list is shared by every session,
+- background jobs the last Stop hook saw running (`bg_jobs`, the same filter as busy), a seat
+  included,
+- an ipc ask the session owes.
+
+With any of these open, the wake text (`LEDGER_WAKE`) names the first three and asks for the
+first reversible item, and says a bare "warm" is not an answer. With none, the old texts stand,
+ending "Ledger of open work: empty." The wake event logs `ledger=<count>`. A job that finished
+since the last turn's end still shows until the next turn, as it does for busy.
+
+### A no-dump memory ends the order
+
+Before any dump or mini dump is ordered, `dump_ban()` reads the project's memory folder
+(`~/.claude/projects/<project>/memory/`, found from the transcript path, else from the working
+directory). A `feedback*.md` file whose name or description says no, never or don't, then a
+dump (`NO_DUMP_MEMORY`), forbids it. The session stops with `dump-banned` in the log, because a
+dump that would have been the last act is not worth another ping. An `/away` the owner gave is
+an ask, so it is not stopped by the memory. The memory's body is never read.
+
+### A dump waits an hour after the owner wrote
+
+`typed_at` is set when the owner's own prompt arrives, never by a job report, a wake or a
+hand-stop. A dump ordered less than `RECENT_OWNER_MIN` (60) minutes after it becomes a warm tick
+and logs `dump-held`. Not held: an `/away`, a window dump and the near-auto-compact dump, since
+the owner asked for the first and the other two have no other way out. The busy half of this
+(a live job or seat) is the existing rule above, up to the ping cap.
 
 ### The dump text says why now
 
@@ -591,6 +634,7 @@ Why each guard exists, newest first.
 
 | Date | What happened | What changed |
 |------|---------------|--------------|
+| 18 Dec | the 9 Dec fix challenged a hold only at wake 1 and trusted the agent; csync's last wake ordered a dump three times against its own no-dump memory; a dump landed on a session the owner was typing in | every wake reads the ledger; a no-dump memory ends the order; a dump waits an hour after the owner wrote |
 | 16 Dec | csync ran the same two checks on an offline Pi at each of five pings on 470k; any tool call reset the two-ping count, so it never halted | a call already made in this absence does not count as work |
 | 15 Dec | a gcc-mods mail notice read as the owner, undid v-auth's halt after its checkpoint, and five pings on 460k followed overnight | keep-warm reads the shared `automated-prompts.txt`, which now lists the mods' notices |
 | 15 Dec | local-models got six pings while its overnight tests ran and it did nothing itself | two pings with nothing happening, then checkpoint and halt (owner) |

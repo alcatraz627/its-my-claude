@@ -76,6 +76,23 @@ st = read_state("due")
 expect("the wake is recorded", st["wakes"] == 1 and st.get("in_wake") is True)
 expect("the cache clock moves", time.time() - st["last_activity"] < 5)
 
+# The waiter reads the ledger of open work at every wake: with a task open or a job running,
+# the wake names it and never allows a bare "warm".
+task_file = os.path.join(ENV["KEEPWARM_TASK_STORE"], "1.json")
+json.dump({"id": "1", "subject": "Port the parser", "status": "pending"}, open(task_file, "w"))
+state("led", last_activity=ago(53), work_at=ago(53), wakes=3)
+r = idle("led")
+expect("an open task is named in the wake", r.returncode == 2 and "Port the parser" in r.stderr)
+expect("and a later wake still allows no bare warm", "exactly one word" not in r.stderr)
+os.unlink(task_file)
+state("led2", last_activity=ago(53), work_at=ago(53), wakes=3, bg_jobs=["make build"])
+r = idle("led2")
+expect("a running job is named in the wake", r.returncode == 2 and "make build" in r.stderr and "exactly one word" not in r.stderr)
+state("led3", last_activity=ago(53), work_at=ago(53), wakes=3)
+r = idle("led3")
+expect("an empty ledger still allows the one word", r.returncode == 2 and "exactly one word: warm" in r.stderr)
+expect("and the wake event counts the ledger", [e["ledger"] for e in events("led")] == [1] and [e["ledger"] for e in events("led3")] == [0])
+
 # The wake reaches the session as a prompt, which must not read as the owner or end the ping.
 marker = os.path.join(T, "wake")
 os.makedirs(marker)

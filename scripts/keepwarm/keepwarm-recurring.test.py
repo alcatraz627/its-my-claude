@@ -84,9 +84,12 @@ def begin(sid):
     hook("hook-stop", session_id=sid)
 
 
-def fire(sid, tokens=300000, cache=45, away=None, env=None):
+def fire(sid, tokens=300000, cache=45, away=None, env=None, typed_ago=None):
     now = time.time()
-    set_state(sid, last_activity=now - cache * 60, work_at=now - (away if away is not None else cache) * 60)
+    gone = now - (away if away is not None else cache) * 60
+    # The owner last typed when the absence began, so a dump is not held back as "just wrote".
+    set_state(sid, last_activity=now - cache * 60, work_at=gone,
+              typed_at=gone if typed_ago is None else now - typed_ago * 60)
     return hook("hook-prompt", env=env, session_id=sid, prompt="[keepwarm] idle check",
                 transcript_path=transcript(tokens), cwd="/tmp/proj")
 
@@ -1026,6 +1029,113 @@ begin("r6")
 hook("hook-prompt", session_id="r6", prompt="finish up, then /core-dump")
 hook("hook-stop", session_id="r6", transcript_path=skill_transcript("r6", "core-dump", age_min=0))
 expect("a dump in the owner's turn halts the session", state("r6")["stopped"] is True and state("r6")["dumped"] is True)
+
+# Every wake reads the session's ledger of open work (open tasks, decision pages handed to the owner,
+# running jobs, an owed ipc ask). While it is not empty, no wake text allows a bare "warm".
+TASKS = ENV["KEEPWARM_TASK_STORE"]
+os.environ["KEEPWARM_TASK_STORE"] = TASKS
+task_file = os.path.join(TASKS, "1.json")
+now_ts = time.time()
+scenarios = {
+    "none": None,
+    "act": {"kind": "act", "text": "cut the release", "at": now_ts},
+    "act-served": {"kind": "act", "text": "cut the release", "at": now_ts, "served": True},
+    "hold": {"kind": "hold", "text": "hold, the schema is yours", "at": now_ts},
+    "hold-challenged": {"kind": "hold", "text": "hold, the schema is yours", "at": now_ts, "challenged": True, "ticks": 1},
+}
+for with_task in (True, False):
+    if with_task:
+        json.dump({"id": "1", "subject": "Port the parser", "status": "pending"}, open(task_file, "w"))
+    elif os.path.exists(task_file):
+        os.unlink(task_file)
+    for name, declared in scenarios.items():
+        sid = "ledger-%s-%s" % (name, with_task)
+        begin(sid)
+        if declared:
+            set_state(sid, declared=dict(declared))
+        text = ctx(fire(sid))
+        expect("%s with a task open: the wake names it" % name if with_task else "%s with nothing open: the wake says so" % name,
+               ("Port the parser" in text) if with_task else ("Ledger of open work: empty" in text))
+        expect("%s: a bare warm is %s" % (name, "never allowed with open work" if with_task else "allowed when the ledger is empty"),
+               ("exactly one word" not in text and "bare \"warm\" is not an answer" in text) if with_task
+               else ("exactly one word: warm" in text))
+        set_state(sid, stopped=True)
+if os.path.exists(task_file):
+    os.unlink(task_file)
+
+# The other ledger sources, each read by itself. A decision page counts only for the session that handed it over.
+pages = os.path.join(T, "pages")
+for slug, project in (("mine-page", "/tmp/proj"), ("their-page", "/tmp/other")):
+    os.makedirs(os.path.join(pages, slug))
+    json.dump({"origin": {"session": "x", "project": project}}, open(os.path.join(pages, slug, "config.json"), "w"))
+dp_stub = os.path.join(T, "dp.sh")
+open(dp_stub, "w").write("#!/bin/bash\nprintf 'mine-page\\ntheir-page\\n'\n")
+K.DP_SH, K.DP_REG = dp_stub, pages
+K.ipc_owed = lambda sid: False   # never the owner's live broker
+items = K.ledger("ledger-src", {"cwd": "/tmp/proj", "bg_jobs": ["make build"]})
+expect("a decision page of this project is on the ledger", any("mine-page" in i for i in items))
+expect("another project's page is not", not any("their-page" in i for i in items))
+expect("a running job is", "job running: make build" in items)
+K.DP_SH = ""
+expect("an empty ledger is empty", K.ledger("ledger-src", {"cwd": "/tmp/proj"}) == [])
+expect("a job the Stop input shows running is kept for the cron path, an endless one is not",
+       K.running_jobs({"background_tasks": [{"status": "running", "command": "make build"},
+                                            {"status": "running", "command": "npm run dev"},
+                                            {"status": "completed", "command": "sleep 1"},
+                                            {"status": "running", "description": "review seat"}]}) == ["make build", "review seat"])
+
+# A project memory that forbids unasked dumps ends the dump order. Only the name and description count.
+mem = os.path.join(T, "projects", "-tmp-proj", "memory")
+os.makedirs(mem)
+ENV["KEEPWARM_PROJECTS_DIR"] = os.path.join(T, "projects")
+K.PROJECTS_DIR = ENV["KEEPWARM_PROJECTS_DIR"]
+for text, hit in (("no-core-dumps-drive-through-compaction", True), ("never dump unasked, that wake included", True),
+                  ("Don't core-dump on your own", True), ("do not dump the session", True),
+                  ("Sessions always end in a core-dump; compaction is never a keep-warm step", False),
+                  ("User relies on /catchup and /core-dump for long sessions", False)):
+    expect("memory wording %r %s" % (text[:40], "forbids" if hit else "does not forbid"), bool(K.NO_DUMP_MEMORY.search(text)) is hit)
+
+
+def declared_done_dump(sid, **kw):
+    begin(sid)
+    set_state(sid, declared={"kind": "hold", "done": True, "text": "nothing", "at": time.time()})
+    return ctx(fire(sid, tokens=300000, cache=45, away=100, **kw))
+
+
+expect("with no such memory a declared 'nothing' dumps on the first wake", "full /core-dump" in declared_done_dump("ban-0"))
+open(os.path.join(mem, "feedback_other.md"), "w").write(
+    "---\nname: feedback_other\ndescription: Sessions always end in a core-dump\n---\nnever dump? body text is not read\n")
+expect("a memory that wants dumps does not stop one", "full /core-dump" in declared_done_dump("ban-1"))
+open(os.path.join(mem, "feedback_dumps.md"), "w").write(
+    "---\nname: feedback_dumps\ndescription: Never dump unasked, the last wake included\n---\n")
+out = declared_done_dump("ban-2")
+expect("a no-dump memory ends the order, so no wake reaches the session", "core-dump" not in out and out == "")
+expect("and the session is finished", state("ban-2")["stopped"] is True)
+expect("with an event naming the memory", any(e["ev"] == "dump-banned" and e["memory"] == "feedback_dumps.md" for e in events("ban-2")))
+begin("ban-3")
+hook("hook-stop", session_id="ban-3", transcript_path=quiet, cwd="/tmp/proj")
+set_state("ban-3", hint={"done": True, "at": time.time()})
+expect("an /away the owner gave is an ask, so it still checkpoints", "full /core-dump" in ctx(fire("ban-3", away=30, cache=10)))
+os.unlink(os.path.join(mem, "feedback_dumps.md"))
+
+# A chosen dump within an hour of the owner's last typed message is held as a warm tick.
+text = declared_done_dump("recent-0", typed_ago=10)
+expect("the owner wrote 10 minutes ago: no dump, a warm tick", "core-dump" not in text and "keeps the cache warm" in text)
+expect("and the hold is logged", any(e["ev"] == "dump-held" for e in events("recent-0")))
+expect("while the same order 90 minutes after they wrote goes through", "full /core-dump" in declared_done_dump("recent-1", typed_ago=90))
+begin("recent-2")
+set_state("recent-2", hint={"done": True, "at": time.time()})
+expect("an /away is never held", "full /core-dump" in ctx(fire("recent-2", away=30, cache=10, typed_ago=2)))
+limits(96)
+begin("recent-3")
+expect("nor is a window running out", "/core-dump mini" in ctx(fire("recent-3", away=30, cache=10, typed_ago=2)))
+limits(10)
+begin("typed-0")
+expect("the owner's prompt records when they typed", time.time() - state("typed-0")["typed_at"] < 60)
+long_ago = time.time() - 7200
+set_state("typed-0", typed_at=long_ago)
+hook("hook-prompt", session_id="typed-0", prompt="<task-notification>\n<summary>job done</summary>")
+expect("a job report does not", state("typed-0")["typed_at"] == long_ago)
 
 expect("bad hook input never blocks", subprocess.run([sys.executable, KW, "hook-prompt"], input="not json", capture_output=True, text=True, env=ENV).returncode == 0)
 finish()
