@@ -147,6 +147,21 @@ def when_cases():
     ok("reorder changes the winner", score([second, first])["rule"] == "second")
     ok("false dominates unknown inside all", when.match_when(fail_group, {}, at).applies is False)
     ok("true dominates unknown inside any", when.match_when({"any": [meter, {"from": at}]}, {}, at).applies is True)
+    work, home = {"id": "org-work", "name": "work@example.com"}, {"id": "org-home", "name": "home@example.com"}
+    on_work = {"account": {"is": "org-work", "name": "Work"}}
+    held = lambda seen, cond=on_work: when.match_when(cond, {when.ACCOUNT: seen}, at)
+    ok("a rule can follow the signed-in account, and says which", held(work).applies is True and held(work).reason == "Signed in as Work"
+       and held(home).applies is False)
+    ok("or every account but one", held(home, {"account": {"not": "org-work"}}).applies is True
+       and held(work, {"account": {"not": "org-work"}}).applies is False)
+    ok("an account that cannot be read is unknown, never a match either way", held(None).applies is None
+       and held(None, {"account": {"not": "org-work"}}).applies is None)
+    for bad in ({}, {"is": "a", "not": "b"}, {"is": "a b"}, {"is": 4}, {"is": "a", "mail": "x"}):
+        try:
+            when.validate_condition({"account": bad})
+            ok("a malformed account is refused", False, bad)
+        except when.Invalid:
+            pass
     ok("off and ended rules yield to the next row",
        score([{**first, "enabled": False}, second])["rule"] ==
        score([{**first, "end": {"until": at}}, second])["rule"] == "second")

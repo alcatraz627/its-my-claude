@@ -31,6 +31,7 @@ METERS = {
     "codex.week": "Codex week", "codex.five_hour": "Codex 5 hours",
     "claude.week.fable": "Fable week", "codex.week.astra": "Astra week",
 }
+ACCOUNT = "claude.account"
 AGENT = ("CLAUDECODE", "AI_AGENT", "CODEX_SANDBOX", "CODEX_THREAD_ID", "GCC_DISPATCH")
 ID = re.compile(r"[a-zA-Z0-9_.-]{1,80}\Z")
 METER = re.compile(r"(?:codex|claude|gemini)\.(?:week|five_hour)(?:\.[a-z0-9-]{1,48})?\Z")
@@ -215,6 +216,16 @@ def match_reset(spec, fact, at):
     return Match(live, reset_words(spec, name), sooner(edge, freshness), False, edge, start, end, freshness)
 
 
+def match_account(spec, seen):
+    if not seen:
+        return Match(None, "Signed-in account is unknown")
+    wanted = spec.get("is") or spec.get("not")
+    name = spec.get("name") or (seen["name"] if seen["id"] == wanted else "the other account")
+    if "is" in spec:
+        return Match(seen["id"] == wanted, "Signed in as " + name)
+    return Match(seen["id"] != wanted, "Not signed in as " + name)
+
+
 def match_when(condition, facts, at):
     if condition is None:
         return Match()
@@ -237,6 +248,8 @@ def match_when(condition, facts, at):
                      reading_change=sooner(*(r.reading_change for r in results)))
     if kind == "schedule":
         return match_schedule(spec, at)
+    if kind == "account":
+        return match_account(spec, facts.get(ACCOUNT))
     if kind in ("until", "from"):
         edge = instant(spec)
         live = at < edge if kind == "until" else at >= edge
@@ -431,7 +444,20 @@ def document(path):
     return doc
 
 
+def signed_in():
+    """Which claude.ai account this Mac is signed in to, or None when that cannot be read.
+
+    Claude Code writes it at sign-in. A limit belongs to the organization, so that is the identity; the
+    email is only its name. A session started before a switch still spends from the account it began on."""
+    file = Path(os.environ.get("USAGE5H_CLAUDE_JSON", str(Path.home() / ".claude.json")))
+    found = (read_json(file, {}) or {}).get("oauthAccount")
+    if not isinstance(found, dict) or not found.get("organizationUuid"):
+        return None
+    return {"id": found["organizationUuid"], "name": found.get("emailAddress") or "this account"}
+
+
 def load_facts(rows, path):
+    """The readings these rows ask about, and the signed-in account when a rule names one."""
     names = set()
 
     def visit(value):
@@ -439,6 +465,8 @@ def load_facts(rows, path):
             for key, child in value.items():
                 if key in ("meter", "reset") and isinstance(child, dict) and METER.fullmatch(child.get("id", "")):
                     names.add(child["id"])
+                elif key == "account":
+                    names.add(ACCOUNT)
                 elif isinstance(child, (dict, list)):
                     visit(child)
         elif isinstance(value, list):
@@ -446,7 +474,7 @@ def load_facts(rows, path):
                 visit(child)
 
     visit(rows)
-    return {name: read_json(path / "now" / (name + ".json")) for name in names}
+    return {name: signed_in() if name == ACCOUNT else read_json(path / "now" / (name + ".json")) for name in names}
 
 
 def snapshot_valid(snapshot, at):
@@ -608,7 +636,7 @@ def validate_reset(spec, timer=False):
 def validate_condition(condition, depth=0):
     if condition is None:
         return 0
-    fields(condition, "all any meter reset schedule until from", "condition")
+    fields(condition, "all any meter reset schedule until from account", "condition")
     require(len(condition) == 1, "A condition needs exactly one comparison or group")
     kind, spec = next(iter(condition.items()))
     if kind in ("all", "any"):
@@ -626,6 +654,12 @@ def validate_condition(condition, depth=0):
                 and type(spec.get("truncate", False)) is bool, "Meter needs one percentage comparison")
     elif kind == "reset":
         validate_reset(spec)
+    elif kind == "account":
+        fields(spec, "is not name", "account")
+        wanted = [spec[k] for k in ("is", "not") if k in spec]
+        require(len(wanted) == 1 and isinstance(wanted[0], str) and ID.fullmatch(wanted[0]), "Choose one account")
+        name = spec.get("name", "")
+        require(isinstance(name, str) and len(name) <= 120 and not any(ord(c) < 32 for c in name), "Invalid account name")
     else:
         instant(spec)
     return 1

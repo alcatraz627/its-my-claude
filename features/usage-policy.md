@@ -63,6 +63,22 @@ STRONG tier is snoozable at session scope only. A snoozed hook says so once
 per session (`hook_snoozed` in hook-common.sh); the SessionStart brief lists
 live snoozes with who, until and why.
 
+## A setting that follows the signed-in account
+
+A limit belongs to one claude.ai account, so a rule on a setting can name it:
+`{"account": {"is": "<organization id>", "name": "Work"}}`, or `not` for every
+account but that one. It joins with meters, resets and days like any other
+condition. The engine is `scripts/pol/when.py`; it reads who is signed in from
+`~/.claude.json`.
+
+- A switch counts within a minute, when the scheduler next refreshes the answers.
+- Signed out, or with the file unreadable, the plain value stands.
+- A session started before the switch still spends from the account it began on.
+
+Switchboard saves these through `Resources/lib/when_board.py settings` and
+`settings-apply`, which take Claude's limits and Fable and refuse any other
+setting. Only the owner may save a rule. No tab has a control for it yet.
+
 ## Lifecycle headers: the tune-able set
 
 persona-suggest, prefer-tmp-py-over-inline, prefer-ripgrep,
