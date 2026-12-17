@@ -24,6 +24,8 @@ When a plan, design doc or report written this session says something existing s
 
 Mixed framing ("thread the existing surfaces" here, "rebuilt" there) is resolved WITH THE OWNER into an explicit parity-or-rebuild statement before implementation; checkpoint compression otherwise resolves it toward momentum and drops the constraint.
 
+The same holds for a promise already made about the thing you change, even in an earlier session: a release note, an owner ruling in project memory, a reply ("cards wait on the phone when the Mac is away"). Before changing a feature, list those promises and run the change in each promised state, not only the state that is easy to reach (csync 3.96, 2026-12-15: every check ran with the Mac on, and Send stopped working offline).
+
 Deleting a surface silently is its own rule: `rules/no-silent-ui-surface-deletion.md`.
 
 Diagnostic: writing "X stays / unaffected / just threading" and X is in no task and no constraints entry.

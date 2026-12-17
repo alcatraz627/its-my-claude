@@ -24,6 +24,43 @@ THRESHOLD=$(jq -r '.env.CLAUDE_AUTOCOMPACT_PCT_OVERRIDE // "92"' "$HOME/.claude/
 
 marker() { printf '%s/%s' "$DIR" "$1"; }
 
+# An owner policy number, or the fallback when the key is unset or unknown.
+pol_num() {
+  local v; v=$(bash "${POL_SH:-$HOME/.claude/scripts/pol/pol.sh}" get "$1" 2>/dev/null)
+  [[ "$v" =~ ^[0-9]+$ ]] && echo "$v" || echo "$2"
+}
+
+# Why a daytime compaction should be refused, or nothing. By day an opt-in lasts a
+# set number of compactions or owner turns, whichever comes first; nights are free.
+# The night is the owner's Overnight hours from the pace settings.
+day_cap() { # sid transcript
+  local hour from to night=0
+  hour=$((10#${COMPACT_GATE_HOUR:-$(date +%H)}))
+  from=$(pol_num ops.weekpace_from_hour 22); to=$(pol_num ops.weekpace_to_hour 8)
+  if (( from == to )); then night=1
+  elif (( from > to )); then (( hour >= from || hour < to )) && night=1
+  else (( hour >= from && hour < to )) && night=1
+  fi
+  (( night )) && return 0
+  local max_c max_t done turns since
+  max_c=$(pol_num compact_gate.day_max_compactions 3); max_t=$(pol_num compact_gate.day_max_turns 20)
+  # Compactions this opt-in has already allowed: `allowed` lines after its last `on`.
+  done=$(jq -rs --arg s "$1" '[.[] | select(.sid == $s)] | (map(.ev) | rindex("on")) as $i
+           | if $i == null then 0 else (.[$i:] | map(select(.ev == "allowed")) | length) end' "$LOG" 2>/dev/null)
+  if (( max_c > 0 && ${done:-0} >= max_c )); then
+    echo "$done compactions already by day since the opt-in (cap $max_c)"; return 0
+  fi
+  if (( max_t > 0 )) && [[ -r "$2" ]]; then
+    since=$(date -u -r "$(marker "$1")" +%FT%TZ)
+    turns=$(jq -r --arg since "$since" 'select(.type == "user" and (.origin.kind? == "human") and (.isMeta | not)
+              and (.isSidechain | not) and (.timestamp // "") > $since) | 1' "$2" 2>/dev/null | wc -l | tr -d ' ')
+    if (( ${turns:-0} >= max_t )); then
+      echo "$turns owner turns by day since the opt-in (cap $max_t)"; return 0
+    fi
+  fi
+  return 0
+}
+
 # Context used, in percent, from the statusline's per-process reading (it stores
 # percent LEFT). Empty when there is no reading.
 ctx_pct() {
@@ -47,7 +84,15 @@ case "${1:-}" in
     tp=$(printf '%s' "$input" | jq -r '.transcript_path // empty' 2>/dev/null)
     if [[ "$trigger" != "auto" ]]; then log manual "$sid" transcript "$tp"; exit 0; fi
     if [[ -f "$MUTE" ]]; then log allowed "$sid" why mute transcript "$tp"; exit 0; fi
-    if [[ -n "$sid" && -f "$(marker "$sid")" ]]; then log allowed "$sid" why opted-in transcript "$tp"; exit 0; fi
+    if [[ -n "$sid" && -f "$(marker "$sid")" ]]; then
+      capped=$(day_cap "$sid" "$tp")
+      if [[ -n "$capped" ]]; then
+        log refused "$sid" why day-cap detail "$capped" transcript "$tp"
+        echo "Auto-compaction refused: $capped. Finish the current step, then offer the owner /core-dump; nights are not capped." >&2
+        exit 2
+      fi
+      log allowed "$sid" why opted-in transcript "$tp"; exit 0
+    fi
     log refused "$sid" transcript "$tp"
     echo "Auto-compaction refused: this session was not told to keep going through compaction. Run /compact yourself, or tell the agent to keep going (it runs compact-gate.sh on)." >&2
     exit 2
@@ -63,6 +108,7 @@ case "${1:-}" in
         if [[ -n "$pct" && "$pct" -ge "$THRESHOLD" ]]; then
           echo "Already past the threshold: compaction runs at the next model call, mid-task."
         fi
+        echo "By day this lasts $(pol_num compact_gate.day_max_compactions 3) compactions or $(pol_num compact_gate.day_max_turns 20) owner turns (0 = no cap); nights are not capped."
         echo "Before it runs, make the Task list and session notes current; the summary carries them."
         ;;
       off) trash "$(marker "$sid")" 2>/dev/null; log off "$sid"; echo "auto-compaction refused for ${sid:0:8}" ;;

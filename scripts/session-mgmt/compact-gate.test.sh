@@ -22,6 +22,27 @@ touch "$SB/mute"
 check "auto with mute" 0 auto s2
 evs=$(jq -r '.ev' "$SB/events.jsonl" | tr '\n' ' ')
 if [[ "$evs" == "manual refused on allowed refused off refused allowed " ]]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL log order: $evs"; fi
+
+# Daytime caps: a stand-in policy gives night 23 to 11, 2 compactions, 3 owner turns.
+rm -f "$SB/mute"
+printf '#!/bin/bash\ncase "$2" in ops.weekpace_from_hour) echo 23;; ops.weekpace_to_hour) echo 11;; compact_gate.day_max_compactions) echo 2;; compact_gate.day_max_turns) echo 3;; *) exit 3;; esac\n' > "$SB/pol.sh"
+export POL_SH="$SB/pol.sh"
+CLAUDE_CODE_SESSION_ID=s3 bash "$G" on >/dev/null
+export COMPACT_GATE_HOUR=14
+check "first day compaction passes" 0 auto s3
+check "second day compaction passes" 0 auto s3
+check "third day compaction is refused" 2 auto s3
+COMPACT_GATE_HOUR=02 check "the same chain at night passes" 0 auto s3
+CLAUDE_CODE_SESSION_ID=s3 bash "$G" on >/dev/null
+check "a fresh opt-in starts a new count" 0 auto s3
+CLAUDE_CODE_SESSION_ID=s4 bash "$G" on >/dev/null
+sleep 1
+for n in 1 2 3; do jq -cn --arg t "$(date -u +%FT%TZ)" '{type:"user",origin:{kind:"human"},timestamp:$t,message:{content:"go"}}' >> "$SB/t4.jsonl"; done
+jq -cn --arg t "$(date -u +%FT%TZ)" '{type:"user",isMeta:true,timestamp:$t,message:{content:"Stop hook feedback"}}' >> "$SB/t4.jsonl"
+jq -cn --arg tp "$SB/t4.jsonl" '{trigger:"auto",session_id:"s4",transcript_path:$tp}' | bash "$G" hook 2>/dev/null
+got=$?
+if [[ $got == 2 ]]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL three owner turns by day hit the turn cap: want 2 got $got"; fi
+unset COMPACT_GATE_HOUR POL_SH
 trash "$SB"
 echo "$pass passed, $fail failed"
 [[ $fail == 0 ]]
