@@ -12,7 +12,7 @@ import type { EngineInterface, Register, UiPressArgument } from 'claude-code'
 import type { Catchup, Decide, DecideSet, Desk, DeskCard, DeskCards, FileRow, FileSrc, SidePage, GoalView, GoalsSnap, Images, Mail, McpRow, Meter, ModRow, Msg, Place, Preset, Seat, Side, SideTab, SideTask, TaskRow } from '../types'
 import {
   CLAUDE_BIN, DP_REG, DP_URL, FILES_LEDGER, GCC, HOME, IMAGE_ID, LOGS, PATH_RE, SIDE_ID, SIDE_TABS, TRAIL_RE, VIEWS,
-  BAR_COLS, abs, absPathOf, ago, agoPhrase, appendWire, betterSrc, emptyDeskCards, fileRows, filesView, mailRows, mergeFiles, normalizeLedger, parsePinArgs, pathOfHref, pathsIn, pinPath, placesFrom, projectName, rootOf, unpinPath, resumeLines, alignRows, blockBar, clip, contextCategoryRows, topMemoryFiles, costFrom, cut, deliveryStateOf, dur, emptyDecide, emptyIdle, emptyImages, emptyMail, emptyMeter, emptySide, estTokens, fileSize, firstLine, goalCounts, headOf, hookScripts, human, imageNumsOf, initialView, isNewMail, isSideTab, isoWeek, jsonOr, linkFor, mcpFileMap, mergeFires, modNameOf, modRows, outputPathIn, overviewItems, parseMcpList, plural, pluginCost, pluginRows, serverCost, sharePct, sid8, summarizeFires, switchesOf, taskView, tilde,
+  BAR_COLS, abs, absPathOf, ago, agoPhrase, appendWire, betterSrc, emptyDeskCards, fileRows, filesView, mailRows, mergeFiles, normalizeLedger, parsePinArgs, pathOfHref, pathsIn, pinPath, placesFrom, projectName, rootOf, unpinPath, resumeLines, alignRows, blockBar, clip, contextCategoryRows, topMemoryFiles, costFrom, cut, deliveryStateOf, dur, emptyDecide, emptyIdle, emptyImages, emptyMail, emptyMeter, emptySide, estTokens, fileSize, firstLine, goalCounts, headOf, hookScripts, human, IMAGE_NAME_RE, imageNumsOf, initialView, isImagePath, isNewMail, isSideTab, isoWeek, jsonOr, linkFor, mcpFileMap, mergeFires, modNameOf, modRows, outputPathIn, overviewItems, parseMcpList, plural, pluginCost, pluginRows, serverCost, sharePct, sid8, summarizeFires, switchesOf, taskView, tilde,
 } from './lib'
 import type { El, FoundFile, Ledger, MailRow, PinScope, Switches, WireRow } from './lib'
 import { deskGet, deskLine, deskView, emptyDesk, deskTurnEnded, deskTurnStarted, refreshDesk, refreshDeskRecent, startDeskPoll } from './desk'
@@ -116,10 +116,10 @@ type Ran = { ok: boolean; out: string; err: string; code: number }
 
 // Run a gcc command and never throw: every surface draws "unavailable" rather
 // than failing its render when a script is missing or slow.
-async function run($: $T, argv: string[], opts: { cwd?: string; timeoutMs?: number } = {}): Promise<Ran> {
+async function run($: $T, argv: string[], opts: { cwd?: string; timeoutMs?: number; stdin?: string } = {}): Promise<Ran> {
   try {
     const sid = await $.session.id().catch(() => '')
-    const r = await $.process.run(argv, { cwd: opts.cwd, timeoutMs: opts.timeoutMs ?? 15_000, env: { CLAUDE_CODE_SESSION_ID: sid } })
+    const r = await $.process.run(argv, { cwd: opts.cwd, timeoutMs: opts.timeoutMs ?? 15_000, env: { CLAUDE_CODE_SESSION_ID: sid }, ...(opts.stdin !== undefined ? { stdin: opts.stdin } : {}) })
     return { ok: r.exitCode === 0, out: r.stdout ?? '', err: r.stderr ?? '', code: r.exitCode }
   } catch (e) {
     return { ok: false, out: '', err: String(e), code: -1 }
@@ -261,11 +261,13 @@ async function fileFromTool($: $T, ran: { deny?: string; isError?: boolean }, fi
   }
 }
 
-// A link in a reply was clicked: open the file itself in the browser, never a local page about it.
+// A link in a reply was clicked: open the file itself in the browser, never a local
+// page about it. A picture is shown selected in Finder instead (owner, 2026-12-16).
 async function openFileLink($: $T, href: string) {
   const path = pathOfHref(href)
   if (!path) return
-  const r = await run($, ['open', '-a', BROWSER, linkFor(path)], { timeoutMs: 8_000 })
+  const argv = isImagePath(path) ? ['open', '-R', path] : ['open', '-a', BROWSER, linkFor(path)]
+  const r = await run($, argv, { timeoutMs: 8_000 })
   if (!r.ok) $.ui.toast('Could not open ' + path + ': ' + clip(r.err || 'open failed', 80))
 }
 
@@ -354,7 +356,8 @@ async function resolvePath($: $T, token: string, cwd: string): Promise<string | 
   return ok ? joined : null
 }
 
-async function linkify($: $T, text: string, cwd: string): Promise<string> {
+// `keep` narrows which files become links; the rest stay as written.
+async function linkify($: $T, text: string, cwd: string, keep: (path: string) => boolean = () => true): Promise<string> {
   const out: string[] = []
   let last = 0
   PATH_RE.lastIndex = 0
@@ -367,7 +370,7 @@ async function linkify($: $T, text: string, cwd: string): Promise<string> {
     const token = trail ? raw.slice(0, -trail.length) : raw
     if (before === '](' || token.length < 3 || !token.includes('/')) continue
     const full = await resolvePath($, token, cwd)
-    if (!full) continue
+    if (!full || !keep(full)) continue
     out.push(text.slice(last, start))
     out.push('[' + tilde(full) + '](' + linkFor(full) + ')' + trail)
     last = start + raw.length
@@ -379,7 +382,7 @@ async function linkify($: $T, text: string, cwd: string): Promise<string> {
 
 // Fenced code stays as written; inline code that is one bare path becomes a
 // link; everything else is linkified in place.
-async function rewritePaths($: $T, text: string, cwd: string): Promise<string> {
+async function rewritePaths($: $T, text: string, cwd: string, keep: (path: string) => boolean = () => true): Promise<string> {
   const parts = text.split(/(```[\s\S]*?```)/)
   const done: string[] = []
   for (const part of parts) {
@@ -394,12 +397,13 @@ async function rewritePaths($: $T, text: string, cwd: string): Promise<string> {
         const inner = span.slice(1, -1)
         const bare = inner.replace(TRAIL_RE, '')
         if (/^(~|\.{0,2}\/|[\w-]+\/)/.test(bare) && !/\s/.test(bare) && bare.includes('/')) {
-          const full = await resolvePath($, bare, cwd)
+          const found = await resolvePath($, bare, cwd)
+          const full = found && keep(found) ? found : null
           built.push(full ? '[' + tilde(full) + '](' + linkFor(full) + ')' + inner.slice(bare.length) : span)
         } else built.push(span)
         continue
       }
-      built.push(await linkify($, span, cwd))
+      built.push(await linkify($, span, cwd, keep))
     }
     done.push(built.join(''))
   }
@@ -411,6 +415,19 @@ function logStopBlock($: $T, block: string) {
   const first = firstLine(block)
   const name = first.match(/^\[([\w:-]+)\]/)?.[1] ?? first.match(/^([A-Z][A-Z -]{3,40})/)?.[1]?.trim() ?? 'a Stop hook'
   $.ui.log('⛔ ' + name + ' sent the reply back: ' + clip(first.replace(/^\[[\w:-]+\]\s*/, ''), 140))
+}
+
+// A record made this turn (an atone, affirm, pin or proposal) is drawn on the owner's
+// screen as its box when the turn ends, so the agent never has to send a second reply
+// to show it. The creation-box gate asks for what is owed and marks each box it hands
+// over as shown, so the gate that runs after this lets the turn end; a box this could
+// not draw is still asked of the agent. Runs whether the mod is on or off, because the
+// alternative is a blocked turn.
+async function showRecordBoxes($: $T, stop: unknown) {
+  const r = await run($, ['python3', GCC + '/scripts/hooks/creation-box-stop.py', '--show'], { stdin: JSON.stringify(stop), timeoutMs: 20_000 })
+  if (!r.ok) return
+  const boxes = jsonOr<{ boxes?: { id?: string; text?: string }[] }>(r.out, {}).boxes ?? []
+  for (const b of boxes) if (typeof b.text === 'string' && b.text.trim()) $.ui.log(b.text)
 }
 
 // Continuity: the checkpoint offer after a clear or resume.
@@ -1853,18 +1870,24 @@ export const register: Register = (on, options) => {
     on('ui.render', { component: 'AssistantMessage' }, async ($, e, next) => {
       fire('ui.render.AssistantMessage')
       const text = e.props.text
-      if (!text || !/[~/]/.test(text) || !(await isOn($))) return next(e)
-      try {
-        // Paths a reply names go to the files tab. A block drawn again adds nothing new.
-        await harvestFiles($, pathsIn(text), 'text', true)
-      } catch {
-        // The files tab never gets in the way of a reply.
+      if (!text || !/[~/]/.test(text)) return next(e)
+      // Off, the mod still answers a click on a picture (owner, 2026-12-16: Finder,
+      // never the engine's viewer); only picture paths become links, the rest is untouched.
+      const isModOn = await isOn($)
+      if (!isModOn && !IMAGE_NAME_RE.test(text)) return next(e)
+      if (isModOn) {
+        try {
+          // Paths a reply names go to the files tab. A block drawn again adds nothing new.
+          await harvestFiles($, pathsIn(text), 'text', true)
+        } catch {
+          // The files tab never gets in the way of a reply.
+        }
       }
-      const rewritten = await rewritePaths($, text, await cwdOf($))
+      const rewritten = await rewritePaths($, text, await cwdOf($), isModOn ? undefined : isImagePath)
       const hrefs = fileHrefsIn(rewritten)
       if (!hrefs.length) return rewritten === text ? next(e) : next({ ...e, props: { ...e.props, text: rewritten } })
       // A reply with file links is drawn here so a plain click on one is ours: the
-      // file opens in the browser. The links are the only ones claimed; web links stay the
+      // file opens in the browser, a picture in Finder. The links are the only ones claimed; web links stay the
       // engine's, and so does a ctrl, alt or cmd click.
       const { Box, Text, Markdown } = $.ui.resolve(e) as El
       return (
@@ -2048,6 +2071,8 @@ export const register: Register = (on, options) => {
 
   on('classic.Stop', async ($, e, next) => {
     fire('classic.Stop')
+    // Before the settings hooks beneath, so the creation-box gate sees the boxes shown.
+    if (!e.agent_id) await showRecordBoxes($, e)
     const r = await next(e)
     if (e.agent_id || !(await isOn($))) return r
     // A blocked stop is not a finished turn: the same turn carries on.

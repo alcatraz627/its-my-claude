@@ -10,6 +10,8 @@ Stop hook. A turn whose Bash calls created one of these (the command ran
 atone.sh/affirm.sh/propose.sh add or i-dream pin add, and its output carries the
 new id) must end on a reply that shows a box (a ┌ line) and names each new id.
 Blocks once per distinct reply, then becomes a note so a session never wedges.
+With gcc-mods loaded the agent is not sent back: the mod runs `--show` before this
+gate, draws each box on the owner's screen, and a record shown that way is not asked for.
 Telemetry: ~/.claude/logs/creation-box-gate.jsonl. Mute: touch ~/.claude/.no-creation-box-gate
 Replay over real transcripts: creation-box-stop.py --replay <dir> [--days N]
 """
@@ -25,6 +27,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import hookpop  # noqa: E402
 
 MUTE = os.path.expanduser("~/.claude/.no-creation-box-gate")
+RECORD_BOX = os.path.expanduser("~/.claude/scripts/box/record-box.py")
 STATE = os.environ.get("CREATION_BOX_STATE", "/tmp")
 # The log feeds two weekly reviews, so it lives where a reboot does not clear it.
 LOG = os.path.join(os.environ.get("CREATION_BOX_STATE") or os.path.expanduser("~/.claude/logs"),
@@ -142,7 +145,64 @@ def warn_log(action):
         pass
 
 
+def seen_mark(sid, rid):
+    """The marker that says the owner has already been shown this record in this session."""
+    return os.path.join(STATE, f"creation-box-{sid}-shown-{rid}")
+
+
+def last_turn(inp):
+    """This turn's tool pairs and the reply just sent, or None when there is no turn."""
+    tp = inp.get("transcript_path")
+    last = None
+    for last in turns(tp) if tp and os.path.exists(tp) else []:
+        pass
+    if not last:
+        return None
+    pairs, reply = last
+    # The Stop input carries the reply just sent; the transcript lags one message
+    # at Stop time, so its copy is only the fallback. The tool pairs still come from it.
+    return pairs, inp.get("last_assistant_message") or reply
+
+
+def show():
+    """Draw the boxes this turn still owes the owner, for gcc-mods to put on screen.
+
+    Reads the Stop input on stdin and prints {"boxes": [{"kind", "id", "text"}]}.
+    Each box drawn is marked as shown, so the gate that runs after it lets the turn
+    end. A record record-box.py cannot draw is left out and unmarked, and the gate
+    still asks the agent for it.
+    """
+    boxes = []
+    try:
+        inp = json.load(sys.stdin)
+        turn = last_turn(inp) if hookpop.should_run() else None
+    except (ValueError, OSError):
+        turn = None
+    if turn:
+        pairs, reply = turn
+        sid = str(inp.get("session_id"))[:8]
+        for kind, rid in missing(created(pairs), reply):
+            if os.path.exists(seen_mark(sid, rid)):
+                continue
+            try:
+                r = subprocess.run(["python3", RECORD_BOX, rid], capture_output=True, text=True, timeout=10)
+            except (OSError, subprocess.SubprocessError):
+                continue
+            if r.returncode != 0 or not r.stdout.strip():
+                continue
+            boxes.append({"kind": kind, "id": rid, "text": r.stdout.rstrip()})
+            try:
+                open(seen_mark(sid, rid), "w").close()
+            except OSError:
+                pass
+        if boxes:
+            log({"ts": time.time(), "session": sid, "action": "shown", "ids": [b["id"] for b in boxes]})
+    print(json.dumps({"boxes": boxes}, ensure_ascii=False))
+
+
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "--show":
+        return show()
     if len(sys.argv) > 2 and sys.argv[1] == "--replay":
         days = int(sys.argv[sys.argv.index("--days") + 1]) if "--days" in sys.argv else 30
         return replay(sys.argv[2], days)
@@ -150,24 +210,19 @@ def main():
         return
     try:
         inp = json.load(sys.stdin)
-        tp = inp.get("transcript_path")
-        last = None
-        for last in turns(tp) if tp and os.path.exists(tp) else []:
-            pass
+        turn = last_turn(inp)
     except (ValueError, OSError):
         return
-    if not last:
+    if not turn:
         return
-    pairs, reply = last
-    # The Stop input carries the reply just sent; the transcript lags one message
-    # at Stop time, so its copy is only the fallback. The tool pairs still come from it.
-    reply = inp.get("last_assistant_message") or reply
+    pairs, reply = turn
     sid = str(inp.get("session_id"))[:8]
     made = created(pairs)
     miss = missing(made, reply)
     # A background task's notice wakes the agent without opening a new turn, so the same
-    # turn can end many times. A record the owner has already been shown is not asked for again.
-    seen = lambda i: os.path.join(STATE, f"creation-box-{sid}-shown-{i}")
+    # turn can end many times. A record the owner has already been shown, in the reply
+    # or by gcc-mods on screen, is not asked for again.
+    seen = lambda i: seen_mark(sid, i)
     for _, i in [m for m in made if m not in miss]:
         try:
             open(seen(i), "w").close()

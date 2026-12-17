@@ -44,6 +44,10 @@ type World = {
   rendered: string[]
   statuses: (string | undefined)[]
   runs: string[][]
+  // Transcript lines the mod logged, what the creation-box gate's --show answers, and the stdin it was given.
+  logs: string[]
+  boxes: () => string
+  stdins: string[]
   box: { text: string; cursor: number }
   files: Record<string, string>
   exists: Set<string>
@@ -88,7 +92,7 @@ const deskBody = (...states: string[]) => JSON.stringify({ replies: states.map((
 
 function world(on: On) {
   const w: World = {
-    toasts: [], fills: [], copies: [], submitted: [], commands: [], rendered: [], statuses: [], runs: [],
+    toasts: [], fills: [], copies: [], submitted: [], commands: [], rendered: [], statuses: [], runs: [], logs: [], boxes: () => '{"boxes": []}', stdins: [],
     box: { text: '', cursor: 0 }, files: {}, exists: new Set(),
     pathPy: () => ok(goalJson('USER: pick one')),
     resolve: () => miss,
@@ -140,7 +144,11 @@ function world(on: On) {
   on('session.measure', () => ({ changed: [] }))
   on('classic.SessionStart', () => ({}))
   on('session.end', ($, e) => ({ sessionId: e.sessionId }))
-  on('classic.Stop', () => ({}))
+  on('classic.Stop', () => {
+    // The settings hooks beneath, so a test can see what ran before them.
+    w.runs.push(['<settings Stop hooks>'])
+    return {}
+  })
   on('ui.toast', ($, e) => {
     w.toasts.push(e.text)
     return { value: undefined }
@@ -149,7 +157,10 @@ function world(on: On) {
     w.statuses.push((e as { text?: string }).text)
     return { value: undefined }
   })
-  on('ui.log', () => ({ value: undefined }))
+  on('ui.log', ($, e) => {
+    w.logs.push(String((e as { text?: string }).text ?? ''))
+    return { value: undefined }
+  })
   on('ui.copy', ($, e) => {
     w.copies.push(e.text)
     return { value: { isCopied: true } }
@@ -207,6 +218,10 @@ function world(on: On) {
     w.runs.push([...e.argv])
     const argv = e.argv.join(' ')
     if (argv.includes('path.py')) return w.pathPy()
+    if (argv.includes('creation-box-stop.py --show')) {
+      w.stdins.push(String(e.init?.stdin ?? ''))
+      return ok(w.boxes())
+    }
     if (argv.includes('resolve.sh')) return w.resolve()
     if (argv.includes('claude-ipc peers')) return ok('{"peers":[]}')
     if (argv.includes('claude-ipc inbox')) return ok(w.inbox())
@@ -623,6 +638,34 @@ describe('the dumped row', () => {
     expect(await (await mountBand($)).find({ key: 'row-dumped' })).toBeUndefined()
     await $.classic.SessionStart({ source: 'clear' })
     expect(await (await mountBand($)).find({ key: 'row-dumped' })).toBeUndefined()
+  })
+})
+
+describe('record boxes at the end of a turn', () => {
+  const BOX = '┌─ 📝 proposal · prop-20261216-074031-22 ──\n│  ➡️ what  Open image links in Finder\n└──\n\nbash ~/.claude/scripts/propose.sh show prop-20261216-074031-22'
+  const STOP = { session_id: 'test-session-0001', transcript_path: '/t.jsonl', last_assistant_message: 'Filed it.' }
+
+  test('a box the gate owes is drawn on screen before the Stop hooks run, with the mod off too', async ($, on) => {
+    const w = world(on)
+    w.boxes = () => JSON.stringify({ boxes: [{ kind: 'proposal', id: 'prop-20261216-074031-22', text: BOX }] })
+    await $.classic.SessionStart({ source: 'startup' })
+    await $.classic.Stop(STOP as any)
+    expect(w.logs).toEqual([BOX])
+    const order = w.runs.map(a => (a.join(' ').includes('--show') ? 'show' : a[0])).filter(x => x === 'show' || x === '<settings Stop hooks>')
+    expect(order).toEqual(['show', '<settings Stop hooks>'])
+    expect(JSON.parse(w.stdins[0]!)).toMatchObject(STOP)
+  })
+
+  test('nothing owed, a failed run, or a seat stopping draws nothing', async ($, on) => {
+    const w = world(on)
+    await $.classic.SessionStart({ source: 'startup' })
+    await $.classic.Stop(STOP as any)
+    w.boxes = () => 'not json'
+    await $.classic.Stop(STOP as any)
+    w.boxes = () => JSON.stringify({ boxes: [{ id: 'x', text: BOX }] })
+    await $.classic.Stop({ ...STOP, agent_id: 'ag-1' } as any)
+    expect(w.logs).toEqual([])
+    expect(w.stdins).toHaveLength(2)
   })
 })
 
@@ -1581,6 +1624,29 @@ describe('the side pane', () => {
       expect((await m.find({ type: 'Markdown' }))?.props.pressableLinks).toEqual([HREF])
       expect(opened(w)).toEqual([['open', '-a', 'Google Chrome', HREF]])
       expect(w.deskAsks.filter(a => a.url.includes('p='))).toEqual([])
+    })
+
+    const PIC = '/Users/alcatraz627/.claude/output/frame-1.png'
+
+    test('a click on a picture shows it selected in Finder, never in the browser', ON, async ($, on) => {
+      const w = world(on)
+      w.exists.add(PIC)
+      await $.classic.SessionStart({ source: 'startup' })
+      const m = await reply($, 'Frame: ~/.claude/output/frame-1.png and notes in ~/.claude/notes/x.md')
+      await m.press({ key: 'am-md-' + lastId, link: { href: 'file://' + PIC } })
+      expect(opened(w)).toEqual([['open', '-R', PIC]])
+    })
+
+    test('with the mod off a picture path is still ours to open, and nothing else in the reply changes', async ($, on) => {
+      const w = world(on)
+      w.exists.add(PIC)
+      await $.classic.SessionStart({ source: 'startup' })
+      const m = await reply($, 'Frame: ~/.claude/output/frame-1.png and notes in ~/.claude/notes/x.md')
+      const md = await m.find({ type: 'Markdown' })
+      expect(md?.props.pressableLinks).toEqual(['file://' + PIC])
+      expect(md?.props.text).toContain('notes in ~/.claude/notes/x.md')
+      await m.press({ key: 'am-md-' + lastId, link: { href: 'file://' + PIC } })
+      expect(opened(w)).toEqual([['open', '-R', PIC]])
     })
 
     test('a reply with no file link, or with the mod off, is left to the engine', async ($, on) => {

@@ -66,5 +66,22 @@ out=$(runm s8 "$T/s2.jsonl" "The build finished.")
 out=$(runm s9 "$T/s2.jsonl" "The build finished.")
 case "$out" in *'"decision": "block"'*) ok "another session's showing does not count" ;; *) ko "no block: $out" ;; esac
 
+# gcc-mods asks for the boxes first and draws them on screen; the gate then lets the turn end.
+# A real proposal, so record-box.py has a record to draw.
+RP="prop-20261216-074031-22"
+transcript "$T/m.jsonl" "bash ~/.claude/scripts/propose.sh add --title t" "filed $RP" "Filed it."
+shown=$(printf '{"session_id":"m1","transcript_path":"%s"}' "$T/m.jsonl" | python3 "$H" --show)
+case "$shown" in *'"id": "'$RP'"'*'┌'*) ok "--show draws the owed box from the record" ;; *) ko "--show drew nothing: $shown" ;; esac
+out=$(run m1 "$T/m.jsonl"); [ -z "$out" ] && ok "a box the mod showed is not asked of the agent" || ko "blocked after the mod showed it: $out"
+again=$(printf '{"session_id":"m1","transcript_path":"%s"}' "$T/m.jsonl" | python3 "$H" --show)
+[ "$again" = '{"boxes": []}' ] && ok "--show does not draw the same box twice" || ko "drawn twice: $again"
+out=$(run m2 "$T/m.jsonl")
+case "$out" in *'"decision": "block"'*) ok "without the mod the gate still blocks" ;; *) ko "no fallback block: $out" ;; esac
+# A record that cannot be drawn is not marked shown, so the agent is still asked for it.
+shown=$(printf '{"session_id":"m3","transcript_path":"%s"}' "$T/a.jsonl" | python3 "$H" --show)
+[ "$shown" = '{"boxes": []}' ] && ok "--show leaves out a record it cannot draw" || ko "drew a missing record: $shown"
+out=$(run m3 "$T/a.jsonl")
+case "$out" in *'"decision": "block"'*) ok "a record the mod could not draw still blocks" ;; *) ko "no block: $out" ;; esac
+
 trash "$T" >/dev/null 2>&1
 echo "---- pass=$pass fail=$fail"; [ $fail -eq 0 ]

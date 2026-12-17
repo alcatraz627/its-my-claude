@@ -71,7 +71,11 @@ The pane is not read while it is closed. The Context tab refreshes with the othe
 
 ## Clicking a file link
 
-With the mod on, a reply that holds file links is drawn by the mod, so a plain click on one of those links opens the file itself in Chrome (`file:///...`), where better-file-browser draws it. No local server is involved. The browser is `BROWSER` in `hooks/register.tsx`. Web links stay the engine's, and a ctrl, alt or cmd click still goes to the engine's own viewer, which the mods API cannot turn off.
+With the mod on, a reply that holds file links is drawn by the mod, so a plain click on one of those links opens the file itself in Chrome (`file:///...`), where better-file-browser draws it. No local server is involved. A picture (png, jpg, gif, webp, heic, tiff, bmp, svg) is shown selected in Finder instead (`open -R`). Picture links are claimed even with the mod off, so a click on one never opens the engine's viewer; with the mod off nothing else in the reply changes. The browser is `BROWSER` in `hooks/register.tsx`. Web links stay the engine's, and a ctrl, alt or cmd click still goes to the engine's own viewer, which the mods API cannot turn off.
+
+## Record boxes
+
+When a turn records an atone, affirm, pin or proposal and the reply does not show it, the mod draws the record's box (from `scripts/box/record-box.py`) as a dim transcript line under the reply, so the agent is not sent back to paste it. This runs with the mod on or off. The creation-box gate still sends the reply back for any record the mod could not draw, and in a session that does not load the mod.
 
 ## Keys and the prompt box
 

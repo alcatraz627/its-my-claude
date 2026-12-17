@@ -712,6 +712,13 @@ export function unpinPath(base: Ledger, path: string, scope: PinScope | null, ro
   return { ledger: { ...base, pins: { global, projects } }, was }
 }
 
+// A picture, by its file name. A click on one shows it selected in Finder, where it
+// can be looked at full size, instead of opening it as a page.
+const IMAGE_EXT = '\\.(?:png|jpe?g|gif|webp|heic|tiff?|bmp|svg)'
+export const isImagePath = (path: string) => new RegExp(IMAGE_EXT + '$', 'i').test(path)
+// Text that may name a picture somewhere, a cheap check before any path work.
+export const IMAGE_NAME_RE = new RegExp(IMAGE_EXT + '\\b', 'i')
+
 // A link in a reply that is a file: its absolute path, or null for anything else.
 export function pathOfHref(href: string): string | null {
   if (!href.startsWith('file://')) return null
