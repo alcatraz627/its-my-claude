@@ -6,8 +6,9 @@ how many agents are live, so the fleet slows down together instead of one of
 them being cut off mid-turn at 100%. Near the top an agent closes its current
 unit of work. When the reset is close it hibernates: it stops, keeps its cache
 warm with at most a ping or two, and wakes itself just after the reset to carry
-on. When the reset is hours away it writes a checkpoint and stops, and the work
-restarts fresh from that checkpoint (owner, 2026-12-06). Nothing is a hard wall.
+on. Pings are cheap because the window counts cache reads at list price, so it
+stays warm even with the reset hours away; only a spent window, whose pings
+would be refused, writes a checkpoint and stops. Nothing is a hard wall.
 
 Usage (hooks pass their JSON on stdin):
   usage5h.py status | pressure [--json]
@@ -57,10 +58,13 @@ WAKE_GAPS = 5             # and the later ones together with the fifth, so nobod
 OWNER_HERE_S = 1200       # a session the owner typed in this recently goes first
 DUP_RESUME_S = 1800       # a second resume this soon after the first is a duplicate
 DUMP_CTX_TOKENS = 120000  # a finished session this big is worth a core-dump
-PING_CTX_TOKENS = 150000  # below this a cold rebuild costs less than an hour of pings
-# A reset further off than this is more than one ping away, so a large session writes a
-# checkpoint and stops instead of paying pings to hold its cache (owner, 2026-12-06:
-# "around 2 hours"). A heuristic on the clock alone, never on how many sessions run.
+PING_CTX_TOKENS = 150000  # below this a fresh start from a checkpoint is cheap either way
+# The 5h limit counts tokens at list price, so a ping that re-reads the cache costs about a
+# twentieth of rebuilding it, and holding a cache is cheaper than any wait a 5h window allows.
+# Measured 2026-12-18: list-price dollars explain the window's rises with r2 0.84, raw tokens 0.54;
+# 1% of the window is about $2. Details: assets/reports/20261218-hibernate-cost/NUMBERS.md
+# A reset nearer than this counts as close: red asks for an early wake, keep-warm parks for it
+# (owner, 2026-12-06: "around 2 hours").
 HALT_RESET_MIN = 120
 MINI_PCT = 95             # past this a full /core-dump may not fit in the window; keepwarm.py uses the same line
 
@@ -229,11 +233,15 @@ def has_window():
         return False
 
 
-def halts(reset_min, ctx):
+def halts(reset_min, ctx, pct=None):
     """Should a session with work left checkpoint and stop rather than hibernate?
-    Yes when the reset is more than one ping away and the context is too big to
-    rebuild cheaply. An unknown context counts as big; an unknown reset never halts."""
-    return bool(reset_min and reset_min >= HALT_RESET_MIN and (ctx is None or ctx >= PING_CTX_TOKENS))
+
+    Only when the window is spent, so its pings would be refused and the cache would
+    die before the reset anyway, and the context is too big to rebuild cheaply. While
+    pings still run, staying warm costs less than a cold restart at any distance to
+    the reset. An unknown context counts as big; an unknown reset or reading never halts."""
+    return bool(reset_min and reset_min >= PING_MIN and (pct or 0) >= SPENT_PCT
+                and (ctx is None or ctx >= PING_CTX_TOKENS))
 
 
 def live_agents():
@@ -779,10 +787,11 @@ def cmd_plan(args):
         print("  python3 %s record --strategy finish --sid %s" % (SELF, (sid or "SID")[:8]))
         return 0
     # "hibernate" is the owner asking for it by name, which always parks in place.
-    if work != "hibernate" and halts(p.get("reset_min"), ctx):
+    if work != "hibernate" and halts(p.get("reset_min"), ctx, p.get("pct")):
         mini = (p.get("pct") or 0) >= MINI_PCT
-        print("strategy: checkpoint (the reset is %s away, more than one ping; holding this cache that long costs "
-              "more than a fresh start from a checkpoint)" % fmt_min(p.get("reset_min")))
+        print("strategy: checkpoint (the window is spent and the reset is %s away, so pings would be refused and "
+              "this cache would expire before then; a fresh start from a checkpoint is cheaper)"
+              % fmt_min(p.get("reset_min")))
         print("do:")
         print("  1. Let subagents you launched finish; start no new ones.")
         print("  2. Run CronList and CronDelete any job whose prompt starts with %s or %s, and any self-wake or "

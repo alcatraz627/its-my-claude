@@ -1,5 +1,5 @@
 ---
-brief: Agents slow down together as the 5-hour window fills. Near the top each one closes its work. A reset under two hours off means hibernate in place. A later reset means write a checkpoint and stop.
+brief: Agents slow down together as the 5-hour window fills. Near the top each one closes its work. Work left means hibernate in place with cheap pings, however far off the reset; only a spent window, which refuses pings, means write a checkpoint and stop.
 triggers:
   - tool:usage5h.py
   - topic:usage-window
@@ -64,20 +64,26 @@ Equal shares again: `touch ~/.claude/.no-usage5h-order`.
 depends on the clock and the context size alone, never on how many sessions are
 running (owner, 2026-12-06).
 
-- **checkpoint** (work is left, the reset is two hours or more away, and the
-  context is 150k tokens or more): delete any `[usage-resume]` or `[usage-carry]`
-  job and the session's own self-wakes, write the full `/core-dump` (`mini` at
-  95% and up), record `--strategy checkpoint`, and end the turn with one line
-  telling the owner to `/clear` and `/catchup` after the reset. Holding a cache
-  that long costs more than a fresh start, and peers at 90% once pinged for three
-  hours. Keep-warm sees the dump and halts the session.
-- **resume** (work is left, and the reset is under two hours off or the context
-  is small): record a note of what resumes, including deferred subagent work; arm
-  the wake (`[usage-resume]`, a one-shot cron 3 minutes after the reset); arm a
+- **checkpoint** (work is left, the window is spent at 98% or more, the reset is
+  an hour or more away, and the context is 150k tokens or more): delete any
+  `[usage-resume]` or `[usage-carry]` job and the session's own self-wakes, write
+  the `/core-dump` (`mini` at 95% and up), record `--strategy checkpoint`, and end
+  the turn with one line telling the owner to `/clear` and `/catchup` after the
+  reset. A spent window refuses pings, so the cache dies before the reset anyway.
+  Keep-warm sees the dump and halts the session.
+- **resume** (work is left and pings still run, however far off the reset is):
+  record a note of what resumes, including deferred subagent work; arm the wake
+  (`[usage-resume]`, a one-shot cron 3 minutes after the reset); arm a
   `[usage-carry]` ping every 54 minutes until the reset is within the hour; end
-  the turn with one line. A context under 150k tokens gets the wake but no pings,
-  since rebuilding it cold costs less than an hour of pings (about 0.75 of a
-  point each, measured 2026-10-22).
+  the turn with one line. A context under 150k tokens gets the wake but no pings.
+
+Why staying warm wins: the window counts tokens at list price, so a ping that
+re-reads a cached context costs about a twentieth of rebuilding it. Measured
+2026-12-18: list-price dollars explain the window's rises with r2 0.84 against
+0.54 for raw tokens; one point is about $2; 1,140 warm pings cost a median $0.10
+(0.05 of a point), a cold rebuild about $2. Even the longest wait a 5h window
+allows (four or five pings) costs less than one cold rebuild. Numbers and scripts:
+`assets/reports/20261218-hibernate-cost/NUMBERS.md`.
 - **hibernate** is resume on the owner's word, whatever the clock says.
 - **finish** (nothing is left): close out. A large context gets a full
   `/core-dump` first (owner grant 2026-10-21).

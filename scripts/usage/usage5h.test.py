@@ -219,11 +219,16 @@ check("work left with the reset one ping away plans an in-place resume with a wa
       "strategy: resume" in out and "[usage-resume]" in out and "[usage-carry]" in out, out)
 e.set(91, reset_in_min=150)
 out = e.run(["plan", "--work", "some", "--sid", "cccc2222"])
-check("a reset hours off plans a checkpoint and a stop instead", "strategy: checkpoint" in out
-      and "/core-dump" in out and "record --strategy checkpoint" in out and "/catchup" in out
-      and "CronDelete" in out and "[usage-carry]" not in out.split("CronDelete")[0], out)
-e.set(96, reset_in_min=150)
-check("a nearly spent window asks for the mini dump", "/core-dump mini" in e.run(["plan", "--work", "some", "--sid", "cccc2222"]))
+check("a reset hours off still stays warm while pings run: reads cost a twentieth of a rebuild",
+      "strategy: resume" in out and "[usage-carry]" in out, out)
+e.set(98, reset_in_min=150)
+out = e.run(["plan", "--work", "some", "--sid", "cccc2222"])
+check("a spent window hours from its reset checkpoints and stops, since its pings would be refused",
+      "strategy: checkpoint" in out and "/core-dump mini" in out and "record --strategy checkpoint" in out
+      and "/catchup" in out and "CronDelete" in out and "[usage-carry]" not in out.split("CronDelete")[0], out)
+e.set(98, reset_in_min=30)
+check("a spent window whose reset comes inside the cache's hour still stays warm",
+      "strategy: resume" in e.run(["plan", "--work", "some", "--sid", "cccc2222"]))
 e.set(91, reset_in_min=150)
 out = e.run(["plan", "--work", "hibernate", "--sid", "cccc2222"])
 check("the owner asking to hibernate still hibernates with pings", "strategy: resume" in out and "[usage-carry]" in out, out)
