@@ -1799,6 +1799,10 @@ _i_compose_add_args() {
 # ── interactive sub-flows (tty only) ────────────────────────────────────────
 _i_pause() { tui_read_tty -p "$(printf '%s↵ enter to continue%s ' "$DIM" "$RST")" _p 2>/dev/null || true; }
 
+# The fzf preview command for a schedule row. The script path is %q-quoted because
+# fzf hands this string to sh -c, which splits an unquoted path at a space.
+_i_preview_cmd() { printf 'echo {} | cut -f1 | xargs %q show' "$1"; }
+
 _i_browse() {
   local rows key act rc SELF
   SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)/$(basename "${BASH_SOURCE[0]}")"
@@ -1808,7 +1812,7 @@ _i_browse() {
     # up/down to browse, live preview shows the schedule's `show`, enter opens
     # its details; tui_pick_key renders the colored row and returns the clean name.
     key=$(printf '%s\n' "$rows" | tui_pick_key --prompt 'schedule > ' \
-          --preview "echo {} | cut -f1 | xargs $SELF show") || return 0
+          --preview "$(_i_preview_cmd "$SELF")") || return 0
     [ -n "$key" ] || return 0
     say; cmd_show "$key"; say
     while :; do

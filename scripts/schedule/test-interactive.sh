@@ -148,6 +148,11 @@ LA="$(mktemp -d)"; : > "$LA/com.alcatraz.testfake.plist"
 p1="$(GCC_SCHED_LAUNCHAGENTS="$LA" bash -c "source '$SCRIPT'; _i_plist_rows" | head -1 | cut -f1)"
 [ "$p1" = "$LA/com.alcatraz.testfake.plist" ] && pass "E6 register seeds existing plists (key=path)" || failed "E6 plist rows" "got=[$p1]"
 rm -rf "$LA"
+# E7 the browse preview survives an install folder with a space in it (fzf runs the string through sh -c)
+SP="$TMP/a folder"; mkdir -p "$SP"; printf '#!/bin/sh\necho "stub:$*"\n' > "$SP/sched.sh"; chmod +x "$SP/sched.sh"
+pv="$(run "_i_preview_cmd '$SP/sched.sh'")"
+e7="$(sh -c "${pv//\{\}/key1}" 2>&1)"
+[ "$e7" = "stub:show key1" ] && pass "E7 browse preview command quotes the script path" || failed "E7 preview path" "cmd=[$pv] got=[$e7]"
 
 echo
 echo "═══ RESULT: $P passed, $F failed ═══"

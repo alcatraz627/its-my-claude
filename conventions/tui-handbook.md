@@ -22,7 +22,7 @@ related:
   - skills/shared/bash-gotchas.md
 tier: 2
 category: conventions
-updated: 2026-11-10
+updated: 2026-12-18
 stale_after_days: 180
 ---
 
@@ -160,6 +160,7 @@ account and macOS specific (the ones that actually bit), and Tier B is general.
 | A16 | `$(tput cols)` for the window size | answers 80 whatever the window is, because its output is captured | `stty size </dev/tty`, with `tput` only as the fallback when there is no terminal. |
 | A17 | a message printed just before the screen redraws | the owner never sees it; an error looks like nothing happened | Put outcomes in a box (`tuikit.notice`) or the header. For plain prompts, wait for a key before returning. |
 | A18 | the same helper written into each tool | two tools, two legends, two dividers, drifting apart | If it draws part of a screen, it belongs in `tuikit.py`. Import it; do not copy it. |
+| A19 | `tui_confirm` (gum) called inside a `while read ... done <<<` loop | gum took its answer from the loop's input: the confirm returned "no" at once, the loop lost every remaining row, and the owner was asked only the first question | Fixed in `pick.sh` (`gum confirm </dev/tty`). Test: `bash ~/.claude/scripts/tui/pick.test.sh`. A tool that reads rows from stdin and also asks a question must read the answer from `/dev/tty`. |
 | B1 | TTY left raw after a crash mid-prompt | terminal unusable after the tool dies | fzf/gum restore on their own; for a hand-rolled `read` after gum, `stty sane` on the way out. |
 | B2 | no `SIGWINCH` redraw in a hand-rolled screen | layout corrupts on resize | Don't hand-roll, since fzf/gum handle resize. If you must, trap `WINCH` and redraw. |
 | B3 | color leaking into a pipe | escapes in captured output | Always gate via `colors.sh`; honor `NO_COLOR`. |
@@ -416,6 +417,52 @@ def flow(step):
 Testing a screen built this way: the helper's steps run under plain `subprocess` with state
 redirected to a temp folder by env vars; the tool is started through a link in another
 folder (A10); and `smoke.sh` opens each screen by its installed name, one `--keys` per step.
+
+## §12 · The owner's checklist: rules for any TUI
+
+Distilled on 2026-12-18 from the recorded mistakes about terminal tools, keeping only what the
+records support. Each rule names the check that proves it. Evidence is a record id in
+`~/.claude/atone/events.jsonl`: **Q** means the owner's own words are in the record (quoted below),
+**R** means the record reports what the owner found but the wording is the agent's. Read the
+rule, run its check, put the output in the report. The traps in §4 and the build rules in §11 still
+apply; this section is the part about proving the tool works for the person who uses it.
+
+| # | Rule | The check that proves it | Evidence |
+|---|------|--------------------------|----------|
+| C1 | Start the tool by the name typed at a prompt, never by its source path. | `smoke.sh -- NAME` exits 0, and `lint.py` shows no A10. | Q `mist-20261110-054557-fe` |
+| C2 | Open every screen a key opens, not only the first. | One `smoke.sh --keys` run per screen, each exits 0. | Q `mist-20261110-054557-fe` |
+| C3 | Size the claim to what you looked at. "Fixed", "clear" and "not mangled" are about the surface the owner sees, at the sizes they use, after a resize. | The report names the surface and the sizes; `smoke.sh --size 80x24` and the default size both pass. | Q `mist-20260625-112025-2c` |
+| C4 | Before saying a complaint is fixed, restate it in the owner's words and run a check that would have failed on it. | The report quotes the words; the check is red on the old build and green on the new one. | Q `mist-20260826-123909-57` |
+| C5 | A control works only once you used it and read the changed value back. Opening, drawing and focusing do not count. | A frame captured after the key press shows the new value. | Q `mist-20260825-154851-34` |
+| C6 | Build the surface the owner named. If you build another, say so in one sentence first. | The reply names the surface asked for and the one built. | Q `mist-20260820-000326-03` |
+| C7 | Run the built entry point in the owner's real state (the empty list, the offline user, the missing token), not a seeded fixture. | The report holds a captured run with no seeded state, plus a run on empty and odd input. | R `mist-20261210-083337-0d` |
+| C8 | Before choosing a picker, list the affordances the owner asked for (search, a typed path) and check it has each one. | Each affordance is a key or flag of the picker, and `fzf --filter` finds a row by a typed query. | R `mist-20260625-141452-03` |
+| C9 | Never replace or clear what the owner typed. A write into a prompt or field inserts at the cursor. | `rg` for replace, clear and fill modes in the tool's write calls finds none. | R `mist-20261006-082745-b9` |
+| C10 | Read a sourced library's exported names before using them; never guess a variable. | `rg 'NAME' ~/.claude/scripts/tui/colors.sh` hits for every name the tool uses. | R `mist-20260831-102928-de` |
+
+The owner's words, as the records hold them:
+
+- `mist-20261110-054557-fe`: "this happens every time an agent builds a TUI."
+- `mist-20260625-112025-2c`: "I still seee TUI data mangling."
+- `mist-20260826-123909-57`: "I can't click on ANY of them"
+- `mist-20260825-154851-34`: "the dropdown is not selectable and the preview is still mock" (a web control, quoted in the record's issue field; the rule holds for any control)
+- `mist-20260820-000326-03`: "tui please", after "because this is not the fucking claude code TUI Wizard WHAT THE FUCK ARE YOUR SMOKING"
+
+### Notes for tools that have a record
+
+| Tool | What its record holds it to |
+|------|-----------------------------|
+| `statusline.sh` (`mist-20260625-112025-2c`) | A width log does not show rendering is correct. Look at the whole bar under a resize and with colour on. |
+| `zterminal look` (`mist-20261110-054557-fe`) | Started through its link in `~/.local/bin`; the helper is found by following the link (A10). |
+| `zconvert -i` (`mist-20260625-141452-03`) | The picker must offer fuzzy search and a typed full path. |
+| `claude-ipc -i` (`mist-20261210-083337-0d`) | The offline user with no token file must still show as a row; launch it against that state. |
+| gcc-mods prompt fills (`mist-20261006-082745-b9`) | Every `prompt.fill` inserts at the cursor. |
+| `decision-page/wizard.sh` (`mist-20260820-000326-03`) | The owner may mean the harness's own wizard widget; say which one this is. Every row must be asked (A19). |
+| `ntfsutil` (`mist-20260831-102928-de`) | Colour names come from `colors.sh` exactly as it exports them. |
+
+Left out on purpose: the "never hand-roll ASCII boxes" records (`mist-20260430-120000-m00` and
+two like it) are fixtures of chat output, not TUI builds, and the three `test typo` style records
+are test data. The rule against hand-rolled screens already stands in §0 and A18.
 
 ## Cross-link index
 

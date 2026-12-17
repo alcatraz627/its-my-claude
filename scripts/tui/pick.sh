@@ -131,7 +131,9 @@ tui_confirm() {
   local prompt="${1:-Proceed?}"
   if tui_have_tty && tui_have gum; then
     local rc
-    gum confirm "$prompt"; rc=$?
+    # gum reads its answer from stdin when it can; a caller inside `while read ... done <<<` would
+    # lose its remaining rows to it and get "no" without a key press, so ask the terminal itself.
+    gum confirm "$prompt" </dev/tty; rc=$?
     stty sane 2>/dev/null || true
     return "$rc"
   elif tui_have_tty; then

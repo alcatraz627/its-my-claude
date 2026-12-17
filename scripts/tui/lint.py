@@ -27,6 +27,16 @@ def line_of(text, index):
     return text.count("\n", 0, index) + 1
 
 
+def without_comments(text):
+    """The text with every comment-only line emptied, so a usage line that mentions fzf is not a screen."""
+    return "\n".join("" if line.lstrip().startswith("#") else line for line in text.split("\n"))
+
+
+def is_library(path, text):
+    """True for a file other tools source: not executable, and no hidden --__ callbacks of its own."""
+    return not os.access(path, os.X_OK) and "--__" not in text
+
+
 def findings(path):
     """Every trap found in one file, as (line, code, what is wrong)."""
     try:
@@ -60,7 +70,7 @@ def findings(path):
         out.append((line_of(text, uses_dirname.start()), "A10", "files are looked for beside the script, which breaks when it is installed as a link"))
 
     is_shell = text.startswith("#!") and re.search(r"^#!.*\b(ba|z)?sh\b", text.splitlines()[0]) is not None
-    if is_shell and SCREEN.search(text):
+    if is_shell and not is_library(path, text) and SCREEN.search(without_comments(text)):
         if "pipefail" not in text:
             out.append((1, "A11", "no pipefail: a list command that fails in a pipe still feeds the screen an empty list"))
         if not re.search(r"screen_ready|--__feed[^\n|]*(>/dev/null)?\s*\|\||^\s*\w+=\$\([^\n]*rows\)\s*\|\|\s*exit", text, re.M):
@@ -89,7 +99,7 @@ def screens(roots):
                         text = f.read()
                 except OSError:
                     continue
-                if "fzf" in text and SCREEN.search(text) and "tui/lint.py" not in path:
+                if "fzf" in text and SCREEN.search(without_comments(text)) and "tui/lint.py" not in path:
                     found.append(path)
     return sorted(found)
 
