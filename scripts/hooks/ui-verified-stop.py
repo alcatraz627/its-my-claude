@@ -36,11 +36,25 @@ image file, no image returned by a tool, no screenshot tool call, no `lm see` or
 stays silent however the reply is worded: "verified" about a scraper, a markdown file
 or a migration was a false alarm in 14 of 24 classified fires (behaviour audit, F3).
 
+Fourth check (owner ruling 2026-12-18; a read of winhere-pim found 126 of 263 owner
+complaints in five UI classes that one frame does not catch): one frame proves a page
+rendered, not that it fits beside its siblings or that its controls work. A done-claim
+after a UI edit is held once when (a) fewer than two distinct frames were read this turn,
+or the reply never names what the subject was compared with (a sibling surface, the kit
+example, the last accepted frame, a before frame), or (b) the turn's edits added a button,
+input, select or other control and the browser driver recorded no click, key or typed text
+after the last edit for it. Each is a soft rail in Stop form (conventions/soft-rails.md):
+once per distinct reply, and the agent steps past by writing `no sibling frame: <reason>` or
+`not clicked: <reason>` in the reply, with a real reason (six words, thirty characters),
+which is logged to soft-rails.jsonl. Only a claim about the UI itself is held; a "finding is
+fixed" or "tests pass" claim in a UI-edit turn gets a note. Owner off-switch:
+hook-snooze.sh add ui-compare (or ui-controls).
+
 Heed: a later UI claim that carries the image, or a frame description, after a fire
 records heeded:true; the same shortfall again records heeded:false.
 Mute: touch ~/.claude/.no-ui-verified-gate
 """
-import datetime, hashlib, json, os, re, subprocess, sys
+import collections, datetime, hashlib, json, os, re, subprocess, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import hookpop  # noqa: E402
 if not hookpop.should_run():
@@ -65,9 +79,11 @@ recs = []
 with open(tp, errors="replace") as fh:
     for line in fh.readlines()[-4000:]:
         try:
-            recs.append(json.loads(line))
+            rec = json.loads(line)
         except ValueError:
-            pass
+            continue
+        if isinstance(rec, dict):
+            recs.append(rec)
 
 
 def content_of(r):
@@ -104,7 +120,108 @@ IMAGE_FILE = re.compile(r"\.(png|jpe?g|gif|webp|bmp|tiff?|heic)$", re.I)
 VISION_CMD = re.compile(r"(^|[\s;&|(])(lm\s+(gemini\s+)?see|claude-see)\b")
 # A tool that drives a browser page: the turn touched a live UI even without editing one.
 BROWSER_TOOL = re.compile(r"(playwright|chrome|devtools|browser|puppeteer)", re.I)
+
+# Controls an edit adds. An element is a control when its tag is a form control or a kit
+# control, it carries an interactive role, or it has a click or change handler.
+ELEMENT = re.compile(r"<([A-Za-z][\w.]*)((?:=>|[^<>])*)>")
+HTML_CONTROLS = {"button", "input", "select", "textarea", "summary"}
+KIT_CONTROL = re.compile(r"^(Icon)?Button$|^(Text|Number|Search)?Input$|^(Native)?Select$|^Checkbox$|^Radio(Group)?$|^Switch$"
+                         r"|^Toggle(Group)?$|^Dropdown(Menu)?(Trigger|Item)?$|^Combobox$|^Tabs?(Trigger)?$|^DialogTrigger$"
+                         r"|^Slider$|^TextField$")
+CONTROL_ROLE = re.compile(r"""role=["'](button|tab|switch|checkbox|radio|menuitem|combobox|option|slider)["']""")
+HANDLER = re.compile(r"\b(onClick|onChange|onKeyDown|onSubmit|@click|v-on:click|on:click)\b")
+NAME_ATTR = re.compile(r"""\b(aria-label|title|data-testid|id|name|placeholder|value|alt)=["']([^"']{1,60})["']""")
+MAX_CONTROLS = 4   # a page rewrite adds dozens; asking for a click on each would make the rail unusable
+
+
+def controls_in(text):
+    """The controls an edit's text holds, as (kind, lowercase name) pairs; name is "" when unreadable."""
+    found = []
+    for m in ELEMENT.finditer(text if isinstance(text, str) else ""):
+        tag, attrs = m.group(1), m.group(2)
+        if tag.lower() == "input" and re.search(r"""type=["']hidden["']""", attrs):
+            continue
+        if not (tag.lower() in HTML_CONTROLS or KIT_CONTROL.match(tag) or CONTROL_ROLE.search(attrs) or HANDLER.search(attrs)):
+            continue
+        n = NAME_ATTR.search(attrs)
+        name = n.group(2) if n else (re.match(r"\s*([^<{}]{1,40})", text[m.end():]) or [None, ""])[1]
+        found.append((tag.lower(), " ".join(name.split()).lower()))
+    return found
+
+
+def controls_added(name, args):
+    """The controls this Edit, MultiEdit or Write put in the file that its old text did not hold."""
+    pairs = []
+    if name == "Write":
+        pairs = [("", args.get("content"))]
+    elif name == "MultiEdit":
+        edits = args.get("edits") if isinstance(args.get("edits"), list) else []
+        pairs = [(e.get("old_string"), e.get("new_string")) for e in edits if isinstance(e, dict)]
+    else:
+        pairs = [(args.get("old_string"), args.get("new_string"))]
+    added = collections.Counter()
+    for old, new in pairs:
+        added.update(collections.Counter(controls_in(new)) - collections.Counter(controls_in(old)))
+    return list(added.elements())
+
+
+# A click, key or typed text sent through a browser driver. Reading a frame does not count.
+DRIVE_TOOL = re.compile(r"(browser_(click|type|press_key|fill_form|select_option|drag|drop)$"
+                        r"|chrome-devtools__(click|fill|fill_form|press_key|type_text|drag|upload_file)$|__form_input$)")
+CODE_TOOL = re.compile(r"(browser_evaluate|browser_run_code|evaluate_script|javascript_tool)")
+DRIVE_CODE = re.compile(r"\.(click|press|fill|check|selectOption|requestSubmit|submit)\(|dispatchEvent|keyboard\.")
+COMPUTER_ACTS = {"left_click", "right_click", "double_click", "triple_click", "key", "type", "left_click_drag", "hold_key"}
+
+
+def drives(name, args):
+    """One lowercase text blob per control interaction this tool call performs, or []."""
+    if not isinstance(args, dict):
+        return []
+    whole = json.dumps(args, ensure_ascii=False).lower()
+    if DRIVE_TOOL.search(name):
+        many = [x for k in ("fields", "elements") for x in (args.get(k) or []) if isinstance(args.get(k), list)]
+        return [json.dumps(x, ensure_ascii=False).lower() for x in many] or [whole]
+    if name.endswith("__computer") and args.get("action") in COMPUTER_ACTS:
+        return [whole]
+    if CODE_TOOL.search(name) and DRIVE_CODE.search(whole.replace("\\n", " ")):
+        return [whole]
+    return []
+
+
+# What a reply says to name the comparison behind a UI claim.
+NAMED_COMPARE = re.compile(
+    r"\b(compar(ed|ing|e)\b[^.\n]{0,60}\b(to|with|against)\b|against the|(alongside|next to|beside) the [\w -]{0,30}"
+    r"(page|screen|frame|screenshot|view|panel|table|sibling|kit|reference)|same as|sibling|kit (example|version|component)"
+    r"|last accepted|accepted (frame|version|round|render)|previous (render|frame|screenshot|round|version)"
+    r"|before and after|before/after|reference (frame|page|screenshot|render))", re.I)
+# Words that make a claim about how a UI looks or works, and words that make it about review or code.
+UI_WORD = re.compile(r"\b(pages?|screens?|layouts?|headers?|footers?|buttons?|panels?|dialogs?|drawers?|toolbars?|sidebars?|tables?"
+                     r"|cards?|chips?|icons?|toasts?|modals?|menus?|dropdowns?|tabs?|navbar|nav|padding|margins?|spacing|colou?rs?"
+                     r"|fonts?|themes?|dark|light|widths?|\d+ ?px|responsive|renders?|rendered|visual(ly)?|styles?|css|ui|forms?"
+                     r"|inputs?|fields?|badges?|logo|banner|hover|focus|alignment|aligned|overflow|clicks?|clicked|browsers?|viewports?"
+                     r"|breakpoints?|mobile|desktop|on[- ]screen|screenshots?)\b", re.I)
+NOT_UI = re.compile(r"\b(clanky|codex|argon|findings?|reviews?|reviewed|PR ?#?\d+|CI|typecheck|tests?|lint|commits?|merged?|pushed|deploy(ed|ment)?)\b", re.I)
+# A step past a rail is a sentence with a real reason, as conventions/soft-rails.md asks.
+STEP_COMPARE = re.compile(r"\bno (sibling|comparison|reference|second)( frame| surface| page| screen)?\b", re.I)
+STEP_CLICK = re.compile(r"\b(not (clicked|driven|exercised|interacted)|no (click|interaction)s?)\b", re.I)
+RAIL_LOG = os.environ.get("SOFT_RAIL_LOG", os.path.expanduser("~/.claude/logs/soft-rails.jsonl"))
+SNOOZE = os.environ.get("UI_VERIFIED_SNOOZE", os.path.join(os.path.dirname(os.path.abspath(__file__)), "hook-snooze.sh"))
+
+
+def stepped_past(pattern, text):
+    """The reason the reply gives for skipping a check (six words, thirty characters), or None."""
+    for m in pattern.finditer(text):
+        tail = re.split(r"[.\n]", text[m.end():], maxsplit=1)[0].strip(" :,;-")
+        if len(tail.split()) >= 6 and len(tail) >= 30:
+            return tail
+    return None
+
+
 last_edit, last_seen, reply = -1, -1, ""
+uses, errored = {}, set()   # tool_use id -> (name, args); ids whose result was an error
+frames = []    # (record index, label) for each image handed to the model
+added = []     # (kind, name) of each control this turn's UI edits added
+acts = []      # (record index, tool_use id, text) of each click, key or typing driven through a browser
 looked = False   # anything this turn that put a render in front of the model or the vision model
 touched_ui = False   # the turn read a UI file or drove a page, so a visual verdict is about a real UI
 for i, r in enumerate(recs[start:], start):
@@ -125,6 +242,20 @@ for i, r in enumerate(recs[start:], start):
             c = b.get("content")
             if isinstance(c, list) and any(isinstance(x, dict) and x.get("type") == "image" for x in c):
                 looked = True
+        if kind == ("assistant", "tool_use"):
+            uses[b.get("id")] = (b.get("name") or "", b.get("input") or {})
+            if b.get("name") in ("Edit", "Write", "MultiEdit") and isinstance(b.get("input"), dict) \
+                    and UI.search(b["input"].get("file_path") or ""):
+                added.extend(controls_added(b["name"], b["input"]))
+            acts.extend((i, b.get("id"), t) for t in drives(b.get("name") or "", b.get("input")))
+        elif kind == ("user", "tool_result"):
+            if b.get("is_error"):
+                errored.add(b.get("tool_use_id"))
+            c = b.get("content")
+            if isinstance(c, list) and any(isinstance(x, dict) and x.get("type") == "image" for x in c):
+                used = uses.get(b.get("tool_use_id"))
+                path = (used[1].get("file_path") or "") if used and used[0] == "Read" and isinstance(used[1], dict) else ""
+                frames.append((i, os.path.basename(path) if path else f"image#{i}"))
         if kind == ("assistant", "tool_use") and b.get("name") in ("Edit", "Write", "MultiEdit") \
                 and UI.search((b.get("input") or {}).get("file_path") or ""):
             last_edit = i
@@ -231,6 +362,118 @@ if last_seen <= last_edit:
         "the claim. rules/ui-visual-verification.md. Mute: touch ~/.claude/.no-ui-verified-gate"}))
     sys.exit(0)
 
+
+
+def rail_log(rail, action, detail):
+    try:
+        os.makedirs(os.path.dirname(RAIL_LOG), exist_ok=True)
+        with open(RAIL_LOG, "a") as f:
+            f.write(json.dumps({"ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "rail": rail, "action": action,
+                                "session": inp.get("session_id") or "", "detail": detail}, ensure_ascii=False) + "\n")
+    except OSError:
+        pass
+
+
+def snoozed(rail):
+    try:
+        return subprocess.run(["bash", SNOOZE, "check", rail], capture_output=True, timeout=5).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def compare_gap():
+    """Why the turn holds no named comparison for its subject frame, or None when it does."""
+    labels = list(dict.fromkeys(label for _, label in frames))
+    if len(labels) < 2:
+        return "Only one frame was read this turn"
+    stems = [os.path.splitext(l)[0].lower() for l in labels if not l.startswith("image#") and len(os.path.splitext(l)[0]) >= 4]
+    if NAMED_COMPARE.search(reply_text) or any(s in reply_text.lower() for s in stems):
+        return None
+    return f"{len(labels)} frames were read, but the reply never says what the subject was compared with"
+
+
+def control_gap():
+    """The controls this turn added that no browser interaction after the last edit covers."""
+    need = list(dict.fromkeys(added))[:MAX_CONTROLS]
+    pool = [t for j, tid, t in acts if j > last_edit and tid not in errored]
+    left = []
+    for kind, name in need:
+        hit = next((k for k, t in enumerate(pool) if name and name in t), None)
+        if hit is None:
+            left.append((kind, name))
+        else:
+            pool.pop(hit)
+    return left[len(pool):]    # an interaction that names no control is credited to the next uncovered one
+
+
+reply_text = re.sub(r"```.*?```", "", reply, flags=re.S)
+gaps = []     # (rail, why, how to step past)
+why = compare_gap()
+if why and not stepped_past(STEP_COMPARE, reply_text):
+    gaps.append(("ui-compare", f"{why}. One frame shows the page rendered; it does not show whether it sits right beside its "
+                 "siblings. Read a second frame (the nearest sibling surface, the kit example, the last accepted frame of this "
+                 "surface, or a before frame) and name it beside the subject, for example \"compared with the Settings page, the "
+                 "header height and padding are the same\"",
+                 "`no sibling frame: <why none exists, six words or more>`"))
+elif why:
+    rail_log("ui-compare", "step-past", stepped_past(STEP_COMPARE, reply_text))
+loose = control_gap()
+if loose and not stepped_past(STEP_CLICK, reply_text):
+    names = ", ".join(f"{k} \"{n}\"" if n else k for k, n in loose)
+    gaps.append(("ui-controls", f"This turn's edits added {names}, and the browser driver recorded no click, key or typed "
+                 "text for it after the last edit. A frame shows a control, not that it works. Click or press each one "
+                 "(browser_click, browser_press_key, browser_fill_form) and read what changed",
+                 "`not clicked: <why you could not drive it, six words or more>`"))
+elif loose:
+    rail_log("ui-controls", "step-past", stepped_past(STEP_CLICK, reply_text))
+held = []
+for g in gaps:
+    if snoozed(g[0]):
+        rail_log(g[0], "snoozed", g[1][:80])
+    else:
+        held.append(g)
+gaps = held
+# A claim like "Clanky's finding is fixed" or "tests pass" in a UI-edit turn is about review or code,
+# not about how the page looks. Only a claim about the UI itself is held; the rest gets a nudge.
+first = max(prose.rfind(c, 0, claim.start()) for c in ".!?\n|") + 1
+stops = [k for k in (prose.find(c, claim.end()) for c in ".!?\n|") if k >= 0]
+sentence = prose[first:min(stops) if stops else len(prose)]
+near = prose[max(0, claim.start() - 200):claim.end() + 200]
+ui_bound = bool(re.search(r"\b(looks (right|good|correct)|renders (correctly|fine))\b", prose, re.I)) or (
+    bool(UI_WORD.search(near)) and (bool(UI_WORD.search(sentence)) or not NOT_UI.search(sentence)))
+pending = ""
+if gaps and not ui_bound:
+    if not already_said(state + "-gapnudge"):
+        remember(state + "-gapnudge")
+        pending = ("⚠ ui-verified: the UI edit this turn has no named comparison frame or recorded click for what it added "
+                   "(" + ", ".join(g[0] for g in gaps) + "); the reply's claim reads as about review or code, so this is a note, not a hold.")
+        for rail, text, _ in gaps:
+            rail_log(rail, "nudge", text[:120])
+        try:
+            open(f"/tmp/claude-uiverified-note-{sid8}", "a").write("[ui-verified] " + " ".join(g[1] + "." for g in gaps) + "\n")
+        except OSError:
+            pass
+    gaps = []
+if gaps:
+    if already_said(state + "-gap"):
+        sys.exit(0)
+    remember(state + "-gap")
+    if os.path.exists(fired):
+        record_heed("false")
+    open(fired, "w").write("gap")
+    for rail, text, _ in gaps:
+        rail_log(rail, "block", text[:120])
+    log_row("--action", "block", "--heeded", "unknown", "--detail", "+".join(g[0] for g in gaps))
+    print(json.dumps({"decision": "block", "reason":
+        f"[ui-verified] The reply says \"{claim.group(0)}\" about a UI change, but the check behind it is incomplete. "
+        + " ".join(f"{text}." for _, text, _ in gaps)
+        + " To step past with a reason instead, write in the reply: " + " or ".join(g[2] for g in gaps)
+        + ". The hold is once per reply. rules/ui-visual-verification.md, conventions/soft-rails.md. "
+          "Owner off-switch: hook-snooze.sh add " + gaps[0][0]}))
+    sys.exit(0)
+if os.path.exists(fired) and open(fired).read().strip() == "gap":
+    record_heed("true")
+
 # An image was read after the last UI edit. Did the reply describe the frame first?
 before = prose[:claim.start()]
 SEEING = re.compile(r"\b(screenshots?|screen ?shots?|frames?|on[- ]screen|i (can )?see|i saw|i read|shows?|showing|shown"
@@ -238,9 +481,13 @@ SEEING = re.compile(r"\b(screenshots?|screen ?shots?|frames?|on[- ]screen|i (can
 if len(before.strip()) >= 80 and SEEING.search(before):
     if os.path.exists(fired):
         record_heed("true")
+    if pending:
+        print(json.dumps({"systemMessage": pending}))
     sys.exit(0)
 
 if already_said(state + "-frame"):
+    if pending:
+        print(json.dumps({"systemMessage": pending}))
     sys.exit(0)
 remember(state + "-frame")
 if os.path.exists(fired):
@@ -275,12 +522,12 @@ if n_atones >= ESCALATE_AT:
     print(json.dumps({"decision": "block", "reason":
         f"[ui-verified] {say} Blocking this time because the atone ledger holds {n_atones} UI-verification events in "
         f"the last {WINDOW_DAYS} days (shipping-css-ui-changes-without-visual-verification and siblings). "
-        "Mute: touch ~/.claude/.no-ui-verified-gate"}))
+        "Mute: touch ~/.claude/.no-ui-verified-gate" + (" " + pending if pending else "")}))
 else:
     log_row("--action", "nudge", "--heeded", "unknown", "--detail", f"{n_atones} UI atones in {WINDOW_DAYS}d")
     note = f"[ui-verified] {say} Weigh it; it is a warning. It turns into a block at {ESCALATE_AT} UI-verification atones in {WINDOW_DAYS} days (now {n_atones})."
     try:
-        open(f"/tmp/claude-uiverified-note-{sid8}", "w").write(note)
+        open(f"/tmp/claude-uiverified-note-{sid8}", "a").write(note)
     except OSError:
         pass
-    print(json.dumps({"systemMessage": f"⚠ ui-verified: UI claim without a frame description first ({n_atones} UI atones in {WINDOW_DAYS}d; blocks at {ESCALATE_AT})."}))
+    print(json.dumps({"systemMessage": f"⚠ ui-verified: UI claim without a frame description first ({n_atones} UI atones in {WINDOW_DAYS}d; blocks at {ESCALATE_AT}).{' ' + pending if pending else ''}"}))
