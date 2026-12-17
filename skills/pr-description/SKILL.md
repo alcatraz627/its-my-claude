@@ -275,8 +275,10 @@ of the changed area, right after the lead, or the line
 | Hosting and limits | `clanky-host FILE` prints the markdown; nothing from production; at most six visible. Detail: `conventions/pr-screenshots.md` |
 
 **What the body never contains.** The guard `scripts/hooks/guard-pr-body.py`
-holds the first five once, listing the offending lines, and lets the same body
-through the second time; the rest are caught by the voice pass and the review.
+holds the first four rows once, listing the offending lines, and lets the same
+body through the second time with a note. The missing-image row is the gcc-gh
+check `pr.screenshots`; the last two rows are caught by the voice pass and the
+review.
 
 | Banned | Write instead |
 |---|---|

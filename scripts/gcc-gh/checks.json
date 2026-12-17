@@ -189,7 +189,7 @@
       "escape": "send the same body again: the second send passes with a note",
       "run": "python3 ~/.claude/scripts/hooks/guard-pr-body.py",
       "tools": "^Bash$",
-      "when": "\\bgh\\s+pr\\s+(create|edit)\\b",
+      "when": "\\bgh(\\s+(-R\\s*|--repo[=\\s]\\s*)\\S+)*\\s+pr\\s+(create|edit)\\b",
       "timeout": 20
     },
     {

@@ -1,17 +1,14 @@
 #!/usr/bin/env python3
 """Holds a pull request body that is not in the shape the owner accepts.
 
-Before `gh pr create` or `gh pr edit` sends a body (--body, --body-file, or a
-heredoc through $(cat ...)), this reads it and names the lines a reviewer would
-bounce off: a Verdict line, the phrases "verification boundary" and "not verified
-by hand", a heading that counts sentences, a paragraph hard-wrapped at the editor
-margin, and a body for a UI change that shows no image and carries no
-`Screenshots: none, <why>` line. The shape itself is the output contract in
-skills/pr-description/SKILL.md; ui-pr-screenshot-nudge.sh holds the image rule
-too, and the line it accepts as a waiver is accepted here.
+Before `gh pr create` or `gh pr edit` sends a body, this names the lines a
+reviewer would bounce off: a Verdict line, "verification boundary", "not verified
+by hand", a heading that counts sentences, a hard-wrapped paragraph. The shape is
+the contract in skills/pr-description/SKILL.md; screenshots belong to the gcc-gh
+check pr.screenshots.
 
-A body is refused once, with the offending lines. The same body sent again goes
-through with a note, so a false positive cannot lock a session.
+A body is refused once, with the offending lines; the same body sent again goes
+through with a note (additionalContext, the channel gcc-gh passes on).
 Mute: GUARD_PR_BODY_OFF=1, or touch ~/.claude/.no-pr-body-gate.
 Test: python3 guard-pr-body.test.py
 """
@@ -26,8 +23,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 HOOK_ID = "guard-pr-body"
 MUTE = os.path.expanduser("~/.claude/.no-pr-body-gate")
-STATE_DIR = os.environ.get("GUARD_PR_BODY_STATE", "/tmp")
-GH = os.environ.get("GUARD_PR_BODY_GH", "gh")
+STATE_DIR = os.environ.get("GUARD_PR_BODY_STATE", os.path.expanduser("~/.claude/state/pr-body-guard"))
 MAX_BLOCKS = 1
 MAX_SHOWN = 3   # offending lines printed per rule
 
@@ -118,108 +114,48 @@ RULES = [
 ]
 
 
-# The image rule: a pull request that changes UI files shows what changed.
-
-IMAGE = re.compile(r"!\[[^\]]*\]\(|<img\b|https?://\S+\.(png|jpe?g|gif|webp|svg)\b", re.I)
-WAIVER = re.compile(r"screenshots?\s*:\s*(none|pending)\b[\s,.:;(-]+\S", re.I)
-UI_SKIP = ("/node_modules/", "/dist/", "/build/", "/.next/", "/vendor/", "/coverage/", "/tests/", "/__tests__/",
-           "/fixtures/", "/.claude/output/", "/assets/reports/", "/scratchpad/")
-UI_EXT = (".html", ".htm", ".css", ".scss", ".jsx", ".tsx", ".vue", ".svelte")
-UI_JS_DIRS = ("/page/", "/pages/", "/public/", "/static/", "/views/", "/components/", "/ui/")
-
-
-def touches_ui(files):
-    """True when any changed file is a page, style or component file (the same
-    reading ui-pr-screenshot-nudge.sh uses)."""
-    for f in files:
-        p = "/" + f
-        if any(s in p for s in UI_SKIP) or re.search(r"\.(test|spec|min)\.", p):
-            continue
-        if p.endswith(UI_EXT):
-            return True
-        if p.endswith(".js") and any(d in p for d in UI_JS_DIRS):
-            return True
-    return False
-
-
-def run(args, cwd):
-    try:
-        r = subprocess.run(args, cwd=cwd or None, capture_output=True, text=True, timeout=8)
-    except (OSError, subprocess.SubprocessError):
-        return None
-    return r.stdout if r.returncode == 0 else None
-
-
-def changed_files(verb, words, number, cwd):
-    """File names the pull request changes, or None when they cannot be found."""
-    if number:
-        out = run([GH, "pr", "diff", number, "--name-only"] + repo_flag(words), cwd)
-        return out.split() if out is not None else None
-    base = None
-    for k, w in enumerate(words):
-        if w in ("--base", "-B") and k + 1 < len(words):
-            base = words[k + 1]
-        elif w.startswith("--base="):
-            base = w[7:]
-    for ref in ([f"origin/{base}", base] if base else []) + ["origin/HEAD", "origin/main", "origin/master", "main", "master"]:
-        if run(["git", "rev-parse", "--verify", "--quiet", ref], cwd) is not None:
-            out = run(["git", "diff", "--name-only", ref + "...HEAD"], cwd)
-            return out.split() if out is not None else None
-    return None
-
-
-def repo_flag(words):
-    for k, w in enumerate(words):
-        if w in ("-R", "--repo") and k + 1 < len(words):
-            return ["-R", words[k + 1]]
-    return []
-
-
-def check_ui_image(body, files):
-    if files is None or not touches_ui(files):
-        return []
-    if IMAGE.search(body) or WAIVER.search(body):
-        return []
-    return [(0, "the pull request changes UI files and the body has no image link")]
-
-
 # Reading the command
 
+def cd_target(c, here):
+    """The directory a `cd` command moves to, or `here` when it cannot be told
+    (a variable, `cd -`, no argument)."""
+    args = [w for w in c.words()[1:] if not w.startswith("-") or w == "-"]
+    if not args or args[0] == "-" or "$" in args[0]:
+        return here
+    target = os.path.expanduser(args[0])
+    return os.path.normpath(target if os.path.isabs(target) else os.path.join(here or ".", target))
+
+
 def pr_posts(cmd, cwd):
-    """[(verb, body, files)] for each `gh pr create` or `gh pr edit` that carries a body."""
+    """[(verb, body)] for each `gh pr create` or `gh pr edit` that carries a body.
+    A relative body file is read from the directory the command's own `cd`s led
+    to, and a `-F -` body is only a heredoc fed to that gh command."""
     parse = shellparse.parse(cmd)
+    here = cwd
     out = []
     for c in parse.commands:
+        if c.name == "cd":
+            here = cd_target(c, here)
+            continue
         if c.name != "gh":
             continue
         sub = shellparse.subcommand_words(c)
         if sub[:2] not in (["pr", "create"], ["pr", "edit"]):
             continue
-        verb, words = sub[1], c.words()[1:]
-        bodies = [ghp.resolve(v, cwd) for _f, v in ghp.flag_values(words, ghp.BODY_FLAGS)]
+        words = c.words()[1:]
+        bodies = [ghp.resolve(v, here) for _f, v in ghp.flag_values(words, ghp.BODY_FLAGS)]
         for _f, v in ghp.flag_values(words, ghp.FILE_FLAGS):
             if v == "-":
-                bodies += ghp.stdin_bodies(parse)
+                bodies += [h.body for h in parse.heredocs if h.owner is not None and parse.commands[h.owner] is c]
             else:
-                got = ghp.read_file(v, cwd)
+                got = ghp.read_file(v, here)
                 if got is not None:
                     bodies.append(got)
-        bodies = [b for b in bodies if b and b.strip()]
-        if not bodies:
-            continue
-        number = None
-        if verb == "edit":
-            for w in sub[2:]:
-                m = re.fullmatch(r"\d+|https://\S+/pull/(\d+)", w)
-                if m:
-                    number = m.group(1) or w
-                    break
-        files = changed_files(verb, words, number, cwd)
-        out += [(verb, b, files) for b in bodies]
+        out += [(sub[1], b) for b in bodies if b and b.strip()]
     return out
 
 
-def findings(body, files):
+def findings(body):
     """[(rule name, why, [(line, text)])] for every rule the body trips."""
     lines = body.splitlines()
     found = []
@@ -227,10 +163,6 @@ def findings(body, files):
         hits = check(lines)
         if hits:
             found.append((name, why, hits))
-    ui = check_ui_image(body, files)
-    if ui:
-        found.append(("no-image", "UI files changed and no image: add a screenshot of the changed area (light mode, desktop), "
-                      "or the line `Screenshots: none, <reason>`. Guide: ~/.claude/conventions/pr-screenshots.md", ui))
     return found
 
 
@@ -239,7 +171,7 @@ def render(verb, found):
     for name, why, hits in found:
         out.append("- %s: %s" % (name, why))
         for n, t in hits[:MAX_SHOWN]:
-            out.append("    line %d: %s" % (n, t.strip()[:100]) if n else "    %s" % t)
+            out.append("    line %d: %s" % (n, t.strip()[:100]))
         if len(hits) > MAX_SHOWN:
             out.append("    (%d more)" % (len(hits) - MAX_SHOWN))
     out.append("The shape is in ~/.claude/skills/pr-description/SKILL.md. Fix these, then run the same command again; "
@@ -247,26 +179,31 @@ def render(verb, found):
     return "\n".join(out)
 
 
-# Once-per-body state, kept per session like guard-gh-prose.
+# Once-per-body state, one small file per session. The file name carries the whole
+# session id (hashed), and every open refuses to follow a symbolic link, so a link
+# planted at that name cannot make this hook overwrite another file.
 
 def state_path(sid):
-    return os.path.join(STATE_DIR, "claude-prbody-%s.json" % (sid or "unknown")[:8])
+    return os.path.join(STATE_DIR, "prbody-%s.json" % hashlib.sha1((sid or "unknown").encode("utf-8", "replace")).hexdigest())
 
 
 def load(sid):
     try:
-        with open(state_path(sid)) as f:
+        with os.fdopen(os.open(state_path(sid), os.O_RDONLY | os.O_NOFOLLOW)) as f:
             return json.load(f)
     except (OSError, ValueError):
         return {"seen": {}}
 
 
 def save(sid, st):
+    """True when the state was kept. A body can only be held once if this holds."""
     try:
-        with open(state_path(sid), "w") as f:
+        os.makedirs(STATE_DIR, mode=0o700, exist_ok=True)
+        with os.fdopen(os.open(state_path(sid), os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600), "w") as f:
             json.dump(st, f)
+        return True
     except OSError:
-        pass
+        return False
 
 
 def warn_log(action, detail=""):
@@ -277,6 +214,12 @@ def warn_log(action, detail=""):
         subprocess.run(args, capture_output=True, timeout=5)
     except (OSError, subprocess.SubprocessError):
         pass
+
+
+def note(text):
+    """Say something to the agent without holding the call: additionalContext is
+    what gcc-gh passes on (a systemMessage it drops)."""
+    print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": text}}))
 
 
 def main():
@@ -292,10 +235,9 @@ def main():
     if "gh" not in cmd or "pr" not in cmd:
         return 0
     try:
-        posts = pr_posts(cmd, data.get("cwd"))
         found, verb, body_all = [], None, ""
-        for v, body, files in posts:
-            f = findings(body, files)
+        for v, body in pr_posts(cmd, data.get("cwd")):
+            f = findings(body)
             if f:
                 found += f
                 verb = verb or v
@@ -311,11 +253,13 @@ def main():
     names = ", ".join(sorted({name for name, _w, _h in found}))
     if n >= MAX_BLOCKS:
         warn_log("soft", "same body sent again: " + names)
-        print(json.dumps({"systemMessage": "PR body check: this body still trips %s but was held once already, so it went "
-                          "through. Fix it in the next edit." % names}))
+        note("PR body check: this body still trips %s but was held once already, so it went through. Fix it in the next edit." % names)
         return 0
     st["seen"][digest] = n + 1
-    save(sid, st)
+    if not save(sid, st):
+        warn_log("soft", "state not kept: " + names)
+        note("PR body check: this body trips %s, but the retry state could not be saved, so it went through. Fix it in the next edit." % names)
+        return 0
     warn_log("block", names)
     sys.stderr.write(render(verb, found) + "\n")
     return 2
