@@ -92,10 +92,9 @@ def main():
         json.dump(state, f)
     os.replace(STATE + ".new", STATE)
     weeks = meterlog.climbs(9)
-    live = [r for r in weeks if r > time.time()]
-    if not live:
+    reset = meterlog.live_reset(weeks)
+    if not reset:
         raise SystemExit("no reading of this week yet")
-    reset = max(live, key=lambda r: weeks[r][-1][0])
     week = [r for r in state["rows"] if r[0] >= reset - 7 * 86400]
     models, unpriced = {}, 0
     for _, model, out, usd, _key in week:

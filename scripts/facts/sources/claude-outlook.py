@@ -29,11 +29,10 @@ def rises(weeks):
 
 
 weeks = meterlog.climbs(21)
-live = [r for r in weeks if r > time.time()]
-if not live:
+reset = meterlog.live_reset(weeks)
+if not reset:
     raise SystemExit("no reading of this week yet")
-reset = max(live, key=lambda r: weeks[r][-1][0])
-pct, days = weeks[reset][-1][1], rises(weeks)
+pct, days = weeks[reset][-1][1], rises(meterlog.same_account(weeks, reset))
 if len(days) < NEED:
     print(json.dumps({"claude.outlook": {"value": None, "why": "only %d days of use to go on" % len(days)}}))
 else:

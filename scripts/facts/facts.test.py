@@ -222,15 +222,22 @@ def meter(rows):
         f.writelines("[%s] rate_7d=%d rate_7d_resets=%d\n" % (time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(at)), p, r) for at, p, r in rows)
 noon = time.mktime(time.strptime(time.strftime("%Y-%m-%d") + " 12", "%Y-%m-%d %H"))
 this, other = int(noon + 5 * day), int(noon + 4 * day)
-past = [(noon - k * day, p, int(noon - 3 * day)) for k, p in ((10, 5), (9, 25), (8, 65), (7, 95), (6, 99), (5, 99))]
+past = [(noon - k * day, p, int(noon - 2 * day)) for k, p in ((10, 5), (9, 25), (8, 65), (7, 95), (6, 99), (5, 99))]
 meter(past + [(noon - 2 * day, 10, this), (noon - 1.9 * day, 90, other), (noon - day, 30, this), (noon - day + 60, 12, this), (noon, 50, this)])
-c, d = real("claude-outlook", FACTS_METER_LOG=log)
+c, d = real("claude-outlook", FACTS_METER_LOG=log, FACTS_WIDGETS=W)
 ok("the outlook needs five days of use before it speaks", c == 0 and d["claude.outlook"]["value"] is None, d)
-meter([(noon - 13 * day, 1, int(noon - 11 * day)), (noon - 12 * day, 11, int(noon - 11 * day))] + past + [(noon - 2 * day, 10, this), (noon - 1.9 * day, 90, other), (noon - day, 30, this), (noon - day + 60, 12, this), (noon, 50, this)])
-c, d = real("claude-outlook", FACTS_METER_LOG=log)
+meter([(noon - 13 * day, 1, int(noon - 9 * day)), (noon - 12 * day, 11, int(noon - 9 * day))] + past + [(noon - 2 * day, 10, this), (noon - 1.9 * day, 90, other), (noon - day, 30, this), (noon - day + 60, 12, this), (noon, 50, this)])
+c, d = real("claude-outlook", FACTS_METER_LOG=log, FACTS_WIDGETS=W)
 o = d["claude.outlook"].get("more") if c == 0 else {}
 ok("it uses the owner's own slowest and quickest days, keeps accounts apart, and leaves out days after a week ran out",
    (o.get("from"), o.get("slow_day"), o.get("quick_day"), o.get("days")) == (50, 10, 40, 5), d)
+with open(log, "a") as f:          # a session still on the other account rises after the switch
+    f.write("[%s] rate_7d=95 rate_7d_resets=%d\n" % (time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(noon + 60)), other))
+json.dump({"week": {"pct": 50}, "resets_at_weekly": str(this)}, open(W + "/.limits.json", "w"))
+c, d = real("claude-outlook", FACTS_METER_LOG=log, FACTS_WIDGETS=W)
+o = d["claude.outlook"].get("more") if c == 0 else {}
+ok("after an account switch it follows the account the meter shows, not the last one that rose", (o.get("from"), o.get("days")) == (50, 5), d)
+json.dump({"week": {"pct": 61}, "resets_at_weekly": "5"}, open(W + "/.limits.json", "w"))
 
 P = os.path.join(T, "projects", "p"); os.makedirs(P)
 def reply(mid, at, model, out, **u):
@@ -240,7 +247,7 @@ meter([(start + k * 3600, k * 5, this) for k in range(7)])
 rows = [reply("m%d" % k, start + k * 3600 + 60, "claude-opus-5-5", 1_000_000) for k in range(6)]
 with open(P + "/a.jsonl", "w") as f:
     f.writelines(rows + [rows[0], rows[1][:40]])
-kw = dict(FACTS_METER_LOG=log, FACTS_PROJECTS=os.path.join(T, "projects"), FACTS_ROOT=ROOT)
+kw = dict(FACTS_METER_LOG=log, FACTS_WIDGETS=W, FACTS_PROJECTS=os.path.join(T, "projects"), FACTS_ROOT=ROOT)
 c, d = real("claude-tokens", **kw)
 ok("a reply written twice is counted once, and a half-written one waits", c == 0 and d["claude.tokens"]["value"] == 6_000_000, d)
 ok("a point is worth what was spent while the meter rose", c == 0 and d["claude.point"]["value"] == 4.0, d)
