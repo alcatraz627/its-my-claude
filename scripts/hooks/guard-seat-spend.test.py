@@ -36,7 +36,16 @@ POL_BY_CWD = fake_pol("pol-by-cwd.sh", 'case "$*" in *"--cwd %s"*) echo 5;; *) e
 passed = failed = 0
 
 
-def run(payload, pol=POL_UNKNOWN, raw=None):
+def with_mode(pol, mode):
+    """A policy stand-in that answers seats.spend_gate with MODE and leaves every other key to POL.
+    mode None answers like a key the owner never set, so the hook's own default applies."""
+    answer = 'exit 3' if mode is None else 'echo %s' % mode
+    return fake_pol("pol-%s-%s.sh" % (os.path.basename(pol), mode),
+                    'case "$*" in *seats.spend_gate*) %s;; *) exec bash %s "$@";; esac\n' % (answer, pol))
+
+
+def run(payload, pol=POL_UNKNOWN, raw=None, mode="block"):
+    pol = with_mode(pol, mode)
     env = {**os.environ, "SEAT_SPEND_DIR": STATE, "SEAT_SPEND_PROJECTS": PROJ, "POL_SH": pol,
            "WARN_LOG_STORE": os.path.join(tmp, "warn.jsonl")}
     p = subprocess.run([sys.executable, HOOK], input=raw if raw is not None else json.dumps(payload),
@@ -263,6 +272,22 @@ for name, kw in (("empty stdin", {"payload": None, "raw": ""}), ("not json", {"p
     payload = kw.pop("payload")
     rc, out = run(payload, **kw)
     check("malformed never blocks: " + name, rc == 0 and not blocked(out), out)
+
+# The owner's default (2026-12-18): crossing the line notes the total and the seat runs, so an
+# away owner never stalls the queue. The note comes again only a full line's worth later.
+for seat_model, seat_effort in (("sonnet", "medium"), ("opus", "high")):
+    run(seat("nd1", seat_model, seat_effort), mode=None)
+rc, out = run(seat("nd1", "opus", "high"), mode=None)
+check("by default a crossing seat runs, never blocked", rc == 0 and not blocked(out), out)
+check("and the agent is told the total to report", "about $22.00" in out and "Say that total" in out, out)
+check("the seat that ran is counted",
+      len(json.load(open(os.path.join(STATE, [f for f in os.listdir(STATE) if "nd1" in f and f.endswith(".json")][0])))
+          .get("dispatches", [])) == 3)
+rc, out = run(seat("nd1", "sonnet", "medium"), mode=None)
+check("the next small seat under the raised line is silent", rc == 0 and out == "", out)
+for seat_model, seat_effort in (("sonnet", "medium"), ("opus", "high"), ("opus", "high")):
+    rc, out = run(seat("off1", seat_model, seat_effort), mode="off")
+check("off says nothing and blocks nothing", rc == 0 and out == "", out)
 
 print("seat-spend: %d passed, %d failed" % (passed, failed))
 sys.exit(1 if failed else 0)

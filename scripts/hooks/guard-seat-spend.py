@@ -36,6 +36,7 @@ PROJECTS = os.environ.get("SEAT_SPEND_PROJECTS", os.path.expanduser("~/.claude/p
 POL_SH = os.environ.get("POL_SH", os.path.expanduser("~/.claude/scripts/pol/pol.sh"))
 WARN_LOG = os.path.join(HERE, "warn-log.sh")
 POLICY_KEY = "seats.spend_ask_usd"
+MODE_KEY = "seats.spend_gate"
 DEFAULT_LIMIT_USD = 20.0
 QUIET_SECONDS = 90   # a seat transcript untouched this long counts as landed
 PENDING_TTL = 4 * 3600   # a held seat's approval line stays valid this long if the owner is away
@@ -213,6 +214,26 @@ def spend_limit(cwd=""):
     return DEFAULT_LIMIT_USD
 
 
+def spend_mode(cwd=""):
+    """What crossing the line does: nudge (the dispatch runs and the agent is told the total),
+    block (it waits for the owner's typed approval) or off. Nudge by default, because a block
+    stalls every queued seat while the owner is away (owner, 2026-12-18)."""
+    cmd = ["bash", POL_SH, "get", MODE_KEY, "--cwd", cwd or os.getcwd()]
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=5)
+        if r.returncode == 0:
+            v = r.stdout.strip().split()[0].lower()
+            if v in ("off", "nudge", "block"):
+                return v
+    except (OSError, IndexError, subprocess.SubprocessError):
+        pass
+    return "nudge"
+
+
+def note(msg):
+    print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": msg}}))
+
+
 def _scan_commands(cmd):
     spec = importlib.util.spec_from_file_location("shell_scan", os.path.join(HERE, "shell-scan.py"))
     mod = importlib.util.module_from_spec(spec)
@@ -356,7 +377,21 @@ def gate_dispatch(inp):
         running = running_total(state, sid, now)
         would = running + est
         approved = False
-        if would > ceiling:
+        mode = spend_mode(cwd) if would > ceiling else "nudge"
+        if would > ceiling and mode == "off":
+            pass
+        elif would > ceiling and mode == "nudge":
+            ceilings[cwd] = would + limit   # the next note comes one more line's worth later
+            state.setdefault("dispatches", []).append({"ts": now, "kind": kind, "model": fam, "effort": eff,
+                                                       "est": est, "desc": ident})
+            save(state_p, state)
+            log("nudge", sid, "running %.2f + %.2f > %.2f" % (running, est, ceiling))
+            note("[seat-spend] This %s %s/%s seat runs, and takes the session's seat spend to about $%.2f "
+                 "(past the $%.2f line). Say that total to the owner in your next reply, with one line on "
+                 "what the spend bought. If cheaper would do, drop a seat or a model tier for the next one."
+                 % (kind, fam, eff, would, ceiling))
+            return
+        elif would > ceiling:
             grants = read_grants(sentinel)
             grant = next((g for g in grants if g.get("fp") == fp), None)
             if grant:
