@@ -105,8 +105,10 @@ def main():
         # tool input, and then this call returns at launch. Read the response:
         # a launch notice means the seat is still working, so leave it for the
         # sweep instead of landing it "partial" before it has started.
-        resp = json.dumps(inp.get("tool_response") or "")
-        if re.search(r"async agent launched|working in the background", resp, re.I):
+        # The notice comes as a structured status, or as a sentence on older versions.
+        raw = inp.get("tool_response") or ""
+        launched = isinstance(raw, dict) and (raw.get("isAsync") is True or raw.get("status") == "async_launched")
+        if launched or re.search(r"async agent launched|working in the background", json.dumps(raw), re.I):
             rec["background"] = True
             tmp = rec_p + ".tmp"
             with open(tmp, "w") as f:

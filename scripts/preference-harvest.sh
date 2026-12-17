@@ -9,6 +9,9 @@
 #   --days N   look-back window for time-filtered streams (default 30)
 #   --out P    candidate file (default ~/.claude/topics/preference-candidates-YYYY-MM-DD.md)
 set -o pipefail
+# The scheduler starts jobs without homebrew on the path, where rg lives.
+export PATH="/opt/homebrew/bin:$PATH"
+command -v rg >/dev/null 2>&1 || { echo "preference-harvest: rg not found, nothing scanned" >&2; exit 1; }
 
 CLAUDE_DIR="${CLAUDE_DIR:-$HOME/.claude}"
 DAYS=30
@@ -54,6 +57,7 @@ scan_jsonl() {  # $1 path  $2 label  $3 jq-text-expr
 
 scan_text() {  # $1 label  shift; remaining = files/globs
   local label="$1"; shift
+  [ $# -gt 0 ] || return 0   # with no files, rg would search the current folder
   local hits
   hits="$(rg -iN --no-filename "$PAT" "$@" 2>/dev/null | tail -40)"
   [ -n "$hits" ] || return 0

@@ -9,7 +9,7 @@ re-running is safe. The weekly gcc session reads `telemetry report`.
 
 A "return" is the owner's next prompt after 45+ idle minutes. It is warm when
 the reply mostly read the prompt cache, cold when it mostly re-created it. Turns
-started by a "[keepwarm]" prompt are keep-warm wakes; a return after wakes that
+started by a keep-warm prompt (is_wake) are wakes; a return after wakes that
 found the cache warm counts as saved.
 
 Usage:
@@ -52,10 +52,35 @@ def prompt_text(o):
     return None
 
 
+def is_wake(text):
+    """True for a prompt keep-warm sent, not the owner.
+
+    The idle waiter's wake arrives as Stop hook feedback inside a task notification;
+    the older cron job typed a prompt that starts with the bracketed tag."""
+    head = text.lstrip()
+    return head.startswith(KEEPWARM) or (head.startswith("<task-notification>") and "Keep-warm wake " in head[:400])
+
+
 def usage_of(o):
     u = (o.get("message") or {}).get("usage") or {}
     return (u.get("input_tokens") or 0, u.get("output_tokens") or 0,
             u.get("cache_read_input_tokens") or 0, u.get("cache_creation_input_tokens") or 0)
+
+
+def fresh_usage(o, seen):
+    """What this transcript line adds to its reply's usage, and whether the reply is new.
+
+    One reply is written as several lines, one per content block, and each repeats the
+    whole usage. Counting every line made sessions look about five times their size."""
+    u = usage_of(o)
+    mid = (o.get("message") or {}).get("id")
+    if not mid:
+        return u, any(u)
+    before = seen.get(mid)
+    seen[mid] = u if before is None else tuple(max(a, b) for a, b in zip(u, before))
+    if before is None:
+        return u, any(u)
+    return tuple(max(a - b, 0) for a, b in zip(u, before)), False
 
 
 def new_row(day, sid, project):
@@ -75,6 +100,7 @@ def scan_session(path, days):
     wakes_since = 0
     in_wake = False
     pending_return = None   # a return waiting for its first assistant usage
+    seen = {}               # reply id -> usage already counted
     for line in open(path, errors="replace"):
         try:
             o = json.loads(line)
@@ -93,7 +119,7 @@ def scan_session(path, days):
                 r["project"] = project
         text = prompt_text(o)
         if text is not None:
-            if text.lstrip().startswith(KEEPWARM):
+            if is_wake(text):
                 in_wake = True
                 wakes_since += 1
                 if day in days:
@@ -107,13 +133,14 @@ def scan_session(path, days):
             continue
         if o.get("type") != "assistant":
             continue
-        i, out, cr, cc = usage_of(o)
+        (i, out, cr, cc), is_new = fresh_usage(o, seen)
         if not (i or out or cr or cc):
             continue
         if day in days:
             r = rows.setdefault(day, new_row(day, sid, project))
-            r["turns"] += 1
-            r["models"][(o.get("message") or {}).get("model") or "?"] += 1
+            if is_new:
+                r["turns"] += 1
+                r["models"][(o.get("message") or {}).get("model") or "?"] += 1
             for k, v in (("input", i), ("output", out), ("cache_read", cr), ("cache_created", cc)):
                 r["tokens"][k] += v
             if in_wake:
@@ -143,6 +170,7 @@ def scan_subagents(folder, days, rows, sid, project):
         except (OSError, ValueError):
             pass
         per_day = defaultdict(int)
+        seen = {}
         for line in open(path, errors="replace"):
             try:
                 o = json.loads(line)
@@ -155,7 +183,7 @@ def scan_subagents(folder, days, rows, sid, project):
             except ValueError:
                 continue
             if day in days:
-                i, out, cr, cc = usage_of(o)
+                (i, out, cr, cc), _ = fresh_usage(o, seen)
                 per_day[day] += i + 1.25 * cc + 0.1 * cr   # same input-equivalent unit as sessions
         for day, tok in per_day.items():
             r = rows.setdefault(day, new_row(day, sid, project))

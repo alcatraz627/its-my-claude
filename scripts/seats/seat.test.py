@@ -162,4 +162,10 @@ _mod = importlib.util.module_from_spec(importlib.util.spec_from_loader("seat_mod
 _loader.exec_module(_mod)
 expect("a deliverable path followed by a colon is read without it",
        _mod.output_path({"Deliverable": "/tmp/x/integrations.md: the caller table."}) == "/tmp/x/integrations.md")
+_ins = [_mod.parse_input(l) for l in ("/tmp/x/a.md: the rules it must follow", "`/tmp/x/a.md` the rules it must follow",
+                                      "/tmp/x/a.md:3-9 the rules it must follow")]
+expect("an input path followed by a colon or in backticks is read without them",
+       [(i["path"], i["why"], i["start"]) for i in _ins] == [
+           ("/tmp/x/a.md", "the rules it must follow", None), ("/tmp/x/a.md", "the rules it must follow", None),
+           ("/tmp/x/a.md", "the rules it must follow", "3")])
 finish()

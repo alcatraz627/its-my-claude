@@ -45,6 +45,13 @@ python3 -c 'import json,sys;print(json.dumps({"hook_event_name":"PreToolUse","to
 python3 -c 'import json,sys;print(json.dumps({"hook_event_name":"PostToolUse","tool_name":"Agent","tool_input":{"prompt":sys.argv[1]},"tool_response":"Async agent launched successfully. The agent is working in the background."}))' "$p2" | hook
 eq "a seat the harness backgrounded is not landed at launch" "$(field "$sid2" state)" "dispatched"
 eq "and is marked background for the sweep" "$(field "$sid2" background)" "True"
+hdr4=$(python3 "$HERE/seat" header --role reviewer --model sonnet --output "$SEATS_DIR/out4.md" --goal "structured launch status")
+sid4=$(printf '%s' "$hdr4" | sed -E 's/^\[seat (s-[0-9]{8}-[0-9]{6}-[0-9a-f]{4})\].*/\1/')
+p4="$hdr4
+review it"
+python3 -c 'import json,sys;print(json.dumps({"hook_event_name":"PreToolUse","tool_name":"Agent","tool_input":{"prompt":sys.argv[1],"model":"sonnet"}}))' "$p4" | hook >/dev/null
+python3 -c 'import json,sys;print(json.dumps({"hook_event_name":"PostToolUse","tool_name":"Agent","tool_input":{"prompt":sys.argv[1]},"tool_response":{"isAsync":True,"status":"async_launched","agentId":"a1","prompt":sys.argv[1]}}))' "$p4" | hook
+eq "a structured launch status does not land the seat either" "$(field "$sid4" state)" "dispatched"
 hdr3=$(python3 "$HERE/seat" header --role reviewer --model sonnet --output "$SEATS_DIR/out3.md" --goal "foreground")
 sid3=$(printf '%s' "$hdr3" | sed -E 's/^\[seat (s-[0-9]{8}-[0-9]{6}-[0-9a-f]{4})\].*/\1/')
 p3="$hdr3
@@ -55,9 +62,9 @@ eq "a foreground return still lands at once" "$(field "$sid3" state)" "landed"
 
 bare=$(python3 -c 'import json;print(json.dumps({"hook_event_name":"PreToolUse","tool_name":"Agent","tool_input":{"prompt":"x"*5000}}))')
 has "an unseated dispatch is warned, however long" "$(printf '%s' "$bare" | hook)" "seat header --role"
-eq "every dispatch is logged" "$(wc -l < "$SEATS_DIR/dispatch.jsonl" | tr -d ' ')" "4"
+eq "every dispatch is logged" "$(wc -l < "$SEATS_DIR/dispatch.jsonl" | tr -d ' ')" "5"
 has "the log records clauses" "$(head -n 1 "$SEATS_DIR/dispatch.jsonl")" '"nesting": true'
-has "weekly shows the seated share" "$(python3 "$HERE/seat" weekly)" "Agent dispatches, last 7 days: 4, seated 3 (75%)"
+has "weekly shows the seated share" "$(python3 "$HERE/seat" weekly)" "Agent dispatches, last 7 days: 5, seated 4 (80%)"
 eq "the next unseated dispatch in that session gets no hint" "$(printf '%s' "$bare" | hook)" ""
 
 trash "$SEATS_DIR" "$SEATS_DOMAIN" >/dev/null 2>&1
