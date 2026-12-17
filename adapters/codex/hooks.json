@@ -82,7 +82,7 @@
         ]
       },
       {
-        "matcher": "^Bash$|^apply_patch$",
+        "matcher": "^Bash$|^apply_patch$|^write_stdin$",
         "hooks": [
           {
             "type": "command",

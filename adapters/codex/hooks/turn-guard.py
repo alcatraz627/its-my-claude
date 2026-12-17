@@ -53,6 +53,28 @@ def success(response):
     return None
 
 
+def yielded_session(response):
+    """The id of a long command that handed control back before finishing, else None.
+
+    A command still running comes back with a session_id and no exit_code; its
+    final exit status arrives later on a write_stdin response that carries no id.
+    """
+    if isinstance(response, dict):
+        sid = response.get("session_id")
+        return sid if sid is not None and "exit_code" not in response and "exitCode" not in response else None
+    if isinstance(response, str) and "exit_code" not in response:
+        match = re.search(r'"session_id"\s*:\s*(\d+)', response)
+        return int(match.group(1)) if match else None
+    return None
+
+
+def pending_sessions(path):
+    """Yielded shell sessions in this turn whose final exit status has not landed yet."""
+    events = read_events(path)
+    settled = {event.get("session") for event in events if event.get("kind") in ("run", "attempt")}
+    return {event.get("session") for event in events if event.get("kind") == "pending"} - settled
+
+
 def post(payload):
     path = journal(payload)
     if path is None:
@@ -65,15 +87,26 @@ def post(payload):
     response = payload.get("tool_response")
     ok = success(response)
     events = []
+    if not command and args.get("session_id") is not None:
+        # Poll of a yielded session: only its final exit status settles the original run.
+        sid = args["session_id"]
+        if sid in pending_sessions(path) and ok is not None:
+            events.append({"kind": "run" if ok else "attempt", "session": sid})
+        tool = None
     if tool == "apply_patch" and ok is not False:
-        from importlib.machinery import SourceFileLoader
-        patch = SourceFileLoader("gcc_patch_parser", str(Path(__file__).with_name("pre-tool-patch.py"))).load_module()
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("gcc_patch_parser", Path(__file__).with_name("pre-tool-patch.py"))
+        patch = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(patch)
         cwd = Path(payload.get("cwd") or ".").resolve()
         for section in patch.parse(command, cwd):
             if section["action"] != "Delete File":
                 events.append({"kind": "edit", "path": str(section["move"] or section["path"])})
     elif tool == "Bash":
-        if ok is True and RUN.search(command) and not STATIC.search(command):
+        sid = yielded_session(response)
+        if sid is not None and RUN.search(command) and not STATIC.search(command):
+            events.append({"kind": "pending", "session": sid})
+        elif ok is True and RUN.search(command) and not STATIC.search(command):
             events.append({"kind": "run"})
         elif RUN.search(command) and not STATIC.search(command):
             events.append({"kind": "attempt"})

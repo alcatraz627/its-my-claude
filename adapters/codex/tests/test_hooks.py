@@ -1,6 +1,6 @@
 """Behavioral canaries for the Codex patch and completion hooks."""
 
-import importlib.machinery
+import importlib.util
 import json
 import os
 import tempfile
@@ -9,8 +9,17 @@ from pathlib import Path
 
 
 HOOKS = Path(__file__).resolve().parents[1] / "hooks"
-patch = importlib.machinery.SourceFileLoader("gcc_patch", str(HOOKS / "pre-tool-patch.py")).load_module()
-turn = importlib.machinery.SourceFileLoader("gcc_turn", str(HOOKS / "turn-guard.py")).load_module()
+
+
+def load(name, filename):
+    spec = importlib.util.spec_from_file_location(name, HOOKS / filename)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+patch = load("gcc_patch", "pre-tool-patch.py")
+turn = load("gcc_turn", "turn-guard.py")
 
 
 class HookParity(unittest.TestCase):
@@ -94,6 +103,18 @@ class HookParity(unittest.TestCase):
         self.post("apply_patch", command, {"isError": False})
         self.post("Bash", "python3 -m py_compile app.py", {"exit_code": 0})
         self.assertEqual(self.stop("Completed and verified app.py.")["decision"], "block")
+
+    def test_yielded_shell_session_final_exit_counts_as_run(self):
+        # Shapes recorded in Codex session 01a25ec8-2997-7422-aade-4f16b8661d53: a long command
+        # yields {session_id} with no exit_code, and the later write_stdin poll returns only exit_code.
+        yielded = '{"chunk_id":"b933c8","wall_time_seconds":0.25,"session_id":19380,"original_token_count":0,"output":""}'
+        final = '{"chunk_id":"b14dd4","wall_time_seconds":0.000002542,"exit_code":0,"original_token_count":596,"output":"Success\\n"}'
+        command = self.payload("*** Add File: app.py\n+print('hi')")["tool_input"]["command"]
+        self.post("apply_patch", command, {"isError": False})
+        self.post("Bash", "python3 drive.py replay", yielded)
+        self.assertEqual(self.stop("Fixed and verified the app.")["decision"], "block")
+        turn.post({"session_id": "session-a", "turn_id": "turn-a", "cwd": str(self.repo), "tool_name": "write_stdin", "tool_input": {"session_id": 19380, "chars": ""}, "tool_response": final})
+        self.assertIsNone(self.stop("Fixed and verified app.py after running it."))
 
     def test_next_work_block_once_and_waiting_passes(self):
         message = "## Doing now\n- Finish the tests"
