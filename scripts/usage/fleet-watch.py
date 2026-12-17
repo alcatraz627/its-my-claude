@@ -89,7 +89,7 @@ def rows(hours):
             if now - mtime < WORKING_S:
                 state = "working"
             elif h:
-                state = "hibernating, wake %s" % usage5h.clock((h.get("reset_epoch") or 0) + usage5h.WAKE_PAD_S)
+                state = "hibernating, wake %s" % usage5h.clock(usage5h.wakes(h))
             elif usage5h.limit_was_hit(p):
                 # The reset epoch in the limits file moves to the NEXT window once this
                 # one resets, so a cut-off older than the current window start is overdue.

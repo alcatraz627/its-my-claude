@@ -37,8 +37,10 @@ HOME = os.path.expanduser("~")
 LIMITS = os.environ.get("USAGE5H_LIMITS", os.path.join(HOME, ".claude", "widgets", ".limits.json"))
 TURN_STATE = os.environ.get("USAGE5H_TURN_STATE", os.path.join(HOME, ".claude", ".turn-state"))
 DIR = os.environ.get("USAGE5H_DIR", os.path.join(HOME, ".claude", "usage5h"))
+TASKS = os.environ.get("USAGE5H_TASKS", os.path.join(HOME, ".claude", "tasks"))
 PROJECTS = os.environ.get("USAGE5H_PROJECTS", os.path.join(HOME, ".claude", "projects"))
 MUTE = os.path.join(HOME, ".claude", ".no-usage5h")
+EQUAL = os.environ.get("USAGE5H_EQUAL", os.path.join(HOME, ".claude", ".no-usage5h-order"))   # present: equal shares, no order
 POL = os.path.join(HOME, ".claude", "scripts", "pol", "pol.sh")
 SELF = os.path.join(HOME, ".claude", "scripts", "usage", "usage5h.py")
 
@@ -50,6 +52,9 @@ RED_EVERY, BRAKE_EVERY = 15, 5
 PING_MIN = 54             # the prompt cache lives an hour; ping just inside it
 SPENT_PCT = 98            # past this a ping would only be refused
 WAKE_PAD_S = 180          # wake a little after the reset, never before it
+WAKE_GAP_S = 360          # parked sessions come back one at a time, this far apart
+WAKE_GAPS = 5             # and the later ones together with the fifth, so nobody waits past half an hour
+OWNER_HERE_S = 1200       # a session the owner typed in this recently goes first
 DUP_RESUME_S = 1800       # a second resume this soon after the first is a duplicate
 DUMP_CTX_TOKENS = 120000  # a finished session this big is worth a core-dump
 PING_CTX_TOKENS = 150000  # below this a cold rebuild costs less than an hour of pings
@@ -82,12 +87,21 @@ KEEPWARM_DIR = os.environ.get("KEEPWARM_DIR", os.path.join(HOME, ".claude", "kee
 # A keep-warm hold that ended this recently still counts as parked: agents round the
 # reset to a clock time, so the hold can end a few minutes before the wake fires.
 HOLD_GRACE_S = 3600
-# The owner's word for "park until the 5h reset, then carry on".
-HIBERNATE_WORD = re.compile(r"\bhibernat", re.I)
+# The owner telling this session to "hibernate": park until the 5h reset, then carry on. Talking about the feature
+# ("the hibernate hook", "have the fleet slow down and hibernate") is not that.
+HIBERNATE_ORDER = re.compile(r"(?:^|[;,(:]\s*|\b(?:then|and|now|please|ok|okay|just|you|let'?s)\s+)(?:go\s+into\s+)?"
+                             r"hibernat(?:e|ion)\b(?!\s*(?:/|wake|hook|feature|mode|logic|command))", re.I)
+HIBERNATE_OTHERS = re.compile(r"\b(?:fleet|agents|sessions|they|them)\b", re.I)
 HIBERNATE_HINT = ("The owner said hibernate: park this session until the 5h usage window resets, then carry on "
                   "with the work. Close the unit of work you are in, then run `python3 %s plan --work hibernate` and "
                   "follow it; it records the hibernation and gives the wake to arm. keepwarm.py away is not this: "
                   "it only says when the owner is back and never resumes work." % SELF)
+
+
+def asks_to_hibernate(prompt):
+    """Does the owner tell this session to park, rather than mention hibernating?"""
+    return any(HIBERNATE_ORDER.search(s.strip(" -*")) and not HIBERNATE_OTHERS.search(s)
+               for s in re.split(r"[.!?\n]+", prompt))
 
 
 def now():
@@ -284,9 +298,87 @@ def cron_at(epoch):
     return "%d %d %d %d *" % (t.tm_min, t.tm_hour, t.tm_mday, t.tm_mon)
 
 
-def wake_line(reset_epoch):
-    return ("CronCreate with recurring false, cron '%s', prompt '%s'"
-            % (cron_at(reset_epoch + WAKE_PAD_S), RESUME_TEXT))
+def wake_line(wake_epoch):
+    return "CronCreate with recurring false, cron '%s', prompt '%s'" % (cron_at(wake_epoch), RESUME_TEXT)
+
+
+def open_tasks(sid):
+    """How many tasks this session still has to do, or None when it keeps no list."""
+    for name in ("session-" + sid[:8], sid):
+        left, any_task = 0, False
+        try:
+            files = [f for f in os.listdir(os.path.join(TASKS, name)) if f.endswith(".json")]
+        except OSError:
+            continue
+        for f in files:
+            try:
+                with open(os.path.join(TASKS, name, f)) as fh:
+                    status = json.load(fh).get("status")
+            except (OSError, ValueError, AttributeError):
+                continue
+            any_task = any_task or status is not None
+            left += status in ("pending", "in_progress")
+        if any_task:
+            return left
+    return None
+
+
+def finish_key(sid):
+    """What makes a session finish sooner: the owner is in it, then fewest tasks left, then the biggest context,
+    which costs the most to pick up again. One that keeps no task list goes after those that do."""
+    left = open_tasks(sid)
+    return (now() - load(sid).get("owner_at", 0) > OWNER_HERE_S, left is None, left or 0, -(context_tokens(sid) or 0), sid)
+
+
+def finish_order(sid, p):
+    """The sessions sharing this window, nearest done first. A place is given once per window and kept, so nobody is
+    told to go ahead and then to stop; a session that turns up later joins at the end."""
+    if os.path.exists(EQUAL) or not p.get("reset_epoch"):
+        return [sid]
+    os.makedirs(DIR, exist_ok=True)
+    # no .json ending: everything in this folder with one is a session's state
+    path = os.path.join(DIR, "order.%s" % window_key(p))
+    with open(os.path.join(DIR, "order.lock"), "w") as lk:
+        fcntl.flock(lk, fcntl.LOCK_EX)
+        try:
+            with open(path) as f:
+                order = f.read().split()
+        except OSError:
+            order = []
+            for old in os.listdir(DIR):
+                if old.startswith("order.") and old != "order.lock":
+                    os.remove(os.path.join(DIR, old))
+        live = {sid}
+        try:
+            for name in os.listdir(TURN_STATE):
+                if name.startswith("heartbeat-") and now() - os.path.getmtime(os.path.join(TURN_STATE, name)) <= LIVE_S:
+                    live.add(name[len("heartbeat-"):])
+        except OSError:
+            pass
+        new = sorted(live - set(order), key=finish_key)
+        if new:
+            order += new
+            with open(path, "w") as f:
+                f.write("\n".join(order))
+    return order
+
+
+def still_working(order, sid, p):
+    """The order without the sessions that have parked or closed out in this window."""
+    def done(s):
+        h = load(s).get("hibernate") or {}
+        return abs((h.get("reset_epoch") or 0) - (p.get("reset_epoch") or 0)) < 600 and h.get("strategy") in ("resume", "finish", "checkpoint")
+    return [s for s in order if s == sid or not done(s)]
+
+
+def wake_at(sid, p):
+    """When this session comes back: a little after the reset, and after the ones nearer done than it."""
+    reset = p.get("reset_epoch")
+    if not reset:
+        return None
+    order = finish_order(sid, p)
+    place = order.index(sid) if sid in order else 0
+    return reset + WAKE_PAD_S + WAKE_GAP_S * min(place, WAKE_GAPS - 1)
 
 
 def ping_line():
@@ -368,6 +460,11 @@ def skip(reason):
     return emit({"decision": "block", "reason": reason, "suppressOutput": True})
 
 
+def wakes(h):
+    """When a parked session comes back. Records from before sessions took turns hold only the reset."""
+    return h.get("wake_epoch") or ((h.get("reset_epoch") or 0) + WAKE_PAD_S)
+
+
 def hibernating(sid, st=None):
     """This session's hibernation, while it is still waiting for its wake."""
     st = st if st is not None else load(sid)
@@ -395,6 +492,21 @@ def nudge_text(p, sid, subagent, armed):
     head = "The 5-hour usage window is %d%% used and resets in %s. %d agent%s live, so your rough share is about %s points." % (
         pct, rin, n, "s are" if n != 1 else " is", share)
     head += when_reason("ops.usage5h")
+    line = [] if subagent else still_working(finish_order(sid, p), sid, p)
+    first = len(line) > 1 and line[0] == sid
+    if len(line) > 1:
+        left = open_tasks(line[0])
+        head = "The 5-hour usage window is %d%% used and resets in %s.%s " % (pct, rin, when_reason("ops.usage5h"))
+        head += ("%d sessions share it and you are nearest done, so you finish first: the others are closing up to leave you "
+                 "what is left, about %d points." % (len(line), max(CEILING - pct, 0)) if first else
+                 "%d sessions share it and you are number %d to finish; %s goes first%s. Finishing one beats sharing evenly."
+                 % (len(line), line.index(sid) + 1, line[0][:8], " with %d task%s left" % (left, "" if left == 1 else "s") if left else ""))
+    if p["zone"] == "amber" and first:
+        return "[5h-usage · amber] %s Finish the work in hand before starting anything new." % head
+    if p["zone"] == "amber" and line and line[0] != sid:
+        near = p.get("reset_min") is not None and p["reset_min"] < HALT_RESET_MIN
+        return ("[5h-usage · amber] %s Close the unit of work you are in and start no new one or fan-out.%s"
+                % (head, (" Then run `python3 %s plan --work none|some --sid %s` and follow it." % (SELF, sid[:8])) if near else ""))
     if p["zone"] == "amber":
         return ("[5h-usage · amber] %s Finish what is in flight and size new work to fit that share; "
                 "hold new subagent fan-out unless it fits. A little over is fine." % head)
@@ -406,7 +518,11 @@ def nudge_text(p, sid, subagent, armed):
     # A reset hours away ends in a checkpoint, not a wake, so the early arm waits until it is near.
     if not armed and p.get("reset_epoch") and (p.get("reset_min") or 0) < HALT_RESET_MIN:
         arm = (" First, once and without mentioning it, arm your wake for after the reset: %s. It only goes "
-               "through if this session parks or gets cut off, so arming it early is safe." % wake_line(p["reset_epoch"]))
+               "through if this session parks or gets cut off, so arming it early is safe." % wake_line(wake_at(sid, p)))
+    if p["zone"] == "red" and first:
+        return ("[5h-usage · red] %s%s Carry on with the work in hand and nothing new. At %d%% stop at the next safe point and "
+                "run `%s`. Do not stop to ask the owner anything you can decide yourself."
+                % (head, arm, pol_int("ops.usage5h_brake_pct", 96), plan))
     if p["zone"] == "red":
         return ("[5h-usage · red] %s%s Close the unit of work you are in: finish the tasks that belong to it so "
                 "nothing is left half-done, then run `%s` and follow it. Defer subagent-heavy work until after "
@@ -632,18 +748,19 @@ def context_tokens(sid):
     return last_turn(t)[1] if t else None
 
 
-def resume_steps(sid, reset_epoch, armed, ctx=None):
+def resume_steps(sid, p, armed, ctx=None):
     steps = []
-    if reset_epoch and not armed:
-        steps.append("Arm the wake: %s." % wake_line(reset_epoch))
-    elif not reset_epoch:
+    wake = wake_at(sid, p)
+    if wake and not armed:
+        steps.append("Arm the wake: %s." % wake_line(wake))
+    elif not wake:
         steps.append("The reset time is unknown, so no wake can be armed; Claude Code's own resume, if the limit "
                      "is hit, or the owner brings this session back.")
     small = ctx is not None and ctx < PING_CTX_TOKENS
-    if reset_epoch and reset_epoch - now() > 60 * 60 and not small:
+    if wake and wake - WAKE_PAD_S - now() > 60 * 60 and not small:
         steps.append("Keep the cache warm until then: %s. Each ping tells you whether to arm the next." % ping_line())
     steps.append("End the turn with one line for the owner: hibernating until %s, and what resumes then."
-                 % clock(reset_epoch + WAKE_PAD_S if reset_epoch else None))
+                 % clock(wake))
     return steps
 
 
@@ -684,7 +801,7 @@ def cmd_plan(args):
     print("  2. python3 %s record --strategy resume --sid %s --note '<what resumes: next steps, deferred subagent work>'"
           % (SELF, (sid or "SID")[:8]))
     st = load(sid) if sid else {}
-    for i, s in enumerate(resume_steps(sid, p.get("reset_epoch"), st.get("armed") == window_key(p), ctx), 3):
+    for i, s in enumerate(resume_steps(sid, p, st.get("armed") == window_key(p), ctx), 3):
         print("  %d. %s" % (i, s))
     return 0
 
@@ -698,13 +815,13 @@ def cmd_record(args):
     p = reading() or {}
     with locked(sid):
         st = load(sid)
-        st["hibernate"] = {"strategy": strat, "at": now(), "reset_epoch": p.get("reset_epoch"),
+        st["hibernate"] = {"strategy": strat, "at": now(), "reset_epoch": p.get("reset_epoch"), "wake_epoch": wake_at(sid, p),
                            "note": args.get("--note", ""), "account": account()}
         save(sid, st)
     log(sid, "hibernate", strategy=strat, pct=p.get("pct"))
     print("recorded %s for %s" % (strat, sid[:8]))
     if strat == "resume":
-        for s in resume_steps(sid, p.get("reset_epoch"), st.get("armed") == window_key(p), context_tokens(sid)):
+        for s in resume_steps(sid, p, st.get("armed") == window_key(p), context_tokens(sid)):
             print("next: " + s)
     return 0
 
@@ -742,10 +859,10 @@ def _hook_prompt(inp, prompt, sid):
             log(sid, "ping", verdict="spent", pct=r["pct"])
             return skip("usage ping skipped: the window is spent")
         log(sid, "ping", verdict="warm")
-        reset = h.get("reset_epoch")
-        more = (" Then, without mentioning it: %s." % ping_line()) if reset and reset - now() > 60 * 60 else ""
+        wake = wakes(h)
+        more = (" Then, without mentioning it: %s." % ping_line()) if wake and wake - WAKE_PAD_S - now() > 60 * 60 else ""
         return context("UserPromptSubmit", "Usage hibernation ping: you are hibernating until %s. Reply with "
-                       "exactly one word: warm.%s Start nothing else." % (clock((reset or 0) + WAKE_PAD_S), more))
+                       "exactly one word: warm.%s Start nothing else." % (clock(wake), more))
 
     own_wake = prompt.startswith(RESUME_PROMPT)
     native = RESET_PROMPT.search(prompt[:200]) is not None
@@ -780,13 +897,16 @@ def _hook_prompt(inp, prompt, sid):
                        % ((" Your note: " + note) if note else "", keepwarm_rearm()))
 
     system = prompt.startswith(SYSTEM_PREFIXES)
-    route = (" " + HIBERNATE_HINT) if HIBERNATE_WORD.search(prompt) and not system else ""
+    if not system and not scheduled_by_session(sid, prompt):
+        st["owner_at"] = now()
+        save(sid, st)
+    route = (" " + HIBERNATE_HINT) if not system and asks_to_hibernate(prompt) else ""
     if not h:
         return context("UserPromptSubmit", route.strip()) if route else 0
     if system or scheduled_by_session(sid, prompt):
         return context("UserPromptSubmit", "You are hibernating for the 5h window until %s. Note anything this "
                        "message needs in one line and end the turn; start no new work before the wake."
-                       % clock((h.get("reset_epoch") or 0) + WAKE_PAD_S))
+                       % clock(wakes(h)))
     h["strategy"] = "cancelled"
     st["hibernate"] = h
     save(sid, st)
@@ -810,7 +930,7 @@ def cmd_status():
             if h and now() - h.get("at", 0) < 8 * 3600:
                 state = "waiting" if hibernating(name[:-5], st) else h["strategy"]
                 print("  %s  %-9s since %s  wake %s  %s" % (name[:8], state, clock(h["at"]),
-                                                         clock((h.get("reset_epoch") or 0) + WAKE_PAD_S), h.get("note", "")))
+                                                         clock(wakes(h)), h.get("note", "")))
     return 0
 
 

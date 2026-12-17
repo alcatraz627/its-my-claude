@@ -3,6 +3,7 @@
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -31,6 +32,8 @@ class Env:
         self.kw_cron = os.path.join(self.root, "kw-cron")
         self.claude_json = os.path.join(self.root, "claude.json")
         self.kw_dir = os.path.join(self.root, "keepwarm")
+        self.tasks = os.path.join(self.root, "tasks")
+        self.equal = os.path.join(self.root, "equal")
         os.makedirs(self.kw_dir)
         self.signed_in("org-a")
         os.makedirs(self.turn)
@@ -83,7 +86,7 @@ class Env:
         env = dict(os.environ, USAGE5H_LIMITS=self.limits, USAGE5H_TURN_STATE=self.turn,
                    USAGE5H_DIR=self.dir, USAGE5H_PROJECTS=self.projects, USAGE5H_WAKES=self.wakes,
                    KEEPWARM_SWITCH=self.kw_switch, USAGE5H_CLAUDE_JSON=self.claude_json, KEEPWARM_DIR=self.kw_dir,
-                   KEEPWARM_CRON_FILE=self.kw_cron)
+                   KEEPWARM_CRON_FILE=self.kw_cron, USAGE5H_TASKS=self.tasks, USAGE5H_EQUAL=self.equal)
         r = subprocess.run([sys.executable, SCRIPT] + args, input=json.dumps(stdin) if stdin is not None else None,
                            capture_output=True, text=True, env=env, timeout=30)
         return r.stdout.strip()
@@ -92,6 +95,19 @@ class Env:
         """keepwarm.py away's hold, as it lands in keep-warm's state file."""
         with open(os.path.join(self.kw_dir, sid + ".json"), "w") as f:
             json.dump({"hint": {"until": time.time() + until_in_min * 60, "kind": "hard", "why": "resume at reset"}}, f)
+
+    def todo(self, sid, left, done=1):
+        d = os.path.join(self.tasks, "session-" + sid[:8])
+        os.makedirs(d, exist_ok=True)
+        for i in range(left + done):
+            with open(os.path.join(d, "%d.json" % i), "w") as f:
+                json.dump({"id": i, "status": "pending" if i < left else "completed"}, f)
+
+    def live(self, *sids):
+        for name in os.listdir(self.turn):
+            os.remove(os.path.join(self.turn, name))
+        for s in sids:
+            open(os.path.join(self.turn, "heartbeat-" + s), "w").close()
 
     def prompt(self, sid, text, transcript=None):
         return self.run(["hook-prompt"], {"session_id": sid, "prompt": text, "transcript_path": transcript or ""})
@@ -153,6 +169,47 @@ check("first red dispatch is bounced", '"deny"' in out, out)
 check("re-issued dispatch goes through", e.run(["hook-pre-agent"], hook) == "")
 e.set(85)
 check("amber never bounces a dispatch", e.run(["hook-pre-agent"], {"session_id": "bbbb"}) == "")
+
+# Sharing a low window: the session nearest done goes first, the rest close up and come back one at a time.
+F = Env()
+NEAR, FAR, NOLIST = ("%s-0000-0000-0000-000000000000" % x for x in ("f1f1f1f1", "f2f2f2f2", "f3f3f3f3"))
+F.todo(NEAR, 1); F.todo(FAR, 6)
+F.set(85, reset_in_min=90, agents=0)
+F.live(NEAR, FAR, NOLIST)
+say = {s: ctx(F.run(["hook-post"], {"session_id": s})) for s in (NOLIST, FAR, NEAR)}
+check("the one with a single task left finishes first", "you finish first" in say[NEAR] and "about 12 points" in say[NEAR], say[NEAR])
+check("the others close up and are told who goes first", "number 2 to finish; f1f1f1f1 goes first with 1 task left" in say[FAR]
+      and "plan --work" in say[FAR] and "number 3" in say[NOLIST], say[FAR] + say[NOLIST])
+
+
+def wake_min(sid):
+    """The minute the plan tells this session to wake, counted from the reset."""
+    out = F.run(["plan", "--work", "hibernate", "--sid", sid])
+    m, h = re.search(r"cron '(\d+) (\d+) ", out).groups()
+    reset = time.localtime(int(json.load(open(F.limits))["resets_at"]))
+    return (int(h) * 60 + int(m) - reset.tm_hour * 60 - reset.tm_min) % 1440
+
+
+check("they come back six minutes apart, nearest done first", [wake_min(s) for s in (NEAR, FAR, NOLIST)] == [3, 9, 15],
+      str([wake_min(s) for s in (NEAR, FAR, NOLIST)]))
+F.set(92, reset_in_min=90, agents=0)
+F.live(NEAR, FAR, NOLIST)
+F.todo(FAR, 0, 7)
+c = ctx(F.run(["hook-post"], {"session_id": NEAR}))
+check("a place holds for the whole window, and the first carries on past red", "Carry on with the work in hand" in c and re.search(r"At \d+% stop", c), c)
+F.run(["record", "--strategy", "finish", "--sid", NEAR])
+c = ctx(F.run(["hook-post"], {"session_id": FAR}))
+check("once it has closed out, the next one goes first", "you finish first" in c, c)
+G = Env()
+G.todo(NEAR, 1); G.todo(FAR, 6)
+G.prompt(FAR, "look at this one now please")
+G.set(85, reset_in_min=90, agents=0)
+G.live(NEAR, FAR)
+c = ctx(G.run(["hook-post"], {"session_id": FAR}))
+check("the session the owner is typing in goes first", "you finish first" in c, c)
+open(G.equal, "w").close()
+c = ctx(G.run(["hook-post"], {"session_id": NEAR}))
+check("with the order switched off, shares are even again", "rough share" in c and "goes first" not in c, c)
 
 # plan and record
 e.set(91, reset_in_min=100)
@@ -339,6 +396,16 @@ check("the native resume is not widened by a hold", blocked(e.prompt(P4, NATIVE,
 # The owner's word "hibernate" names the tool.
 c = ctx(e.prompt("rrrr1111-0000-0000-0000-000000000000", "hibernate till the reset, then finish fix 3"))
 check("an owner 'hibernate' routes to usage5h plan", "plan --work hibernate" in c and "keepwarm.py away is not" in c, c)
+# The owner's own messages, orders and mentions.
+for said, order in (
+        ("oh by keep going I meant as planned including hubernation, finish current task and hibernate once reply comes", True),
+        ("Do ask ipc=gcc-work on proper compact+dump combo, and keep going (hibernate as relevant)", True),
+        ("I wanna try out having the fleet slow down and hibernate and resuume working through once the headwinds are clear", False),
+        ("Add to tasks:\n- long-horizon hibernation [idea] where if the 5h window is more than one warm away", False),
+        ("note that after the next hibernate wake you'll wanna have a deeper look into why the app feels clunky", False),
+        ("- Since we're on the 5h plan, ensure the fleet slowdown / hibernate / staggered resume / prioritizing completion", False)):
+    c = ctx(e.prompt("rrrr4444-0000-0000-0000-000000000000", said))
+    check("%s: %s" % ("an order to park is routed" if order else "a mention is left alone", said[:48]), ("plan --work hibernate" in c) == order, c)
 check("a notification mentioning it is not routed",
       ctx(e.prompt("rrrr2222-0000-0000-0000-000000000000", "<task-notification> hibernating </task-notification>")) == "")
 R2 = "rrrr3333-0000-0000-0000-000000000000"

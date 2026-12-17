@@ -12,7 +12,7 @@ related:
   - scripts/keepwarm/keepwarm.py
 tier: 2
 category: features
-updated: 2026-12-06
+updated: 2026-12-18
 stale_after_days: 120
 ---
 
@@ -39,6 +39,24 @@ Subagents get their own counter and a scoped line: finish the deliverable and
 return. In red, an agent's first new `Agent` dispatch is bounced once with the
 reason; re-issuing it goes through. Thresholds: policy keys
 `ops.usage5h_amber_pct`, `ops.usage5h_red_pct`, `ops.usage5h_brake_pct`.
+
+## Who finishes first, and who comes back when
+
+Finishing one piece of work beats sharing the window evenly (owner, 2026-12-18). When two or more
+sessions are live in amber or red, they get an order, nearest done first: a session the owner typed
+in during the last 20 minutes, then fewest open tasks, then the largest context. One with no task
+list goes after those that have one.
+
+- **The first** finishes the work in hand and carries on through red to the brake line.
+- **The others** close the unit they are in and start nothing new. In amber they also run `plan`
+  when the reset is under two hours off; in red they always do.
+- When the first closes out or parks, the next one hears that it goes first.
+
+Places are given once per window and kept (`~/.claude/usage5h/order.<reset>`). Parked sessions wake
+in the same order, 3 minutes after the reset and then 6 minutes apart, with the fifth and later
+together at 27 minutes. A session the limit cut off still comes back with Claude Code's own notice.
+
+Equal shares again: `touch ~/.claude/.no-usage5h-order`.
 
 ## Hibernating or checkpointing
 
@@ -77,8 +95,8 @@ The wake is asked for on entering red with the reset under two hours off, before
 the agent stops, so a session that gets cut off without hibernating still comes
 back.
 
-The owner calls this "hibernate". An owner prompt with that word gets one line
-naming `plan --work hibernate` as the tool. On a plan with a 5h window, every
+The owner calls this "hibernate". An owner prompt that tells the session to do it (not one that
+only mentions the feature) gets one line naming `plan --work hibernate` as the tool. On a plan with a 5h window, every
 session's start text names it next to `keepwarm.py away`, which only says when the
 owner is back; on a plan without one it stays quiet. An agent that reaches for
 `away` anyway is caught twice. `away` itself records the hibernation when the
