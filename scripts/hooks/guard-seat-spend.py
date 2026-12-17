@@ -38,6 +38,7 @@ WARN_LOG = os.path.join(HERE, "warn-log.sh")
 POLICY_KEY = "seats.spend_ask_usd"
 DEFAULT_LIMIT_USD = 20.0
 QUIET_SECONDS = 90   # a seat transcript untouched this long counts as landed
+PENDING_TTL = 4 * 3600   # a held seat's approval line stays valid this long if the owner is away
 START_SLACK = 2      # seconds a transcript may predate its dispatch's recorded time and still be its seat
 # codex-gcc verbs that only read (see the case list in codex-gcc): everything else
 # (exec, a bare TUI, passthrough) starts a Codex run and is charged.
@@ -162,21 +163,37 @@ def running_total(state, sid, now):
     codex = [d for d in state.get("dispatches", []) if d.get("kind") != "agent"]
     total = sum(d["est"] for d in codex)
     used = set()
-    for d in agents:
-        # A dispatch owns the earliest unclaimed transcript carrying its description that
-        # started after it. With no such transcript yet, it is still charged its estimate.
-        ident = d.get("desc") or ""
+
+    def claim(d, ident_ok):
+        """The earliest unclaimed transcript after this dispatch that ident_ok accepts."""
         hit = next((i for i, t in enumerate(transcripts)
-                    if ident and i not in used and t[4] == ident and t[0] >= d["ts"] - START_SLACK), None)
-        if hit is None:
-            total += d["est"]
-            continue
-        used.add(hit)
+                    if i not in used and t[0] >= d["ts"] - START_SLACK and ident_ok(t)), None)
+        if hit is not None:
+            used.add(hit)
+        return hit
+
+    def cost(d, hit):
         _, real, mtime, _, _ = transcripts[hit]
-        total += real if now - mtime > QUIET_SECONDS else max(real, d["est"])
+        return real if now - mtime > QUIET_SECONDS else max(real, d["est"])
+
+    # First by identity: a dispatch owns the transcript carrying its description.
+    open_ = []
+    for d in agents:
+        ident = d.get("desc") or ""
+        hit = claim(d, lambda t, ident=ident: bool(ident) and t[4] == ident)
+        if hit is None:
+            open_.append(d)
+        else:
+            total += cost(d, hit)
+    # Then the ones that cannot be told apart by name: a dispatch recorded without a description,
+    # or a transcript whose meta has none. They pair in start order, so an actual cost replaces
+    # the reservation instead of being added on top of it.
+    for d in open_:
+        ident = d.get("desc") or ""
+        hit = claim(d, lambda t, ident=ident: not ident or not t[4])
+        total += d["est"] if hit is None else cost(d, hit)
     total += sum(t[1] for i, t in enumerate(transcripts) if i not in used)   # seats this hook never saw dispatched
     return total
-
 
 
 # Policy, and telling whether a call is a seat dispatch.
@@ -281,13 +298,37 @@ def block(reason):
 
 
 def fingerprint(inp):
-    """Short hash naming one dispatch (its kind, description and model), so an approval
-    can be tied to the seat the owner was told about and to no other."""
+    """Short hash naming one dispatch (project, kind, description, model, effort and prompt),
+    so an approval can be tied to the seat the owner was told about and to no other."""
     ti = inp.get("tool_input") if isinstance(inp.get("tool_input"), dict) else {}
     kind, fam, eff = describe(inp)
-    ident = ti.get("description") or ti.get("name") or (ti.get("prompt") or ti.get("command") or "")[:200]
-    raw = "\x1f".join([kind, fam, eff, str(ident), str(ti.get("model") or "")])
+    body = str(ti.get("prompt") or ti.get("command") or "")
+    ident = ti.get("description") or ti.get("name") or body[:200]
+    raw = "\x1f".join([inp.get("cwd") or "", kind, fam, eff, str(ident), str(ti.get("model") or ""),
+                       hashlib.sha256(body.encode("utf-8", "replace")).hexdigest()])
     return hashlib.sha256(raw.encode("utf-8", "replace")).hexdigest()[:16]
+
+
+def live_pendings(state, now):
+    """The approval lines still waiting on the owner: {nonce: {fp, would, ts}}. Each held
+    seat keeps its own until it runs or PENDING_TTL passes."""
+    return {n: p for n, p in (state.get("pendings") or {}).items()
+            if isinstance(p, dict) and now - (p.get("ts") or 0) < PENDING_TTL}
+
+
+def read_grants(sentinel):
+    g = load(sentinel).get("grants")
+    return [x for x in g if isinstance(x, dict)] if isinstance(g, list) else []
+
+
+def write_grants(sentinel, grants):
+    if not grants:
+        try:
+            os.remove(sentinel)
+        except OSError:
+            pass
+        return
+    save(sentinel, {"grants": grants})
 
 
 def gate_dispatch(inp):
@@ -300,36 +341,35 @@ def gate_dispatch(inp):
     fp = fingerprint(inp)
     ti = inp.get("tool_input") if isinstance(inp.get("tool_input"), dict) else {}
     ident = str(ti.get("description") or ti.get("name") or "") if kind == "agent" else ""
+    cwd = inp.get("cwd") or os.getcwd()
     state_p, sentinel = paths(sid)
     os.makedirs(STATE_DIR, exist_ok=True)
     with open(state_p + ".lock", "w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)   # parallel dispatches count one after another
         state = load(state_p)
         now = time.time()
-        limit = spend_limit(inp.get("cwd") or "")
-        ceiling = float(state.get("ceiling") or limit)
+        limit = spend_limit(cwd)
+        ceilings = state.setdefault("ceilings", {})   # per project: an approval raises only its own project's line
+        ceiling = float(ceilings.get(cwd) or limit)
+        pendings = live_pendings(state, now)
+        state["pendings"] = pendings
         running = running_total(state, sid, now)
         would = running + est
         approved = False
         if would > ceiling:
-            if os.path.exists(sentinel):
-                granted_fp = load(sentinel).get("fp")
-                os.remove(sentinel)
-                if granted_fp == fp:
-                    state["ceiling"] = would + limit
-                    state.pop("nonce", None)
-                    approved = True
-                else:
-                    # The owner approved a different seat than this one. Their approval is spent,
-                    # and this dispatch has to be asked about on its own.
-                    state.pop("nonce", None)
-            if not approved:
-                nonce = state.get("nonce")
-                if not nonce or (state.get("pending") or {}).get("fp") != fp:
+            grants = read_grants(sentinel)
+            grant = next((g for g in grants if g.get("fp") == fp), None)
+            if grant:
+                write_grants(sentinel, [g for g in grants if g is not grant])
+                pendings.pop(grant.get("nonce"), None)
+                ceilings[cwd] = would + limit
+                approved = True
+            else:
+                nonce = next((n for n, p in pendings.items() if p.get("fp") == fp), None)
+                if not nonce:
                     nonce = os.urandom(4).hex()
-                    state["nonce"] = nonce
-                    state["pending"] = {"would": round(would, 2), "fp": fp}
-                    save(state_p, state)
+                    pendings[nonce] = {"fp": fp, "would": round(would, 2), "ts": now}
+                save(state_p, state)
                 log("block", sid, "running %.2f + %.2f > %.2f" % (running, est, ceiling))
                 block("SEAT SPEND GATE: this %s %s/%s seat takes the session's seat spend to about $%.2f "
                       "(running $%.2f + this ~$%.2f, ask line $%.2f). Tell the owner that total and print this "
@@ -346,16 +386,29 @@ def gate_dispatch(inp):
             log("allow-approved", sid, "total %.2f" % would)
 
 
-def typed_line(low, nonce):
-    """True when the owner's message is exactly the approval phrase, or holds it alone on
-    a line. A sentence that merely contains it ("do not approve spend ...") is not consent."""
-    want = "approve spend %s" % nonce
-    return any(line.strip() == want for line in low.splitlines())
+DECLINE_RE = re.compile(r"\b(no|nope|not|don'?t|dont|do not|decline[ds]?|reject(?:ed)?|den(?:y|ied)|cancel|never|"
+                        r"won'?t|stop)\b", re.I)
+
+
+def owner_lines(text):
+    """The lines of the owner's message that count as theirs: not inside a fenced block and
+    not a quoted line (starting with >), where an approval phrase is only being shown."""
+    out, fenced = [], False
+    for line in text.splitlines():
+        st = line.strip()
+        if st.startswith(("```", "~~~")):
+            fenced = not fenced
+            continue
+        if fenced or st.startswith(">"):
+            continue
+        out.append(st)
+    return out
 
 
 def approve_prompt(inp):
-    """The owner's typed "approve spend <nonce>" writes the single-use sentinel, tied to
-    the dispatch that was held."""
+    """The owner's typed "approve spend <nonce>" writes a single-use grant, tied to the
+    dispatch that was held. Only the phrase alone on a line counts, never one that sits in a
+    quote or code fence or in a message that also says no."""
     prompt = inp.get("prompt") or inp.get("user_prompt") or ""
     if not isinstance(prompt, str):
         return
@@ -365,20 +418,28 @@ def approve_prompt(inp):
         return
     sid = inp.get("session_id") or ""
     state_p, sentinel = paths(sid)
-    state = load(state_p)
-    nonce = state.get("nonce")
-    if not nonce:
+    pendings = live_pendings(load(state_p), time.time())
+    if not pendings:
         return
-    low = prompt.lower()
-    if typed_line(low, nonce):
-        with open(sentinel, "w") as f:
-            json.dump({"nonce": nonce, "fp": (state.get("pending") or {}).get("fp")}, f)
+    lines = [l.lower() for l in owner_lines(prompt)]
+    typed = [n for n in pendings if "approve spend %s" % n in lines]
+    asks = [l for l in lines if l.startswith("approve spend")]
+    declined = any(DECLINE_RE.search(l) for l in lines if not l.startswith("approve spend"))
+    if typed and declined:
+        msg = ("[seat-spend-gate] the owner's message names an approval but also says no, so no approval was "
+               "written. Ask them to send the line alone if they mean yes.")
+    elif typed:
+        grants = read_grants(sentinel)
+        for n in typed:
+            if not any(g.get("nonce") == n for g in grants):
+                grants.append({"nonce": n, "fp": pendings[n].get("fp")})
+        write_grants(sentinel, grants)
         log("prompt-approved", sid)
         msg = ("[seat-spend-gate] the owner typed \"approve spend %s\"; the single-use approval is written. "
-               "Dispatch the held seat again now." % nonce)
-    elif any(line.strip().startswith("approve spend") for line in low.splitlines()):
-        msg = ("[seat-spend-gate] the owner typed an approval whose nonce is not the pending one (%s). "
-               "Show the line again, bare: approve spend %s" % (nonce, nonce))
+               "Dispatch the held seat again now." % ", ".join(typed))
+    elif asks:
+        msg = ("[seat-spend-gate] the owner typed an approval whose nonce is not a pending one (%s). "
+               "Show the line again, bare: approve spend <nonce>" % ", ".join(pendings))
     else:
         return
     print(json.dumps({"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": msg}}))

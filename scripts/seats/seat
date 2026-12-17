@@ -237,6 +237,22 @@ def source_keys(src):
     return keys
 
 
+URL_RE = re.compile(r"https?://[^\s|<>()\[\]\"'`]+")
+
+
+def _url_norm(u):
+    return u.rstrip(".,;:").rstrip("/")
+
+
+def names_source(line, src, keys):
+    """True when a report line names this source. A URL must match whole (a trailing slash
+    or punctuation aside), so a longer URL on the same host is not a receipt for its prefix."""
+    if source_kind(src) == "url":
+        want = _url_norm(src)
+        return any(_url_norm(u) == want for u in URL_RE.findall(line))
+    return any(k in line for k in keys)
+
+
 def row_has_text(row, names):
     """True when a receipt row holds something besides the source's own name and table
     punctuation: five letters or digits, a quote or a NOT OPENED reason."""
@@ -262,12 +278,12 @@ def check_receipts(rec):
     for src in sources:
         rows = []
         for i, line in enumerate(report):
-            if not any(k in line for k in keys[src]):
+            if not names_source(line, src, keys[src]):
                 continue
             win = [line]
             if not line.lstrip().startswith("|"):   # a table row is one line; text under it is not its quote
                 for nxt in report[i + 1:i + 4]:
-                    if not nxt.strip() or any(k in nxt for ks in keys.values() for k in ks):
+                    if not nxt.strip() or any(names_source(nxt, s2, keys[s2]) for s2 in sources):
                         break
                     win.append(nxt)
             rows.append(" ".join(win))
@@ -355,18 +371,17 @@ def unsigned_receipts(rec):
     sources = rec.get("must_read") or []
     out = rec.get("output")
     lines = _read(out).splitlines() if out and os.path.exists(out) else []
-    all_keys = [k for s in sources for k in source_keys(s)]
     unsigned = []
     for src in sources:
         keys = sorted(source_keys(src), key=len, reverse=True)
         signed = False
         for i, line in enumerate(lines):
-            if not any(k in line for k in keys):
+            if not names_source(line, src, keys):
                 continue
             win = [line]
             if not line.lstrip().startswith("|"):
                 for nxt in lines[i + 1:i + 4]:
-                    if not nxt.strip() or any(k in nxt for k in all_keys):
+                    if not nxt.strip() or any(names_source(nxt, s2, source_keys(s2)) for s2 in sources):
                         break
                     win.append(nxt)
             if row_has_text(" ".join(win), keys + [src]):   # src too: "git show" is not a quote
@@ -382,15 +397,30 @@ def _entry_stem(word):
     return w[:-1] if w.endswith("s") and len(w) > 3 else w
 
 
+def entry_text(b):
+    """A brief's Goal plus the part of its Scope that says what to do. What the brief says
+    not to touch is not something the seat builds."""
+    keep, skipping = [], False
+    for line in b.get("Scope", "").splitlines():
+        low = line.strip().lower()
+        if low.startswith(("do not:", "don't:", "not:")):
+            skipping = True
+        elif low.startswith("do:"):
+            skipping = False
+        if not skipping:
+            keep.append(line)
+    return b.get("Goal", "") + "\n" + "\n".join(keep)
+
+
 def entry_terms(b):
     """The entry-point words (stemmed) a brief's Goal or Scope uses."""
-    return sorted({_entry_stem(m.group(0)) for m in ENTRY_RE.finditer(b.get("Goal", "") + "\n" + b.get("Scope", ""))})
+    return sorted({_entry_stem(m.group(0)) for m in ENTRY_RE.finditer(entry_text(b))})
 
 
 def names_entry_point(b):
     """True when a brief's Goal or Scope names something the owner launches: a CLI
     verb, a TUI screen, a hook or a page."""
-    return bool(ENTRY_RE.search(b.get("Goal", "") + "\n" + b.get("Scope", "")))
+    return bool(ENTRY_RE.search(entry_text(b)))
 
 
 def check_proof(rec):
@@ -403,9 +433,10 @@ def check_proof(rec):
         return []
     text = _read(rec["output"])
     terms = set(rec.get("entry_terms") or [])
+    legacy = "entry_terms" not in rec   # composed before the line had to name the entry point
     for m in re.finditer(r"^\W*UNCONFIRMED:(.*)$", text, re.M):
         said = {_entry_stem(w.group(0)) for w in ENTRY_RE.finditer(m.group(1))}
-        if re.search(r"entry.?point", m.group(1), re.I) or (said & terms if terms else said):
+        if legacy or re.search(r"entry.?point", m.group(1), re.I) or (said & terms):
             return []
     lines = text.splitlines()
     for i, line in enumerate(lines):
@@ -422,6 +453,18 @@ def check_proof(rec):
                     break
     return ["entry point: no captured run (an 'Entry-point run:' line with a fenced block) and no UNCONFIRMED: line "
             "naming the entry point"]
+
+
+def _is_test_or_doc(item):
+    """True for an item that is only tests or docs for the other work listed ("its regression
+    tests", "update the documentation for it"), not a feature that has a doc word in it
+    ("documentation search")."""
+    m = TEST_DOC_RE.match(item)
+    if not m:
+        return False
+    rest = item[m.end():].strip()
+    return not rest or bool(re.match(r"(for|of|on|about|covering|describing|to)\b|(and|&)\s+(tests?|docs?|documentation)\b",
+                                    rest, re.I))
 
 
 def scope_features(scope):
@@ -445,7 +488,9 @@ def scope_features(scope):
     for it in items:
         parts += re.split(r";|\(\d+\)|\b\d+\)\s", it)
     parts = [p.strip(" ,.-*") for p in parts]
-    return [p for p in parts if len(p.split()) >= 3 and not TEST_DOC_RE.match(p)]
+    parts = [p for p in parts if len(p.split()) >= 3]
+    kept = [p for p in parts if not _is_test_or_doc(p)]
+    return kept or parts   # a brief of only tests or docs still has that work to do
 
 
 def check_one_pr(b):

@@ -295,4 +295,43 @@ ONE = GOOD.replace("Do: read the code and run probes against a dummy child.",
                    "Do: add the export command to the relay; write regression tests for it; update the documentation for it.")
 r, _ = worker_seat(ONE, "one-export.md")
 expect("tests and docs for one feature are not separate features", r.returncode == 0)
+# Round 2.
+# A longer URL on the same host is not a receipt for the shorter one it starts with.
+U1, U2 = "https://example.com/guide", "https://example.com/guide/advanced"
+u2brief = brief_file("urls.md", GOOD.replace("## Return", "## Must read\n%s\n%s\n\n## Return" % (U1, U2)))
+r = run_seat("compose", u2brief, "--role", "reviewer", "--model", "sonnet", "--no-cold-read")
+u2sid = r.stdout.split()[1].rstrip("]")
+with open(ROUT, "w") as f:
+    f.write("| source | quoted line |\n|---|---|\n| %s | |\n| %s | the advanced page lists every flag |\n" % (U1, U2))
+l = run_seat("land", u2sid, "--outcome", "ok")
+expect("filling only the longer URL's row leaves the shorter URL unreceipted",
+       l.returncode == 1 and U1 + ": receipt row has an empty quote cell" in l.stdout)
+with open(ROUT, "w") as f:
+    f.write("| %s/ | the guide opens with install steps |\n| %s | the advanced page lists every flag |\n" % (U1, U2))
+expect("a trailing slash on the URL still matches its row", run_seat("land", u2sid, "--outcome", "ok").returncode == 0)
+
+# A record composed before entry words were stored keeps accepting any UNCONFIRMED line.
+r, wsid = worker_seat(WGOAL)
+rec_path = os.path.join(T, "seats", wsid + ".json")
+rec_json = json.load(open(rec_path))
+del rec_json["entry_terms"]
+json.dump(rec_json, open(rec_path, "w"))
+l = land_report(wsid, "UNCONFIRMED: /usr/local/bin/import-data not run\n")
+expect("an older record accepts a path-only UNCONFIRMED line", l.returncode == 0 and ": ok" in l.stdout)
+
+# What the brief says not to touch is not an entry point the seat must run.
+KEEPOUT = WGOAL.replace("Do not: edit the file under review.", "Do not: edit the legacy dashboard.")
+r, wsid = worker_seat(KEEPOUT, "keepout.md")
+l = land_report(wsid, "UNCONFIRMED: legacy dashboard rendering not run\n")
+expect("an entry point named only on the Do not line does not satisfy the proof",
+       l.returncode == 1 and ": partial" in l.stdout and "entry point" in l.stdout)
+r, _ = worker_seat(GOOD.replace("Do not: edit the file under review.", "Do not: edit the legacy dashboard page."), "keepout2.md")
+expect("an entry word only on the Do not line adds no entry-point rule", "Entry-point run" not in r.stdout)
+
+# A feature with a doc word in it still counts as a feature.
+DOCSEARCH = GOOD.replace("Do: read the code and run probes against a dummy child.",
+                         "Do: add CSV export to the relay; add row filters to the relay; add documentation search to the relay.")
+r, _ = worker_seat(DOCSEARCH, "docsearch.md")
+expect("documentation search is a feature, not documentation for another one",
+       r.returncode == 1 and "one PR per build seat" in r.stderr)
 finish()
