@@ -72,6 +72,8 @@
 | `features/plugins.md` | Disabled plugins registry + plugin-vs-skill | `topic:plugins`, `topic:skill-selection` |
 | `features/desktop-automation.md` | macOS GUI: screencapture/osascript/cliclick | `tool:desktop.sh`, `topic:macos-windows` |
 | `features/agent-policy.md` | The owner's agent policy: allow/block switches, choices and thresholds for what agents may do as the owner, global with per-repo overrides and timed flips; menu bar panel plus `pol.sh`, read live by hooks | `topic:agent-policy`, `tool:pol.sh`, `phrase:"agent policy"` |
+| `features/appetite.md` | Appetite as one picture: leans, the sub-agent settings (model, team size, `ops.seat_effort`), the seat-mix planner `scripts/pol/seat-mix.py`, and how weekly pace, the 5-hour zones and keep-warm fit around them | `topic:appetite`, `topic:seat-mix`, `tool:seat-mix.py` |
+| `HUMAN.md` | The owner's reading list: the few gcc docs a person acts on, grouped by task. Add a line when a new doc gives the owner a setting, a switch or a ruling | `topic:owner-docs`, `phrase:"what should I read"` |
 | `features/leans.md` | The owner's leans: what they want more or less of when agents pick models and hand work over, heard at session start and after a change; advice, never a block | `topic:leans`, `tool:leans.py`, `phrase:"[leans]"` |
 | `features/mac-apps/README.md` | Mac menu bar app guide set: start here. Index of setup, kit (ClaudeMacKit, being built), windows, design, keyboard, motion, flair, perf, viz, copy, verify and recipes; per-app intent; the read-receipt rule | `topic:macos-menubar`, `topic:appkit`, `topic:swift-app`, `tool:claude-instances` |
 | `features/macos-menubar-widget.md` | Moved: stub mapping the old section numbers to `features/mac-apps/` | `topic:macos-menubar` |

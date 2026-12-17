@@ -48,6 +48,8 @@
    "help": "The model sessions pick for a sub-agent when nothing calls for another."},
   {"key": "ops.workflow_size", "group": "Limits", "label": "Workflow size", "type": "enum", "options": ["small", "medium", "large"], "default": "small", "scopes": ["global"],
    "help": "Small keeps a workflow under 5 agents, medium under 12, large has no guideline."},
+  {"key": "ops.seat_effort", "group": "Limits", "label": "Sub-agent effort", "type": "enum", "options": ["lean", "balanced", "thorough"], "default": "balanced", "scopes": ["global"],
+   "help": "How hard sub-agents work. Balanced: high for an unclear goal, medium for clear work, Opus medium for a call to judge. Lean steps each down; thorough lifts clear work to high. seat-mix.py turns it into a plan."},
   {"key": "ops.usage_gate_pct", "group": "Limits", "label": "Background stand-down", "type": "number", "min": 50, "max": 100, "step": 5, "unit": "%", "default": 90, "scopes": ["global"],
    "help": "Usage level where the warden and scheduled agents stand down until a window resets."},
   {"key": "ops.usage_watch_5h", "group": "Limits", "label": "Watch the 5h window", "type": "enum", "options": ["on", "off"], "default": "on", "scopes": ["global"],
