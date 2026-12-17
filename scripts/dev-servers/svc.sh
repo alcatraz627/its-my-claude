@@ -43,6 +43,9 @@ mkdir -p "$DIR" "$TOUCH_DIR"
 PM2="${PM2_BIN:-$(command -v pm2 || echo /opt/homebrew/bin/pm2)}"
 SAMPLER="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/svc-sample.py"
 HOLDER="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/svc-holds.py"
+# Databases and brokers run as Homebrew services, outside pm2; svc-brew.py looks after the ones listed in svc-brew.json.
+BREWER="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/svc-brew.py"
+is_brew() { python3 "$BREWER" names 2>/dev/null | grep -qx "$1"; }
 
 # How long a service may sit unused by a person before it is stopped, unless
 # svc-policy.json says otherwise for it. Short on purpose: the owner would rather
@@ -127,6 +130,7 @@ else:
 # Propagates the sampler's exit code so a failed run shows red in
 # `launchctl list` instead of a silent green zero.
 cmd_watch() {
+  python3 "$BREWER" watch || echo "svc: brew watch failed" >&2
   lock
   sample watch json > /dev/null
   local rc=$?
@@ -136,7 +140,7 @@ cmd_watch() {
 }
 
 cmd_status() {
-  if [ "${1:-}" = "--json" ]; then sample report json; else sample report table; fi
+  if [ "${1:-}" = "--json" ]; then sample report json; else sample report table; echo; python3 "$BREWER" status; fi
 }
 
 cmd_ports() { state_field "${1:-}" ports | tr -d '[],' | tr -s ' '; }
@@ -169,6 +173,7 @@ cmd_reap() {
   # Leaks that are not pm2 services (testing browsers, hung tests, stray pm2
   # daemons) share this pass. A failure there must not stop services being reaped.
   python3 "$(dirname "${BASH_SOURCE[0]}")/reap-leaks.py" run ${1:+"$1"} || echo "svc: leak reaper failed" >&2
+  python3 "$BREWER" reap ${1:+"$1"} || echo "svc: brew reaper failed" >&2
 
   # The background pass can afford to wait out a slow sweep; a person running
   # `svc status` cannot, so only this path gets the long limit. A dry run is a
@@ -301,6 +306,7 @@ print("known:", ", ".join(sorted(a.get("name", "?") for a in apps)), file=sys.st
 cmd_down() {
   local name="${1:-}"
   [ -z "$name" ] && { echo "usage: svc down <name>" >&2; return 2; }
+  if is_brew "$name"; then python3 "$BREWER" down "$name"; return $?; fi
   "$PM2" stop "$name" > /dev/null 2>&1 ||
     { echo "svc: pm2 stop $name failed" >&2; return 1; }
   emit "{\"ts\":\"$(now_iso)\",\"event\":\"down\",\"name\":\"$name\",\"revive\":\"svc up $name\",\"session\":\"$SESSION\"}"
@@ -362,6 +368,9 @@ svc: stop pm2 services nobody is using
 
   svc status [--json]        what is running, how long unused, its limit, the verdict
   svc up <name>              start if stopped, wait for its port (idempotent)
+  svc need <name>            a database an agent is about to use (redis, postgresql@17):
+                             start it if down; it stops after svc.brew_idle_hours unused
+  svc brew [--json]          those databases: running, connections, time unused, hold
   svc down <name>            stop now
   svc hold <name> <len> <why>   keep it up for dedicated work: 30m, 4h, up to 7d
   svc release <name>         end a hold
@@ -390,7 +399,9 @@ EOF
 case "${1:-}" in
   watch)  shift; cmd_watch "$@" ;;
   reap)   shift; cmd_reap "$@" ;;
-  up)     shift; cmd_up "$@" ;;
+  up)     shift; if is_brew "${1:-}"; then python3 "$BREWER" need "$1"; else cmd_up "$@"; fi ;;
+  need)   shift; python3 "$BREWER" need "$@" ;;
+  brew)   shift; python3 "$BREWER" status "$@" ;;
   down)   shift; cmd_down "$@" ;;
   hold)   shift; cmd_hold "$@" ;;
   release) shift; cmd_release "$@" ;;

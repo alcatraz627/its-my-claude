@@ -178,6 +178,27 @@ so `launchctl list` shows it failed.
 Tests: `python3 ~/.claude/scripts/tests/test-svc-policy.py`, and in bfb
 `node e2e/svc-seen-walk.mjs`.
 
+### Databases on demand: `svc need`
+
+redis and postgres run as Homebrew services, outside pm2, and stay stopped until an
+agent needs one. **Before using redis or postgres, run `svc need <name>`.** It starts
+the service if it is down and waits for its port. Once it is up, every session shares it.
+
+```
+svc need redis          # or postgresql@17; idempotent
+svc brew                # running, open connections, time unused, limit, hold
+svc hold redis 2d "why" # keep it up past the limit
+svc down redis          # stop now; the data stays on disk
+```
+
+Here any open connection counts as use, an agent's included, because a database with
+no connection is idle whoever left it. After `svc.brew_idle_hours` with no connection
+(12 by default, set in Switchboard's policy list), the 5-minute reap stops it and
+records `svc need <name>` to bring it back. Only the services in
+`~/.claude/dev-servers/svc-brew.json` are touched (default: redis on 6379,
+postgresql@17 on 5432). Code: `scripts/dev-servers/svc-brew.py`, tests:
+`svc-brew.test.py`.
+
 ## Leaks that are not services
 
 The same 5-minute `gcc-svc` pass also runs `~/.claude/scripts/dev-servers/reap-leaks.py`,
