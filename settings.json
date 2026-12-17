@@ -1024,6 +1024,16 @@
         ]
       },
       {
+        "matcher": "Agent|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ~/.claude/scripts/hooks/guard-seat-spend.py",
+            "timeout": 10
+          }
+        ]
+      },
+      {
         "matcher": "Agent",
         "hooks": [
           {
@@ -1311,9 +1321,27 @@
             "command": "/bin/bash ~/.claude/scripts/hooks/subagent-box.sh"
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/python3 ~/.claude/scripts/seats/seat-hook.py",
+            "timeout": 10
+          }
+        ]
       }
     ],
     "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ~/.claude/scripts/hooks/guard-seat-spend.py",
+            "timeout": 10
+          }
+        ]
+      },
       {
         "hooks": [
           {
