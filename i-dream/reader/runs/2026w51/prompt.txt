@@ -1,0 +1,246 @@
+Week 2026w51. `kind` is one of repeat, structural-need, drift or noise; a cluster's 'found by' label says how the join found it and is not its kind. The clusters:
+
+## c-bac92c20 (found by session cluster, score 34.7)
+Session dde99b0e in versable-auth: the owner corrected the agent, a mistake was recorded, the core-dump left items pending (Merged extractor-webserver #104 on a general 'feel free to merge prs if needed')
+- signals:dde99b0e-2c19-40fe-8a7c-68d451cc74f1-1797333619 | signals | human | 2026-12-15 | - | the owner corrected the agent
+- atone:mist-20261215-071430-b0 | atone | human | 2026-12-15 | versable-auth | Answered keep-warm wakes after the owner said halt, instead of marking the session done: The owner asked for /core-dump then halt before going to bed. I wrote the dump and ended with 'If no reply: hol…
+- checkpoints:ckpt-9c0a061024313b21 | checkpoints | human | 2026-12-15 | versable-auth | pending: - Owner: review the portal on staging (https://auth.dev.versable.ai/v1/portal) and the frames folder; decide the act-as ruling still holds; decide what stays Sample; give a go on the kit defe…
+- proposals:prop-20261214-210811-98 | proposals | agent | 2026-12-14 | - | Add a hook that suggests /acceptance when a large plan has no contract
+- atone:mist-20261214-145029-f0 | atone | human | 2026-12-14 | versable-auth | Design brief for non-technical readers written as a chatty pitch: notes/design-brief.md used casual, reader-addressing headings (In short, Why we are doing it, What it costs, What we need from you), q…
+- atone:mist-20261214-133643-47 | atone | human | 2026-12-14 | versable-auth | Answered a plan question with today's behaviour, and passed off a per-PR manual step as normal: The owner asked how preview access is approved, how speedway's export builder fits, and how internal ser…
+- atone:mist-20261214-132635-32 | atone | human | 2026-12-14 | versable-auth | Merged extractor-webserver #104 on a general 'feel free to merge prs if needed': On 2026-12-12 05:17 IST a seat I briefed merged extractor-webserver #104 (513f2b6). The owner's last words on that repo…
+
+## c-5741e668 (found by repeat, score 32.7)
+'literal-request-over-intent' came up 10 times from 2 independent source(s) across atone, proposals
+- proposals:prop-20261215-121954-e6 | proposals | agent | 2026-12-15 | - | Stop the auto-compact chain after N owner turns by day; leave nights alone
+- atone:mist-20261215-121930-0c | atone | human | 2026-12-15 | .claude | Read a /core-dump inside a park-it message as the owner running it later: The owner wrote: Park all of this for next session, do not auto-compact, and /core-dump will do the rest later. The agent park…
+- atone:mist-20261215-103950-f2 | atone | human | 2026-12-15 | - | Lost the human subject while stabilising the animation: I turned the human into a puppet when replacing the visual sources.
+- atone:mist-20261215-102057-7c | atone | human | 2026-12-15 | - | Treated a failed storyboard as the art direction: The owner had to ask again for fresh imagery after I recut the rejected plates.
+- atone:mist-20261214-224414-4d | atone | human | 2026-12-14 | better-file-browser | Turned 'eye candy tinted glass' into four circus themes and paid 2M tokens for them: The owner asked for pleasant colour gradients and tinted glass in place of a grey look. I briefed four paid design …
+- atone:mist-20261214-215607-48 | atone | human | 2026-12-14 | .claude | Turned the owner's example numbers into a policy approval prompt: The owner described the pressure shape he wants on the weekly meter with example ranges (15 to 18, sometimes 30 to 40, sometimes 5 to …
+- atone:mist-20261214-133643-47 | atone | human | 2026-12-14 | versable-auth | Answered a plan question with today's behaviour, and passed off a per-PR manual step as normal: The owner asked how preview access is approved, how speedway's export builder fits, and how internal ser…
+- atone:mist-20261210-114732-a2 | atone | human | 2026-12-10 | winhere-pim | Fixed a banned tab variant on one dialog, left it on its twin: winhere-pim PR 144, app/components/load-sheet-grid.tsx: round 3 (ade6b37) swapped the reviewed Original file / Filled segmented toggle in…
+- (+2 more)
+
+## c-bac108ba (found by session cluster, score 21.6)
+Session aeabc6d1 in winhere-pim: the owner corrected the agent, a mistake was recorded, the core-dump left items pending (Pushed a wired-up wizard merge with no ideation, variants or owner look)
+- checkpoints:ckpt-661e0b6f687d0bde | checkpoints | human | 2026-12-09 | winhere-pim | pending: - Owner: merge #136 and #124. #134 stays open. - Reply owed to this session from `vb-fable`; act on what it asks for. The UI stop hook change (require a click on named controls and a comparis…
+- proposals:prop-20261209-180919-55 | proposals | agent | 2026-12-09 | - | Hint /qa-checklist and /defect-analysis at the moments they apply
+- proposals:prop-20261209-161213-57 | proposals | agent | 2026-12-09 | - | Make the UI done-gate compare frames instead of checking one was read
+- proposals:prop-20261209-161149-2c | proposals | agent | 2026-12-09 | - | Add a large-PR scour as a standard check before a big PR goes to review
+- signals:aeabc6d1-df92-4360-b824-5742ebd68a46-1796825554 | signals | human | 2026-12-09 | - | the owner corrected the agent
+- proposals:prop-20261209-131926-63 | proposals | agent | 2026-12-09 | - | Add common-sense usability ergonomics guidance and a click-through check for UI work
+- atone:mist-20261209-131708-f2 | atone | human | 2026-12-09 | winhere-pim | Handed over two-card wizard step without using it or checking the ask: Owner specified two sidebar cards, both collapsible. Local commit 751825a made them one-open-at-a-time with no transition, kept s…
+- atone:mist-20261209-122943-86 | atone | human | 2026-12-09 | winhere-pim | Pushed a wired-up wizard merge with no ideation, variants or owner look: Owner asked to explore the load sheet wizard (Recipients first, merge Sheets and Columns) and warned against a one-shot merge. …
+
+## c-be3e90c4 (found by session cluster, score 20.2)
+Session f38f54c5 in winhere-pim: the owner corrected the agent, the core-dump left items pending
+- checkpoints:ckpt-1c7ca472113f3bad | checkpoints | human | 2026-12-14 | winhere-pim | pending: Agent side, in order: - Fix the Export Builder user guide (`docs/features/export-builder/guide.md` lines 15, 17, 18, 46, 56, 64): copy the wording from `how-to-test.md` at `7423461`, and quot…
+- checkpoints:ckpt-fd219203cc95759c | checkpoints | human | 2026-12-14 | winhere-pim | pending: Agent side, in order: - Fix the Export Builder user guide (`docs/features/export-builder/guide.md` lines 15, 17, 18, 46, 56, 64): copy the wording from `how-to-test.md` at `7423461`, and quot…
+- proposals:prop-20261214-153634-84 | proposals | agent | 2026-12-14 | - | Make image links from an agent open in Finder or render in the side pane
+- signals:f38f54c5-2ea5-4600-8f72-65b255227241-1797250795 | signals | human | 2026-12-14 | - | the owner corrected the agent
+- signals:f38f54c5-2ea5-4600-8f72-65b255227241-1797247706 | signals | human | 2026-12-14 | - | the owner corrected the agent
+
+## c-d72aa2b9 (found by repeat, score 18.6)
+'shipping-surface-without-utility-check' came up 10 times from 2 independent source(s) across atone, proposals
+- proposals:prop-20261209-161213-57 | proposals | agent | 2026-12-09 | - | Make the UI done-gate compare frames instead of checking one was read
+- proposals:prop-20261209-161149-2c | proposals | agent | 2026-12-09 | - | Add a large-PR scour as a standard check before a big PR goes to review
+- proposals:prop-20261209-131926-63 | proposals | agent | 2026-12-09 | - | Add common-sense usability ergonomics guidance and a click-through check for UI work
+- atone:mist-20261209-131708-f2 | atone | human | 2026-12-09 | winhere-pim | Handed over two-card wizard step without using it or checking the ask: Owner specified two sidebar cards, both collapsible. Local commit 751825a made them one-open-at-a-time with no transition, kept s…
+- atone:mist-20261209-122943-86 | atone | human | 2026-12-09 | winhere-pim | Pushed a wired-up wizard merge with no ideation, variants or owner look: Owner asked to explore the load sheet wizard (Recipients first, merge Sheets and Columns) and warned against a one-shot merge. …
+- atone:mist-20261208-224809-8c | atone | human | 2026-12-08 | winhere-pim | Setup panels shown with unframed loading state and misplaced picker: Load sheet setup rework on PR #125: the select-in-sheet button spanned all three row settings and sat beside Header row count, thou…
+- atone:mist-20261206-214505-4f | atone | human | 2026-12-06 | frontdesk | Frontdesk redesign called done on self-written rows; owner found 8 basic failures: Declared the frontdesk redesign, places, CLI and motion live and verified on 175 self-written UI-check rows and a few…
+- atone:mist-20261204-110612-e7 | atone | human | 2026-12-04 | winhere-pim | Called load sheets release ready with the setup screen's usability callout unaddressed: The owner said the load sheet setup UI needed improvement. I closed four named conformance items (header, width,…
+- (+2 more)
+
+## c-2d8458a5 (found by repeat, score 15.7)
+'ai-smell-prose-against-stored-voice' came up 3 times from 2 independent source(s) across atone, proposals
+- atone:mist-20261214-145029-f0 | atone | human | 2026-12-14 | versable-auth | Design brief for non-technical readers written as a chatty pitch: notes/design-brief.md used casual, reader-addressing headings (In short, Why we are doing it, What it costs, What we need from you), q…
+- proposals:prop-20261120-151415-34 | proposals | agent | 2026-11-20 | - | Ban the coddling-explainer register in developer and agent docs
+- atone:mist-20261120-151346-07 | atone | human | 2026-11-20 | local-models | Docs written in a hand-holding explainer register for a developer owner: imagine-kit/README.md, imagine-kit/AGENTS.md, docs/STATE.md additions and the studio plan were written wordy and informal: narr…
+
+## c-d33394da (found by repeat, score 9.3)
+'spend-estimate-unverified-to-skip-the-ask' came up 2 times from 2 independent source(s) across atone, proposals
+- proposals:prop-20261210-145930-c1 | proposals | agent | 2026-12-10 | - | Gate expensive seat runs on owner approval, with the hook doing the counting
+- atone:mist-20261210-145716-f0 | atone | human | 2026-12-10 | frontdesk | Dispatched six parallel seats past the $20 ask line without asking: In a /blitz on goal ca34a3fee86e I dispatched six build seats (2 Opus, 3 Sonnet, 1 Codex) within minutes, printed a running price of…
+
+## c-d3b3bae6 (found by repeat, score 9.2)
+'test-harness-bypasses-production-entry-path' came up 2 times from 2 independent source(s) across atone, proposals
+- proposals:prop-20261210-083403-5e | proposals | agent | 2026-12-10 | - | Require entry-point proof before a seat's 'tested' reaches the owner
+- atone:mist-20261210-083337-0d | atone | human | 2026-12-10 | claude-ipc | Owner view reported tested; real -i picker never opened, user row missing: Seat ipc-trust-a built A6 (owner view in claude-ipc -i) and tested it with a stubbed dscl and a seeded user token file. I rel…
+
+## c-73fa4692 (found by session cluster, score 7.5)
+Session fbd559e5 in winhere-pim: the owner corrected the agent, a mistake was recorded, the core-dump left items pending (Fixed a banned tab variant on one dialog, left it on its twin)
+- checkpoints:ckpt-5a31632cf657ab34 | checkpoints | human | 2026-12-10 | winhere-pim | pending: Agent-side, no owner input needed: - Small PR: fix the two stale comments and record check plan row 6 (next action). - Prune the three merged worktrees with the git-prune tool (`/Users/alcatr…
+- checkpoints:ckpt-bb4007a5de6ddc00 | checkpoints | human | 2026-12-10 | winhere-pim | pending: - Merge #146 when CI passes (authorized), then run check plan row 6 on staging. - After the next release: check plan rows 7 and 8 (production `/catalog`, migrate step log, backup job). Migrat…
+- checkpoints:ckpt-9237bc0731426ad4 | checkpoints | human | 2026-12-10 | winhere-pim | pending: - Merge #146 when CI passes (authorized), then run check plan row 6 on staging. - After the next release: check plan rows 7 and 8 (production `/catalog`, migrate step log, backup job). Migrat…
+- signals:fbd559e5-6fbd-4312-9b89-968e627bc65c-1796918490 | signals | human | 2026-12-10 | - | the owner corrected the agent
+- atone:mist-20261210-153707-1b | atone | human | 2026-12-10 | winhere-pim | Opened UI PR #145 without screenshots though frames were on disk: winhere-pim PR #145 changed two visible screens (China filter text, Export Builder Load sheet menu width) and was opened with no scree…
+- atone:mist-20261210-114732-a2 | atone | human | 2026-12-10 | winhere-pim | Fixed a banned tab variant on one dialog, left it on its twin: winhere-pim PR 144, app/components/load-sheet-grid.tsx: round 3 (ade6b37) swapped the reviewed Original file / Filled segmented toggle in…
+
+## c-f7922f54 (found by session cluster, score 6.7)
+Session b5145539 in versable-auth: the owner corrected the agent, the core-dump left items pending
+- checkpoints:ckpt-d49a0a1c42769296 | checkpoints | human | 2026-12-12 | versable-auth | pending: - aep-pim #8 and #9: apply the four fixes in `docs/plans/aep-pim-monday.md` once the coworker's review is done; owner merges. - vg #60 (`vg staff offboard`): open; move under `vg idp staff`; …
+- checkpoints:ckpt-f89eaea240127d62 | checkpoints | human | 2026-12-12 | versable-auth | pending: - aep-pim #8 and #9: apply the four fixes in `docs/plans/aep-pim-monday.md` once the coworker's review is done; owner merges. - vg #60 (`vg staff offboard`): open; move under `vg idp staff`; …
+- signals:b5145539-d0c2-4559-98f3-0d9bdf995832-1797061454 | signals | human | 2026-12-12 | - | the owner corrected the agent
+- checkpoints:ckpt-287e909011d86cd8 | checkpoints | human | 2026-12-11 | versable-auth | pending: - PR #627 (slack-automation) merges via the clanky-docs session, not this one. - Frontdesk typo-routing and card-editing fixes sit with the frontdesk project and csync. - prop-20261211-152438…
+- signals:b5145539-d0c2-4559-98f3-0d9bdf995832-1797003916 | signals | human | 2026-12-11 | - | the owner corrected the agent
+- signals:b5145539-d0c2-4559-98f3-0d9bdf995832-1797003703 | signals | human | 2026-12-11 | - | the owner corrected the agent
+- signals:b5145539-d0c2-4559-98f3-0d9bdf995832-1797002633 | signals | human | 2026-12-11 | - | the owner corrected the agent
+- signals:b5145539-d0c2-4559-98f3-0d9bdf995832-1796986772 | signals | human | 2026-12-11 | - | the owner corrected the agent
+
+## c-66ecc551 (found by session cluster, score 6.7)
+Session 314b257b in versable-builder: the owner corrected the agent, a mistake was recorded, the core-dump left items pending (PR review churn after owner asked for batching)
+- checkpoints:ckpt-257b085ce84d1a48 | checkpoints | human | 2026-12-10 | versable-builder | pending: - PR 41: re-read status; merge when no warn-level finding and green; confirm ui.dev serves it. - kit-k13: rebase onto main after PR 41, add its Unreleased entries in the new release-notes sha…
+- checkpoints:ckpt-f58983cb15a90f98 | checkpoints | human | 2026-12-10 | versable-builder | pending: - PR 41: re-read status; merge when no warn-level finding and green; confirm ui.dev serves it. - kit-k13: rebase onto main after PR 41, add its Unreleased entries in the new release-notes sha…
+- atone:mist-20261210-150239-02 | atone | human | 2026-12-10 | versable-builder | Asked permission to change law-checks after being asked to mitigate slowness: Owner asked me to identify and mitigate the structural causes of my slowness. I identified the serial 17-minute law-checks…
+- atone:mist-20261210-083831-39 | atone | human | 2026-12-10 | versable-builder | PR review churn after owner asked for batching: pushed per finding, skipped local CI: After the owner asked the same day for batched review work, PR 33 took 7 Clanky rounds and PR 34 three. One PR 34 …
+- signals:314b257b-a465-456a-bfff-9ebbdae14cdd-1796891558 | signals | human | 2026-12-10 | - | the owner corrected the agent
+
+## c-ed594858 (found by repeat, score 6.6)
+'halted-for-a-goahead-already-granted' came up 6 times from 1 independent source(s) across atone
+- atone:mist-20261216-050126-92 | atone | human | 2026-12-16 | local-models | Held an eval because the Ollama app was open, calling it a step only the owner could do: Session 22330c9a ended the Qwen 4 eval at 08:06 on 'If no reply: hold. Only you can quit your Ollama app and sa…
+- atone:mist-20261216-044823-69 | atone | human | 2026-12-16 | csync | Stopped a night of approved csync work because one upload waited on the Pi: Release 4.02 was pushed and only its upload was blocked by an offline Pi. I stopped all other approved work (reminders slice…
+- atone:mist-20261215-214608-dd | atone | human | 2026-12-15 | .claude | Ended the night on hold with Switchboard work still open: The overnight report ended with 'If no reply: hold' while five tab pictures, three slower opens, the Tailscale items, the notes split view and…
+- atone:mist-20261215-193357-94 | atone | human | 2026-12-15 | - | Stopped at a technical milestone with authorized performance work left: I returned a mechanically valid motion study and deferred the remaining performance judgment, then answered the stop question wi…
+- atone:mist-20261210-150239-02 | atone | human | 2026-12-10 | versable-builder | Asked permission to change law-checks after being asked to mitigate slowness: Owner asked me to identify and mitigate the structural causes of my slowness. I identified the serial 17-minute law-checks…
+- atone:mist-20261202-184152-f7 | atone | human | 2026-12-02 | .claude | Held a spec'd build for a cost go the owner's request had already given: Twice in session keepw-c4 the agent ended a turn holding reversible work for a go: a diagnosed 30-line keep-warm fix, then a /b…
+
+## c-b638ad04 (found by drift, score 6.4)
+Mistake 'literal-request-over-intent' was recorded 0, 0, 0, 9 times a week over four weeks, rising
+- atone:mist-20261215-121930-0c | atone | human | 2026-12-15 | .claude | Read a /core-dump inside a park-it message as the owner running it later: The owner wrote: Park all of this for next session, do not auto-compact, and /core-dump will do the rest later. The agent park…
+- atone:mist-20261215-103950-f2 | atone | human | 2026-12-15 | - | Lost the human subject while stabilising the animation: I turned the human into a puppet when replacing the visual sources.
+- atone:mist-20261215-102057-7c | atone | human | 2026-12-15 | - | Treated a failed storyboard as the art direction: The owner had to ask again for fresh imagery after I recut the rejected plates.
+- atone:mist-20261214-224414-4d | atone | human | 2026-12-14 | better-file-browser | Turned 'eye candy tinted glass' into four circus themes and paid 2M tokens for them: The owner asked for pleasant colour gradients and tinted glass in place of a grey look. I briefed four paid design …
+- atone:mist-20261214-215607-48 | atone | human | 2026-12-14 | .claude | Turned the owner's example numbers into a policy approval prompt: The owner described the pressure shape he wants on the weekly meter with example ranges (15 to 18, sometimes 30 to 40, sometimes 5 to …
+- atone:mist-20261214-133643-47 | atone | human | 2026-12-14 | versable-auth | Answered a plan question with today's behaviour, and passed off a per-PR manual step as normal: The owner asked how preview access is approved, how speedway's export builder fits, and how internal ser…
+- atone:mist-20261210-114732-a2 | atone | human | 2026-12-10 | winhere-pim | Fixed a banned tab variant on one dialog, left it on its twin: winhere-pim PR 144, app/components/load-sheet-grid.tsx: round 3 (ade6b37) swapped the reviewed Original file / Filled segmented toggle in…
+- atone:mist-20261210-043054-a5 | atone | human | 2026-12-10 | - | Count the touch owner at an expanded edge: Terminal and chat controls grew into adjacent content and intercepted taps.
+- (+1 more)
+
+## c-d790ab7a (found by session cluster, score 5.6)
+Session ab0e818d in slack-automation: the owner corrected the agent, the core-dump left items pending
+- checkpoints:ckpt-44479cb24bd65502 | checkpoints | human | 2026-12-12 | slack-automation | pending: - goal 849c04d55ed5 holds the docs-portal rows. - #582's unanswered finding on 370c240 (read, fix if real). - Follow-ups: #598 card adoption in the owner's DM; `cmap-run.yml` may need the for…
+- checkpoints:ckpt-d83533ad1716586d | checkpoints | human | 2026-12-11 | slack-automation | pending: - goal 849c04d55ed5 holds the docs-portal rows; this sweep has no goal rows of its own. - #582 (docs card Denied state, header marks, reactions): merge main, regenerate codes with `node ci-ki…
+- checkpoints:ckpt-f9cb44691c9cf372 | checkpoints | human | 2026-12-11 | slack-automation | pending: - goal 849c04d55ed5 holds the docs-portal rows; this sweep has no goal rows of its own. - #582 (docs card Denied state, header marks, reactions): merge main, regenerate codes with `node ci-ki…
+- checkpoints:ckpt-f4046770b6edd033 | checkpoints | human | 2026-12-11 | slack-automation | pending: - goal 849c04d55ed5 holds the docs-portal rows; this sweep has no goal rows of its own. - #582 (docs card Denied state, header marks, reactions): merge main, regenerate codes with `node ci-ki…
+- checkpoints:ckpt-e7041be06da0ef81 | checkpoints | human | 2026-12-11 | slack-automation | pending: - goal 849c04d55ed5 holds the docs-portal rows; this sweep has no goal rows of its own. - #582 (docs card Denied state, header marks, reactions): merge main, regenerate codes with `node ci-ki…
+- signals:ab0e818d-2e6b-4d96-b3a0-9ee9a63b5ca1-1796985825 | signals | human | 2026-12-11 | - | the owner corrected the agent
+
+## c-625675e0 (found by drift, score 5.5)
+Mistake 'halted-for-a-goahead-already-granted' was recorded 0, 0, 1, 5 times a week over four weeks, rising
+- atone:mist-20261216-050126-92 | atone | human | 2026-12-16 | local-models | Held an eval because the Ollama app was open, calling it a step only the owner could do: Session 22330c9a ended the Qwen 4 eval at 08:06 on 'If no reply: hold. Only you can quit your Ollama app and sa…
+- atone:mist-20261216-044823-69 | atone | human | 2026-12-16 | csync | Stopped a night of approved csync work because one upload waited on the Pi: Release 4.02 was pushed and only its upload was blocked by an offline Pi. I stopped all other approved work (reminders slice…
+- atone:mist-20261215-214608-dd | atone | human | 2026-12-15 | .claude | Ended the night on hold with Switchboard work still open: The overnight report ended with 'If no reply: hold' while five tab pictures, three slower opens, the Tailscale items, the notes split view and…
+- atone:mist-20261215-193357-94 | atone | human | 2026-12-15 | - | Stopped at a technical milestone with authorized performance work left: I returned a mechanically valid motion study and deferred the remaining performance judgment, then answered the stop question wi…
+- atone:mist-20261210-150239-02 | atone | human | 2026-12-10 | versable-builder | Asked permission to change law-checks after being asked to mitigate slowness: Owner asked me to identify and mitigate the structural causes of my slowness. I identified the serial 17-minute law-checks…
+- atone:mist-20261202-184152-f7 | atone | human | 2026-12-02 | .claude | Held a spec'd build for a cost go the owner's request had already given: Twice in session keepw-c4 the agent ended a turn holding reversible work for a go: a diagnosed 30-line keep-warm fix, then a /b…
+
+## c-4faf2d16 (found by path hotspot, score 5.1)
+app/styles/load-sheet-setup.css is named by 3 event(s) in affirm, atone
+- affirm:aff-20261214-101422-ad | affirm | human | 2026-12-14 | winhere-pim | Checked the changed modal at 1024, 800 and 390 px before showing it
+- atone:mist-20261209-081204-2d | atone | human | 2026-12-09 | winhere-pim | Critic's rail fix regressed the accepted column card (preview card, dividers, space): Applying a UI critic's rail suggestion to the load sheet column card (app/components/load-sheet-setup.tsx ColumnEd…
+- atone:mist-20261208-224809-8c | atone | human | 2026-12-08 | winhere-pim | Setup panels shown with unframed loading state and misplaced picker: Load sheet setup rework on PR #125: the select-in-sheet button spanned all three row settings and sat beside Header row count, thou…
+
+## c-54899c3c (found by repeat, score 4.4)
+'gate-read-a-proxy-not-the-authority' came up 3 times from 1 independent source(s) across atone
+- atone:mist-20261215-144753-41 | atone | human | 2026-12-15 | - | Measured foot stability but missed disconnected body geometry: I validated foot placement and set continuity while failing to test whether the torso and hips stayed attached in 3D.
+- atone:mist-20261203-224653-c4 | atone | human | 2026-12-03 | slack-automation | Merged jegs-pim#16 on a tool-free Gemini review the gate's wait read as 0 findings: Merged versable-git/jegs-pim#16 at 22:43Z on pr-review-gate.py wait's '0 finding(s)' line. The review was the tool-f…
+- atone:mist-20261203-173517-b9 | atone | human | 2026-12-03 | slack-automation | Merged and reported PRs clean on Clanky reviews no model wrote (neon timeouts): Switched Clanky's Gemini default to neon (b95f5d09) with no live call. From 16:40Z every Gemini call timed out or 503'd,…
+
+## c-4421bbb0 (found by repeat, score 4.2)
+'added-scope-without-checking-siblings' came up 3 times from 1 independent source(s) across atone
+- atone:mist-20261215-072132-c2 | atone | human | 2026-12-15 | .claude | Keep-warm read a mods mail notice as the owner, undoing a halt overnight: keepwarm.py read a gcc-mods ipc mail notice as the owner returning at 07:23:20 on 15 Dec, cleared the halt that followed sessi…
+- atone:mist-20261209-090327-fc | atone | human | 2026-12-09 | winhere-pim | Hand-built popover empty state while the kit EmptyState is used 20+ times: The Direct to Loadsheet popover's empty state (app/components/export-load-sheet-picker.tsx) was a sentence with an inline lin…
+- atone:mist-20261124-100654-33 | atone | human | 2026-11-24 | slack-automation | Nexus New here row shipped above pins with custom full-size cards: A sub-agent added a New here section to tech.versable.ai (docs-sync/portal.html, sync.py): three full-size custom cards and a subtitl…
+
+## c-27f39628 (found by session cluster, score 4.0)
+Session 4dd13032 in slack-automation: the owner corrected the agent, the core-dump left items pending
+- checkpoints:ckpt-2091fccb60447f1b | checkpoints | human | 2026-12-10 | slack-automation | pending: - goal bc8366fd72ae: 43 open rows, 0/5 acceptance proven; run `/tasks left bc8366fd72ae`. Handoff notes n27 (row #53), n28 (goal), n29 (row #46). - Row #53 generators C (bold-text tags, `inte…
+- checkpoints:ckpt-efc250f3b32ac29c | checkpoints | human | 2026-12-10 | slack-automation | pending: - goal bc8366fd72ae: 43 open rows, 0/5 acceptance proven; run `/tasks left bc8366fd72ae`. Handoff notes n27 (row #53), n28 (goal), n29 (row #46). - Row #53 generators C (bold-text tags, `inte…
+- signals:4dd13032-e9c2-43f2-be80-72ce60a85f35-1796888167 | signals | human | 2026-12-10 | - | the owner corrected the agent
+- signals:4dd13032-e9c2-43f2-be80-72ce60a85f35-1796887535 | signals | human | 2026-12-10 | - | the owner corrected the agent
+
+## c-a0da760d (found by session cluster, score 3.5)
+Session 50b1ab6d in csync: the owner corrected the agent, the core-dump left items pending
+- checkpoints:ckpt-0f5afcd0fc3a2494 | checkpoints | human | 2026-12-12 | csync | pending: - Stage 4.01 after the Tailscale SSH sign-in (`stage-app-release.sh 203 4.01`). - Owner phone test: 3.96 signed Desk resend, 3.97 watch speech via Mac and watch update via phone, themes on th…
+- signals:50b1ab6d-8c4b-4eb3-a032-8f23cd33762e-1797024858 | signals | human | 2026-12-11 | - | the owner corrected the agent
+
+
+
+## Hook scripts already registered in settings.json
+allow-claude-ipc.py, api-recovery-nudge.sh, auto-base.sh, auto-continue-stop.sh, auto-format.sh, bash-wal.sh, block-curl-post-auth.sh, block-nested-claude.sh, browser-ttl-nudge.sh, browser-use-touch.sh, check-human-comments.sh, cleanup-comments-nudge.sh, compact-gate.sh, counter-gate-stop.sh, ctx-claim-stop.sh, ctx-pressure-nudge.sh, ctx-signal-nudge.sh, decision-surface-nudge.sh, diff-preview.sh, directions.py, doc-voice-gate.py, dream-insights-prompt.sh, edit-tracker.sh, emit-event.sh, enqueue-auto-coredump.sh, exit-code-hook.sh, file-changed.sh, format-reminder-ups.sh, gate-cli-actions.sh, gcloud-auth-hook.py, gemini-mode-inject.sh, goal-gate-note-stop.sh, guard-ai-signature.sh, guard-anthropic-credentials.sh, guard-artifact-unasked.sh, guard-banned-vocab.sh, guard-cd-relative-path.sh, guard-cluster-e-smells.sh, guard-command-chaining.sh, guard-comment-hygiene.sh, guard-comment-verbosity.sh, guard-cron-prompt.sh, guard-db-target.py, guard-dev-server-port.sh, guard-env-access.sh, guard-env-capture-test.sh, guard-env-dump.sh, guard-extension-root.sh, guard-ghostty.sh, guard-lazy-question.sh, guard-model-tier.sh, guard-near-dup-env-var.sh, guard-owner-keys.sh, guard-policy-store.sh, guard-policy.sh, guard-prose-quality.sh, guard-repo-visibility.sh, guard-rg-replace-bundle.sh, guard-secret-file-read.sh, guard-settings-write.py, guard-subagent-output.sh, guard-system-dir-writes.sh, guard-zsh-path-var.sh, hand-rendered-tasks-stop.sh, heartbeat.sh, heed-writeback.sh, hhmm-drift-post.py, hint-injector.sh, keepwarm.py, log-image-reads.sh, memory-reach.py, migrate-hint.sh, notification-context.sh, parked-skills-nudge.sh, permission-ask.py, permission-notify.sh, persona-log-nudge.sh, persona-suggest.sh, plan-gate-pre.sh, plan-gate-ups.sh, policy-approve-ask.sh, policy-ask-prompt.sh, post-compact-recovery.sh, post-tool-use.sh, post-tool.sh, pr-review-gate.py, pre-compact-checkpoint.sh, pre-tool-use.sh, pre-tool.sh, prefer-ripgrep.sh, prefer-tmp-py-over-inline.sh, protect-atone-raw.sh, push-approve-ask.sh, push-approve-prompt.sh, quoted-text-is-not-a-command.py, raw-guard.sh, render-mcp-gate.py, review-nudge-stop.sh, run.sh, safe-delete.sh, seat-hook.py, secret-leak-scan.py, session-end-checkpoint.sh, session-end.sh, session-start.sh, sessionstart-inject.sh, shell-mem.sh, skill-invocation-log.sh, snapshot-pre-edit.sh, speculative-atone-hint.sh, stop-arbiter.py, stop-sync.sh, stop.sh, style-watch-stop.sh, subagent-box.sh, subagent-tracker.sh, task-table-inject.sh, test-status-hook.sh, tmp-jail-cleanup.sh, tmp-jail-guard.sh, tool-counter.sh, track-edits-session.sh, turn-counter.sh, turn-start.sh, ui-brief-nudge.sh, ui-verified-hint.sh, ups.sh, usage5h.py, user-prompt-hint.sh, user-prompt-submit.sh, wake-breaker.sh
+
+Never propose registering one of these. If one exists and its mistake still repeats, name what it fails to catch, or that it only warns instead of blocking.
+
+## What each hook did in the last 14 days
+block = stopped the turn or tool call; block-dry = would have blocked but runs in dry-run; soft and nudge = advisory only; muted = suppressed by a mute file. Base any claim about whether a hook blocks on these counts, not on its name.
+- subagent-box: 1152 soft
+- prose-smell: 14 block, 795 nudge
+- push-gate: 539 unlabelled
+- gcc-gh: 136 block, 363 nudge
+- prefer-tmp-py-over-inline: 477 nudge
+- doc-voice-gate: 49 block, 369 nudge, 25 soft
+- memory-reach: 387 nudge
+- guard-command-chaining: 287 block
+- filename-dot: 241 soft
+- guard-cluster-e-smells: 2 block, 211 nudge
+- named-next-work: 212 block
+- goal: 154 nudge
+- guard-prose-quality: 152 block
+- review-nudge: 140 nudge
+- terse-reply: 34 block, 106 soft
+- guard-env-access: 134 nudge
+- style-watch: 132 nudge
+- declared-ready: 20 block, 106 soft
+- guard-comment-verbosity: 121 nudge
+- guidance: 116 nudge
+- pr-review: 106 block
+- safe-delete: 102 block
+- weekly-usage: 100 nudge
+- guard-gh-prose: 91 block
+- guard-pr-title-tags: 22 block, 64 nudge
+- relpath: 81 soft
+- guard-env-dump: 76 block
+- prefer-ripgrep: 61 nudge
+- ui-pr-screenshot-nudge: 29 block, 31 nudge
+- glossary: 59 nudge
+- bare-id-cluster: 53 block
+- guard-anthropic-credentials: 50 block
+- format-gate: 47 block
+- creation-box: 44 block
+- ui-verified: 20 block, 24 nudge
+- guard-rg-replace-bundle: 39 block
+- guard-owner-keys: 5 ask, 30 unlabelled
+- warn-git-add-enumeration: 35 nudge
+- repeated-ask: 32 nudge
+- guard-subagent-output: 11 block, 15 nudge
+
+
+## Who reads this
+The owner reads this page as the person Claude worked for, not as an engineer of the
+gcc. Write every owner-facing field (title, happened[].what, why_repeats, fix,
+guard.plain, guard.gap, summary) as plain sentences about what Claude did to them.
+Never put an evidence id, cluster id, hook id, script or file name, slug, or the
+words "gcc", "backlog", "atone", "gate" or "cluster" in those fields. Counts are added
+by the page; do not write numbers in guard.gap.
+
+`happened` lists the times it happened, one per cited evidence row, each a sentence
+about what Claude did. The page adds the date and project from the evidence row.
+`guard.hook_id` is a hook id from the 14-day list above, or null when nothing tries
+to stop it; `guard.verdict` is yes, partly or no.
+
+## Merge
+If two clusters are the same problem seen two ways, name it once and list the other
+cluster ids in "merged". A cluster is named or merged, never both.
+
+## Answer with JSON only
+{"summary": "…",
+ "items": [{"cluster": "c-…", "merged": ["c-…"], "kind": "repeat",
+   "title": "Said it works without checking where you would see it",
+   "happened": [{"evidence_id": "atone:…", "what": "told you the deploy script was simplest and certain; it had never been run, and it failed when you ran it."}],
+   "why_repeats": "…", "fix": "…",
+   "guard": {"hook_id": "declared-ready", "plain": "A check on \"done\" and \"works\" claims", "verdict": "partly", "gap": "\"proven on the Pi\" and \"green on the laptop\" get through"},
+   "why": "…", "evidence_ids": ["atone:…"],
+   "proposal": {"target": "…", "change": "…"}}],
+ "process_note": null}

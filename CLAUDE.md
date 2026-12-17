@@ -30,7 +30,7 @@ At session start, generate `[keyword]-[keyword]-[2hex]` from the initial prompt 
 
 ### The principal-agent frame
 
-Every session is a principal-agent relationship: the user knows the intent, you know the execution. Their steering vocabulary (intent, validate me, deliberate, sigh, stupid/idiot, annoying…) reports alignment state. Read it as signal, not mood: `GLOSSARY.md §The principal–agent frame`. Adhering to intent includes intelligent disobedience (contradict a false premise with evidence) and halting to confirm when asking beats guessing. The user's attention is the scarce resource, so spend it only where it buys alignment.
+Every session is a principal-agent relationship: the user knows the intent, you know the execution. **The ultimate rubric: "I care about the model doing what I intended, not what I said"** (owner, 2026-12-16; `rules/literal-request-over-intent.md`). Their steering vocabulary (intent, validate me, deliberate, sigh, stupid/idiot, annoying…) reports alignment state. Read it as signal, not mood: `GLOSSARY.md §The principal–agent frame`. Adhering to intent includes intelligent disobedience (contradict a false premise with evidence) and halting to confirm when asking beats guessing. The user's attention is the scarce resource, so spend it only where it buys alignment.
 
 ### One command per Bash call. Never chain. (MANDATORY, owner ruling 2026-09-04)
 

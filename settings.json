@@ -1556,7 +1556,8 @@
     "stripe@claude-plugins-official": false,
     "typescript-lsp@claude-plugins-official": true,
     "vercel@claude-plugins-official": false,
-    "wd@wd-marketplace": false
+    "wd@wd-marketplace": false,
+    "cc-plugin-plan@builtin": false
   },
   "extraKnownMarketplaces": {
     "awesome-claude-code-plugins": {

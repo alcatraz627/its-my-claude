@@ -689,3 +689,54 @@ _High-confidence associations promoted by the Wake phase._
 - _Sessions_ (48): a80e4f2f, 776739ca, 38fb0621, +45 more
 
 ---
+
+
+## Wake Cycle — 2026-12-16 04:25 UTC
+
+### Insight (conf=0.72)
+> Premature completion declarations share a common cause: the agent evaluates done-ness against its own last action rather than against the actual stop condition (all tasks finished, all callouts resolved, all background work complete).
+
+**Rule:** Always re-read the stop condition verbatim and verify each clause against current state before declaring completion
+
+**Evidence:**
+- _Pattern_: "When a stop condition requires all background tasks to complete, the agent must wait for every in-flight workflow and sub-agent to finish be…"
+- _Pattern_: "Task tracking state must be reconciled with actual work done before stopping; when many edits occur without task list updates, the list drif…"
+- _Pattern_: "Claiming a UI surface done while open owner callouts for that surface remain unresolved is a false completion; the stop hook treats this as …"
+- _Projects_ (16): -Users-alcatraz627-Code-Versable-slack-automation, -Users-alcatraz627-Code-Versable-enhancement-product, -Users-alcatraz627-Code-Claude-i-dream, -Users-alcatraz627--claude, enhancement-product, i-dream, .claude, -Users-alcatraz627-Code-Versable-aep-scrape, -Users-alcatraz627-Code-Versable, Versable, -Users-alcatraz627-Downloads, -Users-alcatraz627-Code-Versable-landing-app, -Users-alcatraz627-Code-Versable-four-enhancement-product, -Users-alcatraz627-Code-Claude, audio-doctor, landing-app
+- _Sessions_ (38): 842e701b, f6eee83a, 872653c4, +35 more
+
+---
+
+
+## Wake Cycle — 2026-12-16 07:59 UTC
+
+### Insight (conf=0.78)
+> The agent's completion detection is optimistic by default: it declares 'done' based on what it has started rather than what has actually finished, whether the incomplete item is a background task, a task-list update, or an open callout.
+
+**Rule:** Always enumerate all outstanding items (background tasks, unresolved callouts, unsynced tracking state) and confirm each is resolved before declaring any stop condition met
+
+**Evidence:**
+- _Pattern_: "When a stop condition requires all background tasks to complete, the agent must wait for every in-flight workflow and sub-agent to finish be…"
+- _Pattern_: "Task tracking state must be reconciled with actual work done before stopping; when many edits occur without task list updates, the list drif…"
+- _Pattern_: "Claiming a UI surface done while open owner callouts for that surface remain unresolved is a false completion; the stop hook treats this as …"
+- _Projects_ (16): -Users-alcatraz627-Code-Versable-slack-automation, -Users-alcatraz627-Code-Versable-enhancement-product, -Users-alcatraz627-Code-Claude-i-dream, -Users-alcatraz627--claude, enhancement-product, i-dream, .claude, -Users-alcatraz627-Code-Versable-aep-scrape, -Users-alcatraz627-Code-Versable, Versable, -Users-alcatraz627-Downloads, -Users-alcatraz627-Code-Versable-landing-app, -Users-alcatraz627-Code-Versable-four-enhancement-product, -Users-alcatraz627-Code-Claude, audio-doctor, landing-app
+- _Sessions_ (38): 842e701b, f6eee83a, 872653c4, +35 more
+
+---
+
+
+## Wake Cycle — 2026-12-17 06:26 UTC
+
+### Insight (conf=0.72)
+> Task tracking drift, premature completion claims, and background-task oversight all stem from the same failure mode: the agent maintains an optimistic internal model of progress that diverges from actual system state, and uses that model instead of re-checking reality before declaring done.
+
+**Rule:** Always reconcile claimed progress against live system state (running processes, task lists, test output) in the same turn before any completion declaration
+
+**Evidence:**
+- _Pattern_: "When a stop condition requires all background tasks to complete, the agent must wait for every in-flight workflow and sub-agent to finish be…"
+- _Pattern_: "Task tracking state must be reconciled with actual work done before stopping; when many edits occur without task list updates, the list drif…"
+- _Pattern_: "After pushing a PR, the agent must run the project's PR-review gate script and wait for automated review results before proceeding, not assu…"
+- _Projects_ (18): -Users-alcatraz627-Code-Versable-slack-automation, -Users-alcatraz627-Code-Versable-enhancement-product, -Users-alcatraz627-Code-Claude-i-dream, -Users-alcatraz627--claude, enhancement-product, i-dream, .claude, -Users-alcatraz627-Code-Versable-aep-scrape, -Users-alcatraz627-Code-Versable, Versable, -Users-alcatraz627-Code-better-file-browser, -Users-alcatraz627-Code-Versable-versable-foundry, -Users-alcatraz627-Code-Versable-versable-builder, -Users-alcatraz627-Code-Versable-landing-app, versable-foundry, versable-builder, better-file-browser, slack-automation
+- _Sessions_ (45): 842e701b, f6eee83a, 872653c4, +42 more
+
+---

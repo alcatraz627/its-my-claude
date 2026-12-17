@@ -356,7 +356,7 @@
     "created": "2026-08-28T01:22:24.995413Z",
     "promoted": "2026-08-30T11:34:01.382550Z",
     "promoted_by": "evidence-auto",
-    "strength": 0.7000000000000001
+    "strength": 0.6000000000000001
   },
   {
     "id": "661138867999c26a",
@@ -371,7 +371,7 @@
     "created": "2026-09-02T05:39:33.700961Z",
     "promoted": "2026-09-06T02:09:07.098850Z",
     "promoted_by": "evidence-auto",
-    "strength": 0.9
+    "strength": 1.0
   },
   {
     "id": "b89ae0da4a9a6d81",
@@ -466,7 +466,7 @@
     "created": "2026-09-06T02:09:07.057532Z",
     "promoted": "2026-09-13T07:26:31.157328Z",
     "promoted_by": "evidence-auto",
-    "strength": 0.8
+    "strength": 1.0
   },
   {
     "id": "edf8d466b30f765f",
@@ -482,7 +482,7 @@
     "created": "2026-09-06T02:09:07.057532Z",
     "promoted": "2026-09-13T07:26:31.157328Z",
     "promoted_by": "evidence-auto",
-    "strength": 0.5
+    "strength": 0.6000000000000001
   },
   {
     "id": "595b0fe0fc23f577",
@@ -559,7 +559,7 @@
     "created": "2026-09-08T22:23:12.115567Z",
     "promoted": "2026-09-16T03:10:17.341254Z",
     "promoted_by": "evidence-auto",
-    "strength": 0.0
+    "strength": 0.7000000000000001
   },
   {
     "id": "b12ac46b19ef4c8d",
@@ -604,7 +604,7 @@
     "created": "2026-09-11T02:00:52.014374Z",
     "promoted": "2026-12-02T23:01:32.336021Z",
     "promoted_by": "evidence-auto",
-    "strength": 0.8
+    "strength": 0.9
   },
   {
     "id": "7baa706b87d6bc39",
@@ -707,7 +707,7 @@
     "created": "2026-10-15T23:00:52.815039Z",
     "promoted": "2026-11-17T05:44:46.284251Z",
     "promoted_by": "evidence-auto",
-    "strength": 0.6000000000000001
+    "strength": 0.7000000000000001
   },
   {
     "id": "bb91078a96285f82",
@@ -737,19 +737,6 @@
     "body": "Re-derive every status cell from live state (gh pr view, reply sweep) and replace in place. No 'Updated at'/'as of' lines or past-action logs.",
     "created": "2026-10-20T23:02:07.473144Z",
     "strength": 1.0
-  },
-  {
-    "id": "7139ee0236dd4643",
-    "slug": "claimed-exhaustive-after-a-partial-sweep",
-    "source": "atone-precheck",
-    "form": "hint",
-    "state": "shadow",
-    "trigger": {
-      "prompt_pattern": "\\b(?:replies to post|unanswered (?:review )?(?:threads?|comments?)|(?:reply|todo) list)\\b"
-    },
-    "body": "Before presenting a reply/todo list, run the sweep (gh api pulls/N/comments per PR, human comments without in_reply_to_id) and diff it against the list. Never list from memory.",
-    "created": "2026-10-20T23:02:07.473144Z",
-    "strength": 0.5
   },
   {
     "id": "02002ed82205d631",
@@ -791,7 +778,7 @@
     },
     "body": "This message cites a bare #N. Name each referenced issue/PR in words and link it before posting; don't ask the owner to rule on formalities you can decide.",
     "created": "2026-10-23T23:02:06.052165Z",
-    "strength": 1.0
+    "strength": 0.7000000000000001
   },
   {
     "id": "d7e02db576536249",
@@ -890,7 +877,7 @@
     },
     "body": "First run adb shell dumpsys activity activities, confirm topResumedActivity is the app under test, and read a fresh screenshot. If not, send nothing and ask the owner.",
     "created": "2026-12-02T23:01:32.312623Z",
-    "strength": 0.8
+    "strength": 0.7000000000000001
   },
   {
     "id": "fa50b6f8cb975e4b",
@@ -926,13 +913,15 @@
     "slug": "asked-owner-to-approve-design-without-a-visual-sample",
     "source": "atone-precheck",
     "form": "hint",
-    "state": "shadow",
+    "state": "live",
     "trigger": {
       "prompt_pattern": "\\b(design|visual|ui|layout|style|theme|look)\\b.{0,40}\\b(options?|directions?|alternatives?|variants?|candidates?|choices)\\b"
     },
     "body": "Before asking the owner to pick a design/direction, render each option (mock-app gallery on one decision page). Never ask for a visual choice from prose alone.",
     "created": "2026-12-10T09:09:40.010826Z",
-    "strength": 0.8
+    "promoted": "2026-12-16T04:25:40.935593Z",
+    "promoted_by": "evidence-auto",
+    "strength": 1.0
   },
   {
     "id": "f5769330f0b4fad3",
@@ -947,7 +936,7 @@
     },
     "body": "Before calling this claude-ipc change done: run 'bun run build', check 'which claude-ipc' / 'ls -la' on it, and 'rg -a' the installed binary for the new or removed text.",
     "created": "2026-12-10T09:09:40.010826Z",
-    "strength": 0.24285714285714283
+    "strength": 0.21428571428571427
   },
   {
     "id": "0fa54812189ce7ac",

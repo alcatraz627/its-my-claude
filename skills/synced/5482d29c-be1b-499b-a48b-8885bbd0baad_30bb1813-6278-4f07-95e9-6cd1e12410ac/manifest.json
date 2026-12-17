@@ -1,5 +1,5 @@
 {
-  "lastUpdated": 1796511253599,
+  "lastUpdated": 1797507183815,
   "skills": [
     {
       "skillId": "import-memory",
@@ -41,7 +41,7 @@
       "name": "chrome-browser",
       "description": "Read this skill before the first step that uses Claude in Chrome, the browser extension whose tools are named mcp__claude-in-chrome__* (also called Chrome, the browser extension, or the external browser) and which acts in the person's real Chrome with their own sign-ins; before those tools are turned on there may be a single enable__mcp__claude-in-chrome tool instead. It covers loading the tools in one ToolSearch call, listing the tabs Claude can use and working in a new tab, site permissions, GIF recordings, console logs, dialogs to avoid, and when to stop and ask. It is not for the built-in browser (mcp__Claude_Browser__* or mcp__remote-devices__Claude_Browser__* tools), which has its own skill, and it does not decide which browser to use.",
       "source": "anthropic-example",
-      "updatedAt": "2026-12-02T19:00:20.360987Z"
+      "updatedAt": "2026-12-10T04:00:21.429092Z"
     },
     {
       "skillId": "morning",
@@ -69,14 +69,14 @@
       "name": "skill-creator",
       "description": "Create new skills, modify and improve existing skills, and measure skill performance. Use when users want to create a skill from scratch, edit, or optimize an existing skill, run evals to test a skill, benchmark skill performance with variance analysis, or optimize a skill's description for better triggering accuracy.",
       "source": "anthropic-example",
-      "updatedAt": "2026-11-23T21:00:22.216543Z"
+      "updatedAt": "2026-12-07T18:00:26.588363Z"
     },
     {
       "skillId": "built-in-browser",
       "name": "built-in-browser",
       "description": "Read this skill before the first step that uses the built-in browser, the browser pane inside the Claude desktop app (also called the in-app browser, the browser pane, Claude's browser, or \"your own browser\"), whose tools are named mcp__Claude_Browser__* when the session runs in the desktop app and mcp__remote-devices__Claude_Browser__* when a cloud session is linked to the person's computer; before those tools are turned on there may be a single enable__mcp__remote-devices__Claude_Browser tool instead. It covers the pane's persistent sign-ins, tabs and preview_start, reading pages as text, site approvals, what the pane cannot open, and what to do when it cannot be reached. It is not for Claude in Chrome (mcp__claude-in-chrome__* tools), which has its own skill, and it does not decide which browser to use.",
       "source": "anthropic-example",
-      "updatedAt": "2026-12-02T19:00:20.360987Z"
+      "updatedAt": "2026-12-10T04:00:21.429092Z"
     },
     {
       "skillId": "docx",
@@ -91,6 +91,20 @@
       "description": "Read this before the first Google Drive, Docs, Sheets or Slides connector call whenever the task creates or changes a Google file. Use this skill whenever the user wants to create or change a Google Doc, Sheet or Slides file in their Google Drive. Triggers include: a request that names Google Docs, Sheets, Slides or Drive and asks to make, edit, format, copy, rename, move or trash a file; a docs.google.com link with a request to change that file, even a one-line fix or suggested edits; and any follow-up change to a Google file from earlier in the chat, even \"change it\" or \"add a tab\". Includes helper scripts for document positions, cell ranges and slide layout. However, if the user asks for a doc, deck or spreadsheet without naming Google, or gives a Google file only as source material for something new, use Claude's own output type instead. Do NOT use for read-only questions about a Google file, or for Word, Excel, PowerPoint or PDF files.",
       "source": "anthropic-example",
       "updatedAt": "2026-11-30T22:00:35.847050Z"
+    },
+    {
+      "skillId": "iphone-widget-builder",
+      "name": "iphone-widget-builder",
+      "description": "Makes a Home or Lock Screen widget for the Claude app on iPhone or iPad. Use it for an iPhone, iPad or iOS widget, and to change or fix their Claude widget, also by a comment on its artifact. Else go by device. Android (a tool, loaded or deferred, has alarm_create_v0 in its name): never. iPhone (any other chat in the mobile app, or such a tool has claude-device__reminder_create): for any \"widget\", whatever it shows, a Control Center or Action button, or live info on the Home or Lock Screen, by the clock, in StandBy, Today View or a Smart Stack. It is no ordinary artifact unless they say so. Web or computer: only for \"Home Screen widget\" or \"Lock Screen widget\". Not for a web page, app code, a mockup, a watch, another product's widget or a question on widgets. Load it alone, before any web search.",
+      "source": "anthropic-example",
+      "updatedAt": "2026-12-17T05:00:24.261673Z"
+    },
+    {
+      "skillId": "android-widget-builder",
+      "name": "android-widget-builder",
+      "description": "Makes, changes or fixes a Home Screen widget for the Claude app on Android. On Android (a tool, loaded or deferred, has alarm_create_v0 in its name) \"make me a widget\" means this: ALWAYS load it before any other skill, tool or question, never iphone-widget-builder, artifact-design or show_widget, for any \"widget\", new or theirs, whatever it shows (Gmail, the weather, a countdown, a scoreboard, a game), also if memory, preferences or its type name an iPhone. Elsewhere only if their message or the artifact's type names Android. Never on an iPhone (the mobile app with no such tool). Not if they ask for an iPhone widget, a web page, app code, a mockup or another app's widget, or ask about widgets. Load it alone, before any web search.",
+      "source": "anthropic-example",
+      "updatedAt": "2026-12-17T02:00:25.131933Z"
     }
   ]
 }

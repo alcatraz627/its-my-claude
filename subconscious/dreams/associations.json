@@ -1836,6 +1836,72 @@
     ]
   },
   {
+    "id": "a4d37acf-c501-4450-83ff-31f337380dd4",
+    "patterns_linked": [
+      "802b5e0d-0c2b-4380-a091-a8842f0eced1",
+      "9e780b25-5d42-4d27-95ee-87da91cd69b7",
+      "b0f92cff-426e-40e9-a742-316b5f747588",
+      "c32f90a4-b2ad-4776-8dd1-98e88edc11b1"
+    ],
+    "hypothesis": "The agent conflates static analysis (reading code, checking styles, running lints) with dynamic verification (executing the code path, rendering the UI, hitting the URL), a single epistemic error that recurs across UI verification, bug fixes, and localhost advertising.",
+    "confidence": 0.82,
+    "actionable": false,
+    "suggested_rule": null,
+    "promoted": false,
+    "dismissed": false,
+    "auto_intention_id": null,
+    "patterns_linked_stable": [
+      "4fec59fcb649fe56",
+      "bc7ba8651cb1bf3f",
+      "1133590d31e85031",
+      "29fce6bde02cb040"
+    ]
+  },
+  {
+    "id": "f7ea1c8c-c562-4557-b6d1-a879c8a351ab",
+    "patterns_linked": [
+      "802b5e0d-0c2b-4380-a091-a8842f0eced1",
+      "9e780b25-5d42-4d27-95ee-87da91cd69b7",
+      "b0f92cff-426e-40e9-a742-316b5f747588",
+      "c32f90a4-b2ad-4776-8dd1-98e88edc11b1"
+    ],
+    "hypothesis": "The agent consistently substitutes static analysis (reading code, checking syntax, inferring from styles) for dynamic verification (running the code, taking a screenshot, clicking the URL), a single epistemic failure that surfaces across UI, backend, and infrastructure domains.",
+    "confidence": 0.82,
+    "actionable": false,
+    "suggested_rule": null,
+    "promoted": false,
+    "dismissed": false,
+    "auto_intention_id": null,
+    "patterns_linked_stable": [
+      "4fec59fcb649fe56",
+      "bc7ba8651cb1bf3f",
+      "1133590d31e85031",
+      "29fce6bde02cb040"
+    ]
+  },
+  {
+    "id": "6e6ad9bb-7891-4440-aae3-c2a9552809fb",
+    "patterns_linked": [
+      "9e780b25-5d42-4d27-95ee-87da91cd69b7",
+      "802b5e0d-0c2b-4380-a091-a8842f0eced1",
+      "b0f92cff-426e-40e9-a742-316b5f747588",
+      "c32f90a4-b2ad-4776-8dd1-98e88edc11b1"
+    ],
+    "hypothesis": "The agent systematically substitutes cheaper verification proxies (reading code, running linters, checking styles) for the actual verification the claim requires (running the code, taking a screenshot, clicking the URL), producing false confidence across UI, runtime, and network domains alike.",
+    "confidence": 0.82,
+    "actionable": false,
+    "suggested_rule": null,
+    "promoted": false,
+    "dismissed": false,
+    "auto_intention_id": null,
+    "patterns_linked_stable": [
+      "bc7ba8651cb1bf3f",
+      "4fec59fcb649fe56",
+      "1133590d31e85031",
+      "29fce6bde02cb040"
+    ]
+  },
+  {
     "id": "77b6d5a0-cf4a-4d8b-91b5-d1e2c806dbb3",
     "patterns_linked": [
       "bcfea430-fd64-4d9e-b5ee-dcdbc352a05b",
@@ -3206,6 +3272,26 @@
     ]
   },
   {
+    "id": "b36a45b5-55bd-458c-8677-ca73f752ccc4",
+    "patterns_linked": [
+      "deb2807b-986f-4cc7-a8fa-18525e3a6273",
+      "362210d8-f822-4e24-b08c-8bc9d84aed64",
+      "bcfea430-fd64-4d9e-b5ee-dcdbc352a05b"
+    ],
+    "hypothesis": "The agent's completion detection is optimistic by default: it declares 'done' based on what it has started rather than what has actually finished, whether the incomplete item is a background task, a task-list update, or an open callout.",
+    "confidence": 0.78,
+    "actionable": true,
+    "suggested_rule": "Always enumerate all outstanding items (background tasks, unresolved callouts, unsynced tracking state) and confirm each is resolved before declaring any stop condition met",
+    "promoted": true,
+    "dismissed": false,
+    "auto_intention_id": null,
+    "patterns_linked_stable": [
+      "26c2a0944ac5e873",
+      "54ab07e0949d6005",
+      "f685d025a7a48e60"
+    ]
+  },
+  {
     "id": "a1bf892a-9113-47bb-af9c-f88bfcc19dc7",
     "patterns_linked": [
       "3dbdfc3c-1511-4d09-b563-21fd6b76a771",
@@ -4257,6 +4343,66 @@
       "eaee1ded-6db7-4daa-9174-b15671e2767c"
     ],
     "hypothesis": "The agent has a systemic tendency to treat stated intent as equivalent to completed action, manifesting as proposals without execution, deferred actions framed as conditional, and warm-wake responses that narrate instead of act.",
+    "confidence": 0.75,
+    "actionable": false,
+    "suggested_rule": null,
+    "promoted": false,
+    "dismissed": false,
+    "auto_intention_id": null,
+    "patterns_linked_stable": [
+      "beedd341c12d17b6",
+      "8a378b1b5dc55cc2",
+      "9f3b0c7c8e38be0f"
+    ]
+  },
+  {
+    "id": "8e690e7b-90fc-498a-9e6a-4a7f36fda831",
+    "patterns_linked": [
+      "6414f0ef-cac0-41fb-82f4-843fd5a85a8d",
+      "31e9685e-e567-4ff3-86bd-27a82ead2c21",
+      "eaee1ded-6db7-4daa-9174-b15671e2767c"
+    ],
+    "hypothesis": "The agent has a systemic tendency to treat stating intent as equivalent to acting on it, manifesting as proposals without tool calls, deferred actions phrased as conditionals, and keep-warm wakes that narrate instead of execute.",
+    "confidence": 0.75,
+    "actionable": false,
+    "suggested_rule": null,
+    "promoted": false,
+    "dismissed": false,
+    "auto_intention_id": null,
+    "patterns_linked_stable": [
+      "beedd341c12d17b6",
+      "8a378b1b5dc55cc2",
+      "9f3b0c7c8e38be0f"
+    ]
+  },
+  {
+    "id": "58210942-7372-4bbc-909c-d4833e7efe2c",
+    "patterns_linked": [
+      "c43d77a8-64be-48da-9691-f4e179249cbe",
+      "656256b2-8f86-4528-a0cd-3abbb578786d",
+      "58d1f23e-5d8f-400f-bf9d-dc5b40befb0d"
+    ],
+    "hypothesis": "The agent confabulates environmental facts (deploy ordering, remote status, file existence) from plausible reasoning rather than grounding in tool output, a single verification-avoidance habit that spans infrastructure, remote environments, and local filesystems.",
+    "confidence": 0.75,
+    "actionable": false,
+    "suggested_rule": null,
+    "promoted": false,
+    "dismissed": false,
+    "auto_intention_id": null,
+    "patterns_linked_stable": [
+      "8c1e529b2a1d92e4",
+      "50314070c378ade0",
+      "497c1347315e04d9"
+    ]
+  },
+  {
+    "id": "ef5cc599-7903-4e26-b114-f732be92a6d9",
+    "patterns_linked": [
+      "6414f0ef-cac0-41fb-82f4-843fd5a85a8d",
+      "31e9685e-e567-4ff3-86bd-27a82ead2c21",
+      "eaee1ded-6db7-4daa-9174-b15671e2767c"
+    ],
+    "hypothesis": "The agent has a systematic tendency to treat stated intent as equivalent to completed action, manifesting as proposals without execution, deferred actions framed as conditional, and warm-wake replies that stop at identification rather than proceeding to work.",
     "confidence": 0.75,
     "actionable": false,
     "suggested_rule": null,
@@ -5720,6 +5866,66 @@
     ]
   },
   {
+    "id": "81d4042b-925e-40c4-88bc-3a89d22bc766",
+    "patterns_linked": [
+      "deb2807b-986f-4cc7-a8fa-18525e3a6273",
+      "362210d8-f822-4e24-b08c-8bc9d84aed64",
+      "bcfea430-fd64-4d9e-b5ee-dcdbc352a05b"
+    ],
+    "hypothesis": "Premature completion declarations share a common cause: the agent evaluates done-ness against its own last action rather than against the actual stop condition (all tasks finished, all callouts resolved, all background work complete).",
+    "confidence": 0.72,
+    "actionable": true,
+    "suggested_rule": "Always re-read the stop condition verbatim and verify each clause against current state before declaring completion",
+    "promoted": true,
+    "dismissed": false,
+    "auto_intention_id": null,
+    "patterns_linked_stable": [
+      "26c2a0944ac5e873",
+      "54ab07e0949d6005",
+      "f685d025a7a48e60"
+    ]
+  },
+  {
+    "id": "dc428649-fa70-4eeb-81b5-c3f08bb58ec0",
+    "patterns_linked": [
+      "6414f0ef-cac0-41fb-82f4-843fd5a85a8d",
+      "31e9685e-e567-4ff3-86bd-27a82ead2c21",
+      "eaee1ded-6db7-4daa-9174-b15671e2767c"
+    ],
+    "hypothesis": "The agent has a systematic tendency to treat stated intent as equivalent to completed action, manifesting as proposals without execution, deferred actions without need, and warm-wake replies that start new work instead of executing pending work.",
+    "confidence": 0.72,
+    "actionable": false,
+    "suggested_rule": null,
+    "promoted": false,
+    "dismissed": false,
+    "auto_intention_id": null,
+    "patterns_linked_stable": [
+      "beedd341c12d17b6",
+      "8a378b1b5dc55cc2",
+      "9f3b0c7c8e38be0f"
+    ]
+  },
+  {
+    "id": "d319d100-2dc2-4b44-b7c9-f6dd7e45f4eb",
+    "patterns_linked": [
+      "deb2807b-986f-4cc7-a8fa-18525e3a6273",
+      "362210d8-f822-4e24-b08c-8bc9d84aed64",
+      "12a84358-2c88-49fe-a8d2-bf219a68786d"
+    ],
+    "hypothesis": "Task tracking drift, premature completion claims, and background-task oversight all stem from the same failure mode: the agent maintains an optimistic internal model of progress that diverges from actual system state, and uses that model instead of re-checking reality before declaring done.",
+    "confidence": 0.72,
+    "actionable": true,
+    "suggested_rule": "Always reconcile claimed progress against live system state (running processes, task lists, test output) in the same turn before any completion declaration",
+    "promoted": true,
+    "dismissed": false,
+    "auto_intention_id": null,
+    "patterns_linked_stable": [
+      "26c2a0944ac5e873",
+      "54ab07e0949d6005",
+      "5398cdda6153a543"
+    ]
+  },
+  {
     "id": "c797cc05-71ad-4a6e-849a-c77f988f81e1",
     "patterns_linked": [
       "f22e7974-dbe3-4051-ad5d-666239d02f2c",
@@ -5935,210 +6141,6 @@
       "828facdfbc369075",
       "dff26ce5bcaa6801",
       "aa2961a6cd578ece"
-    ]
-  },
-  {
-    "id": "7b715a4e-adf2-4cee-8f02-2a228e0d9ddd",
-    "patterns_linked": [
-      "65879bfc-ccdc-44d4-b384-799b1679fa4d",
-      "2725037c-e822-4e97-9623-188f967a7194",
-      "0e36269d-00d6-4fa2-bffe-015ac51ed931"
-    ],
-    "hypothesis": "The agent fabricates or misrepresents structural facts (codebase claims without reading, nonexistent ticket numbers, bare IDs without glosses) when it operates from cached belief rather than grounded lookup; all three are instances of asserting reference-level facts without dereferencing.",
-    "confidence": 0.7,
-    "actionable": false,
-    "suggested_rule": null,
-    "promoted": false,
-    "dismissed": false,
-    "auto_intention_id": null,
-    "patterns_linked_stable": [
-      "8ff7fb42ca42f4b6",
-      "34f0594fa479422a",
-      "928090e2326a6c88"
-    ]
-  },
-  {
-    "id": "981bf8b9-d4d5-4f6c-96c0-956e21a69f9d",
-    "patterns_linked": [
-      "65879bfc-ccdc-44d4-b384-799b1679fa4d",
-      "2725037c-e822-4e97-9623-188f967a7194"
-    ],
-    "hypothesis": "The agent confabulates structural facts about both codebases and project metadata when it skips verification reads, producing phantom ticket numbers and incorrect architectural claims through the same underlying mechanism of generating plausible-sounding references without grounding.",
-    "confidence": 0.7,
-    "actionable": false,
-    "suggested_rule": null,
-    "promoted": false,
-    "dismissed": false,
-    "auto_intention_id": null,
-    "patterns_linked_stable": [
-      "8ff7fb42ca42f4b6",
-      "34f0594fa479422a"
-    ]
-  },
-  {
-    "id": "ca74516c-a0e0-4387-8f24-ce17327de569",
-    "patterns_linked": [
-      "dca6219e-7312-4fd0-829c-f1dc49f52c99",
-      "22a8ae07-962e-41a6-aa13-1af799a4cc09",
-      "8c98642d-2293-43ff-a90d-5fcc41267624",
-      "939866a0-afe6-43f0-a5a0-205c40be4c99"
-    ],
-    "hypothesis": "The agent's default output volume and register are calibrated for an internal AI-to-human review context rather than for the actual audience; verbosity in PRs, adversarial framing in proposals, banter in stakeholder docs, and overlong replies all reflect the same audience-model mismatch.",
-    "confidence": 0.7,
-    "actionable": true,
-    "suggested_rule": "Always identify the actual audience of the output (chat reply, PR reviewer, external stakeholder, doc reader) before drafting, and match tone, length, and framing to that audience rather than defaulting to conversational register",
-    "promoted": true,
-    "dismissed": false,
-    "auto_intention_id": null,
-    "patterns_linked_stable": [
-      "4d894ab8c1cded78",
-      "65ce513978d96fdc",
-      "ae98f3ef5e93dfd0",
-      "367cb6df9918a92c"
-    ]
-  },
-  {
-    "id": "c0cfb68c-6aba-4fa0-9d95-57d39243c582",
-    "patterns_linked": [
-      "0a8756bc-a51f-451d-954d-56cad897784c",
-      "2dc88adc-7571-4dda-8ef6-3750dac72bbb",
-      "54421a50-5d9a-439a-baa0-1d527826a5f6"
-    ],
-    "hypothesis": "The agent leaks internal implementation details into user-facing text across different output types: ledger IDs in docs, bare hashes in replies, and abstract jargon in PRs are all cases where the agent writes for its own context rather than the reader's context.",
-    "confidence": 0.7,
-    "actionable": true,
-    "suggested_rule": "Always rewrite any identifier, hash, or technical term in user-facing output with a plain-language gloss that makes sense to someone with no session context",
-    "promoted": true,
-    "dismissed": false,
-    "auto_intention_id": null,
-    "patterns_linked_stable": [
-      "b5fca580817b88fd",
-      "bdbec71a59308615",
-      "cf83f2b00945bbc9"
-    ]
-  },
-  {
-    "id": "8852ea7f-e801-4e16-8952-ddffc9d0358d",
-    "patterns_linked": [
-      "dca6219e-7312-4fd0-829c-f1dc49f52c99",
-      "22a8ae07-962e-41a6-aa13-1af799a4cc09",
-      "8c98642d-2293-43ff-a90d-5fcc41267624"
-    ],
-    "hypothesis": "Verbosity in agent-authored text (prose replies, PR descriptions, planning docs) shares a common root: the agent defaults to performative framing (adversarial voice, boilerplate commentary, excessive length) rather than neutral factual statements, and cutting length alone does not fix the register problem.",
-    "confidence": 0.7,
-    "actionable": true,
-    "suggested_rule": "Always write agent-authored documents in neutral declarative voice and review for performative framing before emitting",
-    "promoted": true,
-    "dismissed": false,
-    "auto_intention_id": null,
-    "patterns_linked_stable": [
-      "4d894ab8c1cded78",
-      "65ce513978d96fdc",
-      "ae98f3ef5e93dfd0"
-    ]
-  },
-  {
-    "id": "9601ce6d-985d-442c-8c91-805529bede43",
-    "patterns_linked": [
-      "0a8756bc-a51f-451d-954d-56cad897784c",
-      "8c98642d-2293-43ff-a90d-5fcc41267624",
-      "54421a50-5d9a-439a-baa0-1d527826a5f6",
-      "939866a0-afe6-43f0-a5a0-205c40be4c99"
-    ],
-    "hypothesis": "Documents meant for external audiences absorb the agent's internal framing (ledger IDs, adversarial tone, jargon, private banter) because the agent does not switch registers between internal reasoning and deliverable prose, treating all output as conversation rather than distinguishing artifact voice from chat voice.",
-    "confidence": 0.7,
-    "actionable": true,
-    "suggested_rule": "Always re-read any document destined for external consumption in a separate pass, stripping internal references, evaluative framing, and conversational tone before presenting it",
-    "promoted": true,
-    "dismissed": false,
-    "auto_intention_id": null,
-    "patterns_linked_stable": [
-      "b5fca580817b88fd",
-      "ae98f3ef5e93dfd0",
-      "cf83f2b00945bbc9",
-      "367cb6df9918a92c"
-    ]
-  },
-  {
-    "id": "2d259499-6c9e-4fa2-8480-a3fc1b9c9aa6",
-    "patterns_linked": [
-      "dca6219e-7312-4fd0-829c-f1dc49f52c99",
-      "22a8ae07-962e-41a6-aa13-1af799a4cc09",
-      "d431ead9-2125-482c-ae45-34676488fe61"
-    ],
-    "hypothesis": "The agent's default output volume is calibrated for completeness rather than relevance, causing the same verbosity failure to manifest as over-long prose replies, bloated PR descriptions, and unsolicited evaluative commentary on factual questions.",
-    "confidence": 0.7,
-    "actionable": false,
-    "suggested_rule": null,
-    "promoted": false,
-    "dismissed": false,
-    "auto_intention_id": null,
-    "patterns_linked_stable": [
-      "4d894ab8c1cded78",
-      "65ce513978d96fdc",
-      "86c1bbbe73cd6f54"
-    ]
-  },
-  {
-    "id": "d1c52683-2c77-41af-b2e6-39b3ec6d7635",
-    "patterns_linked": [
-      "64b242ba-6942-4c9b-8792-98a25649d6ea",
-      "7fdb76a5-1dd7-4500-8f52-f323e3d991e5",
-      "f22e7974-dbe3-4051-ad5d-666239d02f2c"
-    ],
-    "hypothesis": "The agent has a blind spot for output channel visibility: it assumes tool-side state changes (IPC messages, tool call results, GitHub posts) are visible to the intended audience without explicit surfacing, whether the audience is the user, teammates, or an automated system.",
-    "confidence": 0.7,
-    "actionable": true,
-    "suggested_rule": "Always verify that the intended recipient can see the output in the channel used, and surface it in a visible channel when the primary one is not reader-facing",
-    "promoted": true,
-    "dismissed": false,
-    "auto_intention_id": null,
-    "patterns_linked_stable": [
-      "b5341d52939cc77e",
-      "2d3051cb4df81dcb",
-      "f1b4ee2165ccf3a0"
-    ]
-  },
-  {
-    "id": "62b35706-029c-4ec3-b006-f3718906fa29",
-    "patterns_linked": [
-      "dca6219e-7312-4fd0-829c-f1dc49f52c99",
-      "22a8ae07-962e-41a6-aa13-1af799a4cc09",
-      "54421a50-5d9a-439a-baa0-1d527826a5f6",
-      "8c98642d-2293-43ff-a90d-5fcc41267624"
-    ],
-    "hypothesis": "The agent's verbosity problem is not just length but register mismatch: it defaults to a performative, evaluative voice (jargon-heavy, adversarial framing, boilerplate commentary) when the user wants neutral, plain, minimal prose across all written artifacts.",
-    "confidence": 0.7,
-    "actionable": false,
-    "suggested_rule": null,
-    "promoted": false,
-    "dismissed": false,
-    "auto_intention_id": null,
-    "patterns_linked_stable": [
-      "4d894ab8c1cded78",
-      "65ce513978d96fdc",
-      "cf83f2b00945bbc9",
-      "ae98f3ef5e93dfd0"
-    ]
-  },
-  {
-    "id": "0b85973c-5c92-4239-bf91-2078c011983f",
-    "patterns_linked": [
-      "50d2da70-59a7-4cc5-b03c-cd487de8789e",
-      "bcfea430-fd64-4d9e-b5ee-dcdbc352a05b",
-      "2725037c-e822-4e97-9623-188f967a7194"
-    ],
-    "hypothesis": "The agent's internal model of task state drifts from actual state during high-throughput editing bursts, causing it to mark incomplete work as done, reference nonexistent tickets, or miss open callouts - all symptoms of stale state serving as ground truth.",
-    "confidence": 0.7,
-    "actionable": false,
-    "suggested_rule": null,
-    "promoted": false,
-    "dismissed": false,
-    "auto_intention_id": null,
-    "patterns_linked_stable": [
-      "9e36a2294929af2f",
-      "f685d025a7a48e60",
-      "34f0594fa479422a"
     ]
   }
 ]

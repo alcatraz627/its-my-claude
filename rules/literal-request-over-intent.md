@@ -14,10 +14,12 @@ related:
   - rules/audit-file-character-before-applying-global-rule.md
 tier: 1
 category: rules
-updated: 2026-09-18
+updated: 2026-12-16
 stale_after_days: 90
 ---
 # Serve the goal, not the wording
+
+**The ultimate rubric, gcc included** (owner, 2026-12-16): "I care about the model doing what I intended, not what I said". Before "done", check against what they were after.
 
 Precheck before implementing: **does the literal wording describe the goal, or an example of it?** If an example, serve the goal. Escape hatch: "exactly this", or the string repeated after pushback, is the intent.
 
@@ -28,7 +30,7 @@ Eight shapes, one tell each:
 4. A later mention does not lift a deferral; ask in one line if you think it did.
 5. Urgency is tone, not scope; do the fast version of what was asked.
 6. A prohibition's scope is its reason, not the surface it was stated on.
-7. A repeated or escalating ask means the last answer missed; work out what was not delivered. The repeat may cross sessions: check for a stub, a half-implementation, a standing ruling before treating an ask as first.
+7. A repeated or escalating ask means the last answer missed; work out what was not delivered. It may cross sessions: check for a stub or standing ruling first.
 8. A skill or renderer with an open defect: ask before invoking, not after.
 
 Not licence to widen scope, nor to substitute judgment silently; say the divergence in one sentence, then build the intent.

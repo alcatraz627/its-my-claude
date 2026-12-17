@@ -7,7 +7,7 @@ triggers:
 related: [features/context-retention.md]
 tier: 1
 category: conventions
-updated: 2026-04-24
+updated: 2026-12-17
 stale_after_days: 90
 ---
 
@@ -19,6 +19,7 @@ Naming and session-tagging rules for files Claude creates.
 - **Point-in-time files** (scratchpad plans, checkpoints, research): prefix with `YYYYMMDD-`, add session tag
 - **Living docs** (WAL, runtime-notes, CLAUDE.md, SKILL.md, registries, the root indices, source code): no datestamp, no session tag (WAL/runtime-notes encode session identity in their headers)
 - **Memory files** keep their type prefix (`user_`, `feedback_`, `project_`, `reference_`): no date, no session tag
+- **A new Markdown doc a person will read says its kind** in front matter, one line such as `bfb-icon: plan` (or report, decision, review, checkpoint, guide; `bfb-docs icon` lists all 30). bfb shows it as the file's icon and colour. Leave existing files as they are. Not for memory files, skills or rules (owner, 2026-12-17)
 
 ## Session tag format
 

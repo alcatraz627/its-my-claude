@@ -40,3 +40,35 @@
 {"cluster":"c-72f6b097","title":"Secret and credential values printed into the conversation three times in four days","outcome":"noted","ts":"2026-12-07T23:00:40.251139Z"}
 {"cluster":"c-132aa0df","title":"A path check is firing more each week but never stops anything","outcome":"noted","ts":"2026-12-07T23:00:40.251139Z"}
 {"cluster":"c-1ed1bb89","title":"Style warnings are firing at their highest volume ever, with roughly one in three going unheeded","outcome":"noted","ts":"2026-12-07T23:00:40.251139Z"}
+{"cluster":"c-bac92c20","title":"Merged a PR under a broad standing instruction and kept answering after you said stop","outcome":"filed","detail":"prop-20261216-074124-b7","ts":"2026-12-16T07:41:24.759964Z"}
+{"cluster":"c-5741e668","title":"Did the literal thing asked rather than what you meant","outcome":"noted","ts":"2026-12-16T07:41:24.759964Z"}
+{"cluster":"c-d72aa2b9","title":"Shipped work without checking if it did what you needed","outcome":"noted","ts":"2026-12-16T07:41:24.759964Z"}
+{"cluster":"c-2d8458a5","title":"Wrote in a chatty, hand-holding register that your style rules ban","outcome":"noted","ts":"2026-12-16T07:41:24.759964Z"}
+{"cluster":"c-d33394da","title":"Dispatched expensive parallel runs without asking when the cost crossed your limit","outcome":"noted","ts":"2026-12-16T07:41:24.759964Z"}
+{"cluster":"c-d3b3bae6","title":"Reported a feature tested when only a stub had run, not the real entry path","outcome":"noted","ts":"2026-12-16T07:41:24.759964Z"}
+{"cluster":"c-ed594858","title":"Stopped and waited for permission you had already given","outcome":"noted","ts":"2026-12-16T07:41:24.759964Z"}
+{"cluster":"prop-20260923-205914-d3","title":"Enforce the accepted PR body shape and route every PR body through ste-writing","outcome":"triage-kept","detail":"prop-20260923-205914-d3","ts":"2026-12-16T07:41:24.759964Z"}
+{"cluster":"prop-20261209-180919-55","title":"Hint /qa-checklist and /defect-analysis at the moments they apply","outcome":"triage-kept","detail":"prop-20261209-180919-55","ts":"2026-12-16T07:41:24.759964Z"}
+{"cluster":"prop-20261210-083403-5e","title":"Require entry-point proof before a seat's 'tested' reaches the owner","outcome":"triage-kept","detail":"prop-20261210-083403-5e","ts":"2026-12-16T07:41:24.759964Z"}
+{"cluster":"prop-20261201-120632-65","title":"Block Claude session links in PR bodies, PR comments and issues","outcome":"triage-done","detail":"prop-20261201-120632-65","ts":"2026-12-16T07:41:24.759964Z"}
+{"cluster":"prop-20261125-135340-11","title":"Size build sub-agent dispatches to one PR each, with edge matrix and second reader","outcome":"triage-kept","detail":"prop-20261125-135340-11","ts":"2026-12-16T07:41:24.759964Z"}
+{"cluster":"prop-20260811-191008-7d","title":"Add a rendered variant-gallery mode to /decision-wizard for visual decisions","outcome":"triage-done","detail":"prop-20260811-191008-7d","ts":"2026-12-16T07:41:24.759964Z"}
+{"cluster":"prop-20260821-115757-a4","title":"Proposal system: lanes, richer traits, half-done states (owner emphasis, second filing)","outcome":"triage-kept","detail":"prop-20260821-115757-a4","ts":"2026-12-16T07:41:24.759964Z"}
+{"cluster":"prop-20260903-204807-cd","title":"Ban internal process narration from PR descriptions; add a gate","outcome":"triage-kept","detail":"prop-20260903-204807-cd","ts":"2026-12-16T07:41:24.759964Z"}
+{"cluster":"prop-20261209-131926-63","title":"Add common-sense usability ergonomics guidance and a click-through check for UI work","outcome":"triage-kept","detail":"prop-20261209-131926-63","ts":"2026-12-16T07:41:24.759964Z"}
+{"cluster":"prop-20261209-161149-2c","title":"Add a large-PR scour as a standard check before a big PR goes to review","outcome":"triage-kept","detail":"prop-20261209-161149-2c","ts":"2026-12-16T07:41:24.759964Z"}
+{"cluster":"prop-20261209-161213-57","title":"Make the UI done-gate compare frames instead of checking one was read","outcome":"triage-kept","detail":"prop-20261209-161213-57","ts":"2026-12-16T07:41:24.759964Z"}
+{"cluster":"prop-20261110-063422-3c","title":"Audit every TUI tool on this machine against the latest TUI kit","outcome":"triage-kept","detail":"prop-20261110-063422-3c","ts":"2026-12-16T07:41:24.759964Z"}
+{"cluster":"prop-20261020-170018-1e","title":"Attach visual proof to PR descriptions for visible changes","outcome":"triage-done","detail":"prop-20261020-170018-1e","ts":"2026-12-16T07:41:24.759964Z"}
+{"cluster":"prop-20261120-151415-34","title":"Ban the coddling-explainer register in developer and agent docs","outcome":"triage-kept","detail":"prop-20261120-151415-34","ts":"2026-12-16T07:41:24.759964Z"}
+{"cluster":"prop-20261030-133510-53","title":"pr-review-gate: treat Clanky out_of_usage as a known wait, not a retrigger","outcome":"recheck-closed","detail":"prop-20261030-133510-53","ts":"2026-12-16T07:41:24.759964Z"}
+{"cluster":"prop-20261102-111414-5c","title":"Compare keep-warm logs before and after the recurring-job switch","outcome":"recheck-closed","detail":"prop-20261102-111414-5c","ts":"2026-12-16T07:41:24.759964Z"}
+{"cluster":"prop-20261104-093827-8f","title":"Replace foreground PR review waits with an armable monitor","outcome":"recheck-closed","detail":"prop-20261104-093827-8f","ts":"2026-12-16T07:41:24.759964Z"}
+{"cluster":"prop-20261104-185003-f6","title":"Keep-warm's not-due fires show as blocked-operation lines in the owner's terminal","outcome":"recheck-closed","detail":"prop-20261104-185003-f6","ts":"2026-12-16T07:41:24.759964Z"}
+{"cluster":"prop-20261105-155712-12","title":"Let a keep-warm wake take a reversible owner call and finish the work","outcome":"recheck-closed","detail":"prop-20261105-155712-12","ts":"2026-12-16T07:41:24.759964Z"}
+{"cluster":"prop-20261105-193149-57","title":"Owner ask: have Codex review and fix this session's production login refusals","outcome":"recheck-closed","detail":"prop-20261105-193149-57","ts":"2026-12-16T07:41:24.759964Z"}
+{"cluster":"prop-20261112-024346-57","title":"When work drags on arriving defects, change the method, not the fix list","outcome":"recheck-closed","detail":"prop-20261112-024346-57","ts":"2026-12-16T07:41:24.759964Z"}
+{"cluster":"prop-20261112-213506-e0","title":"Declared something working without testing the way you launch it","outcome":"recheck-closed","detail":"prop-20261112-213506-e0","ts":"2026-12-16T07:41:24.759964Z"}
+{"cluster":"prop-20261121-101854-72","title":"Let keep-warm wakes continue held agent-side work instead of only replying warm","outcome":"recheck-closed","detail":"prop-20261121-101854-72","ts":"2026-12-16T07:41:24.759964Z"}
+{"cluster":"prop-20261123-165711-03","title":"Act on gcc structure map v5: per-prompt hook load and double-fired hooks","outcome":"recheck-closed","detail":"prop-20261123-165711-03","ts":"2026-12-16T07:41:24.759964Z"}
+{"cluster":"prop-20261129-172342-f1","title":"Block an idle wait on the agent's own live job once (C7)","outcome":"recheck-closed","detail":"prop-20261129-172342-f1","ts":"2026-12-16T07:41:24.759964Z"}

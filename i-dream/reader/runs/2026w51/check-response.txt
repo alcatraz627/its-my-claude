@@ -1,0 +1,48 @@
+```json
+{
+  "items": [
+    {
+      "cluster": "c-bac92c20",
+      "drop": [
+        {
+          "evidence_id": "atone:mist-20261215-071430-b0",
+          "why": "Continuing after a halt is a session-management failure — the loop that sends keep-warm pings was not closed — not an authorization-scope failure; it belongs in its own cluster rather than here."
+        }
+      ]
+    },
+    {
+      "cluster": "c-5741e668",
+      "drop": [
+        {
+          "evidence_id": "atone:mist-20261214-133643-47",
+          "why": "Accurately describing how preview access works without naming a manual step as a gap is a framing omission in an answer, not an instance of acting on the surface words of a request rather than its intent."
+        }
+      ]
+    },
+    {
+      "cluster": "c-d72aa2b9",
+      "why_repeats": "The check runs once per turn as a Stop hook, not on many tool calls, and it does block outright when the agent makes an undisclosed success claim; it steps back to a soft note only when the agent has already named its own gap. What it cannot do is compare the delivered work to the original requirement — it checks only that something exercised the changed code path, not that the outcome matched what was asked for.",
+      "fix": "The check needs a second condition that requires a named requirement to be cited alongside the test evidence before a done claim clears; exercising the right path but shipping the wrong behaviour currently satisfies it.",
+      "guard": {
+        "hook_id": "declared-ready",
+        "plain": "A check that fires when Claude claims work is done or ready",
+        "verdict": "partly",
+        "gap": "The check blocks undisclosed success claims and is not mostly advisory, but it verifies only that the changed path was exercised — not that the delivered result matches the stated requirement."
+      },
+      "quote": "BLOCK is reserved for the UN-disclosed over-claim (e.g. \"Done. Type-checks clean.\" on an interaction component, with no scoping clause). The count of *hard blocks* drops; the count of *correct* hard blocks (silent over-claims) stays. That is precision, not coverage loss."
+    },
+    {
+      "cluster": "c-2d8458a5",
+      "why_repeats": "The check runs at two stages: a note during editing and a block-or-tell when the turn ends. The end-of-turn stage can block the turn from closing, so describing the check as mostly advisory understates it. The pattern persists because even a blocking Stop fires after the content is already written — the wrong register reaches the file before anything can prevent it.",
+      "fix": "The check needs to exit-1 on the write itself for first writes to named doc types; the end-of-turn re-check that can block is too late to stop the wrong content from being created.",
+      "guard": {
+        "hook_id": "doc-voice-gate",
+        "plain": "A check that fires when Claude writes in a register that does not match your stored voice",
+        "verdict": "partly",
+        "gap": "The edit-time stage fires as a note only; the end-of-turn stage can block but runs after the file is already written. Neither stage stops the wrong register from being created in the first place."
+      },
+      "quote": "doc-voice-gate.py          PostToolUse on Write/Edit/MultiEdit: note + record\ndoc-voice-gate.py stop     Stop: re-check this turn's docs, block or tell"
+    }
+  ]
+}
+```

@@ -6,7 +6,7 @@
 - [User Profile](user_profile.md): Terminal-first macOS developer; vim-style nav; prefers CLI tools and dark mode
 
 ## Feedback: PR Reviews
-- [Stingy with Clanky, local GPT reviews](feedback_stingy-clanky-local-gpt-reviews.md): few Clanky rounds; astra for broad local reviews, sol for cheap ones; one astra adversarial review once ALL is done (owner 2026-12-07) <!-- for: ~/Code/Versable, ~/Code/_wt -->
+- [Stingy with Clanky; reviews on Sonnet or sol](feedback_stingy-clanky-local-gpt-reviews.md): few Clanky rounds; local reviews go to Sonnet or Codex sol high, never Opus; astra only when the owner names it (owner 2026-12-17)
 - [Clanky local trigger](feedback_clanky-local-trigger.md): start Clanky reviews with local clanky-review.py; a /claude-bot review PR comment is discouraged, not banned <!-- for: ~/Code/Versable, ~/Code/_wt -->
 - [PR title: start from pr-title.py](feedback_pr-title-start-from-tool.md): run the tool before gh pr create and edit its title; never hand-roll first; tags are free (owner 2026-12-03)
 
