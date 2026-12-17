@@ -137,7 +137,7 @@
       "label": "PR title tags",
       "moment": "pr",
       "level": "block",
-      "what": "A pull request's title carries the tags its repo asks for; missing ones are added.",
+      "what": "A new pull request starts from the title pr-title.py writes, also for -R and --head PRs; a PR it cannot name is refused. Its title carries the tags its repo asks for; missing ones are added.",
       "escape": "touch ~/.claude/.no-pr-title-tags-gate",
       "run": "~/.claude/scripts/hooks/guard-pr-title-tags.sh",
       "tools": "^Bash$",

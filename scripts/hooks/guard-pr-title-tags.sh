@@ -227,19 +227,23 @@ def title_step(argv, top, cwd):
     names (the usual worktree flow runs gh from the main checkout). When pr-title.py
     already ran on this head (the agent ran it, or this hook showed its title once),
     seen is True and the title is the recorded one, so the agent's own title goes
-    through. Otherwise the tool runs now. A --head with no checkout anywhere, or a -R
-    repo cloned elsewhere, cannot be read; the first says so. Any failure keeps the
-    agent's title.
+    through. Otherwise the tool runs now, also for a -R repo opened from another folder.
+    A repo or --head with no checkout to read is refused, with the command to run.
+    A failure of the tool itself keeps the agent's title.
     """
-    if os.path.exists(STEP_MUTE) or os.environ.get("PR_TITLE_STEP_OFF") == "1" or not top or top != toplevel(cwd):
+    if os.path.exists(STEP_MUTE) or os.environ.get("PR_TITLE_STEP_OFF") == "1":
         return None, None, False
+    if not top:
+        return None, ("pr-title: no local checkout of this repo was found, so the standard title could not be "
+                      "made. Run python3 %s -C <the branch's checkout> first, then run this command again."
+                      % TITLE_TOOL), False
     head = flag_value(argv, "-H", "--head")
     if head and head != git(top, "rev-parse", "--abbrev-ref", "HEAD"):
         wt = worktree_for(top, head)
         if not wt:
-            return None, ("title step skipped: %s is not checked out in %s or any of its worktrees, so its commits "
-                          "could not be read. To name the PR from its git data, run python3 %s -C <the branch's "
-                          "checkout> and use that title." % (head, top, TITLE_TOOL)), False
+            return None, ("pr-title: %s is not checked out in %s or any of its worktrees, so the standard title "
+                          "could not be made. Run python3 %s -C <the branch's checkout> first, then run this "
+                          "command again." % (head, top, TITLE_TOOL)), False
         top = wt
     sha = git(top, "rev-parse", "HEAD")
     seen = recorded_title(sha)
@@ -331,7 +335,8 @@ def judge(cmd, cwd, scanner, step=True):
         if step and sub == "create" and not keep and word is not None and readable(word, c):
             standard, skipped, seen = title_step(argv[k + 2:], top, cwd)
             if skipped:
-                notes.append(skipped)
+                refusals.append(skipped)
+                continue
             if standard and not seen:
                 # The agent has not looked at the standard title for this head yet. Show it
                 # once and let the agent decide; the next run takes whatever title it passes.

@@ -70,12 +70,15 @@ eval "$1"' _ "$new" 2>/dev/null)
 }
 
 echo "== 23 Oct 2026 versable-foundry commands (real, from session e815d840)"
+# These replays check the tags only; the title step has its own section below.
+export PR_TITLE_STEP_OFF=1
 BODY=/private/tmp/x/scratchpad/pr-wm-preview-body.md
 rewrote "gh pr create -R versable-git/walmart-mvp --base feat/ingest-service --head feat/preview-envs --title \"Preview environments that follow their branch\" --body-file $BODY" "$FOUNDRY" "gh pr create -R versable-git/walmart-mvp --base feat/ingest-service --head feat/preview-envs --title '[noslack] Preview environments that follow their branch' --body-file $BODY"
 rewrote "gh pr create -R versable-git/speedway --base development --head feat/preview-workflow --title \"Previews that follow their branch, and kit installs without a personal token\" --body-file $BODY" "$FOUNDRY" "gh pr create -R versable-git/speedway --base development --head feat/preview-workflow --title '[noslack] Previews that follow their branch, and kit installs without a personal token' --body-file $BODY"
 allowed "gh pr create -R versable-git/walmart-mvp --base feat/ingest-service --head feat/preview-envs --title \"[noslack] Preview environments that follow their branch\" --body-file $BODY" "$FOUNDRY"
 allowed "gh pr create -R versable-git/speedway --base development --head feat/preview-workflow --title \"[noslack] Previews that follow their branch\" --body-file $BODY" "$FOUNDRY"
 
+unset PR_TITLE_STEP_OFF
 echo "== spellings, flags, cwd"
 allowed 'gh pr create -t "[no-slack] a thing" --body-file b' "$FOUNDRY"
 allowed 'gh pr create --title="[NoSlack] a thing" --body-file b' "$FOUNDRY"
@@ -193,7 +196,7 @@ o=$(step_out 'PR_TITLE_KEEP=1 gh pr create --title "[noslack] my own title"' "$F
 o=$(step_out 'gh pr edit 3 --title "[noslack] renamed"' "$FOUNDRY")
 [ -z "$o" ] && ok "a title edit on an open PR is the agent's own call" || bad "edit was stopped: ${o:0:120}"
 o=$(step_out 'gh pr create --head other-branch --title "[noslack] mine"' "$FOUNDRY")
-[ "$(dec_of "$o")" != deny ] && [[ "$(ctx_of "$o")" == *"title step skipped"*"other-branch"*"good-title.py -C <the branch's checkout>"* ]] && ok "a --head branch checked out nowhere keeps the agent's title and says the step was skipped" || bad "other-branch PR: ${o:0:160}"
+[ "$(dec_of "$o")" = deny ] && [[ "$(why_of "$o")" == *"other-branch"*"good-title.py -C <the branch's checkout>"* ]] && ok "a --head branch checked out nowhere is refused, with the command that names it" || bad "other-branch PR: ${o:0:160}"
 # The worktree flow: gh runs from the main checkout with --head naming a branch that
 # lives in its own worktree. The step reads that worktree.
 git -C "$FOUNDRY" worktree add -q -b feat-x "$ROOT/wt-feat-x" 2>/dev/null
@@ -201,8 +204,14 @@ git -C "$ROOT/wt-feat-x" -c user.email=t@t -c user.name=t commit -q --allow-empt
 : > "$ROOT/good-title.py.called"
 o=$(step_out 'gh pr create --head feat-x --title "update the cache"' "$FOUNDRY")
 [ "$(dec_of "$o")" = deny ] && [[ "$(cat "$ROOT/good-title.py.called")" == *"wt-feat-x"* ]] && ok "a --head branch in its own worktree is named from that worktree" || bad "worktree PR: $(cat "$ROOT/good-title.py.called") ${o:0:160}"
+# A PR opened with -R from another repo's folder is named from that repo's own clone.
+WALMART="$ROOT/Code/Versable/walmart-mvp"
+git -C "$WALMART" -c user.email=t@t -c user.name=t commit -q --allow-empty -m base 2>/dev/null
+: > "$ROOT/good-title.py.called"
 o=$(step_out 'gh pr create -R versable-git/walmart-mvp --title "[noslack] mine"' "$FOUNDRY")
-[ -z "$o" ] && ok "a PR for a repo other than the working checkout keeps the agent's title" || bad "other-repo PR stopped: ${o:0:120}"
+[ "$(dec_of "$o")" = deny ] && [[ "$(why_of "$o")" == *"$STD"* ]] && [[ "$(cat "$ROOT/good-title.py.called")" == *"walmart-mvp"* ]] && ok "a -R PR from another folder is named from that repo's clone" || bad "-R PR not named from its clone: $(cat "$ROOT/good-title.py.called") ${o:0:160}"
+o=$(step_out 'gh pr create -R versable-git/no-clone-here --title "[noslack] mine"' "$FOUNDRY")
+[ "$(dec_of "$o")" = deny ] && [[ "$(why_of "$o")" == *"no local checkout"* ]] && ok "a -R repo with no local clone is refused, with the command to run" || bad "no-clone PR: ${o:0:160}"
 o=$( ( export PR_TITLE_STEP_OFF=1; step_out 'gh pr create --title "[noslack] fresh"' "$FOUNDRY" ) )
 [ -z "$o" ] && ok "PR_TITLE_STEP_OFF=1 turns the step off" || bad "step-off ignored: ${o:0:120}"
 git -C "$FOUNDRY" -c user.email=t@t -c user.name=t commit -q --allow-empty -m last 2>/dev/null
