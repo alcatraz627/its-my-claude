@@ -58,5 +58,9 @@ world["clock"] += 7200
 m.reap(False)
 ok("when the hold ends the next reap stops it", "redis" not in world["up"])
 ok("postgres was never touched", not any(n == "postgresql@17" for _, n in world["calls"]))
+world["up"].add("redis")
+m.watch()
+r = {x["name"]: x for x in m.rows()}["redis"]
+ok("one started some other way, long after its last use, counts as just started", r["unused_h"] == 0 and r["verdict"] == "idle", r)
 print("\n%d failed" % fails)
 sys.exit(bool(fails))

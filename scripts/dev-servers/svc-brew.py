@@ -100,8 +100,16 @@ def held(name, at):
 def mark(state, name, at, started=False):
     row = state.setdefault(name, {})
     row["last_used"] = at
+    row["up"] = True
     if started:
         row["started"] = at
+
+
+def stopped(name):
+    """Remember that svc stopped it, so the next time it is seen running counts as a fresh start."""
+    state = load(STATE, {})
+    state.setdefault(name, {})["up"] = False
+    save(STATE, state)
 
 
 def need(name):
@@ -134,17 +142,22 @@ def down(name):
     ok, why = brew("stop", name)
     if not ok:
         return "svc: brew could not stop %s: %s" % (name, why)
+    stopped(name)
     emit("down", name, revive="svc need " + name)
     print("stopped %s: revive: svc need %s" % (name, name))
     return None
 
 
 def watch():
+    """Note what is in use now. A service seen coming up since the last look counts as just started, however it
+    was started (Switchboard's Start button, brew, a login item), so it gets its full limit."""
     state, at = load(STATE, {}), now()
     for name, svc in services().items():
-        if listening(svc["port"]):
-            if connections(svc["port"]) > 0 or name not in state:
-                mark(state, name, at, started=name not in state)
+        up = listening(svc["port"])
+        row = state.setdefault(name, {})
+        if up and (not row.get("up") or connections(svc["port"]) > 0):
+            mark(state, name, at, started=not row.get("up"))
+        row["up"] = up
     save(STATE, state)
 
 
@@ -176,6 +189,7 @@ def reap(dry):
             continue
         ok, why = brew("stop", r["name"])
         if ok:
+            stopped(r["name"])
             emit("reap", r["name"], unused_h=r["unused_h"], revive="svc need " + r["name"])
             print("stopped %s (unused %.1fh): revive: svc need %s" % (r["name"], r["unused_h"], r["name"]))
         else:
