@@ -29,8 +29,11 @@ REAL_CKDIR="${CK_TEST_REAL_CKDIR:-$HOME/.claude/checkpoints}"
 
 T=$(cd "$(mktemp -d)" && pwd -P)
 export HOME="$T/home"
-export NO_COLOR=1 TRACE_THEME=a CK_TMP="$T/tmp" CK_PRETTIER_CMD="/no/such/prettier"
+export NO_COLOR=1 TRACE_THEME=a CK_TMP="$T/tmp" CK_PRETTIER_CMD="/no/such/prettier" CK_ZBFB="$T/zbfb"
 unset CLAUDE_CODE_SESSION_ID
+# zbfb is a stand-in that writes down what it was asked, so the owner's Resumes note is never touched.
+printf '#!/bin/bash\n[ -e "%s/zbfb-fails" ] && { echo "no notes folder" >&2; exit 1; }\nprintf "%%s\\n" "$@" > "%s/zbfb-asked"\necho "Added $3"\n' "$T" "$T" > "$T/zbfb"
+chmod +x "$T/zbfb"
 UUID="bbbbbbbb-1111-2222-3333-444444444444"
 SID="fix-auth-3b"
 PROJ="$T/proj"
@@ -392,6 +395,37 @@ reset; mk
 OUT=$(F --name "Login work" --summary "Login fixed, docs left")
 check "name override reaches the pointer" "$(ptr)" '"name": "Login work"'
 check "summary override reaches the pointer" "$(ptr)" '"summary": "Login fixed, docs left"'
+
+echo "== every dump is filed in bfb's Resumes note, unless skipped =="
+reset; mk
+OUT=$(F --name "Login work")
+check "zbfb is asked to add the resume command, quoted for a name with a space" "$(cat "$T/zbfb-asked" 2>/dev/null)" "clo -n 'Login work' \"/catchup at $CP\""
+check "and the report says so" "$OUT" "OK: in bfb's Resumes"
+trash "$T/zbfb-asked"
+reset; mk
+OUT=$(F --no-zbfb)
+[ ! -e "$T/zbfb-asked" ] && ok "--no-zbfb asks nothing of zbfb" || bad "zbfb was asked despite --no-zbfb"
+check "and says it was left out" "$OUT" "left out of bfb's Resumes, as asked"
+reset; mk; touch "$T/zbfb-fails"
+OUT=$(F); rc=$?
+[ "$rc" = 0 ] && ok "a zbfb that fails does not fail the dump" || bad "exit $rc"
+check "and the report gives the reason and the line to run by hand" "$OUT" "no notes folder); by hand: zbfb session 'clo -n $SID"
+trash "$T/zbfb-fails"
+
+echo "== closing Claude Code prints the three lines in gray =="
+LINES_PY="$HERE/resume_lines.py"
+bye() { : > "$T/tty"; printf '{"session_id":"%s","reason":"%s"}' "$1" "$2" | env -u NO_COLOR TERM=xterm CK_TTY="$T/tty" "${@:3}" python3 "$LINES_PY" exit; cat "$T/tty"; }
+reset; mk; F >/dev/null
+GRAY=$(bye "$UUID" prompt_input_exit)
+WANT=$(python3 "$LINES_PY" show "$SID" "$CP" | while IFS= read -r l; do printf '\033[2m%s\033[0m\n' "$l"; done)
+[ "$GRAY" = "$WANT" ] && ok "all three, dim" || bad "got: $GRAY"
+check "the third files it in bfb" "$GRAY" "zbfb session 'clo -n $SID \"/catchup at $CP\"'"
+lacks "plain under NO_COLOR" "$(bye "$UUID" prompt_input_exit NO_COLOR=1)" $'\033'
+[ -z "$(bye "$UUID" clear)" ] && ok "nothing after /clear, when the program is still there" || bad "printed after /clear"
+[ -z "$(bye "aaaaaaaa-0000-0000-0000-000000000000" prompt_input_exit)" ] && ok "nothing for a session with no dump" || bad "printed with no dump"
+touch "$HOME/.claude/.no-exit-resume-lines"
+[ -z "$(bye "$UUID" prompt_input_exit)" ] && ok "nothing when muted" || bad "printed while muted"
+trash "$HOME/.claude/.no-exit-resume-lines"
 
 echo "== the render: full, headless, mini =="
 reset; mk KEYFILES="$PROJ/src/login.py, $PROJ/src/auth.py"

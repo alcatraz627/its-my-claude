@@ -3,15 +3,17 @@
 
 Formats and validates the checkpoint, flags what a successor could be misled by
 (vanished caveats and constraints, authorizations the owner never said, rulings
-recorded nowhere), indexes the pointer, then renders the sealed record last.
+recorded nowhere), indexes the pointer, files the session in bfb's Resumes note,
+then renders the sealed record last.
 
 Usage: finalize.sh <checkpoint> [--name NAME] [--summary TEXT] [--headless] [--prev FILE]
-         [--mini] [--session-id SID] [--uuid UUID] [--project-root DIR]
+         [--mini] [--session-id SID] [--uuid UUID] [--project-root DIR] [--no-zbfb]
 Exit 0 when the dump is indexed, 1 when the contract is broken or the pointer
 write failed (the report then says FIX), 2 on usage errors.
 Test seams: HOME decides where ~/.claude lives; CK_PRETTIER_CMD replaces
 `npx --no-install prettier`; CK_TMP is where the render's data file goes (default
-~/.claude/checkpoints/.render, mode 600, removed after the render); CK_TRACE replaces trace.sh.
+~/.claude/checkpoints/.render, mode 600, removed after the render); CK_TRACE replaces trace.sh;
+CK_ZBFB replaces zbfb.
 """
 import argparse
 import glob
@@ -26,6 +28,7 @@ from datetime import datetime
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import ckutil as ck  # noqa: E402
+import resume_lines  # noqa: E402
 
 SCRIPTS = os.path.dirname(HERE)
 VALIDATE = os.path.join(HERE, "validate-checkpoint.sh")
@@ -305,6 +308,7 @@ def main():
     ap.add_argument("--session-id")
     ap.add_argument("--uuid")
     ap.add_argument("--project-root")
+    ap.add_argument("--no-zbfb", action="store_true", help="leave the session out of bfb's Resumes note")
     a = ap.parse_args()
 
     path = os.path.abspath(a.checkpoint)
@@ -397,6 +401,7 @@ def main():
         pointer_ok = False
     if pointer_ok:
         report.append('OK: indexed as "%s", resume with /catchup at %s' % (name, path))
+        report.append("OK: left out of bfb's Resumes, as asked" if a.no_zbfb else resume_lines.file_in_bfb(name, path))
     else:
         report.append("FIX: the pointer write failed, so /catchup cannot find this checkpoint: %s"
                       % clip(err or out or "no output", 200))

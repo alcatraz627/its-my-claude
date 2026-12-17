@@ -2,7 +2,7 @@
 name: core-dump
 description: Writes a checkpoint (_YYYYMMDD-<session>.claude.md) condensing the session into a resume contract, goal, actions, expectation, pending items and insights, sized to how much the session did. Indexes a session-keyed pointer under ~/.claude/checkpoints/. Hand-off artifact for /catchup after /clear, and the session's journal. Run only when the owner asks or on keep-warm's last wake.
 allowed-tools: Read, Write, Glob, Bash, Edit, mcp__inputs__form, mcp__inputs__confirm
-argument-hint: "[mini] [filename] [--name NAME] [--no-prompt] [instructions]"
+argument-hint: "[mini] [filename] [--name NAME] [--no-prompt] [--no-zbfb] [instructions]"
 user-invocable: true
 ---
 
@@ -93,7 +93,7 @@ one or two lines under each, `none` for empty Resume Contract fields, and skip t
 ## Usage
 
 ```
-/core-dump [mini] [filename] [--name NAME] [--no-prompt] [instructions]
+/core-dump [mini] [filename] [--name NAME] [--no-prompt] [--no-zbfb] [instructions]
 ```
 
 | Argument       | Type     | Description |
@@ -102,6 +102,7 @@ one or two lines under each, `none` for empty Resume Contract fields, and skip t
 | `filename`     | optional | Target filename, must end in `.md`. Defaults to `_YYYYMMDD-<session-id>.claude.md` (e.g. `_20260331-fix-auth-3b.claude.md`). A symlink `_checkpoint.claude.md` → latest is created for `/catchup`. |
 | `--name NAME`  | optional | Human-readable label shown in the `/catchup` picker; defaults to the session id. |
 | `--no-prompt`  | optional | Headless run (retro-dump, sub-agents): finalize gets `--headless` and prints the receipt seal instead of the render. |
+| `--no-zbfb`    | optional | Leave this session out of bfb's Resumes note. Finalize files every dump there by itself; pass this only when the owner says to skip it, in these words or any others. |
 | `instructions` | optional | Free-form style notes for this dump (e.g. "focus on design decisions only", "be terse"). Ignored in mini mode. |
 
 If both a filename and instructions are present, the filename is detected first
@@ -115,6 +116,7 @@ If both a filename and instructions are present, the filename is detected first
 3. **Pull out flags** before treating the rest as filename/instructions:
    - `--name <value>` → store as `ARG_NAME`, remove both tokens (value may be quoted).
    - `--no-prompt` → set `ARG_NO_PROMPT=1`, remove the token.
+   - `--no-zbfb` → pass it on to finalize, remove the token.
 4. Scan for a filename token (ends in `.md` or starts with `_`). If found, use it;
    else default to `_YYYYMMDD-<session-id>.claude.md`. After writing, create/update
    the `_checkpoint.claude.md` symlink → the written file so `/catchup` finds the latest.
@@ -613,7 +615,7 @@ first in the one Write.
 ### 3.3 Finalize (one call)
 
 ```bash
-bash ~/.claude/scripts/checkpoint/finalize.sh <checkpoint> --session-id <id> --uuid "$CLAUDE_CODE_SESSION_ID" [--name NAME] [--summary TEXT] [--headless] [--mini]
+bash ~/.claude/scripts/checkpoint/finalize.sh <checkpoint> --session-id <id> --uuid "$CLAUDE_CODE_SESSION_ID" [--name NAME] [--summary TEXT] [--headless] [--mini] [--no-zbfb]
 ```
 
 It does, in order: format; validate the parse contract (on failure it prints `FIX:`
@@ -625,7 +627,9 @@ Standing authorization's quote against this session's transcript (marks misses
 `UNVERIFIED:` in place); check every `Rulings this session` path exists; warn when an
 item is pending in one section and done in another; list constraints with no source
 quote as `CONFIRM OR RETIRE:` (never deletes them); symlink `_checkpoint.claude.md`;
-write the global pointer (`write.sh`, which also feeds the dream ingester); and render
+write the global pointer (`write.sh`, which also feeds the dream ingester); add the
+session to bfb's Resumes note with `zbfb session add`, under the project's own folder
+even from a worktree (`--no-zbfb` skips it); and render
 the closing record from the checkpoint's own headings. The render is the last thing it
 prints. `--headless` prints the receipt seal instead.
 
@@ -726,17 +730,21 @@ bash ~/.claude/scripts/box/box.sh dump "<session id>" --attr "<dump time, e.g. 1
   --row next "<the Resume Contract next action>" \
   --row you "<owner gate; drop the row when nothing waits>" \
   --row note "<the one caveat that matters; drop when none>" \
-  --foot "📋 ① after /clear here  ② in a new terminal" \
+  --foot "📋 ① after /clear here  ② in a new terminal  ③ into bfb's Resumes" \
   --copy "/catchup at <absolute checkpoint path>" \
-  --copy "clo -n <session name> \"/catchup at <absolute checkpoint path>\""
+  --copy "clo -n <session name> \"/catchup at <absolute checkpoint path>\"" \
+  --copy "zbfb session 'clo -n <session name> \"/catchup at <absolute checkpoint path>\"'"
 ```
 
-The two `--copy` lines print bare under the box so the owner can select either
-whole. Commit and task counts and the context % stay out: they do not help a
+The three `--copy` lines print bare under the box so the owner can select any one
+whole (`python3 ~/.claude/scripts/checkpoint/resume_lines.py show <name> <path>` prints
+them filled in). Finalize has already done ③ unless it was skipped or its report says
+`WARN`; it is there to run again or on another machine. When the owner closes Claude
+Code, the same three print in gray in the terminal. Commit and task counts and the context % stay out: they do not help a
 resume, and the checkpoint carries them (owner, 2026-10-28). `<session name>` is `ARG_NAME` when given, else the session id. `clo` is
 the owner's alias for `claude` on opus. A keep-warm dump closes with the same box;
 the owner reads it on return, so it is the whole reply. With gcc-mods on, the band offers the
-same two lines as copy buttons once the session ends (`mods/gcc-mods`, resume
+first two lines as copy buttons once the session ends (`mods/gcc-mods`, resume
 offer).
 
 Then say only what the box cannot: an unverified claim, a decision the owner owes,

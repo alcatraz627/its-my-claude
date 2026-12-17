@@ -27,6 +27,10 @@ session_id=$(printf '%s' "$input" | jq -r '.session_id // empty')
 reason=$(printf '%s' "$input" | jq -r '.reason // "session-end"')
 transcript=$(printf '%s' "$input" | jq -r '.transcript_path // empty')
 
+# A session that did write a /core-dump says how to pick it up again, in gray, once
+# the program has left the screen (owner, 2026-12-17). Nothing prints without a dump.
+printf '%s' "$input" | python3 "$HOME/.claude/scripts/checkpoint/resume_lines.py" exit 2>/dev/null || true
+
 # `clear` and normal exits are exactly when an unsaved session would lose state.
 # `prompt_input_exit` (ctrl-c at an empty prompt) is a no-work bail: skip it to
 # avoid churning a checkpoint for a session that did nothing.
