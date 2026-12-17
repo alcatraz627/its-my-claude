@@ -145,6 +145,8 @@
    "help": "Text posted to GitHub is readable: one plain opening sentence, short items, no spliced lines. Nudge says it and lets the call run; block refuses it."},
   {"key": "gh.pr_screenshots", "group": "Git and PRs", "label": "PR screenshots", "type": "enum", "options": ["off", "nudge", "block"], "default": "block", "scopes": ["global", "project"],
    "help": "A pull request that changes UI files shows a screenshot, or says why it has none. Nudge says it and lets the call run; block refuses it."},
+  {"key": "gh.pr_body_shape", "group": "Git and PRs", "label": "PR body shape", "type": "enum", "options": ["off", "nudge", "block"], "default": "block", "scopes": ["global", "project"],
+   "help": "A PR body has no Verdict line, no 'verification boundary', no counted headings and no hard-wrapped paragraphs. Block refuses it once; the same body sent again passes with a note. Nudge only notes."},
   {"key": "gh.use_gcc_gh", "group": "Git and PRs", "label": "Pointer to gcc-gh", "type": "enum", "options": ["off", "nudge", "block"], "default": "nudge", "scopes": ["global", "project"],
    "help": "When raw gh is used for checks, a PR's standing or deployments, a note names the gcc-gh verb that answers it. gh still runs. Nudge says it and lets the call run; block refuses it."},
   {"key": "gh.wait_foreground", "group": "Git and PRs", "label": "No foreground wait on a review", "type": "enum", "options": ["off", "nudge", "block"], "default": "block", "scopes": ["global", "project"],

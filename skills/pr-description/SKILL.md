@@ -78,8 +78,10 @@ title,baseRefName,headRefName,changedFiles,additions,deletions,body,url`.
      find who is affected, capture the query.
    - The design decision: the one call a reviewer must ratify, with its
      tradeoff and the alternative not taken.
-   - The verification boundary: what ran, what cannot run, which bug was
-     live vs latent.
+   - What ran and what did not: which scripts ran, which behaviours only a
+     hand pass covered, which bug was live vs latent. (In the body this
+     becomes the Tested section; the phrase "verification boundary" is
+     banned there.)
    - **Cross-artifact contradiction.** Read the docs, tests, and comments
      the PR touches AGAINST its code. A doc that describes different
      behavior than the code it ships with, a comment the code contradicts,
@@ -233,30 +235,69 @@ human renames a branch freely and any tooling keyed to it breaks.
 A PR that fits no archetype follows the master rule: name what it IS, and let
 the structure follow the content. Never force sections onto a PR without them.
 
-Sections, kept only when they have content:
+### The shape of the body
 
-- **Lead:** the problem in behavior terms, then what changes. No throat-
-  clearing.
-- **Screenshots:** when the diff changes how a screen looks, right after the
-  lead. One image with a caption, or a labelled table for two to six, each
-  cropped to what changed; or the line `Screenshots: none, <reason>`. Check
-  that each image was captured after the last commit that touched its screen.
-  Counts, layout and hosting: `conventions/pr-screenshots.md`.
-- **The design decision:** the tradeoff paragraph a reviewer must ratify,
-  with the alternative not taken and what the choice costs.
-- **Before merging, please read:** deploy-visible changes for existing
-  customers (pricing, defaults, migrations, data-dependent effects). State
-  facts; never assign the author homework in their own document (decision
-  menus like "someone should choose between X, Y, Z" belong in chat, to the
-  user). An enumeration query goes in the test plan as a run-against-prod
-  item, not in prose.
-- **Fixed along the way:** secondary fixes, each in behavior terms.
-- **Test plan:** concrete behavioral checks a reviewer can perform.
-- **Verification:** honest prose stating what ran AND what did not.
-  Repo-fact caveats STAY ("these seven tests cannot load under vitest, a
-  pre-existing blocker"): they serve any reviewer. Agent-process caveats GO
-  TO CHAT ("I did not check production"): in the document they spend the
-  user's credibility. This distinction, not "caveats out".
+This is the output contract. It is the shape the owner accepted on speedway
+PR 81 (2026-09-24, after three rejected drafts), tightened by the owner's
+ruling of 2026-12-18: terser, tables over bullet armies, and a screenshot of
+the changed area. Where the two differ, the 2026-12-18 ruling wins. Sections
+are kept only when they have content; the order is the order below.
+
+| Section | What it holds | Form |
+|---|---|---|
+| Lead | What changed for the reader, in one line | One plain sentence, no heading |
+| One `##` per behaviour | What a person sees now, grouped by behaviour and never by file | One plain sentence per bullet. A table when three or more items share columns (state and effect, limit and result, before and after) |
+| Screenshots | The changed area, when the diff changes how a screen looks | See the screenshot rule below |
+| Mechanism, for the reviewer | How it works, only what the behaviour sections cannot say | A short list, six bullets at most |
+| Tested | Scripts by name, each with what it proves; then the hand pass in plain terms | A table (script, proves) and one short paragraph for the hand pass |
+| Covered by the scripts only | What the hand pass did not reach | One bullet per gap, each with the reason |
+| Deploy | Effects that live in data, indexes, migrations, the target branch | Facts only; an enumeration query goes in Tested as a run-against-prod item |
+| Not in this PR | Known gaps and pre-existing defects left alone | One bullet each |
+
+Terser means: say each fact once, in the section it belongs to. A small PR is
+a lead, one table and a Tested table. The design decision is a sentence in the
+behaviour section it governs, with the alternative not taken and what the
+choice costs; it is stated as a fact, never posed as a question for the
+reviewer to ratify. A fix-along-the-way is one row in the behaviour table.
+Write every paragraph and bullet on one line; GitHub wraps it, and a body
+broken at 80 columns reads as a pasted terminal.
+
+**Screenshot rule.** A diff that changes how a screen looks carries a picture
+of the changed area, right after the lead, or the line
+`Screenshots: none, <reason>`.
+
+| Choice | Rule |
+|---|---|
+| What to capture | The element that changed (card, row, dialog, form), cropped, with enough around it to place it. A full page only when the layout itself changed |
+| Theme and width | Light mode at desktop width. Add dark only when the work is dark mode, and a phone width only when the work is mobile |
+| Layout | One image with a one-line caption; two to six in a table, one labelled row per screen or state. Before and After columns only when the screen existed before |
+| Freshness | Each image is captured after the last commit that touched its screen |
+| Hosting and limits | `clanky-host FILE` prints the markdown; nothing from production; at most six visible. Detail: `conventions/pr-screenshots.md` |
+
+**What the body never contains.** The guard `scripts/hooks/guard-pr-body.py`
+holds the first five once, listing the offending lines, and lets the same body
+through the second time; the rest are caught by the voice pass and the review.
+
+| Banned | Write instead |
+|---|---|
+| A `Verdict:` line or heading | What changed and what ran; the ruling is the reviewer's |
+| "Verification boundary", "not verified by hand" | Tested, and Covered by the scripts only |
+| A heading that counts sentences ("Three sentences on why") | A heading that names the topic |
+| Lines hard-wrapped near 80 columns | One line per paragraph or bullet |
+| UI files changed and no image | A screenshot, or `Screenshots: none, <reason>` |
+| A settled ruling posed for the reviewer to ratify | State it as a fact |
+| Instructions to read the diff in a certain order | Nothing; the behaviour sections are the map |
+
+Caveats: repo-fact caveats STAY in the body ("these seven tests cannot load
+under vitest, a pre-existing blocker"), because they serve any reviewer.
+Agent-process caveats GO TO CHAT ("I did not check production"): in the
+document they spend the user's credibility.
+
+**Last step before handing the file over: the plain-English pass.** Run the
+body through `/ste-writing` (flavored mode) and re-read it against the table
+above. The author cannot see their own AI-smell, so for a non-trivial PR the
+voice pass goes to a fresh reader (see the Phase 2 register branch). The
+accepted corpus still outranks the pass, per Phase 1.
 
 ### Prose rules, in two tiers
 

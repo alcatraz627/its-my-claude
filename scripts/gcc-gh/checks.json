@@ -181,6 +181,18 @@
       "timeout": 15
     },
     {
+      "id": "pr.body_shape",
+      "label": "PR body shape",
+      "moment": "pr",
+      "level": "block",
+      "what": "A PR body has no Verdict line, no 'verification boundary', no counted headings and no hard-wrapped paragraphs. Shape: skills/pr-description Phase 3.",
+      "escape": "send the same body again: the second send passes with a note",
+      "run": "python3 ~/.claude/scripts/hooks/guard-pr-body.py",
+      "tools": "^Bash$",
+      "when": "\\bgh\\s+pr\\s+(create|edit)\\b",
+      "timeout": 20
+    },
+    {
       "id": "use.gcc_gh",
       "label": "Pointer to gcc-gh",
       "moment": "read",
