@@ -17,7 +17,7 @@ related:
   - rules/ui-visual-verification.md
 tier: 2
 category: conventions
-updated: 2026-12-11
+updated: 2026-12-18
 stale_after_days: 180
 ---
 
@@ -76,6 +76,12 @@ Each rule was missed on a page that passed every check, and each check is one yo
 | Data is written for people. Agent bookkeeping ("retro-claim of orphan vite fleet"), raw ids and reasons shown as descriptions do not reach the screen unedited | Read the page with real data, not a fixture you wrote |
 | Rare facts stay out of the way, and one fact shows once | Machine-wide facts show once, at the top |
 | Keyboard use keeps your place. An action must not drop focus, and every row can be reached | Press the action's key, then the next key, and see that it still works |
+| A row that opens or selects is clickable across its whole width, not through a small label at its edge | Click the middle of the row, then its far end: both do the thing |
+| Sections open on their own. Opening one card never closes another unless the page is a true one-at-a-time stepper | Open two cards: both stay open |
+| Open and close are eased, never a snap, and the heading above stays the same while they move | Record the toggle; the heading text is the same in every frame |
+| One choice has one control, and it sits with what it changes, never mixed into unrelated settings | For each decision on the page, count its controls: one, in its own group |
+| A summary stays joined to its detail. No divider between a line and the thing it sums up | Cover the divider: the summary still reads as the start of its section |
+| Nothing gets harder than the version it replaces | Do the commonest task in the old version and the new one, counting clicks: the new count is not higher |
 | Loading, empty, error, busy and recovered each have their own surface | See the next section |
 
 ## See the states today's data does not show
