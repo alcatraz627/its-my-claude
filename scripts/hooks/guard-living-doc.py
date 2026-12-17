@@ -23,6 +23,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import time
@@ -49,7 +50,7 @@ FRONTMATTER = re.compile(r"\A---\n(.*?)\n---\n", re.S)
 LIVING_KEY = re.compile(r"^living:\s*(true|yes)\s*$", re.I | re.M)
 STATUS_BALL = "🟢🟡🟠🔴⚪⚫🔵🟣✅❌⏳🚧"
 BALL_ROW = re.compile(r"^\s*\|\s*(?:~~)?[" + STATUS_BALL + "]", re.M)
-STATUS_HEADER = re.compile(r"^\s*\|.*\|\s*(status|state)\s*\|", re.I | re.M)
+STATUS_HEADER = re.compile(r"^[ \t]*\|(?:[^|\n]*\|)*?[ \t]*(?:status|state)[ \t]*\|", re.I | re.M)
 
 DATE = r"\d{4}-\d{2}-\d{2}"
 TIME = r"~?\d{1,2}:\d{2}"
@@ -74,17 +75,16 @@ RULES = {
         r"|your\s+replies,?\s+checked|(?:update|status|change)\s*(?:log|history)\b|history\b|changelog"
         r"|(?:earlier|previous|past|older)\s+(?:updates|status)|done\s+so\s+far|timeline\b)", re.I),
 }
-# Sanctioned freshness lines: a YAML date key (frontmatter "updated: 2026-09-01") and
-# the one "_Last updated: <date>_" line the /directions skill maintains.
-SANCTIONED = re.compile(r"^\s*[a-z_]+:\s*['\"]?" + DATE + r"['\"]?\s*$|^\s*_?\**last updated:?\**\s*" + DATE
-                        + r"\.?\s*_?\s*$", re.I)
+# The one sanctioned freshness line in prose: "_Last updated: <date>_", kept by the
+# /directions skill. Frontmatter (where "updated: 2026-09-01" lives) is cut out whole.
+SANCTIONED = re.compile(r"^\s*_?\**last updated:?\**\s*" + DATE + r"\.?\s*_?\s*$", re.I)
 FENCE = re.compile(r"^[ \t]*(```|~~~).*?^[ \t]*\1[^\n]*$", re.S | re.M)
 INLINE_CODE = re.compile(r"`[^`\n]*`")
 
 
 def prose_lines(text):
     """The lines of a markdown text a reader sees as prose: code fences and inline code removed."""
-    text = INLINE_CODE.sub("", FENCE.sub("", text or ""))
+    text = INLINE_CODE.sub("", FENCE.sub("", FRONTMATTER.sub("", text or "", count=1)))
     return [ln for ln in text.splitlines() if ln.strip() and not SANCTIONED.match(ln)]
 
 
@@ -156,26 +156,37 @@ def read(path):
         return ""
 
 
+def apply_edit(text, old, new, replace_all=False):
+    """The document after one Edit. When the old text is not found, the new text is judged appended."""
+    if old and old in text:
+        return text.replace(old, new) if replace_all else text.replace(old, new, 1)
+    return text + "\n" + new
+
+
 def before_after(tool, ti, path):
-    """(text the file holds now, text it will hold) for the parts this call touches."""
+    """(text the file holds now, text it will hold) as whole documents, so fences and context survive."""
     current = read(path)
     if tool == "Write":
-        return current, ti.get("content") or "", ti.get("content") or ""
+        return current, ti.get("content") or ""
     edits = ti.get("edits") if tool == "MultiEdit" else [ti]
-    old = "\n".join(str(e.get("old_string") or "") for e in edits or [] if isinstance(e, dict))
-    new = "\n".join(str(e.get("new_string") or "") for e in edits or [] if isinstance(e, dict))
-    # Classify on the file as it will read, so the edit that makes it a status doc counts.
-    return old, new, current + "\n" + new
+    after = current
+    for e in edits or []:
+        if isinstance(e, dict):
+            after = apply_edit(after, str(e.get("old_string") or ""), str(e.get("new_string") or ""),
+                               bool(e.get("replace_all")))
+    return current, after
 
 
 def log(row):
+    """Append one audit row. Returns False when it could not be written."""
     try:
         os.makedirs(os.path.dirname(LOG), exist_ok=True)
         with open(LOG, "a") as f:
             f.write(json.dumps({"ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "rail": RAIL, **row},
                                ensure_ascii=False) + "\n")
+        return True
     except OSError:
-        pass
+        return False
 
 
 def warn_log(action, target, detail):
@@ -199,33 +210,63 @@ def mint_skip(path, reason):
               f"least {MIN_REASON_WORDS} words. It is logged and read in the weekly hook review.")
         return 2
     target = os.path.realpath(os.path.expanduser(path))
-    os.makedirs(STATE, exist_ok=True)
-    with open(skip_path(target), "w") as f:
-        json.dump({"file": target, "reason": reason, "ts": time.time(),
-                   "session": os.environ.get("CLAUDE_CODE_SESSION_ID", "")}, f)
-    log({"action": "skip-minted", "file": target, "reason": reason,
-         "session": os.environ.get("CLAUDE_CODE_SESSION_ID", "")})
+    sid = os.environ.get("CLAUDE_CODE_SESSION_ID", "")
+    tok = skip_path(target)
+    try:
+        os.makedirs(STATE, exist_ok=True)
+        with open(tok, "w") as f:
+            json.dump({"file": target, "reason": reason, "ts": time.time(), "session": sid}, f)
+    except OSError as e:
+        print(f"living-doc skip NOT minted: cannot write the skip state in {STATE} ({e.strerror or e}).")
+        return 1
+    if not log({"action": "skip-minted", "file": target, "reason": reason, "session": sid}):
+        try:
+            os.remove(tok)
+        except OSError:
+            pass
+        print(f"living-doc skip refused: its reason cannot be logged to {LOG}, and a skip with no audit row "
+              f"is not allowed. Fix the log folder, then mint it again.")
+        return 1
     print(f"living-doc skip minted for {target}: the next edit to it passes once, within ten minutes. "
           f"Reason logged.")
     return 0
 
 
 def take_skip(path, sid):
-    """Consume a live skip for this file, returning its reason, or None."""
+    """Consume a live skip for this file, returning its reason, or None.
+
+    Another session's token is left alone, and the claim is a rename, which only one
+    of two racing edits can win.
+    """
     sp = skip_path(path)
     try:
         with open(sp) as f:
             tok = json.load(f)
     except (OSError, ValueError):
         return None
+    if not isinstance(tok, dict):
+        return None
     try:
-        os.remove(sp)
-    except OSError:
-        pass
-    if time.time() - float(tok.get("ts") or 0) > SKIP_TTL:
+        expired = time.time() - float(tok.get("ts") or 0) > SKIP_TTL
+    except (TypeError, ValueError):
+        expired = True
+    if expired:
+        try:
+            os.remove(sp)
+        except OSError:
+            pass
         return None
     if tok.get("session") and sid and tok["session"] != sid:
         return None
+    claim = f"{sp}.used-{os.getpid()}"
+    try:
+        os.rename(sp, claim)
+    except OSError:
+        return None
+    try:
+        os.remove(claim)
+    except OSError:
+        pass
     return tok.get("reason") or ""
 
 
@@ -249,8 +290,8 @@ def gate(inp):
     path = ti.get("file_path") or ""
     if not path:
         return
-    before, after, whole = before_after(tool, ti, path)
-    if not is_living(path, whole):
+    before, after = before_after(tool, ti, path)
+    if not is_living(path, after):
         return
     found = growth(before, after)
     if not found:
@@ -267,13 +308,19 @@ def gate(inp):
     if snoozed():
         log({"action": "snoozed", "file": os.path.realpath(path), "found": kinds, "session": sid})
         return
-    log({"action": "block", "file": os.path.realpath(path), "found": kinds, "line": first, "session": sid})
+    if not log({"action": "block", "file": os.path.realpath(path), "found": kinds, "line": first, "session": sid}):
+        # A gate that cannot keep its audit row must not hold the owner's work.
+        print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext":
+              f"living-doc: this edit adds a ledger line ({kinds}) to {os.path.basename(path)}, but the audit log "
+              f"{LOG} is not writable, so the edit was let through. Prefer a current-state edit with no stamp."}},
+              ensure_ascii=False))
+        return
     warn_log("block", path, kinds)
     deny(f"living-doc: {os.path.basename(path)} is a living status doc, and this edit adds a ledger line ({kinds}) "
          f"(\"{first}\"). Readers want what is true now, not when you last looked. Update the status cell or "
          f"sentence in place to say the current state, with no time stamp, and delete finished history (git "
-         f"keeps it). If this file truly needs it, step past once: python3 {os.path.abspath(__file__)} --skip "
-         f"{os.path.abspath(path)} --reason \"<why, {MIN_REASON_WORDS}+ words>\"; the reason is logged and "
+         f"keeps it). If this file truly needs it, step past once: python3 {shlex.quote(os.path.abspath(__file__))} --skip "
+         f"{shlex.quote(os.path.abspath(path))} --reason \"<why, {MIN_REASON_WORDS}+ words>\"; the reason is logged and "
          f"reviewed.")
 
 
@@ -289,13 +336,13 @@ def main(argv):
         inp = json.load(sys.stdin)
     except ValueError:
         return 0
-    if isinstance(inp, dict):
-        gate(inp)
+    try:
+        if isinstance(inp, dict):
+            gate(inp)
+    except Exception:
+        pass
     return 0
 
 
 if __name__ == "__main__":
-    try:
-        sys.exit(main(sys.argv))
-    except Exception:
-        sys.exit(0)
+    sys.exit(main(sys.argv))

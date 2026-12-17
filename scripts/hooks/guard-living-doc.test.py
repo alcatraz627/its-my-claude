@@ -9,6 +9,7 @@ mutation-checked. Run: python3 guard-living-doc.test.py
 import importlib.util
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import tempfile
@@ -49,7 +50,6 @@ NOT_LEDGER = [
     "#### Status Logic",
     "_Last updated: 2026-12-18_",
     "_Last updated: 2026-04-24._",
-    "updated: 2026-09-01",
 ]
 
 
@@ -112,7 +112,8 @@ class LivingDocRail(unittest.TestCase):
                               "tool_input": {"file_path": path, "old_string": old, "new_string": new}})
 
     def append_after_first_line(self, path, added):
-        first = slurp(path).splitlines()[0]
+        lines = slurp(path).splitlines()
+        first = next((ln for ln in lines if ln.startswith("#")), lines[0])
         return self.edit(path, first, first + "\n\n" + added)
 
     def skip(self, path, reason):
@@ -235,6 +236,85 @@ class LivingDocRail(unittest.TestCase):
             f.write("exit 0\n")
         p = self.copy(REAL_REVIEW, "review.md")
         self.assertIsNone(self.append_after_first_line(p, "Status at ~23:40 IST: merged."))
+
+    # review findings on the gate itself
+
+    def test_edit_inside_an_existing_fence_is_judged_with_its_fence(self):
+        p = self.doc("review.md", "# Review\n\n| Status | Row |\n|---|---|\n| open | A |\n\n```\nrun at noon\n```\n")
+        self.assertIsNone(self.edit(p, "run at noon", "Updated 22:40 run"))
+        self.assertIsNotNone(self.edit(p, "| open | A |", "| open | A |\n\nUpdated 22:40 run"))
+
+    def test_another_sessions_edit_does_not_consume_my_skip(self):
+        p = self.copy(REAL_REVIEW, "review.md")
+        line = "Status at ~23:40 IST: merged."
+        self.assertEqual(self.skip(p, "the owner asked for the merge time on this page today").returncode, 0)
+        first = slurp(p).splitlines()[0]
+        self.assertIsNotNone(self.edit(p, first, first + "\n\n" + line, sid="sess-b"))
+        self.assertIsNone(self.edit(p, first, first + "\n\n" + line, sid="sess-a"))
+
+    def test_a_skip_can_be_taken_by_only_one_of_two_racing_edits(self):
+        p = self.copy(REAL_REVIEW, "review.md")
+        self.skip(p, "the owner asked for the merge time on this page today")
+        hook = load_hook()
+        got, real, busy = [], hook.json.load, []
+
+        def racing_load(f):
+            tok = real(f)
+            if not busy:
+                busy.append(1)
+                got.append(hook.take_skip(p, "sess-a"))
+            return tok
+        old_state = hook.STATE
+        hook.STATE = self.env["LIVING_DOC_STATE"]
+        try:
+            hook.json.load = racing_load
+            got.append(hook.take_skip(p, "sess-a"))
+        finally:
+            hook.json.load = real
+            hook.STATE = old_state
+        self.assertEqual(len([g for g in got if g is not None]), 1, got)
+
+    def test_skip_is_refused_when_its_log_row_cannot_be_written(self):
+        p = self.copy(REAL_REVIEW, "review.md")
+        blocker = self.doc("blocker", "a file, not a folder")
+        self.env["SOFT_RAIL_LOG"] = os.path.join(blocker, "soft-rails.jsonl")
+        r = self.skip(p, "the owner asked for the merge time on this page today")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("logged", r.stdout)
+        self.assertEqual(os.listdir(self.env["LIVING_DOC_STATE"]) if os.path.isdir(self.env["LIVING_DOC_STATE"])
+                         else [], [], "no token may survive a refused skip")
+        first = slurp(p).splitlines()[0]
+        r = subprocess.run(["python3", HOOK], input=json.dumps({"tool_name": "Edit", "session_id": "sess-a",
+                           "tool_input": {"file_path": p, "old_string": first,
+                                          "new_string": first + "\n\nStatus at ~23:40 IST: merged."}}),
+                           capture_output=True, text=True, env=self.env, timeout=20)
+        self.assertEqual(r.returncode, 0)
+        self.assertNotIn("permissionDecision", r.stdout, "a gate that cannot log lets the edit through")
+        self.assertIn("not writable", r.stdout)
+
+    def test_status_column_in_any_position_makes_a_status_table(self):
+        p = self.doc("review.md", "# Notes\n\n| Status | Row |\n|---|---|\n| open | A |\n")
+        self.assertIsNotNone(self.append_after_first_line(p, "Updated ~20:15: added a section."))
+
+    def test_date_key_outside_frontmatter_is_not_sanctioned(self):
+        p = self.doc("plan.md", "---\nliving: true\nupdated: 2026-12-01\n---\n# Plan\n\nPlain prose.\n")
+        self.assertIsNone(self.edit(p, "updated: 2026-12-01", "updated: 2026-12-18"))
+        self.assertIsNotNone(self.edit(p, "Plain prose.", "Plain prose.\n\nUpdated: 2026-12-18"))
+
+    def test_skip_command_in_the_block_message_quotes_the_path(self):
+        os.makedirs(os.path.join(self.tmp, "Project Notes"))
+        p = self.copy(REAL_REVIEW, os.path.join("Project Notes", "review.md"))
+        why = self.append_after_first_line(p, "Status at ~23:40 IST: merged.")
+        cmd = why.split("--skip ", 1)[1].split(" --reason", 1)[0]
+        self.assertEqual(shlex.split(cmd), [os.path.abspath(p)])
+
+    def test_skip_that_cannot_be_created_exits_nonzero_with_a_message(self):
+        p = self.copy(REAL_REVIEW, "review.md")
+        blocker = self.doc("blocker", "a file, not a folder")
+        self.env["LIVING_DOC_STATE"] = os.path.join(blocker, "state")
+        r = self.skip(p, "the owner asked for the merge time on this page today")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("NOT minted", r.stdout)
 
     # odd input never breaks the tool
 
