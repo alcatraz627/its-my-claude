@@ -139,6 +139,9 @@ expect("each follow-up is added to the seat's report", open(OUT2).read().count("
 
 ipc = open(IPC_CALLS).read().split("\n")
 expect("a returned seat gets a mailbox under its own id", "register" in ipc and osid in ipc and "--service" in ipc)
+posts = [ipc[i + 1:i + 9] for i, w in enumerate(ipc) if w == "post"]
+expect("its answer and each follow-up go on its board topic, posted as the seat",
+       len(posts) == 3 and all("seat-" + osid in p and osid == p[p.index("--from") + 1] for p in posts))
 json.dump({"messages": [{"id": "msg-q1", "kind": "query", "fromAlias": "peer", "body": "is line 36 the bug?"}]},
           open(INBOX, "w"))
 open(IPC_CALLS, "w").close()

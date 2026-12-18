@@ -18,6 +18,7 @@ Usage:
   seat run ID                              (outside models) ask the model through lm; its answer becomes the output
   seat ask ID "QUESTION"                   (gemini, gpt) a follow-up to a returned seat, added to its report
   seat mail ID                             (gemini, gpt) answer the seat's claude-ipc mail, replying as the seat
+  seat thread ID                           the seat's board topic (seat-ID): its answer, follow-ups, verdicts
   seat header --role R --model M --output PATH --goal TEXT [--effort E] [--persona P] [--must-read SOURCE]...
                                            record a seat for a hand-written prompt; prints its header line
   A seat with must-read sources (a `## Must read` brief section or --must-read) lands partial, and
@@ -841,8 +842,10 @@ def cmd_run(a):
         f.write(text.rstrip() + "\n")
     rec.update(state="returned", ran_s=round(time.time() - started, 1), answered_by=reply.get("model", rec["model"]))
     save(rec)
-    if OUTSIDE[rec["provider"]][1] == "oneshot":
-        ipc_register(rec)   # it can be asked again, so other sessions may write to it: seat mail answers
+    if OUTSIDE[rec["provider"]][1] == "oneshot" and ipc_register(rec):
+        # it can be asked again, so other sessions may write to it (seat mail answers) and read its thread
+        board_post(rec, "answered (%s %s): %s ... full report %s" % (rec["provider"], rec["model"], text[:300],
+                                                                     rec["output"]))
     print("%s answered; saved %d characters to %s\nnext: read it, then seat land %s --outcome ok|partial|failed"
           % (rec["provider"], len(text), rec["output"], rec["id"]))
     return 0
@@ -904,6 +907,7 @@ def ask_seat(rec, question):
     rec.setdefault("followups", []).append({"q": question, "chars": len(text),
                                             "at": dt.datetime.now().isoformat(timespec="seconds")})
     save(rec)
+    board_post(rec, "Q: %s A: %s" % (question[:150], text[:400]))
     return text
 
 
@@ -917,6 +921,23 @@ def ipc_register(rec):
         rec["ipc"] = rec["id"]
         save(rec)
     return r.returncode == 0
+
+
+def board_post(rec, text):
+    """Add one line to the seat's board topic, where its parent and any verify seat read the same thread."""
+    if not rec.get("ipc"):
+        return
+    line = " ".join(text.split())
+    subprocess.run([IPC, "board", "post", "--topic", "seat-" + rec["id"], "--kind", "lesson", "--from", rec["id"],
+                    line[:590]], capture_output=True, text=True)
+
+
+def cmd_thread(a):
+    """Print the seat's board topic: its answer, follow-ups and anyone's verdicts on them."""
+    rec = load(a.id)
+    r = subprocess.run([IPC, "board", "read", "--topic", "seat-" + rec["id"], "--all"], capture_output=True, text=True)
+    sys.stdout.write(r.stdout or r.stderr)
+    return r.returncode
 
 
 def cmd_mail(a):
@@ -1162,6 +1183,7 @@ def main(argv):
     rn = sub.add_parser("run"); rn.add_argument("id")
     ak = sub.add_parser("ask"); ak.add_argument("id"); ak.add_argument("question")
     ml = sub.add_parser("mail"); ml.add_argument("id")
+    th = sub.add_parser("thread"); th.add_argument("id")
     c.add_argument("--scope"); c.add_argument("--no-cold-read", action="store_true")
     c.add_argument("--must-read", action="append", metavar="SOURCE")
     hd = sub.add_parser("header")
@@ -1195,6 +1217,8 @@ def main(argv):
         return cmd_ask(a)
     if a.cmd == "mail":
         return cmd_mail(a)
+    if a.cmd == "thread":
+        return cmd_thread(a)
     if a.cmd == "sweep":
         return cmd_sweep(a)
     if a.cmd == "land":

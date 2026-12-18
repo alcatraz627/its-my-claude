@@ -93,7 +93,9 @@ def fetch(pr, repo):
     view = ["pr", "view", str(pr), "--json", "additions,deletions,changedFiles"]
     data = json.loads(gh(view + (["--repo", repo] if repo else [])))
     slug = repo or "{owner}/{repo}"
-    names = gh(["api", "--paginate", f"repos/{slug}/pulls/{pr}/files", "--jq", ".[].filename"]).splitlines()
+    # Each name comes back as one JSON string per line, so a space or a newline inside a name survives.
+    raw = gh(["api", "--paginate", f"repos/{slug}/pulls/{pr}/files", "--jq", ".[].filename | @json"])
+    names = [json.loads(line) for line in raw.splitlines() if line.strip()]
     if len(names) != data["changedFiles"]:
         sys.exit(f"PR {pr} lists {len(names)} files but says it changes {data['changedFiles']}; not pricing a partial list")
     data["files"] = [{"path": n} for n in names]
