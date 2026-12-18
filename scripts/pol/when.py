@@ -826,6 +826,22 @@ def edit(doc, args, registry, path, at):
         (rows if rule is None else row["rules"]).remove(item)
 
 
+def release(doc, target, scope):
+    """Let go of the plain value kept with a setting's rules, so the one the owner just set is the one that stands."""
+    row = next((r for r in doc["rows"] if (r["target"], r.get("scope", "global")) == (target, scope)), None)
+    if row is None:
+        return False
+    # a timed switch copied from the policy file ends with the value it belonged to
+    rules = [rule for rule in row["rules"] if rule["id"] != "legacy"]
+    if row.get("base") is None and len(rules) == len(row["rules"]):
+        return False
+    row.pop("base", None)
+    row["rules"] = rules
+    if not rules and "snooze" not in row:
+        doc["rows"].remove(row)
+    return True
+
+
 LEGACY_METERS = {"week": "claude.week", "5h": "claude.five_hour", "codex": "codex.week"}
 
 
@@ -914,6 +930,9 @@ def parser():
         command.add_argument("--rule", required=name in ("on", "off"))
         if name in ("change", "snooze"):
             command.add_argument("data")
+    release_cmd = sub.add_parser("release", help=argparse.SUPPRESS)
+    release_cmd.add_argument("target")
+    release_cmd.add_argument("--scope", default="global")
     sub.add_parser("migrate")
     sub.add_parser("rollback")
     return p
@@ -990,7 +1009,10 @@ def main(argv=None):
             current = doc["revision"]
             if args.revision is not None and current != args.revision:
                 raise Conflict("Rules changed. Reload before applying")
-            if args.command == "migrate":
+            if args.command == "release":
+                if not release(doc, args.target, args.scope):
+                    return 0
+            elif args.command == "migrate":
                 import_legacy(doc, path, registry)
                 if not args.dry_run:
                     atomic(path / "when.json.bak", document(path))

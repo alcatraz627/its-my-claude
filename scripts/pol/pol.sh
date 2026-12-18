@@ -205,6 +205,16 @@ mutate() { # jq-filter [--arg ...]
   rmdir "$lock" 2>/dev/null; trap - EXIT
 }
 
+# Rules can keep a plain value of their own for a setting, and it stands before the
+# store. Once the owner sets the value here, that copy is let go.
+release_rules() { # key scope
+  [ -f "$ROOT/when.json" ] || return 0
+  jq -e --arg k "$1" --arg s "$2" 'any(.rows[]?; .target == $k and (.scope // "global") == $s
+      and (.base != null or any(.rules[]?; .id == "legacy")))' "$ROOT/when.json" >/dev/null 2>&1 || return 0
+  POL_ROOT="$ROOT" POL_NOW="$NOW" python3 "${BASH_SOURCE[0]%/*}/when.py" release "$1" --scope "$2" >/dev/null \
+    || die "saved, but this setting's rules still keep their own value for $1"
+}
+
 scope_path() { # scope -> jq path expression for the entry map
   if [ "$1" = "global" ]; then printf '.global'; else printf '.projects[$scope]'; fi
 }
@@ -299,6 +309,7 @@ cmd_set() {
   local v; v=$(typed_value "$r" "$val") || die "invalid value for $key: $val ($(jq -r 'if .type=="number" then "\(.min) to \(.max)" elif .type=="bool" then "allow or block" elif .type=="hours" then "hours and a percent, such as 22-8:56,9-14:64, or none" else (.options|join(", ")) end' <<<"$r"))"
   mutate "$(scope_path "$SCOPE")"'[$k] = {value: $v, at: $at}' \
     --arg scope "$SCOPE" --arg k "$key" --argjson v "$v" --arg at "$(iso_now)"
+  release_rules "$key" "$SCOPE"
   printf '%s = %s (%s)\n' "$key" "$(jq -r 'tostring' <<<"$v")" "$SCOPE"
 }
 
@@ -356,10 +367,16 @@ cmd_snooze() {
     | if valid($r; $ov) then $ov
       elif $scope == "global" then $r.default
       else resolve($r; $s; $p; $now).value end')
+  # a value kept with this setting's rules is the one the owner sees as plain
+  local kept=""
+  [ -f "$ROOT/when.json" ] && kept=$(jq -c --arg k "$key" --arg s "$SCOPE" \
+    'first(.rows[]? | select(.target == $k and (.scope // "global") == $s and .base != null) | .base) // empty' "$ROOT/when.json" 2>/dev/null)
+  [ -n "$kept" ] && cur="$kept"
   [ "$cur" != "$tv" ] || die "$key is already $then here; a snooze to the same value would change nothing"
   mutate "$(scope_path "$SCOPE")"'[$k] = {value: $cur, at: $at, until: $until, then: $then}' \
     --arg scope "$SCOPE" --arg k "$key" --argjson cur "$cur" --argjson then "$tv" \
     --argjson until "$until" --arg at "$(iso_now)"
+  release_rules "$key" "$SCOPE"
   printf '%s stays %s, flips to %s at %s (%s)\n' "$key" "$(jq -r tostring <<<"$cur")" "$then" \
     "$(date -r "$until" '+%a %H:%M' 2>/dev/null || echo "$until")" "$SCOPE"
 }
@@ -387,6 +404,7 @@ cmd_clear() {
     mutate 'del(.projects[$scope][$k]) | if (.projects[$scope] // {}) == {} then del(.projects[$scope]) else . end' \
       --arg scope "$SCOPE" --arg k "$key"
   fi
+  release_rules "$key" "$SCOPE"
   printf '%s cleared (%s)\n' "$key" "$SCOPE"
 }
 

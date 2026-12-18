@@ -92,6 +92,25 @@ eq "project snooze flips only that project" "$(POL_NOW=$((NOW + 7201)) bash "$PO
 p snooze model.heavy_local --for 30m --then warn >/dev/null
 eq "json reports the live snooze" "$(p json | jq -r '.policies[] | select(.key == "model.heavy_local") | "\(.snooze.scope):\(.snooze.then):\(.snooze.expired)"')" "global:warn:false"
 
+echo "== a value kept with a setting's rules =="
+kept() { printf '{"version":1,"revision":4,"rows":[{"id":"r","target":"linear.write","scope":"global","base":"allow","rules":[]},{"id":"o","target":"git.commit","scope":"global","base":"block","rules":[]}]}' > "$POL_ROOT/when.json"; }
+base() { jq -r --arg k "$1" '.rows[] | select(.target == $k) | .base // "none"' "$POL_ROOT/when.json"; }
+p set linear.write block --global >/dev/null
+kept
+p snooze linear.write --for 1h --then block >/dev/null
+eq "a snooze starts from the kept value, which is what the owner sees" "$(jq -r '.global["linear.write"].value' "$POL_ROOT/policy.json")" "allow"
+kept
+p set linear.write block --global >/dev/null
+eq "setting a value lets go of the one its rules kept" "$(base linear.write)" ""
+eq "and leaves the other settings' rules alone" "$(base git.commit)" "block"
+kept
+p set git.commit allow --project "$T/repo" >/dev/null
+eq "a project's own value leaves the kept one for everywhere" "$(base git.commit)" "block"
+p clear git.commit --project "$T/repo" >/dev/null
+p clear linear.write --global >/dev/null
+mv -f "$POL_ROOT/when.json" "$T/when.json"
+mv -f "$POL_ROOT/when.answers.json" "$T/" 2>/dev/null
+
 echo "== json for the panel =="
 j=$(p json --cwd "$T/repo")
 eq "every plain setting is present, and the Pace schedule is left to its own reader" "$(jq ".policies | length" <<<"$j")" "$(jq "map(select(.type != \"pace\")) | length" "$POL_ROOT/registry.json")"
