@@ -20,11 +20,11 @@ def target_ok(link: Path, target: Path) -> bool:
     return link.is_symlink() and link.resolve() == target.resolve()
 
 
-def inspect(home: Path) -> dict:
+def inspect(home: Path, agents_skills: Path | None = None, codex_home: Path | None = None) -> dict:
     gcc = home / ".claude"
     adapter = gcc / "adapters/codex"
-    codex = home / ".codex"
-    agents = home / ".agents/skills"
+    codex = codex_home or home / ".codex"
+    agents = agents_skills or home / ".agents/skills"
     source_rows = rule_rows(gcc / "rules/00-index.md")
     installed_rows = rule_rows(codex / "AGENTS.md")
     missing = sorted(source_rows.keys() - installed_rows.keys())
@@ -83,10 +83,13 @@ def inspect(home: Path) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--home", type=Path, default=Path.home(), help="home directory to inspect")
+    parser.add_argument("--agents-skills", type=Path, help="skills folder the installer linked into (install.sh AGENTS_SKILLS; default <home>/.agents/skills)")
+    parser.add_argument("--codex-home", type=Path, help="Codex config folder (install.sh CODEX_HOME; default <home>/.codex)")
     parser.add_argument("--json", action="store_true", help="print machine-readable result")
     parser.add_argument("--check", action="store_true", help="exit 1 when any check fails")
     args = parser.parse_args()
-    report = inspect(args.home.expanduser())
+    report = inspect(args.home.expanduser(), args.agents_skills and args.agents_skills.expanduser(),
+                     args.codex_home and args.codex_home.expanduser())
     if args.json:
         print(json.dumps(report, indent=2))
     else:

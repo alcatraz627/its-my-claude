@@ -39,7 +39,11 @@
 #   GCC_DISPATCH=1                    marks a lane-dispatched seat for the per-project
 #                                     seat cap in hooks/session-start.sh.
 # It refuses --dangerously-bypass-approvals-and-sandbox: the sandbox is the
-# enforcement layer, and `gcc` (bin/gcc) handles the writes it blocks. Flags that
+# enforcement layer, and `gcc` (bin/gcc) handles the writes it blocks. A
+# danger-full-access sandbox (-s, --sandbox, or -c sandbox_mode=) is refused the
+# same way unless --allow-full-access is given; the wrapper cannot tell a
+# dispatched seat from the owner at a terminal, so full access is always an
+# explicit, visible choice. Interactive `codex-gcc` (no exec) is not restricted. Flags that
 # the installed codex does not accept (for example `-a`, which only the TUI takes)
 # reach codex untouched, so codex's own error is what the caller sees.
 # Flag cheat sheet: features/codex-adapter.md, section "Flag cheat sheet".
@@ -47,6 +51,8 @@ set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 die() { printf 'codex-gcc: %s\n' "$1" >&2; exit "${2:-2}"; }
+# True when a sandbox or config value turns the sandbox off: -s danger-full-access, or -c sandbox_mode="danger-full-access".
+is_full_access() { case "$1" in *danger-full-access*) return 0 ;; esac; return 1; }
 
 # `review` at the top level takes none of the sandbox or hook flags, so route it
 # through the armed exec path, read-only (a review has no reason to write).
@@ -67,23 +73,31 @@ case "${1:-}" in
     exec python3 "$HERE/codex-setup-map.py" "$@" ;;
   exec)
     shift
-    brief=""; nobrief=0; args=(); sandbox_given=0; stdin_prompt=0; after_dd=0
+    brief=""; nobrief=0; args=(); sandbox_given=0; stdin_prompt=0; after_dd=0; allow_full=0; wants_full=0
     while [ $# -gt 0 ]; do
-      if [ "$after_dd" -eq 1 ]; then args+=("$1"); shift; continue; fi
+      if [ "$after_dd" -eq 1 ]; then
+        [ "$1" = - ] && stdin_prompt=1
+        args+=("$1"); shift; continue
+      fi
       case "$1" in
+        --allow-full-access) allow_full=1; shift ;;
         --brief) [ $# -ge 2 ] || die "--brief needs a path"; brief="$2"; shift 2 ;;
         --brief=*) brief="${1#--brief=}"; shift ;;
         --no-brief) nobrief=1; shift ;;
         --dangerously-bypass-approvals-and-sandbox)
           die "refusing --dangerously-bypass-approvals-and-sandbox: the sandbox is the enforcement layer here; run plain \`codex exec\` if you mean it" ;;
         -s|--sandbox) sandbox_given=1; args+=("$1"); shift
-          [ $# -gt 0 ] && { args+=("$1"); shift; } ;;
-        -s?*|--sandbox=*) sandbox_given=1; args+=("$1"); shift ;;
+          if [ $# -gt 0 ]; then is_full_access "$1" && wants_full=1; args+=("$1"); shift; fi ;;
+        -s?*|--sandbox=*) sandbox_given=1; is_full_access "$1" && wants_full=1; args+=("$1"); shift ;;
+        -c|--config) args+=("$1"); shift
+          if [ $# -gt 0 ]; then is_full_access "$1" && wants_full=1; args+=("$1"); shift; fi ;;
+        --config=*|-c?*) is_full_access "$1" && wants_full=1; args+=("$1"); shift ;;
         --) after_dd=1; args+=("$1"); shift ;;
         -) stdin_prompt=1; args+=("$1"); shift ;;
         *) args+=("$1"); shift ;;
       esac
     done
+    [ "$wants_full" -eq 1 ] && [ "$allow_full" -eq 0 ] && die "refusing a danger-full-access sandbox: a dispatched seat must never get full filesystem access by default. Add --allow-full-access if you mean it (the flag is not passed on to codex)"
     # A hands seat runs from a committed brief (PLAN.md default: a prose-only
     # dispatch is refused). --no-brief is the explicit escape for reviews and
     # probes, so the omission is never silent. Validator blocker 1, 2026-09-11.

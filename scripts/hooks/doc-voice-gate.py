@@ -784,10 +784,15 @@ def take_skip(path, sid):
     try:
         with open(sp) as f:
             tok = json.load(f)
-        os.remove(sp)
     except (OSError, ValueError):
         return None
-    if time.time() - float(tok.get("ts") or 0) > SKIP_TTL or (tok.get("session") and sid and tok["session"] != sid):
+    if tok.get("session") and sid and tok["session"] != sid:
+        return None      # another session's skip: not ours to use or to destroy
+    try:
+        os.remove(sp)
+    except OSError:
+        return None
+    if time.time() - float(tok.get("ts") or 0) > SKIP_TTL:
         return None
     return tok.get("reason") or ""
 
@@ -804,31 +809,38 @@ def skipped_docs(sid):
         return []
 
 
-def sibling_fault(path, text, sid):
+def sibling_fault(path, text, sid, ask=False):
     """The sentence naming a new doc's comparison with its neighbour, or None.
 
-    A doc the agent got past (a skip or the owner's snooze) is remembered for the session,
-    so the check, which runs again at every edit and at the end of the turn, asks once.
+    A doc the agent got past with a reasoned skip is remembered for the session, so the
+    check, which runs again at every edit and at the end of the turn, asks once. The
+    owner's snooze is not remembered: it lets the doc through only while it lasts.
+    `ask` is for someone who asked for the verdict (--check): skips and the snooze are
+    ignored and nothing is consumed or written.
     """
     if not sid or not sibling_scope(path, text):
         return None
     hit = sibling_compare(path, text)
-    if not hit or not is_new_doc(path, sid) or os.path.realpath(path) in skipped_docs(sid):
+    if not hit or not is_new_doc(path, sid):
         return None
     real = os.path.realpath(path)
-    reason, snoozed = take_skip(path, sid), False
-    if reason is None:
-        try:
-            snoozed = subprocess.run(["bash", RAIL_SNOOZE, "check", RAIL], capture_output=True, timeout=5).returncode == 0
-        except (OSError, subprocess.SubprocessError):
-            pass
-    if reason is not None or snoozed:
-        with open(skipped_path(sid), "w") as f:
-            json.dump(skipped_docs(sid) + [real], f)
-        rail_log({"action": "skip-used" if reason is not None else "snoozed", "target": real, "reason": reason or "",
-                  "sibling": hit[0], "session": sid})
-        warn_log("soft", "skipped: sibling-doc", sid)
-        return None
+    if not ask:
+        if real in skipped_docs(sid):
+            return None
+        reason, snoozed = take_skip(path, sid), False
+        if reason is None:
+            try:
+                snoozed = subprocess.run(["bash", RAIL_SNOOZE, "check", RAIL], capture_output=True, timeout=5).returncode == 0
+            except (OSError, subprocess.SubprocessError):
+                pass
+        if reason is not None:
+            with open(skipped_path(sid), "w") as f:
+                json.dump(skipped_docs(sid) + [real], f)
+        if reason is not None or snoozed:
+            rail_log({"action": "skip-used" if reason is not None else "snoozed", "target": real, "reason": reason or "",
+                      "sibling": hit[0], "session": sid})
+            warn_log("soft", "skipped: sibling-doc", sid)
+            return None
     sib, phrase = hit
     return ("it is %s in its folder (%s, with \"%s\" in its opening). A doc stands on its own: a reader should not need "
             "%s to follow it, and what changed from it belongs in your reply, not in the doc. Carry what this doc needs "
@@ -858,7 +870,7 @@ def history_message(text, hist):
             % (len(found), found[0]))
 
 
-def findings(path, force=False, hint=True, sid=None):
+def findings(path, force=False, hint=True, sid=None, ask=False):
     """What is wrong with the doc as it stands now, as sentences; empty when it
     reads fine. `force` judges a doc that is out of scope by location, because
     the reply handed it to the owner. `hint=False` leaves out the advice about
@@ -868,7 +880,7 @@ def findings(path, force=False, hint=True, sid=None):
             text = f.read()
     except OSError:
         return []
-    sib = sibling_fault(path, text, sid)
+    sib = sibling_fault(path, text, sid, ask)
     if not force and not in_scope(path, text):
         return [sib] if sib else []
     out = [sib] if sib else []
@@ -1208,7 +1220,9 @@ def check(path):
     if not path or not os.path.isfile(path):
         print("doc check: no such file: %s" % (path or "(no path given)"), file=sys.stderr)
         return 2
-    found = findings(path, force=True, hint=False)
+    # The sibling rail only judges a doc this session created; with no session in the
+    # environment the file's own git history says whether it is new.
+    found = findings(path, force=True, hint=False, sid=os.environ.get("CLAUDE_CODE_SESSION_ID") or "check", ask=True)
     name = os.path.basename(path)
     if not found:
         print("%s passes the doc check." % name)

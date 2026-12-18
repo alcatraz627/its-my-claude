@@ -123,7 +123,7 @@ out=$(printf '%s' "$payload" | bash "$ADAPTER/hooks/pre-tool-bash.sh" 2>/dev/nul
 [ -z "$out" ] || [ "$(printf '%s' "$out" | jq -r '.decision // empty')" != block ] && pass "PreToolUse guard passes ls" || fail "PreToolUse guard blocked ls"
 check "outbox drain (empty) exits 0" bash "$ADAPTER/hooks/drain-outbox.sh" 00000000-install-check
 check "codex-gcc status renders" python3 "$ADAPTER/bin/codex-status.py" --hours 1 --json
-check "adapter map reports current" python3 "$ADAPTER/bin/codex-setup-map.py" --check
+check "adapter map reports current" python3 "$ADAPTER/bin/codex-setup-map.py" --check --agents-skills "$AGENTS_SKILLS" --codex-home "$CODEX_HOME"
 check "adapter tests (hook parity, canon, transcript search, launcher)" env PYTHONPYCACHEPREFIX="${TMPDIR:-/tmp}/codex-gcc-pycache" python3 -m unittest discover -s "$ADAPTER/tests" -q
 patch_payload=$(jq -nc --arg cwd "$HOME" --arg command '*** Begin Patch
 *** Update File: .claude/rules/00-index.md

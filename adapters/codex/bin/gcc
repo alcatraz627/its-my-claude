@@ -60,7 +60,9 @@ fi
 
 # merge_tags <args...>: sets MERGED to the args with the attribution tags added to the
 # caller's --tags value (either `--tags V` or `--tags=V`), or appended as a new --tags.
-# The tools take only the two-word form, so `--tags=V` is rewritten to it.
+# The tools take only the two-word form, so `--tags=V` is rewritten to it. Every other
+# `--option` in these tools takes a value (only --allow-duplicate stands alone), and that
+# value is copied as it is, so `--body "--tags=foo"` stays a body.
 merge_tags() {
   MERGED=(); local found=0
   while [ $# -gt 0 ]; do
@@ -68,6 +70,8 @@ merge_tags() {
       --tags) found=1
         if [ $# -ge 2 ]; then MERGED+=(--tags "$2 $attrib"); shift 2; continue; fi ;;
       --tags=*) found=1; MERGED+=(--tags "${1#--tags=} $attrib"); shift; continue ;;
+      --allow-duplicate|--*=*) ;;
+      --*) if [ $# -ge 2 ]; then MERGED+=("$1" "$2"); shift 2; continue; fi ;;
     esac
     MERGED+=("$1"); shift
   done

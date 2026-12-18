@@ -446,15 +446,32 @@ expect "skip: a reasoned skip lets the doc through on write" silent "$(run "$SKI
 expect "skip: and at the end of the turn" silent "$(stop sb9 'Wrote the side by side.')"
 expect "skip: a later edit of the same doc in that session is not flagged again" silent "$(run "$SKIPPED" sb9)"
 expect "skip: another session still sees the fault" "set against another doc" "$(run "$SKIPPED" sb10)"
+OWNED="$SB/owned-conduit.md"; cp "$CONDUIT" "$OWNED"
+CLAUDE_CODE_SESSION_ID=sbA python3 "$H" --skip "$OWNED" --reason "the owner asked for a side by side of the two models here" >/dev/null
+expect "skip: another session meeting the doc does not use up the skip" "set against another doc" "$(run "$OWNED" sbB)"
+expect "skip: so the session that minted it still gets through" silent "$(run "$OWNED" sbA)"
 CLAUDE_CODE_SESSION_ID=elsewhere python3 "$H" --skip "$SB/lone2.md" --reason "the owner asked for a side by side of the two models here" >/dev/null
 la=$(jq -r 'select(.rail=="sibling-doc") | .action' "$SOFT_RAIL_LOG" | sort | uniq -c | tr -s ' ' | tr '\n' ';')
 case "$la" in *"block"*"skip-minted"*"skip-used"*) echo "ok   skip: block, minted and used rows are all in the log" ;; *) echo "FAIL skip log: $la"; fail=1 ;; esac
-jq -e 'select(.action=="skip-used") | (.reason | test("side by side")) and .session == "sb9" and (.target | endswith("skipped-conduit.md"))' "$SOFT_RAIL_LOG" >/dev/null 2>&1 \
+jq -e 'select(.action=="skip-used" and (.target | endswith("skipped-conduit.md"))) | (.reason | test("side by side")) and .session == "sb9" and (.target | endswith("skipped-conduit.md"))' "$SOFT_RAIL_LOG" >/dev/null 2>&1 \
   && echo "ok   skip: the used row carries the reason, session and file" || { echo "FAIL skip-used row"; fail=1; }
 jq -e 'select(.action=="block" and (.target | endswith("20261015-rithum-conduit.md")))' "$SOFT_RAIL_LOG" >/dev/null 2>&1 \
   && echo "ok   the held turn is logged as a block row" || { echo "FAIL block row"; fail=1; }
 touch "$SNZ_FLAG"; cp "$CONDUIT" "$SB/snoozed-conduit.md"
 expect "snooze: the owner's expiring off-switch lets the doc through" silent "$(run "$SB/snoozed-conduit.md" sb11)"; rm -f "$SNZ_FLAG"
+expect "snooze: once it expires, the same doc in the same session is judged again" "set against another doc" "$(run "$SB/snoozed-conduit.md" sb11)"
+
+# --check carries the session context the sibling rail needs: a new doc set against its neighbour fails,
+# one already committed does not, and the check consumes no skip token and writes no state.
+got=$(python3 "$H" --check "$CONDUIT" 2>&1); code=$?
+expect "sibling: --check names the comparison with a neighbour" "set against another doc" "$got"
+[ "$code" = 1 ] && echo "ok   sibling: and --check exits 1" || { echo "FAIL sibling --check exit on a new conduit doc: $code"; fail=1; }
+got=$(python3 "$H" --check "$RS/notes/20261015-rithum-conduit.md" 2>&1); code=$?
+[ "$code" = 0 ] && echo "ok   sibling: --check passes a doc that was already committed" || { echo "FAIL sibling --check on a committed doc: $code"; fail=1; }
+CLAUDE_CODE_SESSION_ID=sb12 python3 "$H" --skip "$SB/skip-then-check.md" --reason "the owner asked for a side by side of the two models here" >/dev/null
+cp "$CONDUIT" "$SB/skip-then-check.md"
+python3 "$H" --check "$SB/skip-then-check.md" >/dev/null 2>&1
+expect "sibling: --check leaves a minted skip alone for the session that minted it" silent "$(run "$SB/skip-then-check.md" sb12)"
 
 # Reader-aware checks: the reader line decides which pushes apply, a developer or agent doc that
 # explains itself to a beginner fails (the image kit README of 2026-11-20, which the owner called

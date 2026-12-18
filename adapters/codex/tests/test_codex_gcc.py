@@ -1,4 +1,4 @@
-"""Behavioral canaries for the `codex-gcc` launcher and the Codex usage gate.
+"""Behavioral canaries for the `codex-gcc` launcher, the Codex usage gate, the gcc write path and the setup map.
 
 Real `codex` is never called: a stub on PATH prints its argv and stdin, and
 answers the app-server rate-limit call the way the gate expects. HOME is a temp
@@ -30,6 +30,9 @@ if a[:1] == ["app-server"]:
         sys.exit(2)
     for line in sys.stdin:
         msg = json.loads(line)
+        if msg.get("id") == 1 and mode == "rpcerror":
+            print(json.dumps({"id": 1, "error": {"code": 401, "message": "not signed in"}}), flush=True)
+            break
         if msg.get("id") == 1:
             print(json.dumps({"id": 1, "result": {"rateLimits": {"primary": {"usedPercent": 10, "windowDurationMins": 10080}}}}), flush=True)
             break
@@ -130,6 +133,30 @@ class Launcher(Env):
         r = self.run_gcc("exec", "--no-brief", "-", stdin="piped task")
         self.assertEqual(self.stdin_seen(r), "piped task")
 
+    def test_full_access_sandbox_needs_the_explicit_flag(self):
+        self.warm_cache()
+        spellings = (["-s", "danger-full-access"], ["--sandbox", "danger-full-access"], ["--sandbox=danger-full-access"],
+                     ["-sdanger-full-access"], ["-c", 'sandbox_mode="danger-full-access"'], ["--config=sandbox_mode=danger-full-access"])
+        for given in spellings:
+            r = self.run_gcc("exec", "--no-brief", *given, "task")
+            self.assertEqual(r.returncode, 2, given)
+            self.assertIn("--allow-full-access", r.stderr, given)
+            self.assertEqual(self.argv(r), [], given)
+        r = self.run_gcc("exec", "--no-brief", "--allow-full-access", "-s", "danger-full-access", "task")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.argv(r), ["exec", "--dangerously-bypass-hook-trust", "--skip-git-repo-check",
+                                        "-s", "danger-full-access", "task"])
+        r = self.run_gcc("exec", "--no-brief", "-c", "model_reasoning_effort=high", "-s", "read-only", "task")
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_a_lone_dash_after_double_dash_still_reads_the_prompt_from_stdin(self):
+        self.warm_cache()
+        r = self.run_gcc("exec", "--no-brief", "--", "-", stdin="piped task")
+        self.assertEqual(self.stdin_seen(r), "piped task")
+        self.assertEqual(self.argv(r)[-2:], ["--", "-"])
+        r = self.run_gcc("exec", "--no-brief", "--", "fix a - b", stdin="piped")
+        self.assertEqual(self.stdin_seen(r), "")
+
     def test_bad_invocations_fail_loudly(self):
         self.warm_cache()
         r = self.run_gcc("exec", "task")
@@ -190,6 +217,14 @@ class GccWritePath(Env):
         argv, _ = self.queued_argv("affirm", "add", "text")
         self.assertEqual(self.tags_of(argv), ["src:codex", "codex:01234567"])
 
+    def test_a_tags_looking_value_of_another_option_is_not_an_option(self):
+        argv, _ = self.queued_argv("propose", "add", "--title", "Document option", "--body", "--tags=foo", "--tags", "alpha")
+        self.assertEqual(argv[argv.index("--body") + 1], "--tags=foo")
+        self.assertEqual(argv.count("--tags"), 1)
+        self.assertEqual(self.tags_of(argv), ["alpha", "src:codex", "codex:01234567"])
+        argv, _ = self.queued_argv("propose", "add", "--allow-duplicate", "--tags", "alpha", "--body", "text")
+        self.assertEqual(self.tags_of(argv), ["alpha", "src:codex", "codex:01234567"])
+
     def test_a_missing_session_id_is_said_and_never_makes_an_empty_tag(self):
         argv, err = self.queued_argv("propose", "add", "text", sid="")
         self.assertIn("no CODEX_THREAD_ID", err)
@@ -217,13 +252,63 @@ class UsageGate(Env):
         r = self.gate("--fresh", extra_env={"CODEX_GATE_CACHE": "/dev/null/x/limits.json"})
         self.assertEqual(r.returncode, 0)
         self.assertIn("primary=10%", r.stdout)
-        self.assertIn("cache not written", r.stderr)
+        self.assertIn("cache not written", r.stdout)
+
+    def test_a_warning_never_trails_a_gated_verdict(self):
+        # review-lane reads the LAST line of stdout+stderr as the verdict, so a warning on stderr hides GATED.
+        self.warm_cache(used=90)
+        pol = self.t / "pol.sh"
+        pol.write_text("#!/bin/bash\necho not-a-number\n")
+        env = {k: v for k, v in self.env.items() if k != "CODEX_GATE_PCT"}
+        env["POL_SH"] = str(pol)
+        env["CODEX_GATE_MAX_AGE_S"] = "999999"
+        r = subprocess.run([sys.executable, str(BIN / "codex-usage-gate.py")], capture_output=True, text=True, env=env, timeout=60)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertEqual(r.stderr, "")
+        self.assertTrue(r.stdout.strip().splitlines()[-1].startswith("GATED"), r.stdout)
+        self.assertIn("policy threshold unreadable", r.stdout)
+
+    def test_an_rpc_error_is_reported_as_the_server_said_it(self):
+        r = self.gate("--fresh", extra_env={"STUB_APP": "rpcerror"})
+        self.assertEqual(r.returncode, 0)
+        self.assertIn("rpc error", r.stdout)
+        self.assertIn("not signed in", r.stdout)
+        self.assertNotIn("NameError", r.stdout)
 
     def test_a_zero_threshold_is_a_value_not_unset(self):
         self.warm_cache(used=10)
         r = self.gate(extra_env={"CODEX_GATE_PCT": "0", "CODEX_GATE_MAX_AGE_S": "999999"})
         self.assertEqual(r.returncode, 1)
         self.assertTrue(r.stdout.startswith("GATED"))
+
+
+class SetupMap(unittest.TestCase):
+    """`codex-setup-map.py` follows the same skills folder the installer was told to use."""
+
+    def test_the_skills_folder_override_is_the_folder_inspected(self):
+        adapter = REAL_CLAUDE / "adapters/codex"
+        with tempfile.TemporaryDirectory() as td:
+            home, skills = Path(td) / "home", Path(td) / "elsewhere"
+            home.mkdir()
+            skills.mkdir()
+            (home / ".claude").symlink_to(REAL_CLAUDE)
+            names = [l.strip() for l in (adapter / "skills.list").read_text().splitlines() if l.strip() and not l.startswith("#")]
+            for name in names + ["core-dump"]:
+                mine = adapter / "skills" / name
+                target = mine if (mine / "SKILL.md").is_file() else REAL_CLAUDE / "skills" / name
+                if target.is_dir():
+                    (skills / name).symlink_to(target)
+
+            def skill_checks(*extra):
+                r = subprocess.run([sys.executable, str(BIN / "codex-setup-map.py"), "--home", str(home), "--json", *extra],
+                                   capture_output=True, text=True, timeout=60)
+                self.assertTrue(r.stdout, r.stderr)
+                return {c["name"]: c["ok"] for c in json.loads(r.stdout)["checks"] if c["name"].startswith("gcc_skill:") or c["name"] == "codex_skill:core-dump"}
+
+            self.assertFalse(any(skill_checks().values()))
+            found = skill_checks("--agents-skills", str(skills))
+            self.assertTrue(found["codex_skill:core-dump"])
+            self.assertTrue(all(found.values()), found)
 
 
 if __name__ == "__main__":

@@ -156,7 +156,12 @@ adds `--dangerously-bypass-hook-trust --skip-git-repo-check`, and
 usage gate, sets `GCC_DISPATCH=1`, and closes stdin. Everything else you type
 goes to `codex exec` unchanged and in the order given, so flags may follow the
 prompt. `--dangerously-bypass-approvals-and-sandbox` is refused: the sandbox is
-the enforcement layer and `gcc` exists so it can stay on.
+the enforcement layer and `gcc` exists so it can stay on. A `danger-full-access`
+sandbox (`-s`, `--sandbox`, or `-c sandbox_mode=...`) is refused the same way
+unless `--allow-full-access` is also given. The wrapper cannot tell a dispatched
+seat from the owner at a terminal, so full access is always a visible, explicit
+choice; the flag is not passed on to codex, and interactive `codex-gcc` with no
+`exec` is not restricted.
 
 When to re-run `install.sh`: after editing the preamble, adding or renaming a
 rule (the index is regenerated inside), changing `skills.list`, or editing
@@ -255,6 +260,7 @@ through unchanged; the traps are Codex's own.
 
 | You want | Flag | The trap |
 |---|---|---|
+| Full filesystem access | `-s danger-full-access --allow-full-access` | Refused without the second flag. Do not put it in a dispatched seat's command. |
 | Read-only audit seat | `-s read-only` | Codex rejects a second `-s` ("cannot be used multiple times"). `codex-gcc` adds `workspace-write` only when you gave none, so yours is the only one. |
 | Never ask for approval | none for `exec` | `-a/--ask-for-approval` belongs to the TUI; `exec` fails with `unexpected argument '-a'`. Headless runs rely on the sandbox, or `--approve-for-me` (auto-review under workspace-write). How prompted `gcc.rules` entries (push, amend, rebase) behave headless: UNCONFIRMED. |
 | Pick the model | `-m gpt-6.2-sol` | See the Models table; `codex debug models` lists the catalogue, and the account accepts fewer. |
@@ -264,7 +270,7 @@ through unchanged; the traps are Codex's own.
 | Work elsewhere | `-C <dir>`, `--add-dir <dir>`, `--worktree` | `resume` and `review` accept none of these and no `-s`: put them before the subcommand. |
 | Review a diff | `codex-gcc review --uncommitted` (or `--base <branch>`, `--commit <sha>`) | Shorthand for `exec --no-brief -s read-only review ...`. Plain `codex review` has no sandbox or hook-trust flags, so the gcc hooks stay untrusted for that run (constraint 1). |
 | Continue a seat | `exec resume --last "<prompt>"`, `exec fork <id> "<prompt>"` | Gated like any exec. A `--brief` on these is not meaningful: the brief pointer goes to stdin, which a resumed session may ignore (UNCONFIRMED). |
-| Prompt from a pipe | `-` as the prompt | Only a lone `-` argument opens stdin. A prompt that merely contains ` - ` does not. With a piped prompt and a prompt argument, codex appends stdin as a `<stdin>` block. |
+| Prompt from a pipe | `-` as the prompt | Only a lone `-` argument opens stdin, before or after a `--`. A prompt that merely contains ` - ` does not. With a piped prompt and a prompt argument, codex appends stdin as a `<stdin>` block. |
 | Probe runs | `--ephemeral` | No rollout file, so `codex-gcc status` and the dream lane never see the seat (constraint 18). |
 | Skip our rules | `--ignore-rules`, `--ignore-user-config` | `--ignore-rules` drops `gcc.rules`, so `rm` and force-push are no longer forbidden. Do not use it on a hands seat. |
 
@@ -282,7 +288,10 @@ otherwise). The threshold is the policy value `ops.codex_gate_pct` (90 on
 2026-12-18; 75 when unset). `exec` runs the same gate and refuses a GATED seat
 with exit 75, prints `[policy WARN]` above 80% of the week, and prints
 `[usage gate WARN] UNKNOWN` when the reading failed (the seat still runs). A gate
-that crashes refuses the seat and quotes the reason. At 84% a real run is
+that crashes refuses the seat and quotes the reason. The gate prints one verdict line
+on stdout and nothing on stderr; a warning (unreadable policy value, unwritable cache)
+is a `[note: ...]` suffix on that line, so a caller that merges both streams and reads
+the last line still sees GATED. At 84% a real run is
 expensive: use `-m gpt-6.2-sol` for reviews and one-line probes.
 
 ### What the seat sandbox cannot do

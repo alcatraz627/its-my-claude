@@ -8,6 +8,10 @@ Prints one TAB-separated line, VERDICT<TAB>detail, and exits:
   1  GATED  a window's usedPercent is at or above the threshold; do not dispatch
   2  crashed, with the reason on stderr (the launcher refuses the seat and quotes it)
 
+stdout carries the verdict line and nothing after it; stderr stays empty unless the gate
+crashed, and any warning (an unreadable policy value, a cache that would not save) is a
+"[note: ...]" suffix on the verdict line.
+
 Reads the numbers from Codex itself: spawns `codex app-server` on stdio, sends
 the JSON-RPC handshake (initialize, initialized) and `account/rateLimits/read`,
 and parses the reply. There is no CLI flag that prints them (verified against
@@ -40,6 +44,10 @@ import when_on  # noqa: E402
 
 HOME = Path.home()
 POLICY_REASON = ""
+# Problems found on the way to the verdict. They ride on the verdict line and never go to stderr:
+# a caller that reads stdout and stderr as one stream takes the last line as the verdict, and a
+# warning printed after it would hide a GATED.
+NOTES = []
 
 
 def _policy_pct():
@@ -55,7 +63,7 @@ def _policy_pct():
         r = subprocess.run(["bash", pol, "get", "ops.codex_gate_pct"], capture_output=True, text=True, timeout=5)
         return int(r.stdout.strip()) if r.returncode == 0 else None
     except Exception as e:  # noqa: BLE001 - a broken policy read falls back to the default, and says so
-        print(f"codex-usage-gate: policy threshold unreadable ({type(e).__name__}: {e}); using 75", file=sys.stderr)
+        NOTES.append(f"policy threshold unreadable ({type(e).__name__}: {e}); using 75")
         return None
 
 
@@ -66,7 +74,7 @@ def _threshold():
         try:
             return int(env)
         except ValueError:
-            print(f"codex-usage-gate: CODEX_GATE_PCT={env!r} is not a whole number; using the policy value", file=sys.stderr)
+            NOTES.append(f"CODEX_GATE_PCT={env!r} is not a whole number; using the policy value")
     pol = _policy_pct()
     return 75 if pol is None else pol
 
@@ -82,6 +90,8 @@ MUTE = HOME / ".claude/.no-codex-usage-gate"
 def say(verdict, detail, code):
     if POLICY_REASON:
         detail += ". " + POLICY_REASON
+    if NOTES:
+        detail += " [note: " + "; ".join(NOTES) + "]"
     print(f"{verdict}\t{detail}")
     sys.exit(code)
 
@@ -134,7 +144,7 @@ def read_live():
                     continue
                 if rec.get("id") == 1:
                     if "error" in rec:
-                        raise RuntimeError(f"rpc error: {rec[error]}")
+                        raise RuntimeError(f"rpc error: {rec['error']}")
                     return rec.get("result", {})
     finally:
         try:
@@ -186,7 +196,7 @@ def main():
             CACHE.parent.mkdir(parents=True, exist_ok=True)
             CACHE.write_text(json.dumps(result))
         except OSError as e:  # the live reading still counts; only the cache is lost
-            print(f"codex-usage-gate: cache not written to {CACHE} ({e})", file=sys.stderr)
+            NOTES.append(f"cache not written to {CACHE} ({e})")
     if want_json:
         print(json.dumps(result, indent=2))
     ws = windows(result)
