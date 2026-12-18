@@ -1999,6 +1999,8 @@ describe('counts, seat output and the wire log (the mod is off in all of these)'
 
   test('the output path is the absolute file closest after "write" or "output", never an input, a URL or a bare name', () => {
     // "your output file" named early, a source path next, the real target later (18 Dec).
+    // A dotted folder named first ("Write only inside ~/.claude/scripts/gdoc/") is not the file (18 Dec).
+    expect(outputPathIn('Write only inside /u/.claude/scripts/gdoc/ and your report file. Write your report to /u/.claude/r/gdoc-build.md BEFORE returning.')).toBe('/u/.claude/r/gdoc-build.md')
     expect(outputPathIn('Do not change any file except your output file.\n\nSources to sweep:\n1. ~/.claude/proposals.jsonl via the list verb.\n- Write your report to /r/inventory.md BEFORE returning.')).toBe('/r/inventory.md')
     expect(outputPathIn('Read /in/spec.md then write the audit to ~/out/audit.md.')).toBe('/Users/alcatraz627/out/audit.md')
     expect(outputPathIn('Output path (write before returning): /out/x.json')).toBe('/out/x.json')

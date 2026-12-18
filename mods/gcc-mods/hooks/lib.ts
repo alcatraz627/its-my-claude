@@ -488,7 +488,8 @@ export function appendWire(base: unknown, rows: WireRow[], cap = 500, keep = 8):
 // The file a dispatch prompt says the agent writes: of the absolute paths with
 // an extension within 200 characters after "write" or "output", the one closest
 // to its word. A URL or a bare file name is not one.
-const ABS_FILE = /(?<![\w:./~-])(?:~|\/)[\w.@+%\-/]+\.[A-Za-z0-9]{1,8}\b/
+// The extension must end the path: in /Users/me/.claude/scripts/ the ".claude" is a folder.
+const ABS_FILE = /(?<![\w:./~-])(?:~|\/)[\w.@+%\-/]+\.[A-Za-z0-9]{1,8}\b(?![\w/-]|\.\w)/
 export function outputPathIn(prompt: string): string | null {
   // The word must stand alone: "output" inside a path such as .claude/output/x is not
   // an instruction, and reading on from it returned a cut-off path (11 Dec 2026).
