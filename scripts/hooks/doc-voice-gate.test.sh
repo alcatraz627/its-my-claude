@@ -106,7 +106,11 @@ expect "a legacy failing doc still gets the note" "already failed before this tu
 expect "a small edit to it does not hold the turn" silent "$(stop s3 'Added a line to legacy.')"
 printf '\n| a | %s |\n' "$(printf 'x%.0s' $(seq 1 200))" >> "$R/docs/legacy.md"
 run "$R/docs/legacy.md" s2 >/dev/null
-expect "making it worse does" '"decision": "block"' "$(stop s2 'Added a row.')"
+got=$(stop s2 'Added a row.')
+expect "making it worse does" '"decision": "block"' "$got"
+expect "and it names what rose, from what to what" "long table cells 13 to 14" "$got"
+if printf '%s' "$got" | grep -q "Rewrite it until it passes"; then echo "FAIL a legacy doc is never asked for a full rewrite"; fail=1
+else echo "ok   a legacy doc is never asked for a full rewrite"; fi
 git -C "$R" checkout -q -- docs/legacy.md
 printf '\nOne more short line.\n' >> "$R/docs/legacy.md"
 run "$R/docs/legacy.md" s1b >/dev/null

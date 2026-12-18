@@ -752,6 +752,19 @@ def baseline(path, sid):
     return measure(text) if text is not None else None
 
 
+MEASURE_NAMES = {"ledger": "ledger marks (ids, hashes, file:line)", "cells": "long table cells",
+                 "blocks": "long paragraphs", "dense": "dense lines", "spliced": "spliced sentences",
+                 "mechanism": "mechanism-first lines", "codes": "unexplained codes", "sentences": "long sentences",
+                 "flat": "flat layout", "tail": "heavy tail", "sibling": "sibling mismatch",
+                 "coddle": "coddling lines", "history": "draft-history lines"}
+
+
+def rises(base, now):
+    """What got worse in a doc that already failed, in words: 'ledger marks (...) 48 to 50'."""
+    return ["%s %d to %d" % (name, base.get(k, 0), now[k]) for k, name in MEASURE_NAMES.items()
+            if now[k] > base.get(k, 0)]
+
+
 def worse(base, now):
     """True when the agent's own edits are the problem: the doc is new or used to
     pass and now fails, or it already failed and got worse on some measure."""
@@ -759,8 +772,7 @@ def worse(base, now):
         return False
     if base is None or not base["fails"]:
         return True
-    return any(now[k] > base.get(k, 0) for k in ("ledger", "cells", "blocks", "dense", "spliced", "mechanism",
-                                                 "codes", "sentences", "flat", "tail", "sibling", "coddle", "history"))
+    return bool(rises(base, now))
 
 
 # ── The sibling-doc rail: a new doc set against another doc in its own folder ───────────────
@@ -1274,6 +1286,19 @@ def stop(data):
         for p, f in failing.items():
             if any(SIBLING_MARK in x for x in f):
                 rail_log({"action": "block", "target": os.path.realpath(p), "session": sid})
+        # A doc that failed before the session is held only for what this session added to it,
+        # so the ask is to take that back, never to rewrite a file the agent was not asked to fix.
+        bases = st.get("base", {})
+        legacy = {p for p in failing if not claims and bases.get(p) and bases[p]["fails"]}
+        if legacy and legacy == set(failing):
+            what = " ".join("%s already failed before this session, and this session's edits raised: %s." % (
+                os.path.basename(p), "; ".join(rises(bases[p], measure(read_text(p), p, sid)))) for p in failing)
+            print(json.dumps({"decision": "block", "reason": what + " Take back what you added, or write the added "
+                              "lines the doc's plainer way, until those numbers are back where they were. A full "
+                              "rewrite is not asked. If the additions should stay, say so in your reply in one "
+                              "sentence (that it still fails the doc check, and why); that keeps the file from "
+                              "being raised again this session unless it gets worse."}))
+            return 0
         lead = ("Your reply tells the owner the doc is better, and it still fails the doc check. "
                 if claims else "A doc you wrote this turn still fails the doc check. ")
         print(json.dumps({"decision": "block", "reason": lead + detail + " Rewrite it until it passes, then give "
