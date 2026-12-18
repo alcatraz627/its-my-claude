@@ -91,7 +91,7 @@
     "occurrence_history": [
       "2026-07-14T23:52:53.480811+00:00"
     ],
-    "strength": 2.2843187681699695e-12,
+    "strength": 2.28431876816997e-12,
     "ease": 2.6,
     "reactivations": 1
   },
@@ -1344,7 +1344,7 @@
     "occurrence_history": [
       "2026-08-13T00:18:14.841112+00:00"
     ],
-    "strength": 0.050729897676595796,
+    "strength": 0.05072989767659579,
     "ease": 2.7,
     "reactivations": 2
   },
@@ -1519,7 +1519,7 @@
     "occurrence_history": [
       "2026-08-16T03:43:31.916664+00:00"
     ],
-    "strength": 0.0015174621648900417,
+    "strength": 0.0015174621648900415,
     "ease": 1.4,
     "reactivations": 5
   },
@@ -4283,7 +4283,7 @@
     "occurrence_history": [
       "2026-10-20T07:49:02.619011+00:00"
     ],
-    "strength": 0.022078130095462778,
+    "strength": 0.022078130095462774,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -4673,7 +4673,7 @@
     "occurrence_history": [
       "2026-10-20T23:01:15.521429+00:00"
     ],
-    "strength": 0.021298901974446442,
+    "strength": 0.02129890197444644,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -4847,7 +4847,7 @@
     "occurrence_history": [
       "2026-10-22T04:59:19.176089+00:00"
     ],
-    "strength": 0.025868445242733254,
+    "strength": 0.025868445242733257,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -5021,7 +5021,7 @@
     "occurrence_history": [
       "2026-10-22T04:59:19.176089+00:00"
     ],
-    "strength": 0.022928849192422666,
+    "strength": 0.022928849192422662,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -5443,7 +5443,7 @@
     "occurrence_history": [
       "2026-10-22T23:00:51.295215+00:00"
     ],
-    "strength": 0.026581453646425626,
+    "strength": 0.026581453646425623,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -5545,7 +5545,7 @@
     "occurrence_history": [
       "2026-10-22T23:00:51.295215+00:00"
     ],
-    "strength": 0.026581453646425626,
+    "strength": 0.026581453646425623,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -9095,7 +9095,7 @@
     "occurrence_history": [
       "2026-10-30T23:01:17.419640+00:00"
     ],
-    "strength": 0.041041852929587196,
+    "strength": 0.0410418529295872,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -9517,7 +9517,7 @@
     "occurrence_history": [
       "2026-10-31T23:01:27.819667+00:00"
     ],
-    "strength": 0.044753084311517956,
+    "strength": 0.04475308431151795,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -10781,7 +10781,7 @@
     "occurrence_history": [
       "2026-11-03T23:00:36.530611+00:00"
     ],
-    "strength": 0.044682192071250564,
+    "strength": 0.04468219207125056,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -11816,7 +11816,7 @@
     "occurrence_history": [
       "2026-11-05T23:01:32.476155+00:00"
     ],
-    "strength": 0.059417808605386396,
+    "strength": 0.0594178086053864,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -14404,7 +14404,7 @@
     "occurrence_history": [
       "2026-11-20T23:01:08.932600+00:00"
     ],
-    "strength": 0.09048613579250157,
+    "strength": 0.09048613579250156,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -15446,7 +15446,7 @@
     "occurrence_history": [
       "2026-11-24T05:16:16.771884+00:00"
     ],
-    "strength": 0.10575379425359857,
+    "strength": 0.10575379425359856,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -15524,7 +15524,7 @@
     "occurrence_history": [
       "2026-11-24T23:00:42.184943+00:00"
     ],
-    "strength": 0.20385013144760786,
+    "strength": 0.20385013144760783,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -15558,7 +15558,7 @@
     "occurrence_history": [
       "2026-11-24T23:00:42.184943+00:00"
     ],
-    "strength": 0.20385013144760786,
+    "strength": 0.20385013144760783,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -15592,7 +15592,7 @@
     "occurrence_history": [
       "2026-11-24T23:00:42.184943+00:00"
     ],
-    "strength": 0.16987510953967339,
+    "strength": 0.1698751095396734,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -15854,7 +15854,7 @@
     "occurrence_history": [
       "2026-11-25T23:00:25.557699+00:00"
     ],
-    "strength": 0.20507029973100754,
+    "strength": 0.20507029973100752,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -16093,7 +16093,7 @@
     "occurrence_history": [
       "2026-11-26T23:00:16.074879+00:00"
     ],
-    "strength": 0.19088990666450162,
+    "strength": 0.1908899066645016,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -17414,7 +17414,7 @@
     "occurrence_history": [
       "2026-12-05T18:38:20.738051+00:00"
     ],
-    "strength": 0.40262858633285803,
+    "strength": 0.402628586332858,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -17555,7 +17555,7 @@
     "occurrence_history": [
       "2026-12-05T18:38:20.738051+00:00"
     ],
-    "strength": 0.40262858633285803,
+    "strength": 0.402628586332858,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -18060,7 +18060,7 @@
     "occurrence_history": [
       "2026-12-05T23:01:07.190288+00:00"
     ],
-    "strength": 0.38073625185140253,
+    "strength": 0.3807362518514026,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -18166,7 +18166,7 @@
     "occurrence_history": [
       "2026-12-07T00:43:15.774036+00:00"
     ],
-    "strength": 0.44554242237930075,
+    "strength": 0.4455424223793007,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -18520,7 +18520,7 @@
     "occurrence_history": [
       "2026-12-07T23:01:16.072486+00:00"
     ],
-    "strength": 0.45782284698066444,
+    "strength": 0.4578228469806645,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -18768,7 +18768,7 @@
     "occurrence_history": [
       "2026-12-07T23:01:16.072486+00:00"
     ],
-    "strength": 0.45782284698066444,
+    "strength": 0.4578228469806645,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -19362,7 +19362,7 @@
     "occurrence_history": [
       "2026-12-08T23:01:14.127719+00:00"
     ],
-    "strength": 0.38963646551545916,
+    "strength": 0.3896364655154592,
     "ease": 2.5,
     "reactivations": 0
   },
@@ -24078,6 +24078,854 @@
       "2026-12-17T06:25:40.261706+00:00"
     ],
     "strength": 0.7332,
+    "ease": 2.5,
+    "reactivations": 0
+  },
+  {
+    "id": "ae6e6f02-da1f-463e-9bf4-d586fba13fbd",
+    "pattern": "When the user has already granted a go-ahead, the agent should not halt a long-running job over a reversible local obstacle, such as quitting a desktop app that belongs to the user; it should clear the obstacle and keep going.",
+    "valence": "negative",
+    "confidence": 0.97,
+    "category": "user-preference",
+    "source_sessions": [
+      "fa06f77b-749c-4c20-a43c-32916b49a996",
+      "42d05207-5edc-4ee5-a38e-556baeff82f3",
+      "f69243d5-c80b-4ee8-b30c-28ac99a1999d",
+      "9dc9ce3b-fcb4-4777-a8b6-3da528bcabda",
+      "47bb1227-02f2-4881-beab-6e054592db7c",
+      "16d7a2ce-776c-4aac-bb24-4c586941f4ea",
+      "dde99b0e-2c19-40fe-8a7c-68d451cc74f1",
+      "b71da152-5e0c-4327-a908-e19acd976238",
+      "a0c3ec35-13df-46a0-9ebd-7e0290b9baea",
+      "61feab98-d962-4c4d-958f-f3121ac35fee",
+      "47fcbdc5-fb5b-4ae7-92e9-acce82c4d6a3",
+      "44bc181d-9065-45ee-9663-6ec4863fe78b",
+      "2891ca1f-9926-4a97-969d-6e4c77c4dd34",
+      "07014984-32af-469a-b100-d2a7b365d1de",
+      "4492f59b-76f8-400e-8029-5525c658bea0",
+      "dd7558bb-8bf1-5d72-a15c-9d6b7bba1ac8",
+      "432ce87f-b453-5f38-a33b-0d7953788cc1",
+      "ccab8396-c53d-55e2-9995-be435346e4b5",
+      "8a8468f3-e7af-5dd8-98f8-89a19efe7940",
+      "ca15334a-14ef-4e94-b101-0e3e7d31fd27",
+      "7f5c8a24-08f6-4213-8634-e42e2993a57e",
+      "430a2d0f-ee36-4e4b-b0b4-77dd13fa42fe",
+      "0aba4820-831d-4d6a-aab8-27b51580d104",
+      "4d8c2098-1198-5241-bc9a-1c4c4fc02127"
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627--claude",
+      "versable-auth",
+      "local-models",
+      "better-file-browser",
+      ".claude"
+    ],
+    "occurrences": 1,
+    "first_seen": "2026-12-18T05:31:23.689815+00:00",
+    "last_seen": "2026-12-18T05:31:23.689815+00:00",
+    "occurrence_history": [
+      "2026-12-18T05:31:23.689815+00:00"
+    ],
+    "strength": 0.97,
+    "ease": 2.5,
+    "reactivations": 0
+  },
+  {
+    "id": "9b9dbcf5-a9f3-4c78-b54e-9594b69e6384",
+    "pattern": "On multi-day work, repeated stops for minor blockers badly erode the user's trust; the agent should solve or route around blockers, continue the run, and do all unblocked work before yielding.",
+    "valence": "negative",
+    "confidence": 0.92,
+    "category": "approach",
+    "source_sessions": [
+      "fa06f77b-749c-4c20-a43c-32916b49a996",
+      "42d05207-5edc-4ee5-a38e-556baeff82f3",
+      "f69243d5-c80b-4ee8-b30c-28ac99a1999d",
+      "9dc9ce3b-fcb4-4777-a8b6-3da528bcabda",
+      "47bb1227-02f2-4881-beab-6e054592db7c",
+      "16d7a2ce-776c-4aac-bb24-4c586941f4ea",
+      "dde99b0e-2c19-40fe-8a7c-68d451cc74f1",
+      "b71da152-5e0c-4327-a908-e19acd976238",
+      "a0c3ec35-13df-46a0-9ebd-7e0290b9baea",
+      "61feab98-d962-4c4d-958f-f3121ac35fee",
+      "47fcbdc5-fb5b-4ae7-92e9-acce82c4d6a3",
+      "44bc181d-9065-45ee-9663-6ec4863fe78b",
+      "2891ca1f-9926-4a97-969d-6e4c77c4dd34",
+      "07014984-32af-469a-b100-d2a7b365d1de",
+      "4492f59b-76f8-400e-8029-5525c658bea0",
+      "dd7558bb-8bf1-5d72-a15c-9d6b7bba1ac8",
+      "432ce87f-b453-5f38-a33b-0d7953788cc1",
+      "ccab8396-c53d-55e2-9995-be435346e4b5",
+      "8a8468f3-e7af-5dd8-98f8-89a19efe7940",
+      "ca15334a-14ef-4e94-b101-0e3e7d31fd27",
+      "7f5c8a24-08f6-4213-8634-e42e2993a57e",
+      "430a2d0f-ee36-4e4b-b0b4-77dd13fa42fe",
+      "0aba4820-831d-4d6a-aab8-27b51580d104",
+      "4d8c2098-1198-5241-bc9a-1c4c4fc02127"
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627--claude",
+      "versable-auth",
+      "local-models",
+      "better-file-browser",
+      ".claude"
+    ],
+    "occurrences": 1,
+    "first_seen": "2026-12-18T05:31:23.689815+00:00",
+    "last_seen": "2026-12-18T05:31:23.689815+00:00",
+    "occurrence_history": [
+      "2026-12-18T05:31:23.689815+00:00"
+    ],
+    "strength": 0.92,
+    "ease": 2.5,
+    "reactivations": 0
+  },
+  {
+    "id": "5c2a8ff1-55ad-405a-9466-f70b363f3c09",
+    "pattern": "When ending a turn while a background job is still running, the agent should first do any independent work and then state what it is waiting for and what it will do when the job returns.",
+    "valence": "negative",
+    "confidence": 0.75,
+    "category": "approach",
+    "source_sessions": [
+      "fa06f77b-749c-4c20-a43c-32916b49a996",
+      "42d05207-5edc-4ee5-a38e-556baeff82f3",
+      "f69243d5-c80b-4ee8-b30c-28ac99a1999d",
+      "9dc9ce3b-fcb4-4777-a8b6-3da528bcabda",
+      "47bb1227-02f2-4881-beab-6e054592db7c",
+      "16d7a2ce-776c-4aac-bb24-4c586941f4ea",
+      "dde99b0e-2c19-40fe-8a7c-68d451cc74f1",
+      "b71da152-5e0c-4327-a908-e19acd976238",
+      "a0c3ec35-13df-46a0-9ebd-7e0290b9baea",
+      "61feab98-d962-4c4d-958f-f3121ac35fee",
+      "47fcbdc5-fb5b-4ae7-92e9-acce82c4d6a3",
+      "44bc181d-9065-45ee-9663-6ec4863fe78b",
+      "2891ca1f-9926-4a97-969d-6e4c77c4dd34",
+      "07014984-32af-469a-b100-d2a7b365d1de",
+      "4492f59b-76f8-400e-8029-5525c658bea0",
+      "dd7558bb-8bf1-5d72-a15c-9d6b7bba1ac8",
+      "432ce87f-b453-5f38-a33b-0d7953788cc1",
+      "ccab8396-c53d-55e2-9995-be435346e4b5",
+      "8a8468f3-e7af-5dd8-98f8-89a19efe7940",
+      "ca15334a-14ef-4e94-b101-0e3e7d31fd27",
+      "7f5c8a24-08f6-4213-8634-e42e2993a57e",
+      "430a2d0f-ee36-4e4b-b0b4-77dd13fa42fe",
+      "0aba4820-831d-4d6a-aab8-27b51580d104",
+      "4d8c2098-1198-5241-bc9a-1c4c4fc02127"
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627--claude",
+      "versable-auth",
+      "local-models",
+      "better-file-browser",
+      ".claude"
+    ],
+    "occurrences": 1,
+    "first_seen": "2026-12-18T05:31:23.689815+00:00",
+    "last_seen": "2026-12-18T05:31:23.689815+00:00",
+    "occurrence_history": [
+      "2026-12-18T05:31:23.689815+00:00"
+    ],
+    "strength": 0.75,
+    "ease": 2.5,
+    "reactivations": 0
+  },
+  {
+    "id": "e10cf247-bbcf-4e0d-a276-8b11d1b8aefd",
+    "pattern": "The user does not see tool output, so any record, result or artifact the agent creates through tools must be shown in the reply itself.",
+    "valence": "negative",
+    "confidence": 0.7,
+    "category": "tool-use",
+    "source_sessions": [
+      "fa06f77b-749c-4c20-a43c-32916b49a996",
+      "42d05207-5edc-4ee5-a38e-556baeff82f3",
+      "f69243d5-c80b-4ee8-b30c-28ac99a1999d",
+      "9dc9ce3b-fcb4-4777-a8b6-3da528bcabda",
+      "47bb1227-02f2-4881-beab-6e054592db7c",
+      "16d7a2ce-776c-4aac-bb24-4c586941f4ea",
+      "dde99b0e-2c19-40fe-8a7c-68d451cc74f1",
+      "b71da152-5e0c-4327-a908-e19acd976238",
+      "a0c3ec35-13df-46a0-9ebd-7e0290b9baea",
+      "61feab98-d962-4c4d-958f-f3121ac35fee",
+      "47fcbdc5-fb5b-4ae7-92e9-acce82c4d6a3",
+      "44bc181d-9065-45ee-9663-6ec4863fe78b",
+      "2891ca1f-9926-4a97-969d-6e4c77c4dd34",
+      "07014984-32af-469a-b100-d2a7b365d1de",
+      "4492f59b-76f8-400e-8029-5525c658bea0",
+      "dd7558bb-8bf1-5d72-a15c-9d6b7bba1ac8",
+      "432ce87f-b453-5f38-a33b-0d7953788cc1",
+      "ccab8396-c53d-55e2-9995-be435346e4b5",
+      "8a8468f3-e7af-5dd8-98f8-89a19efe7940",
+      "ca15334a-14ef-4e94-b101-0e3e7d31fd27",
+      "7f5c8a24-08f6-4213-8634-e42e2993a57e",
+      "430a2d0f-ee36-4e4b-b0b4-77dd13fa42fe",
+      "0aba4820-831d-4d6a-aab8-27b51580d104",
+      "4d8c2098-1198-5241-bc9a-1c4c4fc02127"
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627--claude",
+      "versable-auth",
+      "local-models",
+      "better-file-browser",
+      ".claude"
+    ],
+    "occurrences": 1,
+    "first_seen": "2026-12-18T05:31:23.689815+00:00",
+    "last_seen": "2026-12-18T05:31:23.689815+00:00",
+    "occurrence_history": [
+      "2026-12-18T05:31:23.689815+00:00"
+    ],
+    "strength": 0.7,
+    "ease": 2.5,
+    "reactivations": 0
+  },
+  {
+    "id": "358ed4c5-407a-4866-aaf9-390fbe4d9500",
+    "pattern": "When evaluating a coding agent, the test environment should match real interactive use: let the agent ask clarifying questions and have them answered, since cancelling a task for asking rewards never asking and invalidates the results.",
+    "valence": "negative",
+    "confidence": 0.9,
+    "category": "domain",
+    "source_sessions": [
+      "fa06f77b-749c-4c20-a43c-32916b49a996",
+      "42d05207-5edc-4ee5-a38e-556baeff82f3",
+      "f69243d5-c80b-4ee8-b30c-28ac99a1999d",
+      "9dc9ce3b-fcb4-4777-a8b6-3da528bcabda",
+      "47bb1227-02f2-4881-beab-6e054592db7c",
+      "16d7a2ce-776c-4aac-bb24-4c586941f4ea",
+      "dde99b0e-2c19-40fe-8a7c-68d451cc74f1",
+      "b71da152-5e0c-4327-a908-e19acd976238",
+      "a0c3ec35-13df-46a0-9ebd-7e0290b9baea",
+      "61feab98-d962-4c4d-958f-f3121ac35fee",
+      "47fcbdc5-fb5b-4ae7-92e9-acce82c4d6a3",
+      "44bc181d-9065-45ee-9663-6ec4863fe78b",
+      "2891ca1f-9926-4a97-969d-6e4c77c4dd34",
+      "07014984-32af-469a-b100-d2a7b365d1de",
+      "4492f59b-76f8-400e-8029-5525c658bea0",
+      "dd7558bb-8bf1-5d72-a15c-9d6b7bba1ac8",
+      "432ce87f-b453-5f38-a33b-0d7953788cc1",
+      "ccab8396-c53d-55e2-9995-be435346e4b5",
+      "8a8468f3-e7af-5dd8-98f8-89a19efe7940",
+      "ca15334a-14ef-4e94-b101-0e3e7d31fd27",
+      "7f5c8a24-08f6-4213-8634-e42e2993a57e",
+      "430a2d0f-ee36-4e4b-b0b4-77dd13fa42fe",
+      "0aba4820-831d-4d6a-aab8-27b51580d104",
+      "4d8c2098-1198-5241-bc9a-1c4c4fc02127"
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627--claude",
+      "versable-auth",
+      "local-models",
+      "better-file-browser",
+      ".claude"
+    ],
+    "occurrences": 1,
+    "first_seen": "2026-12-18T05:31:23.689815+00:00",
+    "last_seen": "2026-12-18T05:31:23.689815+00:00",
+    "occurrence_history": [
+      "2026-12-18T05:31:23.689815+00:00"
+    ],
+    "strength": 0.9,
+    "ease": 2.5,
+    "reactivations": 0
+  },
+  {
+    "id": "037eab40-1a31-4748-ac67-59bbdc18f0a9",
+    "pattern": "An evaluation of a model meant to serve as an interactive coding assistant should not impose pipeline-style hard stops or tight context limits that real use would not have.",
+    "valence": "negative",
+    "confidence": 0.87,
+    "category": "domain",
+    "source_sessions": [
+      "fa06f77b-749c-4c20-a43c-32916b49a996",
+      "42d05207-5edc-4ee5-a38e-556baeff82f3",
+      "f69243d5-c80b-4ee8-b30c-28ac99a1999d",
+      "9dc9ce3b-fcb4-4777-a8b6-3da528bcabda",
+      "47bb1227-02f2-4881-beab-6e054592db7c",
+      "16d7a2ce-776c-4aac-bb24-4c586941f4ea",
+      "dde99b0e-2c19-40fe-8a7c-68d451cc74f1",
+      "b71da152-5e0c-4327-a908-e19acd976238",
+      "a0c3ec35-13df-46a0-9ebd-7e0290b9baea",
+      "61feab98-d962-4c4d-958f-f3121ac35fee",
+      "47fcbdc5-fb5b-4ae7-92e9-acce82c4d6a3",
+      "44bc181d-9065-45ee-9663-6ec4863fe78b",
+      "2891ca1f-9926-4a97-969d-6e4c77c4dd34",
+      "07014984-32af-469a-b100-d2a7b365d1de",
+      "4492f59b-76f8-400e-8029-5525c658bea0",
+      "dd7558bb-8bf1-5d72-a15c-9d6b7bba1ac8",
+      "432ce87f-b453-5f38-a33b-0d7953788cc1",
+      "ccab8396-c53d-55e2-9995-be435346e4b5",
+      "8a8468f3-e7af-5dd8-98f8-89a19efe7940",
+      "ca15334a-14ef-4e94-b101-0e3e7d31fd27",
+      "7f5c8a24-08f6-4213-8634-e42e2993a57e",
+      "430a2d0f-ee36-4e4b-b0b4-77dd13fa42fe",
+      "0aba4820-831d-4d6a-aab8-27b51580d104",
+      "4d8c2098-1198-5241-bc9a-1c4c4fc02127"
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627--claude",
+      "versable-auth",
+      "local-models",
+      "better-file-browser",
+      ".claude"
+    ],
+    "occurrences": 1,
+    "first_seen": "2026-12-18T05:31:23.689815+00:00",
+    "last_seen": "2026-12-18T05:31:23.689815+00:00",
+    "occurrence_history": [
+      "2026-12-18T05:31:23.689815+00:00"
+    ],
+    "strength": 0.87,
+    "ease": 2.5,
+    "reactivations": 0
+  },
+  {
+    "id": "b9ff9305-8475-4b55-8181-8f68269d9f66",
+    "pattern": "Broken or sandbox-affected checks make evaluation results untrustworthy; the agent should find which checks the environment breaks and rerun them in a realistic setting before judging the work.",
+    "valence": "neutral",
+    "confidence": 0.65,
+    "category": "approach",
+    "source_sessions": [
+      "fa06f77b-749c-4c20-a43c-32916b49a996",
+      "42d05207-5edc-4ee5-a38e-556baeff82f3",
+      "f69243d5-c80b-4ee8-b30c-28ac99a1999d",
+      "9dc9ce3b-fcb4-4777-a8b6-3da528bcabda",
+      "47bb1227-02f2-4881-beab-6e054592db7c",
+      "16d7a2ce-776c-4aac-bb24-4c586941f4ea",
+      "dde99b0e-2c19-40fe-8a7c-68d451cc74f1",
+      "b71da152-5e0c-4327-a908-e19acd976238",
+      "a0c3ec35-13df-46a0-9ebd-7e0290b9baea",
+      "61feab98-d962-4c4d-958f-f3121ac35fee",
+      "47fcbdc5-fb5b-4ae7-92e9-acce82c4d6a3",
+      "44bc181d-9065-45ee-9663-6ec4863fe78b",
+      "2891ca1f-9926-4a97-969d-6e4c77c4dd34",
+      "07014984-32af-469a-b100-d2a7b365d1de",
+      "4492f59b-76f8-400e-8029-5525c658bea0",
+      "dd7558bb-8bf1-5d72-a15c-9d6b7bba1ac8",
+      "432ce87f-b453-5f38-a33b-0d7953788cc1",
+      "ccab8396-c53d-55e2-9995-be435346e4b5",
+      "8a8468f3-e7af-5dd8-98f8-89a19efe7940",
+      "ca15334a-14ef-4e94-b101-0e3e7d31fd27",
+      "7f5c8a24-08f6-4213-8634-e42e2993a57e",
+      "430a2d0f-ee36-4e4b-b0b4-77dd13fa42fe",
+      "0aba4820-831d-4d6a-aab8-27b51580d104",
+      "4d8c2098-1198-5241-bc9a-1c4c4fc02127"
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627--claude",
+      "versable-auth",
+      "local-models",
+      "better-file-browser",
+      ".claude"
+    ],
+    "occurrences": 1,
+    "first_seen": "2026-12-18T05:31:23.689815+00:00",
+    "last_seen": "2026-12-18T05:31:23.689815+00:00",
+    "occurrence_history": [
+      "2026-12-18T05:31:23.689815+00:00"
+    ],
+    "strength": 0.65,
+    "ease": 2.5,
+    "reactivations": 0
+  },
+  {
+    "id": "0d9634b8-2ec3-42c0-a530-53a4431817bd",
+    "pattern": "Delegated agents' reports often read as more finished than the work is, so the agent should rerun their claims itself, outside their sandbox, before reporting them as done.",
+    "valence": "neutral",
+    "confidence": 0.75,
+    "category": "approach",
+    "source_sessions": [
+      "fa06f77b-749c-4c20-a43c-32916b49a996",
+      "42d05207-5edc-4ee5-a38e-556baeff82f3",
+      "f69243d5-c80b-4ee8-b30c-28ac99a1999d",
+      "9dc9ce3b-fcb4-4777-a8b6-3da528bcabda",
+      "47bb1227-02f2-4881-beab-6e054592db7c",
+      "16d7a2ce-776c-4aac-bb24-4c586941f4ea",
+      "dde99b0e-2c19-40fe-8a7c-68d451cc74f1",
+      "b71da152-5e0c-4327-a908-e19acd976238",
+      "a0c3ec35-13df-46a0-9ebd-7e0290b9baea",
+      "61feab98-d962-4c4d-958f-f3121ac35fee",
+      "47fcbdc5-fb5b-4ae7-92e9-acce82c4d6a3",
+      "44bc181d-9065-45ee-9663-6ec4863fe78b",
+      "2891ca1f-9926-4a97-969d-6e4c77c4dd34",
+      "07014984-32af-469a-b100-d2a7b365d1de",
+      "4492f59b-76f8-400e-8029-5525c658bea0",
+      "dd7558bb-8bf1-5d72-a15c-9d6b7bba1ac8",
+      "432ce87f-b453-5f38-a33b-0d7953788cc1",
+      "ccab8396-c53d-55e2-9995-be435346e4b5",
+      "8a8468f3-e7af-5dd8-98f8-89a19efe7940",
+      "ca15334a-14ef-4e94-b101-0e3e7d31fd27",
+      "7f5c8a24-08f6-4213-8634-e42e2993a57e",
+      "430a2d0f-ee36-4e4b-b0b4-77dd13fa42fe",
+      "0aba4820-831d-4d6a-aab8-27b51580d104",
+      "4d8c2098-1198-5241-bc9a-1c4c4fc02127"
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627--claude",
+      "versable-auth",
+      "local-models",
+      "better-file-browser",
+      ".claude"
+    ],
+    "occurrences": 1,
+    "first_seen": "2026-12-18T05:31:23.689815+00:00",
+    "last_seen": "2026-12-18T05:31:23.689815+00:00",
+    "occurrence_history": [
+      "2026-12-18T05:31:23.689815+00:00"
+    ],
+    "strength": 0.75,
+    "ease": 2.5,
+    "reactivations": 0
+  },
+  {
+    "id": "44fd8c36-0812-4d94-8e28-295b27af2970",
+    "pattern": "To design realistic agent evaluations, mine the user's actual past sessions and requests for representative tasks, including small asks.",
+    "valence": "neutral",
+    "confidence": 0.65,
+    "category": "approach",
+    "source_sessions": [
+      "fa06f77b-749c-4c20-a43c-32916b49a996",
+      "42d05207-5edc-4ee5-a38e-556baeff82f3",
+      "f69243d5-c80b-4ee8-b30c-28ac99a1999d",
+      "9dc9ce3b-fcb4-4777-a8b6-3da528bcabda",
+      "47bb1227-02f2-4881-beab-6e054592db7c",
+      "16d7a2ce-776c-4aac-bb24-4c586941f4ea",
+      "dde99b0e-2c19-40fe-8a7c-68d451cc74f1",
+      "b71da152-5e0c-4327-a908-e19acd976238",
+      "a0c3ec35-13df-46a0-9ebd-7e0290b9baea",
+      "61feab98-d962-4c4d-958f-f3121ac35fee",
+      "47fcbdc5-fb5b-4ae7-92e9-acce82c4d6a3",
+      "44bc181d-9065-45ee-9663-6ec4863fe78b",
+      "2891ca1f-9926-4a97-969d-6e4c77c4dd34",
+      "07014984-32af-469a-b100-d2a7b365d1de",
+      "4492f59b-76f8-400e-8029-5525c658bea0",
+      "dd7558bb-8bf1-5d72-a15c-9d6b7bba1ac8",
+      "432ce87f-b453-5f38-a33b-0d7953788cc1",
+      "ccab8396-c53d-55e2-9995-be435346e4b5",
+      "8a8468f3-e7af-5dd8-98f8-89a19efe7940",
+      "ca15334a-14ef-4e94-b101-0e3e7d31fd27",
+      "7f5c8a24-08f6-4213-8634-e42e2993a57e",
+      "430a2d0f-ee36-4e4b-b0b4-77dd13fa42fe",
+      "0aba4820-831d-4d6a-aab8-27b51580d104",
+      "4d8c2098-1198-5241-bc9a-1c4c4fc02127"
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627--claude",
+      "versable-auth",
+      "local-models",
+      "better-file-browser",
+      ".claude"
+    ],
+    "occurrences": 1,
+    "first_seen": "2026-12-18T05:31:23.689815+00:00",
+    "last_seen": "2026-12-18T05:31:23.689815+00:00",
+    "occurrence_history": [
+      "2026-12-18T05:31:23.689815+00:00"
+    ],
+    "strength": 0.65,
+    "ease": 2.5,
+    "reactivations": 0
+  },
+  {
+    "id": "d17f4983-47d4-441d-b83e-b6016e3a8265",
+    "pattern": "When the user needs the machine clear, such as for a video call, let the current batch finish, pause before the next one, report progress, and wait for explicit approval to resume.",
+    "valence": "neutral",
+    "confidence": 0.75,
+    "category": "user-preference",
+    "source_sessions": [
+      "fa06f77b-749c-4c20-a43c-32916b49a996",
+      "42d05207-5edc-4ee5-a38e-556baeff82f3",
+      "f69243d5-c80b-4ee8-b30c-28ac99a1999d",
+      "9dc9ce3b-fcb4-4777-a8b6-3da528bcabda",
+      "47bb1227-02f2-4881-beab-6e054592db7c",
+      "16d7a2ce-776c-4aac-bb24-4c586941f4ea",
+      "dde99b0e-2c19-40fe-8a7c-68d451cc74f1",
+      "b71da152-5e0c-4327-a908-e19acd976238",
+      "a0c3ec35-13df-46a0-9ebd-7e0290b9baea",
+      "61feab98-d962-4c4d-958f-f3121ac35fee",
+      "47fcbdc5-fb5b-4ae7-92e9-acce82c4d6a3",
+      "44bc181d-9065-45ee-9663-6ec4863fe78b",
+      "2891ca1f-9926-4a97-969d-6e4c77c4dd34",
+      "07014984-32af-469a-b100-d2a7b365d1de",
+      "4492f59b-76f8-400e-8029-5525c658bea0",
+      "dd7558bb-8bf1-5d72-a15c-9d6b7bba1ac8",
+      "432ce87f-b453-5f38-a33b-0d7953788cc1",
+      "ccab8396-c53d-55e2-9995-be435346e4b5",
+      "8a8468f3-e7af-5dd8-98f8-89a19efe7940",
+      "ca15334a-14ef-4e94-b101-0e3e7d31fd27",
+      "7f5c8a24-08f6-4213-8634-e42e2993a57e",
+      "430a2d0f-ee36-4e4b-b0b4-77dd13fa42fe",
+      "0aba4820-831d-4d6a-aab8-27b51580d104",
+      "4d8c2098-1198-5241-bc9a-1c4c4fc02127"
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627--claude",
+      "versable-auth",
+      "local-models",
+      "better-file-browser",
+      ".claude"
+    ],
+    "occurrences": 1,
+    "first_seen": "2026-12-18T05:31:23.689815+00:00",
+    "last_seen": "2026-12-18T05:31:23.689815+00:00",
+    "occurrence_history": [
+      "2026-12-18T05:31:23.689815+00:00"
+    ],
+    "strength": 0.75,
+    "ease": 2.5,
+    "reactivations": 0
+  },
+  {
+    "id": "46b8d9db-ef90-4afb-9286-1277cf2e5e5c",
+    "pattern": "During long autonomous runs, the user wants periodic plain qualitative updates on how things are going and what the agent will do next, not just task status.",
+    "valence": "neutral",
+    "confidence": 0.7,
+    "category": "user-preference",
+    "source_sessions": [
+      "fa06f77b-749c-4c20-a43c-32916b49a996",
+      "42d05207-5edc-4ee5-a38e-556baeff82f3",
+      "f69243d5-c80b-4ee8-b30c-28ac99a1999d",
+      "9dc9ce3b-fcb4-4777-a8b6-3da528bcabda",
+      "47bb1227-02f2-4881-beab-6e054592db7c",
+      "16d7a2ce-776c-4aac-bb24-4c586941f4ea",
+      "dde99b0e-2c19-40fe-8a7c-68d451cc74f1",
+      "b71da152-5e0c-4327-a908-e19acd976238",
+      "a0c3ec35-13df-46a0-9ebd-7e0290b9baea",
+      "61feab98-d962-4c4d-958f-f3121ac35fee",
+      "47fcbdc5-fb5b-4ae7-92e9-acce82c4d6a3",
+      "44bc181d-9065-45ee-9663-6ec4863fe78b",
+      "2891ca1f-9926-4a97-969d-6e4c77c4dd34",
+      "07014984-32af-469a-b100-d2a7b365d1de",
+      "4492f59b-76f8-400e-8029-5525c658bea0",
+      "dd7558bb-8bf1-5d72-a15c-9d6b7bba1ac8",
+      "432ce87f-b453-5f38-a33b-0d7953788cc1",
+      "ccab8396-c53d-55e2-9995-be435346e4b5",
+      "8a8468f3-e7af-5dd8-98f8-89a19efe7940",
+      "ca15334a-14ef-4e94-b101-0e3e7d31fd27",
+      "7f5c8a24-08f6-4213-8634-e42e2993a57e",
+      "430a2d0f-ee36-4e4b-b0b4-77dd13fa42fe",
+      "0aba4820-831d-4d6a-aab8-27b51580d104",
+      "4d8c2098-1198-5241-bc9a-1c4c4fc02127"
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627--claude",
+      "versable-auth",
+      "local-models",
+      "better-file-browser",
+      ".claude"
+    ],
+    "occurrences": 1,
+    "first_seen": "2026-12-18T05:31:23.689815+00:00",
+    "last_seen": "2026-12-18T05:31:23.689815+00:00",
+    "occurrence_history": [
+      "2026-12-18T05:31:23.689815+00:00"
+    ],
+    "strength": 0.7,
+    "ease": 2.5,
+    "reactivations": 0
+  },
+  {
+    "id": "37d28461-713d-4588-8d79-149cb8e7536e",
+    "pattern": "The user budgets paid model usage from a pool shared across agents, so the agent should stay within the stated limit for delegated model calls and favor the provider the user says to use more freely.",
+    "valence": "neutral",
+    "confidence": 0.65,
+    "category": "user-preference",
+    "source_sessions": [
+      "fa06f77b-749c-4c20-a43c-32916b49a996",
+      "42d05207-5edc-4ee5-a38e-556baeff82f3",
+      "f69243d5-c80b-4ee8-b30c-28ac99a1999d",
+      "9dc9ce3b-fcb4-4777-a8b6-3da528bcabda",
+      "47bb1227-02f2-4881-beab-6e054592db7c",
+      "16d7a2ce-776c-4aac-bb24-4c586941f4ea",
+      "dde99b0e-2c19-40fe-8a7c-68d451cc74f1",
+      "b71da152-5e0c-4327-a908-e19acd976238",
+      "a0c3ec35-13df-46a0-9ebd-7e0290b9baea",
+      "61feab98-d962-4c4d-958f-f3121ac35fee",
+      "47fcbdc5-fb5b-4ae7-92e9-acce82c4d6a3",
+      "44bc181d-9065-45ee-9663-6ec4863fe78b",
+      "2891ca1f-9926-4a97-969d-6e4c77c4dd34",
+      "07014984-32af-469a-b100-d2a7b365d1de",
+      "4492f59b-76f8-400e-8029-5525c658bea0",
+      "dd7558bb-8bf1-5d72-a15c-9d6b7bba1ac8",
+      "432ce87f-b453-5f38-a33b-0d7953788cc1",
+      "ccab8396-c53d-55e2-9995-be435346e4b5",
+      "8a8468f3-e7af-5dd8-98f8-89a19efe7940",
+      "ca15334a-14ef-4e94-b101-0e3e7d31fd27",
+      "7f5c8a24-08f6-4213-8634-e42e2993a57e",
+      "430a2d0f-ee36-4e4b-b0b4-77dd13fa42fe",
+      "0aba4820-831d-4d6a-aab8-27b51580d104",
+      "4d8c2098-1198-5241-bc9a-1c4c4fc02127"
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627--claude",
+      "versable-auth",
+      "local-models",
+      "better-file-browser",
+      ".claude"
+    ],
+    "occurrences": 1,
+    "first_seen": "2026-12-18T05:31:23.689815+00:00",
+    "last_seen": "2026-12-18T05:31:23.689815+00:00",
+    "occurrence_history": [
+      "2026-12-18T05:31:23.689815+00:00"
+    ],
+    "strength": 0.65,
+    "ease": 2.5,
+    "reactivations": 0
+  },
+  {
+    "id": "a8eff5d3-8eac-4fe5-ba4a-84a8ad3460d7",
+    "pattern": "Visual changes are not settled by a passing test suite; the user judges looks from pictures of the real running app and wants to try interactions by hand.",
+    "valence": "neutral",
+    "confidence": 0.8,
+    "category": "user-preference",
+    "source_sessions": [
+      "fa06f77b-749c-4c20-a43c-32916b49a996",
+      "42d05207-5edc-4ee5-a38e-556baeff82f3",
+      "f69243d5-c80b-4ee8-b30c-28ac99a1999d",
+      "9dc9ce3b-fcb4-4777-a8b6-3da528bcabda",
+      "47bb1227-02f2-4881-beab-6e054592db7c",
+      "16d7a2ce-776c-4aac-bb24-4c586941f4ea",
+      "dde99b0e-2c19-40fe-8a7c-68d451cc74f1",
+      "b71da152-5e0c-4327-a908-e19acd976238",
+      "a0c3ec35-13df-46a0-9ebd-7e0290b9baea",
+      "61feab98-d962-4c4d-958f-f3121ac35fee",
+      "47fcbdc5-fb5b-4ae7-92e9-acce82c4d6a3",
+      "44bc181d-9065-45ee-9663-6ec4863fe78b",
+      "2891ca1f-9926-4a97-969d-6e4c77c4dd34",
+      "07014984-32af-469a-b100-d2a7b365d1de",
+      "4492f59b-76f8-400e-8029-5525c658bea0",
+      "dd7558bb-8bf1-5d72-a15c-9d6b7bba1ac8",
+      "432ce87f-b453-5f38-a33b-0d7953788cc1",
+      "ccab8396-c53d-55e2-9995-be435346e4b5",
+      "8a8468f3-e7af-5dd8-98f8-89a19efe7940",
+      "ca15334a-14ef-4e94-b101-0e3e7d31fd27",
+      "7f5c8a24-08f6-4213-8634-e42e2993a57e",
+      "430a2d0f-ee36-4e4b-b0b4-77dd13fa42fe",
+      "0aba4820-831d-4d6a-aab8-27b51580d104",
+      "4d8c2098-1198-5241-bc9a-1c4c4fc02127"
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627--claude",
+      "versable-auth",
+      "local-models",
+      "better-file-browser",
+      ".claude"
+    ],
+    "occurrences": 1,
+    "first_seen": "2026-12-18T05:31:23.689815+00:00",
+    "last_seen": "2026-12-18T05:31:23.689815+00:00",
+    "occurrence_history": [
+      "2026-12-18T05:31:23.689815+00:00"
+    ],
+    "strength": 0.8,
+    "ease": 2.5,
+    "reactivations": 0
+  },
+  {
+    "id": "bda47187-b1eb-4d0e-bc2a-d2821fe0a090",
+    "pattern": "Approval of a design for building is not approval to install or deploy it; the agent should treat each as needing its own go-ahead unless already clearly granted.",
+    "valence": "neutral",
+    "confidence": 0.75,
+    "category": "user-preference",
+    "source_sessions": [
+      "fa06f77b-749c-4c20-a43c-32916b49a996",
+      "42d05207-5edc-4ee5-a38e-556baeff82f3",
+      "f69243d5-c80b-4ee8-b30c-28ac99a1999d",
+      "9dc9ce3b-fcb4-4777-a8b6-3da528bcabda",
+      "47bb1227-02f2-4881-beab-6e054592db7c",
+      "16d7a2ce-776c-4aac-bb24-4c586941f4ea",
+      "dde99b0e-2c19-40fe-8a7c-68d451cc74f1",
+      "b71da152-5e0c-4327-a908-e19acd976238",
+      "a0c3ec35-13df-46a0-9ebd-7e0290b9baea",
+      "61feab98-d962-4c4d-958f-f3121ac35fee",
+      "47fcbdc5-fb5b-4ae7-92e9-acce82c4d6a3",
+      "44bc181d-9065-45ee-9663-6ec4863fe78b",
+      "2891ca1f-9926-4a97-969d-6e4c77c4dd34",
+      "07014984-32af-469a-b100-d2a7b365d1de",
+      "4492f59b-76f8-400e-8029-5525c658bea0",
+      "dd7558bb-8bf1-5d72-a15c-9d6b7bba1ac8",
+      "432ce87f-b453-5f38-a33b-0d7953788cc1",
+      "ccab8396-c53d-55e2-9995-be435346e4b5",
+      "8a8468f3-e7af-5dd8-98f8-89a19efe7940",
+      "ca15334a-14ef-4e94-b101-0e3e7d31fd27",
+      "7f5c8a24-08f6-4213-8634-e42e2993a57e",
+      "430a2d0f-ee36-4e4b-b0b4-77dd13fa42fe",
+      "0aba4820-831d-4d6a-aab8-27b51580d104",
+      "4d8c2098-1198-5241-bc9a-1c4c4fc02127"
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627--claude",
+      "versable-auth",
+      "local-models",
+      "better-file-browser",
+      ".claude"
+    ],
+    "occurrences": 1,
+    "first_seen": "2026-12-18T05:31:23.689815+00:00",
+    "last_seen": "2026-12-18T05:31:23.689815+00:00",
+    "occurrence_history": [
+      "2026-12-18T05:31:23.689815+00:00"
+    ],
+    "strength": 0.75,
+    "ease": 2.5,
+    "reactivations": 0
+  },
+  {
+    "id": "21b3f397-45df-47b3-a0b8-80d666d2e9da",
+    "pattern": "The user prefers configurable tools over fixed rules: guardrails on agents should be toggleable, reusable and editable, explain their reason, and apply pressure without hard-blocking.",
+    "valence": "neutral",
+    "confidence": 0.7,
+    "category": "architecture",
+    "source_sessions": [
+      "fa06f77b-749c-4c20-a43c-32916b49a996",
+      "42d05207-5edc-4ee5-a38e-556baeff82f3",
+      "f69243d5-c80b-4ee8-b30c-28ac99a1999d",
+      "9dc9ce3b-fcb4-4777-a8b6-3da528bcabda",
+      "47bb1227-02f2-4881-beab-6e054592db7c",
+      "16d7a2ce-776c-4aac-bb24-4c586941f4ea",
+      "dde99b0e-2c19-40fe-8a7c-68d451cc74f1",
+      "b71da152-5e0c-4327-a908-e19acd976238",
+      "a0c3ec35-13df-46a0-9ebd-7e0290b9baea",
+      "61feab98-d962-4c4d-958f-f3121ac35fee",
+      "47fcbdc5-fb5b-4ae7-92e9-acce82c4d6a3",
+      "44bc181d-9065-45ee-9663-6ec4863fe78b",
+      "2891ca1f-9926-4a97-969d-6e4c77c4dd34",
+      "07014984-32af-469a-b100-d2a7b365d1de",
+      "4492f59b-76f8-400e-8029-5525c658bea0",
+      "dd7558bb-8bf1-5d72-a15c-9d6b7bba1ac8",
+      "432ce87f-b453-5f38-a33b-0d7953788cc1",
+      "ccab8396-c53d-55e2-9995-be435346e4b5",
+      "8a8468f3-e7af-5dd8-98f8-89a19efe7940",
+      "ca15334a-14ef-4e94-b101-0e3e7d31fd27",
+      "7f5c8a24-08f6-4213-8634-e42e2993a57e",
+      "430a2d0f-ee36-4e4b-b0b4-77dd13fa42fe",
+      "0aba4820-831d-4d6a-aab8-27b51580d104",
+      "4d8c2098-1198-5241-bc9a-1c4c4fc02127"
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627--claude",
+      "versable-auth",
+      "local-models",
+      "better-file-browser",
+      ".claude"
+    ],
+    "occurrences": 1,
+    "first_seen": "2026-12-18T05:31:23.689815+00:00",
+    "last_seen": "2026-12-18T05:31:23.689815+00:00",
+    "occurrence_history": [
+      "2026-12-18T05:31:23.689815+00:00"
+    ],
+    "strength": 0.7,
+    "ease": 2.5,
+    "reactivations": 0
+  },
+  {
+    "id": "8d28cdb1-a504-47cf-bbe9-bfe7a8fcce77",
+    "pattern": "When a feature branch tracks the main branch, push with an explicit refspec to avoid pushing directly to main.",
+    "valence": "neutral",
+    "confidence": 0.55,
+    "category": "tool-use",
+    "source_sessions": [
+      "fa06f77b-749c-4c20-a43c-32916b49a996",
+      "42d05207-5edc-4ee5-a38e-556baeff82f3",
+      "f69243d5-c80b-4ee8-b30c-28ac99a1999d",
+      "9dc9ce3b-fcb4-4777-a8b6-3da528bcabda",
+      "47bb1227-02f2-4881-beab-6e054592db7c",
+      "16d7a2ce-776c-4aac-bb24-4c586941f4ea",
+      "dde99b0e-2c19-40fe-8a7c-68d451cc74f1",
+      "b71da152-5e0c-4327-a908-e19acd976238",
+      "a0c3ec35-13df-46a0-9ebd-7e0290b9baea",
+      "61feab98-d962-4c4d-958f-f3121ac35fee",
+      "47fcbdc5-fb5b-4ae7-92e9-acce82c4d6a3",
+      "44bc181d-9065-45ee-9663-6ec4863fe78b",
+      "2891ca1f-9926-4a97-969d-6e4c77c4dd34",
+      "07014984-32af-469a-b100-d2a7b365d1de",
+      "4492f59b-76f8-400e-8029-5525c658bea0",
+      "dd7558bb-8bf1-5d72-a15c-9d6b7bba1ac8",
+      "432ce87f-b453-5f38-a33b-0d7953788cc1",
+      "ccab8396-c53d-55e2-9995-be435346e4b5",
+      "8a8468f3-e7af-5dd8-98f8-89a19efe7940",
+      "ca15334a-14ef-4e94-b101-0e3e7d31fd27",
+      "7f5c8a24-08f6-4213-8634-e42e2993a57e",
+      "430a2d0f-ee36-4e4b-b0b4-77dd13fa42fe",
+      "0aba4820-831d-4d6a-aab8-27b51580d104",
+      "4d8c2098-1198-5241-bc9a-1c4c4fc02127"
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627--claude",
+      "versable-auth",
+      "local-models",
+      "better-file-browser",
+      ".claude"
+    ],
+    "occurrences": 1,
+    "first_seen": "2026-12-18T05:31:23.689815+00:00",
+    "last_seen": "2026-12-18T05:31:23.689815+00:00",
+    "occurrence_history": [
+      "2026-12-18T05:31:23.689815+00:00"
+    ],
+    "strength": 0.55,
     "ease": 2.5,
     "reactivations": 0
   }

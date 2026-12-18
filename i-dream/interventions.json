@@ -153,7 +153,7 @@
     "created": "2026-07-27T19:59:36.977558Z",
     "promoted": "2026-08-21T19:13:12.930807Z",
     "promoted_by": "evidence-auto",
-    "strength": 1.0
+    "strength": 0.9
   },
   {
     "id": "ab332bca10f938fc",
@@ -482,7 +482,7 @@
     "created": "2026-09-06T02:09:07.057532Z",
     "promoted": "2026-09-13T07:26:31.157328Z",
     "promoted_by": "evidence-auto",
-    "strength": 0.6000000000000001
+    "strength": 0.8
   },
   {
     "id": "595b0fe0fc23f577",
@@ -815,13 +815,15 @@
     "slug": "green-suite-read-as-evidence-about-the-code",
     "source": "atone-precheck",
     "form": "hint",
-    "state": "shadow",
+    "state": "live",
     "trigger": {
       "prompt_pattern": "\\bsub-?agents?\\b.{0,80}\\b(build|implement)\\b|\\b(build|implement)\\b.{0,80}\\bsub-?agents?\\b"
     },
     "body": "Before dispatching a build sub-agent: >2 features or ~800+ lines? Split into separate briefs/PRs, each requiring empty/odd-input tests and a second-reader diff review before PR.",
     "created": "2026-11-25T23:01:26.658222Z",
-    "strength": 0.7000000000000001
+    "promoted": "2026-12-18T05:31:57.980695Z",
+    "promoted_by": "evidence-auto",
+    "strength": 0.9
   },
   {
     "id": "3f1e0ac8cdef68d6",
@@ -936,7 +938,7 @@
     },
     "body": "Before calling this claude-ipc change done: run 'bun run build', check 'which claude-ipc' / 'ls -la' on it, and 'rg -a' the installed binary for the new or removed text.",
     "created": "2026-12-10T09:09:40.010826Z",
-    "strength": 0.21428571428571427
+    "strength": 0.2
   },
   {
     "id": "0fa54812189ce7ac",

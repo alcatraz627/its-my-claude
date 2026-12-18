@@ -125,8 +125,8 @@
     "category": "user-preference",
     "valence": "negative",
     "confidence": 0.98,
-    "occurrences": 40,
-    "member_count": 40,
+    "occurrences": 39,
+    "member_count": 39,
     "rep_pattern_id": "26287c1d-7182-4229-83c8-fd003cfe2429",
     "member_ids": [
       "334c10f8-0ac6-460f-b733-c1ce7c0587a0",
@@ -139,7 +139,6 @@
       "c0fe2eb5-e1a1-413d-bbd3-2c767c2c5a52",
       "3759473e-7e84-4dc9-9b4a-1555c1710acf",
       "ff616ddb-6da7-46e4-80ba-28fd411e3e27",
-      "43a927bc-ed44-478a-a25c-fbc7c36b1e74",
       "66db63d4-fc14-4bfe-b062-137791f4c3f7",
       "d6c42fd0-8c1b-426b-b42f-6ee0db1bcc41",
       "12260ad3-ebe0-497c-b462-d7da8023c3a2",
@@ -181,7 +180,6 @@
       "A file path written in a reply must not be immediately followed by a period; the trailing period is swallowed into the terminal hyperlink and makes the path non-clickable",
       "When a file path appears at the end of a sentence in a reply, placing a period immediately after the path breaks terminal hyperlinking; always follow a path with a space, comma, or restructure so the path is not sentence-terminal.",
       "A file path in terminal output must never be immediately followed by a period; the trailing period is absorbed into the auto-link and breaks clickability.",
-      "Ending a file path or URL with a period causes Ghostty to swallow the period into the auto-link, breaking clickability; paths must always be followed by a space, comma, or word.",
       "When a file path appears at the end of a sentence, a trailing period is absorbed into the terminal's auto-linked path, making it unclickable; file paths must always be followed by a comma, space, or newline: never a period.",
       "When writing file paths in terminal output, always follow the path with a word or comma, never a period, because terminal emulators auto-link paths and a trailing period gets absorbed into the link, breaking clickability.",
       "Always write the full absolute (or home-relative) path when referencing files in output; bare filenames or relative paths are not sufficient.",
@@ -247,8 +245,8 @@
       "-Users-alcatraz627-Code-Versable-slack-automation",
       "-Users-alcatraz627-Code-Claude-switchboard-mac",
       "-Users-alcatraz627-Code-Claude-audio-doctor",
-      "-Users-alcatraz627-Code-Versable-landing-app",
       "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-landing-app",
       "-Users-alcatraz627-Code-Claude-Affinity",
       "-Users-alcatraz627-AffinityWork",
       "Affinity",
@@ -800,41 +798,27 @@
     "last_seen": "2026-08-31T05:35:05.597263+00:00"
   },
   {
-    "id": "4fec59fcb649fe56",
-    "text": "Claiming a task is done after editing source files without actually executing the changed code path is a false ready signal; syntax checks, collects, and lints are not runs.",
+    "id": "f7b5389c8762c1d1",
+    "text": "Claiming success after only running a static check (collect, lint, type-check, syntax check) without executing the actual changed code path is a recurring failure mode that the user explicitly rejects, even when a Stop hook fires and the agent acknowledges it.",
     "category": "approach",
     "valence": "negative",
     "confidence": 0.95,
-    "occurrences": 4,
-    "member_count": 4,
-    "rep_pattern_id": "802b5e0d-0c2b-4380-a091-a8842f0eced1",
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "75f9c96e-46f7-4494-af7f-684b8aff7a9a",
     "member_ids": [
-      "75f9c96e-46f7-4494-af7f-684b8aff7a9a",
-      "802b5e0d-0c2b-4380-a091-a8842f0eced1",
-      "eb674e8a-ecdf-48f3-83b7-06df73e19ae3",
-      "3302cbd4-2a0f-49bb-a723-5ffe9b9d2a59"
+      "75f9c96e-46f7-4494-af7f-684b8aff7a9a"
     ],
     "member_texts": [
-      "Claiming success after only running a static check (collect, lint, type-check, syntax check) without executing the actual changed code path is a recurring failure mode that the user explicitly rejects, even when a Stop hook fires and the agent acknowledges it.",
-      "Claiming a task is done after editing source files without actually executing the changed code path is a false ready signal; syntax checks, collects, and lints are not runs.",
-      "Claiming success after edits without executing the changed code path is a false positive; compile checks, lints, and collect-only passes do not count as runs.",
-      "The agent repeatedly claims work is done or verified without executing the changed code path: collect-only checks (tsc, pytest --collect-only, bash -n) are mistaken for a real run."
+      "Claiming success after only running a static check (collect, lint, type-check, syntax check) without executing the actual changed code path is a recurring failure mode that the user explicitly rejects, even when a Stop hook fires and the agent acknowledges it."
     ],
     "source_projects": [
       "-Users-alcatraz627-Code-Versable-slack-automation",
       "-Users-alcatraz627-Code-Versable-gcp",
-      "sys-monitor",
-      "-Users-alcatraz627-Code-Versable-sor",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "slack-automation",
-      "-Users-alcatraz627-Code-Claude-i-dream",
-      "-Users-alcatraz627-Code-Claude-audio-doctor",
-      "-Users-alcatraz627--claude",
-      "-Users-alcatraz627-Code-Versable-landing-app",
-      "enhancement-product"
+      "sys-monitor"
     ],
     "first_seen": "2026-09-06T18:03:24.267105+00:00",
-    "last_seen": "2026-10-16T23:00:52.189539+00:00"
+    "last_seen": "2026-09-06T18:03:24.267105+00:00"
   },
   {
     "id": "34f0594fa479422a",
@@ -1439,6 +1423,30 @@
     "last_seen": "2026-10-19T08:50:33.186194+00:00"
   },
   {
+    "id": "4fec59fcb649fe56",
+    "text": "Claiming a task is done after editing source files without actually executing the changed code path is a false ready signal; syntax checks, collects, and lints are not runs.",
+    "category": "approach",
+    "valence": "negative",
+    "confidence": 0.95,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "802b5e0d-0c2b-4380-a091-a8842f0eced1",
+    "member_ids": [
+      "802b5e0d-0c2b-4380-a091-a8842f0eced1"
+    ],
+    "member_texts": [
+      "Claiming a task is done after editing source files without actually executing the changed code path is a false ready signal; syntax checks, collects, and lints are not runs."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-Versable-sor",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Versable-enhancement-product",
+      "slack-automation"
+    ],
+    "first_seen": "2026-10-07T23:00:40.186147+00:00",
+    "last_seen": "2026-10-07T23:00:40.186147+00:00"
+  },
+  {
     "id": "1599038879619491",
     "text": "AI-generated ideation or handoff documents from other models or sessions should be read with skepticism and validated against intent before being acted on, not treated as authoritative specs.",
     "category": "user-preference",
@@ -1471,16 +1479,14 @@
     "category": "approach",
     "valence": "negative",
     "confidence": 0.92,
-    "occurrences": 2,
-    "member_count": 2,
+    "occurrences": 1,
+    "member_count": 1,
     "rep_pattern_id": "bcfea430-fd64-4d9e-b5ee-dcdbc352a05b",
     "member_ids": [
-      "bcfea430-fd64-4d9e-b5ee-dcdbc352a05b",
-      "dd68f83d-1547-4d3b-9dd3-593e0e839a07"
+      "bcfea430-fd64-4d9e-b5ee-dcdbc352a05b"
     ],
     "member_texts": [
-      "Claiming a UI surface done while open owner callouts for that surface remain unresolved is a false completion; the stop hook treats this as a gate violation.",
-      "The agent claims a UI surface is done without re-running open owner callouts on that surface, causing repeated gate blocks."
+      "Claiming a UI surface done while open owner callouts for that surface remain unresolved is a false completion; the stop hook treats this as a gate violation."
     ],
     "source_projects": [
       "-Users-alcatraz627-Downloads",
@@ -1492,13 +1498,10 @@
       "-Users-alcatraz627--claude",
       "audio-doctor",
       "landing-app",
-      "enhancement-product",
-      "-Users-alcatraz627-Code-Versable-sor",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "slack-automation"
+      "enhancement-product"
     ],
     "first_seen": "2026-10-09T23:00:46.958220+00:00",
-    "last_seen": "2026-10-16T23:00:52.189539+00:00"
+    "last_seen": "2026-10-09T23:00:46.958220+00:00"
   },
   {
     "id": "c07eec8352909d08",
@@ -1605,8 +1608,8 @@
     "category": "approach",
     "valence": "negative",
     "confidence": 0.95,
-    "occurrences": 16,
-    "member_count": 16,
+    "occurrences": 17,
+    "member_count": 17,
     "rep_pattern_id": "deb2807b-986f-4cc7-a8fa-18525e3a6273",
     "member_ids": [
       "deb2807b-986f-4cc7-a8fa-18525e3a6273",
@@ -1624,7 +1627,8 @@
       "7bcbc87d-e648-4036-8135-63a7dd812df0",
       "b2b2c260-ba62-420b-a723-f1c21ec6d9e0",
       "d60455da-62b7-4cb9-b320-5f2eb667eda7",
-      "4daa67ca-dd46-4203-8c2d-2fa6a90b8e5c"
+      "4daa67ca-dd46-4203-8c2d-2fa6a90b8e5c",
+      "5c2a8ff1-55ad-405a-9466-f70b363f3c09"
     ],
     "member_texts": [
       "When a stop condition requires all background tasks to complete, the agent must wait for every in-flight workflow and sub-agent to finish before declaring the condition met: ending a turn with background work still running does not satisfy the condition.",
@@ -1642,7 +1646,8 @@
       "When a background job is still running and all remaining work depends on it or on the user, the agent should explicitly state 'If no reply: <action>' and wait for the task notification rather than ending the turn silently.",
       "While a background job is running, the agent should identify and execute any non-blocking work in parallel rather than idling and reporting only after the job completes.",
       "When a background job is still running and the agent ends its turn without stating what it will do while waiting, the user expects the agent to either do parallel unblocked work now or explicitly declare 'If no reply: <action>' to signal the next step.",
-      "When a background job is still running at turn end, the agent should either do parallel work or explicitly state what it will do when the job returns, rather than silently ending the turn."
+      "When a background job is still running at turn end, the agent should either do parallel work or explicitly state what it will do when the job returns, rather than silently ending the turn.",
+      "When ending a turn while a background job is still running, the agent should first do any independent work and then state what it is waiting for and what it will do when the job returns."
     ],
     "source_projects": [
       "-Users-alcatraz627-Code-Versable-slack-automation",
@@ -1698,7 +1703,7 @@
       "kw-live-5e6bc882"
     ],
     "first_seen": "2026-10-13T23:01:01.984227+00:00",
-    "last_seen": "2026-12-17T06:25:40.261706+00:00"
+    "last_seen": "2026-12-18T05:31:23.689815+00:00"
   },
   {
     "id": "65ce513978d96fdc",
@@ -1755,126 +1760,19 @@
     "last_seen": "2026-10-13T23:01:01.984227+00:00"
   },
   {
-    "id": "1f58d004e8ccb140",
-    "text": "When the agent produces a long analytical reply, it should lead with the single decision or action required of the user, followed by short bullets, with detail written to a linked file rather than inlined in chat.",
-    "category": "user-preference",
-    "valence": "negative",
-    "confidence": 0.9,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "00a96e76-46f3-4051-9b7c-2b388a541d2f",
-    "member_ids": [
-      "00a96e76-46f3-4051-9b7c-2b388a541d2f"
-    ],
-    "member_texts": [
-      "When the agent produces a long analytical reply, it should lead with the single decision or action required of the user, followed by short bullets, with detail written to a linked file rather than inlined in chat."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-sor",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Claude-i-dream",
-      "-Users-alcatraz627-Code-Claude-audio-doctor",
-      "-Users-alcatraz627--claude",
-      "slack-automation"
-    ],
-    "first_seen": "2026-10-15T23:00:42.654833+00:00",
-    "last_seen": "2026-10-15T23:00:42.654833+00:00"
-  },
-  {
-    "id": "806da372dd9c6726",
-    "text": "Prose replies must not open with praise or affirmation; substance comes first, with no em-dashes, minimal bold, and no decorative framing.",
-    "category": "user-preference",
-    "valence": "negative",
-    "confidence": 0.88,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "9daeec41-363c-4ce7-83a4-dcc91b0be087",
-    "member_ids": [
-      "9daeec41-363c-4ce7-83a4-dcc91b0be087"
-    ],
-    "member_texts": [
-      "Prose replies must not open with praise or affirmation; substance comes first, with no em-dashes, minimal bold, and no decorative framing."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-sor",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Claude-i-dream",
-      "-Users-alcatraz627-Code-Claude-audio-doctor",
-      "-Users-alcatraz627--claude",
-      "slack-automation"
-    ],
-    "first_seen": "2026-10-15T23:00:42.654833+00:00",
-    "last_seen": "2026-10-15T23:00:42.654833+00:00"
-  },
-  {
-    "id": "4318c89263f30234",
-    "text": "The agent makes architectural or subsystem-behavior claims without citing a file:line read this turn, triggering grounding-gate blocks.",
-    "category": "approach",
-    "valence": "negative",
-    "confidence": 0.88,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "f1fae307-013b-4a56-8398-6d915c51da11",
-    "member_ids": [
-      "f1fae307-013b-4a56-8398-6d915c51da11"
-    ],
-    "member_texts": [
-      "The agent makes architectural or subsystem-behavior claims without citing a file:line read this turn, triggering grounding-gate blocks."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-sor",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-landing-app",
-      "slack-automation",
-      "enhancement-product"
-    ],
-    "first_seen": "2026-10-16T23:00:52.189539+00:00",
-    "last_seen": "2026-10-16T23:00:52.189539+00:00"
-  },
-  {
     "id": "ae98f3ef5e93dfd0",
     "text": "Planning and proposal documents the agent writes take an adversarial or historical voice (framing existing state as deficient) rather than a neutral, standalone voice: the user explicitly wants neutral docs, not 'diss tracks'.",
     "category": "user-preference",
     "valence": "negative",
     "confidence": 0.9,
-    "occurrences": 3,
-    "member_count": 3,
-    "rep_pattern_id": "8c98642d-2293-43ff-a90d-5fcc41267624",
-    "member_ids": [
-      "8c98642d-2293-43ff-a90d-5fcc41267624",
-      "a64f4325-2ceb-4989-a26c-124a58adb6d1",
-      "20f764e2-2240-487e-b015-acb8e26884fc"
-    ],
-    "member_texts": [
-      "Planning and proposal documents the agent writes take an adversarial or historical voice (framing existing state as deficient) rather than a neutral, standalone voice: the user explicitly wants neutral docs, not 'diss tracks'.",
-      "When writing planning or proposal documents, the agent must use neutral, standalone language rather than framing the document as a response, rebuttal, or addressal of another document: even when the doc was explicitly prompted by a prior document.",
-      "Documentation written in response to a stakeholder challenge should use neutral, affirmative language covering what the system does: not a rebuttal or point-by-point addressal framing."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-sor",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-landing-app",
-      "slack-automation",
-      "enhancement-product",
-      "-Users-alcatraz627--claude"
-    ],
-    "first_seen": "2026-10-16T23:00:52.189539+00:00",
-    "last_seen": "2026-10-19T08:04:29.197660+00:00"
-  },
-  {
-    "id": "d295f6869ee18842",
-    "text": "The agent couples tasks or work items to named individuals in planning docs; the user prefers unassigned work items that anyone can pick up.",
-    "category": "user-preference",
-    "valence": "negative",
-    "confidence": 0.87,
     "occurrences": 1,
     "member_count": 1,
-    "rep_pattern_id": "ab88f96a-3734-48c7-96fd-f6ca79d0b11b",
+    "rep_pattern_id": "8c98642d-2293-43ff-a90d-5fcc41267624",
     "member_ids": [
-      "ab88f96a-3734-48c7-96fd-f6ca79d0b11b"
+      "8c98642d-2293-43ff-a90d-5fcc41267624"
     ],
     "member_texts": [
-      "The agent couples tasks or work items to named individuals in planning docs; the user prefers unassigned work items that anyone can pick up."
+      "Planning and proposal documents the agent writes take an adversarial or historical voice (framing existing state as deficient) rather than a neutral, standalone voice: the user explicitly wants neutral docs, not 'diss tracks'."
     ],
     "source_projects": [
       "-Users-alcatraz627-Code-Versable-sor",
@@ -1892,11 +1790,10 @@
     "category": "user-preference",
     "valence": "negative",
     "confidence": 0.93,
-    "occurrences": 28,
-    "member_count": 28,
+    "occurrences": 27,
+    "member_count": 27,
     "rep_pattern_id": "dca6219e-7312-4fd0-829c-f1dc49f52c99",
     "member_ids": [
-      "66833bde-c660-41cd-b6c7-46f59e2852e6",
       "5a09a72d-8b03-4839-92d2-0b75cfb927cf",
       "490f50aa-6cfb-4ee9-95e8-b4192eae66f2",
       "61c22c80-44db-438f-9865-e951d30ad3d4",
@@ -1926,7 +1823,6 @@
       "0dd70216-4a67-49bb-9b2d-958c7479ce92"
     ],
     "member_texts": [
-      "The agent produces replies exceeding the terse-reply limit (1500 warn / 2600 hard chars), repeatedly triggering the hook: dense prose that should be offloaded to a file with a single link.",
       "Replies that exceed ~1500 chars of prose should lead with the single most important point and defer detail to a linked file; long inline summaries are a recurring hook violation.",
       "When a reply exceeds roughly 1500–2600 characters of prose, the user expects the detail to be written to a file and referenced with a brief summary in the reply: not inlined in full.",
       "Prose responses must stay under a hard character cap; when over the limit, lead with the single most actionable point and move detail to a file.",
@@ -1956,9 +1852,7 @@
       "Prose replies that exceed the user's configured character cap are rejected by a format gate hook and must be rewritten shorter; leading with the single most important thing and moving detail to a file is the correct pattern."
     ],
     "source_projects": [
-      "-Users-alcatraz627-Code-Versable-sor",
       "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-landing-app",
       "slack-automation",
       "enhancement-product",
       "-Users-alcatraz627--claude",
@@ -1968,6 +1862,7 @@
       "sor",
       "landing-app",
       "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-landing-app",
       "-Users-alcatraz627-Code-Claude-i-dream",
       "-Users-alcatraz627-Code-Claude-Affinity",
       "-Users-alcatraz627-AffinityWork",
@@ -2011,33 +1906,8 @@
       "kw-live-yt0g_w0m",
       "-Users-alcatraz627-Code-Claude-frontdesk"
     ],
-    "first_seen": "2026-10-16T23:00:52.189539+00:00",
+    "first_seen": "2026-10-17T23:00:39.001437+00:00",
     "last_seen": "2026-12-07T23:01:16.072486+00:00"
-  },
-  {
-    "id": "2133b45e6d97d77b",
-    "text": "The agent uses heavy bold markup and not-X-but-Y contrastive framing in prose, registering as LLM default voice; the user wants plain declarative sentences with minimal bold.",
-    "category": "user-preference",
-    "valence": "negative",
-    "confidence": 0.85,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "1cd214ab-6c83-4442-90fb-b86ce02f70e7",
-    "member_ids": [
-      "1cd214ab-6c83-4442-90fb-b86ce02f70e7"
-    ],
-    "member_texts": [
-      "The agent uses heavy bold markup and not-X-but-Y contrastive framing in prose, registering as LLM default voice; the user wants plain declarative sentences with minimal bold."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-sor",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-landing-app",
-      "slack-automation",
-      "enhancement-product"
-    ],
-    "first_seen": "2026-10-16T23:00:52.189539+00:00",
-    "last_seen": "2026-10-16T23:00:52.189539+00:00"
   },
   {
     "id": "3b2279b668c6c9bc",
@@ -2045,155 +1915,14 @@
     "category": "user-preference",
     "valence": "negative",
     "confidence": 0.85,
-    "occurrences": 2,
-    "member_count": 2,
+    "occurrences": 1,
+    "member_count": 1,
     "rep_pattern_id": "ba1cce16-f058-4351-b530-127c53a104f7",
     "member_ids": [
-      "ba1cce16-f058-4351-b530-127c53a104f7",
-      "6281f2b0-68b5-4c57-9e77-9cb1b6f41702"
+      "ba1cce16-f058-4351-b530-127c53a104f7"
     ],
     "member_texts": [
-      "Planning scope should match the full project, not just the current feature being discussed; a deck or doc scoped only to one feature is too narrow unless the user explicitly requests it.",
-      "When the user asks for a planning artifact (deck, doc, spec) covering a project, the default scope should be the whole project or feature group unless explicitly scoped narrower; a single-feature focus is treated as too narrow."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "slack-automation",
-      "enhancement-product",
-      "-Users-alcatraz627--claude"
-    ],
-    "first_seen": "2026-10-17T23:00:39.001437+00:00",
-    "last_seen": "2026-10-19T08:04:29.197660+00:00"
-  },
-  {
-    "id": "566e1ae8d61e66ab",
-    "text": "Work assignments in planning docs should be left unassigned rather than pinned to specific people; coupling work to a named individual is a pattern the user consistently rejects.",
-    "category": "user-preference",
-    "valence": "negative",
-    "confidence": 0.87,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "9807dc06-a1c2-4f23-9f6b-a12d0f8005ad",
-    "member_ids": [
-      "9807dc06-a1c2-4f23-9f6b-a12d0f8005ad"
-    ],
-    "member_texts": [
-      "Work assignments in planning docs should be left unassigned rather than pinned to specific people; coupling work to a named individual is a pattern the user consistently rejects."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "slack-automation",
-      "enhancement-product"
-    ],
-    "first_seen": "2026-10-17T23:00:39.001437+00:00",
-    "last_seen": "2026-10-17T23:00:39.001437+00:00"
-  },
-  {
-    "id": "12728f0ee6e7673f",
-    "text": "Deleting files or examples that the agent created itself, without confirming with the user, causes friction when the user still wanted them; even agent-created artifacts need deletion confirmation when they have visible value.",
-    "category": "approach",
-    "valence": "negative",
-    "confidence": 0.82,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "73ead10f-17be-45df-aec1-f9e1501ccf37",
-    "member_ids": [
-      "73ead10f-17be-45df-aec1-f9e1501ccf37"
-    ],
-    "member_texts": [
-      "Deleting files or examples that the agent created itself, without confirming with the user, causes friction when the user still wanted them; even agent-created artifacts need deletion confirmation when they have visible value."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "slack-automation",
-      "enhancement-product"
-    ],
-    "first_seen": "2026-10-17T23:00:39.001437+00:00",
-    "last_seen": "2026-10-17T23:00:39.001437+00:00"
-  },
-  {
-    "id": "7a709da46f982cb0",
-    "text": "When a Codex seat returns no final message or no JSON output across two attempts, the agent should surface the failure clearly rather than silently treating the missing output as an empty result.",
-    "category": "tool-use",
-    "valence": "negative",
-    "confidence": 0.8,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "f8b2f0e4-a9d2-40e8-b7f0-7171648f5427",
-    "member_ids": [
-      "f8b2f0e4-a9d2-40e8-b7f0-7171648f5427"
-    ],
-    "member_texts": [
-      "When a Codex seat returns no final message or no JSON output across two attempts, the agent should surface the failure clearly rather than silently treating the missing output as an empty result."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "slack-automation",
-      "enhancement-product"
-    ],
-    "first_seen": "2026-10-17T23:00:39.001437+00:00",
-    "last_seen": "2026-10-17T23:00:39.001437+00:00"
-  },
-  {
-    "id": "5cd19e00bd0a2aac",
-    "text": "Task lists that drift more than ~8 turns without updates while edits are happening will be flagged by a stop hook; the agent should reconcile TaskUpdate in the same turn as meaningful edits rather than batching at session end.",
-    "category": "tool-use",
-    "valence": "negative",
-    "confidence": 0.85,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "adb927b9-cbdd-41e8-8349-cfcc021b9728",
-    "member_ids": [
-      "adb927b9-cbdd-41e8-8349-cfcc021b9728"
-    ],
-    "member_texts": [
-      "Task lists that drift more than ~8 turns without updates while edits are happening will be flagged by a stop hook; the agent should reconcile TaskUpdate in the same turn as meaningful edits rather than batching at session end."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "slack-automation",
-      "enhancement-product"
-    ],
-    "first_seen": "2026-10-17T23:00:39.001437+00:00",
-    "last_seen": "2026-10-17T23:00:39.001437+00:00"
-  },
-  {
-    "id": "55c7f877fbde20fa",
-    "text": "Proposals or bots should not implement an 'on-duty' or 'on-call' concept for human responders; when no human responds, the workflow should stay paused rather than escalating to a fallback person.",
-    "category": "domain",
-    "valence": "negative",
-    "confidence": 0.83,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "e436c0dd-cf7b-4621-8385-b109d8252d2b",
-    "member_ids": [
-      "e436c0dd-cf7b-4621-8385-b109d8252d2b"
-    ],
-    "member_texts": [
-      "Proposals or bots should not implement an 'on-duty' or 'on-call' concept for human responders; when no human responds, the workflow should stay paused rather than escalating to a fallback person."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "slack-automation",
-      "enhancement-product"
-    ],
-    "first_seen": "2026-10-17T23:00:39.001437+00:00",
-    "last_seen": "2026-10-17T23:00:39.001437+00:00"
-  },
-  {
-    "id": "dd10b5b725f46e0d",
-    "text": "Example data in demos and previews should use real fetched data rather than dummy or placeholder data; the user rejects hardcoded samples even in prototype contexts.",
-    "category": "user-preference",
-    "valence": "negative",
-    "confidence": 0.85,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "a8e2a832-8feb-416b-b5bd-e30b5c7268dc",
-    "member_ids": [
-      "a8e2a832-8feb-416b-b5bd-e30b5c7268dc"
-    ],
-    "member_texts": [
-      "Example data in demos and previews should use real fetched data rather than dummy or placeholder data; the user rejects hardcoded samples even in prototype contexts."
+      "Planning scope should match the full project, not just the current feature being discussed; a deck or doc scoped only to one feature is too narrow unless the user explicitly requests it."
     ],
     "source_projects": [
       "-Users-alcatraz627-Code-Versable-slack-automation",
@@ -2241,6 +1970,30 @@
     ],
     "member_texts": [
       "When asked to investigate a system the user built and actively uses, defaulting to decommissioning or removal options signals the agent failed to look for a working fix first; the repair path should always be offered before retirement."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627--claude",
+      "enhancement-product",
+      "slack-automation"
+    ],
+    "first_seen": "2026-10-19T08:04:29.197660+00:00",
+    "last_seen": "2026-10-19T08:04:29.197660+00:00"
+  },
+  {
+    "id": "d7453f9b5b398fac",
+    "text": "Documentation written in response to a stakeholder challenge should use neutral, affirmative language covering what the system does: not a rebuttal or point-by-point addressal framing.",
+    "category": "user-preference",
+    "valence": "negative",
+    "confidence": 0.88,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "20f764e2-2240-487e-b015-acb8e26884fc",
+    "member_ids": [
+      "20f764e2-2240-487e-b015-acb8e26884fc"
+    ],
+    "member_texts": [
+      "Documentation written in response to a stakeholder challenge should use neutral, affirmative language covering what the system does: not a rebuttal or point-by-point addressal framing."
     ],
     "source_projects": [
       "-Users-alcatraz627-Code-Versable-slack-automation",
@@ -2321,43 +2074,6 @@
     "last_seen": "2026-10-20T07:49:02.619011+00:00"
   },
   {
-    "id": "5e4c6658210d5a07",
-    "text": "When spawning multiple sub-agents, the agent should scope each agent tightly to avoid burning excessive API usage, and inform the user of the approach.",
-    "category": "approach",
-    "valence": "positive",
-    "confidence": 0.75,
-    "occurrences": 2,
-    "member_count": 2,
-    "rep_pattern_id": "c5947f6a-560b-4221-8741-af83cc834f48",
-    "member_ids": [
-      "13fe24b3-a0e5-4d4f-9624-2b3b46cd37ae",
-      "c5947f6a-560b-4221-8741-af83cc834f48"
-    ],
-    "member_texts": [
-      "Subagent spawning should be scoped and economical; the user monitors token/usage costs and will push back if agents are perceived as burning excessive budget.",
-      "When spawning multiple sub-agents, the agent should scope each agent tightly to avoid burning excessive API usage, and inform the user of the approach."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-better-file-browser",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-landing-app",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627-Code-Claude-i-dream",
-      "-Users-alcatraz627-Code-Claude-Affinity",
-      "-Users-alcatraz627-AffinityWork",
-      "-Users-alcatraz627--claude",
-      "slack-automation",
-      ".claude",
-      "enhancement-product",
-      "Affinity",
-      "landing-app",
-      "better-file-browser",
-      "i-dream"
-    ],
-    "first_seen": "2026-10-20T07:49:02.619011+00:00",
-    "last_seen": "2026-10-20T23:01:15.521429+00:00"
-  },
-  {
     "id": "b7239cac00d6c4bc",
     "text": "IPC messages from other sessions (push-gate approvals, teammate idle notifications) must be acknowledged with a reply in the same turn they are received, not deferred.",
     "category": "approach",
@@ -2393,83 +2109,6 @@
     "last_seen": "2026-10-20T23:01:15.521429+00:00"
   },
   {
-    "id": "fa1c40843facb394",
-    "text": "Status updates to the user should lead with a concrete TLDR (what is done, what is next, what is visible), not a narrative recap of work performed.",
-    "category": "user-preference",
-    "valence": "negative",
-    "confidence": 0.8,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "05d81c86-ac03-4b13-a1ff-f70fb96ed00c",
-    "member_ids": [
-      "05d81c86-ac03-4b13-a1ff-f70fb96ed00c"
-    ],
-    "member_texts": [
-      "Status updates to the user should lead with a concrete TLDR (what is done, what is next, what is visible), not a narrative recap of work performed."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-better-file-browser",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-landing-app",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627-Code-Claude-i-dream",
-      "-Users-alcatraz627-Code-Claude-Affinity",
-      "-Users-alcatraz627-AffinityWork",
-      "-Users-alcatraz627--claude",
-      "enhancement-product",
-      "landing-app",
-      "Affinity",
-      "better-file-browser",
-      "i-dream",
-      ".claude",
-      "slack-automation"
-    ],
-    "first_seen": "2026-10-20T23:01:15.521429+00:00",
-    "last_seen": "2026-10-20T23:01:15.521429+00:00"
-  },
-  {
-    "id": "de2d26aea59e99ed",
-    "text": "Sub-agent final replies should include the full report inline rather than only a path reference, so the orchestrating agent can act without a separate read step.",
-    "category": "approach",
-    "valence": "negative",
-    "confidence": 0.7,
-    "occurrences": 2,
-    "member_count": 2,
-    "rep_pattern_id": "11f4e4fd-d1b7-4343-b1c0-035dccba8a98",
-    "member_ids": [
-      "11f4e4fd-d1b7-4343-b1c0-035dccba8a98",
-      "1960702a-ef0c-4cfc-b50c-d4a4f5509e9f"
-    ],
-    "member_texts": [
-      "Sub-agent final replies should include the full report inline rather than only a path reference, so the orchestrating agent can act without a separate read step.",
-      "Sub-agents that cannot write their report to the designated output path should still return their full result in their idle notification message so the orchestrator can act without a file read."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-better-file-browser",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-landing-app",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627-Code-Claude-i-dream",
-      "-Users-alcatraz627-Code-Claude-Affinity",
-      "-Users-alcatraz627-AffinityWork",
-      "-Users-alcatraz627--claude",
-      "enhancement-product",
-      "landing-app",
-      "Affinity",
-      "better-file-browser",
-      "i-dream",
-      ".claude",
-      "slack-automation",
-      "-Users-alcatraz627-Code-Versable-aep-scrape",
-      "-Users-alcatraz627-Code-Versable",
-      "local-models",
-      "Versable",
-      "aep-scrape"
-    ],
-    "first_seen": "2026-10-20T23:01:15.521429+00:00",
-    "last_seen": "2026-11-24T23:00:42.184943+00:00"
-  },
-  {
     "id": "4e76e8775a3a795d",
     "text": "When delegating code review to peer agents, the user prefers instructions that focus on substantive backend defects and feature ideas, explicitly excluding lint and minor style findings.",
     "category": "user-preference",
@@ -2483,41 +2122,6 @@
     ],
     "member_texts": [
       "When delegating code review to peer agents, the user prefers instructions that focus on substantive backend defects and feature ideas, explicitly excluding lint and minor style findings."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-local-models",
-      "-Users-alcatraz627-Code-better-file-browser",
-      "-Users-alcatraz627-Code-Versable-versable-foundry",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-landing-app",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627-Code-Claude-i-dream",
-      "-Users-alcatraz627-Code-Claude-Affinity",
-      "-Users-alcatraz627--claude",
-      "enhancement-product",
-      "landing-app",
-      "slack-automation",
-      ".claude",
-      "better-file-browser",
-      "Affinity"
-    ],
-    "first_seen": "2026-10-22T04:59:19.176089+00:00",
-    "last_seen": "2026-10-22T04:59:19.176089+00:00"
-  },
-  {
-    "id": "402ab23b153c7289",
-    "text": "The user prefers to minimize the orchestrating agent's own token usage during sub-agent test runs, delegating ideation and execution to capable peer models instead.",
-    "category": "user-preference",
-    "valence": "positive",
-    "confidence": 0.72,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "54242704-a82f-4cdb-a690-7aeb406efcd2",
-    "member_ids": [
-      "54242704-a82f-4cdb-a690-7aeb406efcd2"
-    ],
-    "member_texts": [
-      "The user prefers to minimize the orchestrating agent's own token usage during sub-agent test runs, delegating ideation and execution to capable peer models instead."
     ],
     "source_projects": [
       "-Users-alcatraz627-Code-local-models",
@@ -3699,8 +3303,8 @@
     "category": "tool-use",
     "valence": "negative",
     "confidence": 0.9,
-    "occurrences": 14,
-    "member_count": 14,
+    "occurrences": 15,
+    "member_count": 15,
     "rep_pattern_id": "12e35e91-9c59-45d0-baaf-1c63dea80446",
     "member_ids": [
       "7fdb76a5-1dd7-4500-8f52-f323e3d991e5",
@@ -3716,7 +3320,8 @@
       "c959fad1-b370-4a9c-9559-f703fa91367c",
       "a9f6e9e5-516b-4cb0-81b0-d53ae0bf63ec",
       "51b24426-7bfe-4331-b573-3e874530f0ac",
-      "f784f060-4bef-4f44-9716-1fdb0a830786"
+      "f784f060-4bef-4f44-9716-1fdb0a830786",
+      "e10cf247-bbcf-4e0d-a276-8b11d1b8aefd"
     ],
     "member_texts": [
       "When a proposal or atone box is recorded via a tool call, the agent must also surface it in the visible reply text with its ID and relevant details, because the user never sees raw tool output.",
@@ -3732,7 +3337,8 @@
       "When the agent records a mist/atone artifact in a tool call, it must paste the box content directly into the reply text, since the user never sees raw tool output.",
       "When an atone/mist record is written via a tool call but not surfaced in the reply text, the user never sees it; the agent must paste each recorded box and its label directly into the reply.",
       "The user expects the agent to file structured self-correction records (atone entries) for misbehavior and then surface those records visibly in the reply, since tool output is not shown to the user directly.",
-      "When a tool call result or atone record is recorded but not surfaced to the user in the reply text, the user misses it entirely; tool output is invisible, so key results must be echoed in the reply."
+      "When a tool call result or atone record is recorded but not surfaced to the user in the reply text, the user misses it entirely; tool output is invisible, so key results must be echoed in the reply.",
+      "The user does not see tool output, so any record, result or artifact the agent creates through tools must be shown in the reply itself."
     ],
     "source_projects": [
       "-Users-alcatraz627-Code-better-file-browser",
@@ -3781,7 +3387,7 @@
       "versable-auth"
     ],
     "first_seen": "2026-10-28T23:01:23.605357+00:00",
-    "last_seen": "2026-12-17T06:25:40.261706+00:00"
+    "last_seen": "2026-12-18T05:31:23.689815+00:00"
   },
   {
     "id": "5f91f9ec7f7397d4",
@@ -7030,6 +6636,33 @@
     "last_seen": "2026-11-24T23:00:42.184943+00:00"
   },
   {
+    "id": "e13b1f8d52211597",
+    "text": "Sub-agents that cannot write their report to the designated output path should still return their full result in their idle notification message so the orchestrator can act without a file read.",
+    "category": "architecture",
+    "valence": "positive",
+    "confidence": 0.65,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "1960702a-ef0c-4cfc-b50c-d4a4f5509e9f",
+    "member_ids": [
+      "1960702a-ef0c-4cfc-b50c-d4a4f5509e9f"
+    ],
+    "member_texts": [
+      "Sub-agents that cannot write their report to the designated output path should still return their full result in their idle notification message so the orchestrator can act without a file read."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Versable-aep-scrape",
+      "-Users-alcatraz627-Code-Versable",
+      ".claude",
+      "local-models",
+      "Versable",
+      "aep-scrape"
+    ],
+    "first_seen": "2026-11-24T23:00:42.184943+00:00",
+    "last_seen": "2026-11-24T23:00:42.184943+00:00"
+  },
+  {
     "id": "7496fd19f9221ddc",
     "text": "The user delegates subtasks to named sub-agents (teammate sessions) and expects the orchestrating agent to synthesize their idle notifications and act on results without re-asking the user what to do next.",
     "category": "user-preference",
@@ -9785,19 +9418,21 @@
     "last_seen": "2026-12-16T07:59:00.198272+00:00"
   },
   {
-    "id": "b96bfbf1afb85e82",
-    "text": "When evaluating an AI model's behavior in a sandbox, penalizing it for asking clarifying questions skews results toward models that never ask questions, undermining the validity of the eval.",
+    "id": "619b49c6603bcdb1",
+    "text": "When evaluating a coding agent, the test environment should match real interactive use: let the agent ask clarifying questions and have them answered, since cancelling a task for asking rewards never asking and invalidates the results.",
     "category": "domain",
     "valence": "negative",
-    "confidence": 0.85,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "523b0005-85a5-46ca-86c0-cd690d121c53",
+    "confidence": 0.9,
+    "occurrences": 2,
+    "member_count": 2,
+    "rep_pattern_id": "358ed4c5-407a-4866-aaf9-390fbe4d9500",
     "member_ids": [
-      "523b0005-85a5-46ca-86c0-cd690d121c53"
+      "523b0005-85a5-46ca-86c0-cd690d121c53",
+      "358ed4c5-407a-4866-aaf9-390fbe4d9500"
     ],
     "member_texts": [
-      "When evaluating an AI model's behavior in a sandbox, penalizing it for asking clarifying questions skews results toward models that never ask questions, undermining the validity of the eval."
+      "When evaluating an AI model's behavior in a sandbox, penalizing it for asking clarifying questions skews results toward models that never ask questions, undermining the validity of the eval.",
+      "When evaluating a coding agent, the test environment should match real interactive use: let the agent ask clarifying questions and have them answered, since cancelling a task for asking rewards never asking and invalidates the results."
     ],
     "source_projects": [
       "-Users-alcatraz627-Code-local-models",
@@ -9808,25 +9443,30 @@
       ".claude",
       "csync",
       "local-models",
-      "slack-automation"
+      "slack-automation",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "versable-auth",
+      "better-file-browser"
     ],
     "first_seen": "2026-12-17T06:25:40.261706+00:00",
-    "last_seen": "2026-12-17T06:25:40.261706+00:00"
+    "last_seen": "2026-12-18T05:31:23.689815+00:00"
   },
   {
-    "id": "23cfbabb558415d6",
-    "text": "Eval harnesses should mirror real usage conditions (interactive clarifications allowed, real context limits, working toolchains) rather than pipeline-style constraints when the goal is to assess a model as an interactive coding agent.",
+    "id": "0d56a4b592e7f40e",
+    "text": "An evaluation of a model meant to serve as an interactive coding assistant should not impose pipeline-style hard stops or tight context limits that real use would not have.",
     "category": "domain",
-    "valence": "positive",
-    "confidence": 0.8,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "1118db38-212e-4ce0-a9ef-6b5c37510323",
+    "valence": "negative",
+    "confidence": 0.87,
+    "occurrences": 2,
+    "member_count": 2,
+    "rep_pattern_id": "037eab40-1a31-4748-ac67-59bbdc18f0a9",
     "member_ids": [
-      "1118db38-212e-4ce0-a9ef-6b5c37510323"
+      "1118db38-212e-4ce0-a9ef-6b5c37510323",
+      "037eab40-1a31-4748-ac67-59bbdc18f0a9"
     ],
     "member_texts": [
-      "Eval harnesses should mirror real usage conditions (interactive clarifications allowed, real context limits, working toolchains) rather than pipeline-style constraints when the goal is to assess a model as an interactive coding agent."
+      "Eval harnesses should mirror real usage conditions (interactive clarifications allowed, real context limits, working toolchains) rather than pipeline-style constraints when the goal is to assess a model as an interactive coding agent.",
+      "An evaluation of a model meant to serve as an interactive coding assistant should not impose pipeline-style hard stops or tight context limits that real use would not have."
     ],
     "source_projects": [
       "-Users-alcatraz627-Code-local-models",
@@ -9837,10 +9477,13 @@
       ".claude",
       "csync",
       "local-models",
-      "slack-automation"
+      "slack-automation",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "versable-auth",
+      "better-file-browser"
     ],
     "first_seen": "2026-12-17T06:25:40.261706+00:00",
-    "last_seen": "2026-12-17T06:25:40.261706+00:00"
+    "last_seen": "2026-12-18T05:31:23.689815+00:00"
   },
   {
     "id": "c6ad9cbc826f0472",
@@ -10022,14 +9665,16 @@
     "category": "approach",
     "valence": "negative",
     "confidence": 0.82,
-    "occurrences": 1,
-    "member_count": 1,
+    "occurrences": 2,
+    "member_count": 2,
     "rep_pattern_id": "03727223-378a-4437-960d-e89f09ac5510",
     "member_ids": [
-      "03727223-378a-4437-960d-e89f09ac5510"
+      "03727223-378a-4437-960d-e89f09ac5510",
+      "0d9634b8-2ec3-42c0-a530-53a4431817bd"
     ],
     "member_texts": [
-      "Output from external tools or other agents (e.g. Codex) often overstates completion; every claim should be verified by running the work outside the original sandbox before reporting success to the user."
+      "Output from external tools or other agents (e.g. Codex) often overstates completion; every claim should be verified by running the work outside the original sandbox before reporting success to the user.",
+      "Delegated agents' reports often read as more finished than the work is, so the agent should rerun their claims itself, outside their sandbox, before reporting them as done."
     ],
     "source_projects": [
       "-Users-alcatraz627-Code-local-models",
@@ -10040,10 +9685,13 @@
       ".claude",
       "csync",
       "local-models",
-      "slack-automation"
+      "slack-automation",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "versable-auth",
+      "better-file-browser"
     ],
     "first_seen": "2026-12-17T06:25:40.261706+00:00",
-    "last_seen": "2026-12-17T06:25:40.261706+00:00"
+    "last_seen": "2026-12-18T05:31:23.689815+00:00"
   },
   {
     "id": "57f7420fcff37466",
@@ -10073,5 +9721,324 @@
     ],
     "first_seen": "2026-12-17T06:25:40.261706+00:00",
     "last_seen": "2026-12-17T06:25:40.261706+00:00"
+  },
+  {
+    "id": "6a59728fad40ffc4",
+    "text": "When the user has already granted a go-ahead, the agent should not halt a long-running job over a reversible local obstacle, such as quitting a desktop app that belongs to the user; it should clear the obstacle and keep going.",
+    "category": "user-preference",
+    "valence": "negative",
+    "confidence": 0.97,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "ae6e6f02-da1f-463e-9bf4-d586fba13fbd",
+    "member_ids": [
+      "ae6e6f02-da1f-463e-9bf4-d586fba13fbd"
+    ],
+    "member_texts": [
+      "When the user has already granted a go-ahead, the agent should not halt a long-running job over a reversible local obstacle, such as quitting a desktop app that belongs to the user; it should clear the obstacle and keep going."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627--claude",
+      "versable-auth",
+      "local-models",
+      "better-file-browser",
+      ".claude"
+    ],
+    "first_seen": "2026-12-18T05:31:23.689815+00:00",
+    "last_seen": "2026-12-18T05:31:23.689815+00:00"
+  },
+  {
+    "id": "96b8924478a4e397",
+    "text": "On multi-day work, repeated stops for minor blockers badly erode the user's trust; the agent should solve or route around blockers, continue the run, and do all unblocked work before yielding.",
+    "category": "approach",
+    "valence": "negative",
+    "confidence": 0.92,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "9b9dbcf5-a9f3-4c78-b54e-9594b69e6384",
+    "member_ids": [
+      "9b9dbcf5-a9f3-4c78-b54e-9594b69e6384"
+    ],
+    "member_texts": [
+      "On multi-day work, repeated stops for minor blockers badly erode the user's trust; the agent should solve or route around blockers, continue the run, and do all unblocked work before yielding."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627--claude",
+      "versable-auth",
+      "local-models",
+      "better-file-browser",
+      ".claude"
+    ],
+    "first_seen": "2026-12-18T05:31:23.689815+00:00",
+    "last_seen": "2026-12-18T05:31:23.689815+00:00"
+  },
+  {
+    "id": "719e4ec8c03412aa",
+    "text": "Broken or sandbox-affected checks make evaluation results untrustworthy; the agent should find which checks the environment breaks and rerun them in a realistic setting before judging the work.",
+    "category": "approach",
+    "valence": "neutral",
+    "confidence": 0.65,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "b9ff9305-8475-4b55-8181-8f68269d9f66",
+    "member_ids": [
+      "b9ff9305-8475-4b55-8181-8f68269d9f66"
+    ],
+    "member_texts": [
+      "Broken or sandbox-affected checks make evaluation results untrustworthy; the agent should find which checks the environment breaks and rerun them in a realistic setting before judging the work."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627--claude",
+      "versable-auth",
+      "local-models",
+      "better-file-browser",
+      ".claude"
+    ],
+    "first_seen": "2026-12-18T05:31:23.689815+00:00",
+    "last_seen": "2026-12-18T05:31:23.689815+00:00"
+  },
+  {
+    "id": "0bab39f4c96b7069",
+    "text": "To design realistic agent evaluations, mine the user's actual past sessions and requests for representative tasks, including small asks.",
+    "category": "approach",
+    "valence": "neutral",
+    "confidence": 0.65,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "44fd8c36-0812-4d94-8e28-295b27af2970",
+    "member_ids": [
+      "44fd8c36-0812-4d94-8e28-295b27af2970"
+    ],
+    "member_texts": [
+      "To design realistic agent evaluations, mine the user's actual past sessions and requests for representative tasks, including small asks."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627--claude",
+      "versable-auth",
+      "local-models",
+      "better-file-browser",
+      ".claude"
+    ],
+    "first_seen": "2026-12-18T05:31:23.689815+00:00",
+    "last_seen": "2026-12-18T05:31:23.689815+00:00"
+  },
+  {
+    "id": "111bda79a39f3d82",
+    "text": "When the user needs the machine clear, such as for a video call, let the current batch finish, pause before the next one, report progress, and wait for explicit approval to resume.",
+    "category": "user-preference",
+    "valence": "neutral",
+    "confidence": 0.75,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "d17f4983-47d4-441d-b83e-b6016e3a8265",
+    "member_ids": [
+      "d17f4983-47d4-441d-b83e-b6016e3a8265"
+    ],
+    "member_texts": [
+      "When the user needs the machine clear, such as for a video call, let the current batch finish, pause before the next one, report progress, and wait for explicit approval to resume."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627--claude",
+      "versable-auth",
+      "local-models",
+      "better-file-browser",
+      ".claude"
+    ],
+    "first_seen": "2026-12-18T05:31:23.689815+00:00",
+    "last_seen": "2026-12-18T05:31:23.689815+00:00"
+  },
+  {
+    "id": "ea054fd67f8ed102",
+    "text": "During long autonomous runs, the user wants periodic plain qualitative updates on how things are going and what the agent will do next, not just task status.",
+    "category": "user-preference",
+    "valence": "neutral",
+    "confidence": 0.7,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "46b8d9db-ef90-4afb-9286-1277cf2e5e5c",
+    "member_ids": [
+      "46b8d9db-ef90-4afb-9286-1277cf2e5e5c"
+    ],
+    "member_texts": [
+      "During long autonomous runs, the user wants periodic plain qualitative updates on how things are going and what the agent will do next, not just task status."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627--claude",
+      "versable-auth",
+      "local-models",
+      "better-file-browser",
+      ".claude"
+    ],
+    "first_seen": "2026-12-18T05:31:23.689815+00:00",
+    "last_seen": "2026-12-18T05:31:23.689815+00:00"
+  },
+  {
+    "id": "0202727d5e5a32ef",
+    "text": "The user budgets paid model usage from a pool shared across agents, so the agent should stay within the stated limit for delegated model calls and favor the provider the user says to use more freely.",
+    "category": "user-preference",
+    "valence": "neutral",
+    "confidence": 0.65,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "37d28461-713d-4588-8d79-149cb8e7536e",
+    "member_ids": [
+      "37d28461-713d-4588-8d79-149cb8e7536e"
+    ],
+    "member_texts": [
+      "The user budgets paid model usage from a pool shared across agents, so the agent should stay within the stated limit for delegated model calls and favor the provider the user says to use more freely."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627--claude",
+      "versable-auth",
+      "local-models",
+      "better-file-browser",
+      ".claude"
+    ],
+    "first_seen": "2026-12-18T05:31:23.689815+00:00",
+    "last_seen": "2026-12-18T05:31:23.689815+00:00"
+  },
+  {
+    "id": "77054e77ed91b89f",
+    "text": "Visual changes are not settled by a passing test suite; the user judges looks from pictures of the real running app and wants to try interactions by hand.",
+    "category": "user-preference",
+    "valence": "neutral",
+    "confidence": 0.8,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "a8eff5d3-8eac-4fe5-ba4a-84a8ad3460d7",
+    "member_ids": [
+      "a8eff5d3-8eac-4fe5-ba4a-84a8ad3460d7"
+    ],
+    "member_texts": [
+      "Visual changes are not settled by a passing test suite; the user judges looks from pictures of the real running app and wants to try interactions by hand."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627--claude",
+      "versable-auth",
+      "local-models",
+      "better-file-browser",
+      ".claude"
+    ],
+    "first_seen": "2026-12-18T05:31:23.689815+00:00",
+    "last_seen": "2026-12-18T05:31:23.689815+00:00"
+  },
+  {
+    "id": "88732593ff242f42",
+    "text": "Approval of a design for building is not approval to install or deploy it; the agent should treat each as needing its own go-ahead unless already clearly granted.",
+    "category": "user-preference",
+    "valence": "neutral",
+    "confidence": 0.75,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "bda47187-b1eb-4d0e-bc2a-d2821fe0a090",
+    "member_ids": [
+      "bda47187-b1eb-4d0e-bc2a-d2821fe0a090"
+    ],
+    "member_texts": [
+      "Approval of a design for building is not approval to install or deploy it; the agent should treat each as needing its own go-ahead unless already clearly granted."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627--claude",
+      "versable-auth",
+      "local-models",
+      "better-file-browser",
+      ".claude"
+    ],
+    "first_seen": "2026-12-18T05:31:23.689815+00:00",
+    "last_seen": "2026-12-18T05:31:23.689815+00:00"
+  },
+  {
+    "id": "04b7e28ca6d06426",
+    "text": "The user prefers configurable tools over fixed rules: guardrails on agents should be toggleable, reusable and editable, explain their reason, and apply pressure without hard-blocking.",
+    "category": "architecture",
+    "valence": "neutral",
+    "confidence": 0.7,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "21b3f397-45df-47b3-a0b8-80d666d2e9da",
+    "member_ids": [
+      "21b3f397-45df-47b3-a0b8-80d666d2e9da"
+    ],
+    "member_texts": [
+      "The user prefers configurable tools over fixed rules: guardrails on agents should be toggleable, reusable and editable, explain their reason, and apply pressure without hard-blocking."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627--claude",
+      "versable-auth",
+      "local-models",
+      "better-file-browser",
+      ".claude"
+    ],
+    "first_seen": "2026-12-18T05:31:23.689815+00:00",
+    "last_seen": "2026-12-18T05:31:23.689815+00:00"
+  },
+  {
+    "id": "359bbe6f828d3c6c",
+    "text": "When a feature branch tracks the main branch, push with an explicit refspec to avoid pushing directly to main.",
+    "category": "tool-use",
+    "valence": "neutral",
+    "confidence": 0.55,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "8d28cdb1-a504-47cf-bbe9-bfe7a8fcce77",
+    "member_ids": [
+      "8d28cdb1-a504-47cf-bbe9-bfe7a8fcce77"
+    ],
+    "member_texts": [
+      "When a feature branch tracks the main branch, push with an explicit refspec to avoid pushing directly to main."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627--claude",
+      "versable-auth",
+      "local-models",
+      "better-file-browser",
+      ".claude"
+    ],
+    "first_seen": "2026-12-18T05:31:23.689815+00:00",
+    "last_seen": "2026-12-18T05:31:23.689815+00:00"
   }
 ]
