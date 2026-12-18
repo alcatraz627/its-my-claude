@@ -102,6 +102,11 @@ CONFLICT=$(fx conflict "")
 jq '.mergeable = "CONFLICTING"' "$CONFLICT/pr.json" > "$CONFLICT/pr.tmp"; mv "$CONFLICT/pr.tmp" "$CONFLICT/pr.json"
 word "a conflict with the base is named" CONFLICT 1 "$CONFLICT" acme/app#3
 
+BIG=$(fx big "")
+jq '.changedFiles = 120 | .additions = 9000' "$BIG/pr.json" > "$BIG/pr.tmp"; mv "$BIG/pr.tmp" "$BIG/pr.json"
+big=$(run "$BIG" status acme/app#3); small=$(run "$CONFLICT" status acme/app#3)
+if [[ "$big" == *"large PR: /pr-scour 3 --repo acme/app before review"* && "$small" != *"pr-scour"* ]]; then ok "a large open PR is offered a scour, a small one is not"; else no "scour offer" "big: $big | small: $small"; fi
+
 THREADS=$(fx threads "$(review abc1234 claude-opus-5-5 review.quiet_pass)")
 jq -n '{checks:[{status:"blocks", check:"Open threads", text:"2 review threads are unresolved."},
                 {status:"blocks", check:"Clanky review", text:"covered by the review reading"},

@@ -164,14 +164,28 @@ def status(ref):
     pr = GATE.fetch(ref)
     if pr is None:
         return None
-    more = GATE.gh("pr", "view", GATE.url(ref), "--json", "mergeStateStatus,reviewDecision,baseRefName,statusCheckRollup")
+    more = GATE.gh("pr", "view", GATE.url(ref), "--json",
+                   "mergeStateStatus,reviewDecision,baseRefName,statusCheckRollup,changedFiles,additions,deletions")
     if more is None:
         return None
     pr.update(json.loads(more))
     rules = rules_word(ref) if pr.get("state") == "OPEN" else None
     st = prstand.stand(pr, review_word(ref, pr), rules)
-    return {"pr": GATE.key(ref), "head": (pr.get("headRefOid") or "")[:7], "word": st["word"], "parts": st["parts"],
-            "next": next_step(ref, st["word"], pr.get("headRefOid") or "")}
+    out = {"pr": GATE.key(ref), "head": (pr.get("headRefOid") or "")[:7], "word": st["word"], "parts": st["parts"],
+           "next": next_step(ref, st["word"], pr.get("headRefOid") or "")}
+    if pr.get("state") == "OPEN" and large_pr(pr):
+        out["scour"] = f"/pr-scour {ref[2]} --repo {ref[0]}/{ref[1]}"
+    return out
+
+
+SCOUR_PRICE = os.path.join(HOME, "scripts", "pr-scour", "price.py")
+
+
+def large_pr(pr):
+    """Whether the PR is past the size where the bot review stops covering it, by the scour's own limits."""
+    size = load_file(SCOUR_PRICE, "pr_scour_price")
+    lines = int(pr.get("additions") or 0) + int(pr.get("deletions") or 0)
+    return int(pr.get("changedFiles") or 0) > size.LARGE_FILES or lines > size.LARGE_LINES
 
 
 def may_merge(ref):
@@ -221,7 +235,8 @@ def tone(word):
 def line(st, ui=None):
     paint = (lambda w: ui.style(tone(w), w)) if ui else (lambda w: w)
     bits = [f"{k} {paint(v['word'])}: {v['why']}" for k, v in st["parts"].items()]
-    return f"{st['pr']} @{st['head']} {paint(st['word'])}\n  " + "\n  ".join(bits + [f"next: {st['next']}"])
+    tail = [f"next: {st['next']}"] + ([f"large PR: {st['scour']} before review"] if st.get("scour") else [])
+    return f"{st['pr']} @{st['head']} {paint(st['word'])}\n  " + "\n  ".join(bits + tail)
 
 
 def allow_path(ref, head):
