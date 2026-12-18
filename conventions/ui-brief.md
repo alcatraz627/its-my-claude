@@ -68,6 +68,7 @@ Each rule was missed on a page that passed every check, and each check is one yo
 | A setting can live in the sentence it changes, with its box and arrow only where a pointer or keyboard is | Hover and tab to it, and check touch, where nothing can hover |
 | An action that moves rows must not put the next row's action under the pointer. Anything that stops or deletes takes two presses | Click the same spot twice: only one thing happens |
 | A warning means the same on every row. Decide it from what the reader feels (minutes left), not a share of each row's own limit | Compare two rows: the one closer to the event never looks safer |
+| What a person typed or changed survives every way the surface can close: a click outside, Escape, the window closing, switching tabs, the app quitting. Only an explicit Cancel, Reset or Discard throws it away (Apple's popover rule, and every app here) | Change something, close the surface each of those ways, reopen it: the change is still there, unapplied |
 | One thing has one name in the heading, menu, keys legend and labels | Search the source for every name of the setting |
 | Rows share one height and actions share one edge | Compare the height and left edge of every row's controls in the browser |
 | A size step keeps the layout. If text grows, the page width grows with it, or `em` breakpoints collapse columns on a wide screen | Render md and lg at 1440, and compare with sm: same columns |

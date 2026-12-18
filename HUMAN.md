@@ -49,6 +49,18 @@ flip, a ruling they gave), add one line here. Leave agent-only docs out.
 | `features/proposals.md` | You want the backlog of improvements agents filed |
 | `features/daily-run.md` | You want to know what runs every day and how you hear about it |
 
+## How agents build screens
+
+General rules come first and apply to every app. An app's own design system narrows them, and wins where the two differ.
+
+| Doc | Read it when |
+|---|---|
+| `conventions/ui-brief.md` | You want the rules every screen, page and small tool is held to, each with its check. A hook hands it to an agent on its first UI edit |
+| `conventions/pages.md` | You want to know where something gets shown (markdown, local page, decision page, claude.ai) and the kit every HTML page uses |
+| `conventions/visual-design.md` | You want the colour, layout and hierarchy reference behind the rules |
+| `conventions/ui-charter.md` | A screen keeps coming back for review and you want its rulings kept in one dated place |
+| `~/Code/Claude/switchboard-mac/docs/design-system.md` | You want Switchboard's own tokens, parts, which control fits which job, and the never list. Settings › Design system draws it live |
+
 ## Sessions, mistakes and switches
 
 | Doc | Read it when |
