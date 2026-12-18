@@ -566,8 +566,8 @@ run "$RD/coddle.md" rd2 >/dev/null
 got=$(stop rd2 'Wrote the setup guide.')
 expect "reader: a new coddling doc holds the turn" '"decision": "block"' "$got"
 expect "reader: and the hold names the reader first" 'coddle.md (reader developer.*explaining to a beginner' "$got"
-{ printf -- '---\nreader: agent\n---\n'; cat "$RD/coddle.md"; } > "$RD/coddle-agent.md"
-expect "reader: an agent reader gets the same check under docs/" "explaining to a beginner" "$(run "$RD/coddle-agent.md" rd3)"
+{ printf -- '---\nreader: agent\n---\n'; cat "$RD/coddle.md"; printf "\nDon't worry about the setup. It's fine to start with the app.\n\nGood to know: nothing here is hard.\n"; } > "$RD/coddle-agent.md"
+expect "reader: an agent reader gets the check under docs/, minus second-person narration" "explaining to a beginner" "$(run "$RD/coddle-agent.md" rd3)"
 { printf -- '---\nreader: CEO\n---\n'; cat "$RD/coddle.md"; } > "$RD/coddle-ceo.md"
 expect "reader: a non-engineer reader keeps the plain prose" silent "$(run "$RD/coddle-ceo.md" rd4)"
 printf '# Setup\n\nYou can run `make test` before you push. You will see `ok` for each of the 12 suites. You open `docs/setup.md` for the rest. Your token goes in `~/.config/x/token`. You then run `./install.sh --yes`. Your build lands in `dist/` after 40 s.\n\nYou get a report in `out/report.md`.\n' > "$RD/second-person-concrete.md"
@@ -601,6 +601,114 @@ expect "history: attribution and pass-by-pass procedure are not draft history" s
 printf '# Notes\n\nThis week the importer runs nightly. It ran twice last week.\n\nThe job copies rows.\n' > "$RD/weekly.md"
 expect "history: one relative-time phrase is not enough" silent "$(run "$RD/weekly.md" rd17)"
 
+# Reader parsing and detector precision, from the review of 18 Dec 2026: a negated reader is not a
+# developer, blank and CRLF reader lines read as written, and ordinary developer prose is not draft
+# history or coddling.
+n=0
+for who in "non-engineer" "Non-Technical owner" "not an engineer" "a friend, not a developer" "non-developer"; do
+  n=$((n+1))
+  { printf -- '---\nreader: %s\n---\n' "$who"; cat "$RD/coddle.md"; } > "$RD/nonreader-$n.md"
+  expect "reader: '$who' keeps the plain prose a non-engineer reads" silent "$(run "$RD/nonreader-$n.md" rn$n)"
+  { printf -- '---\nreader: %s\n---\n' "$who"; cat "$RD/dense.md"; } > "$RD/nonreader-dense-$n.md"
+  expect "reader: and is judged like a non-engineer: the dense doc is a ledger" "internal ledger" "$(run "$RD/nonreader-dense-$n.md" rnd$n)"
+done
+{ printf -- '---\nreader:   \n---\n'; cat "$RD/coddle.md"; } > "$RD/space-reader.md"
+expect "reader: a reader line holding only spaces names nobody" "the default for repo docs" "$(python3 "$H" --check "$RD/space-reader.md" 2>&1)"
+got=$(PYTHONPATH="$(dirname "$H")" python3 -c '
+import importlib.util, sys
+sp = importlib.util.spec_from_file_location("g", sys.argv[1]); g = importlib.util.module_from_spec(sp); sp.loader.exec_module(g)
+print(g.reader_of("---\r\nreader: CEO\r\n---\r\nbody"), g.reader_class("\ufeff---\nreader: non-engineer\n---\nbody"))' "$H")
+expect "reader: a CRLF frontmatter or a byte-order mark does not hide the reader" "^ceo non-engineer$" "$got"
+{ printf -- '---\nReader: CEO\n---\n'; cat "$RD/coddle.md"; } > "$RD/capital-reader.md"
+expect "reader: a capitalised Reader: key is read" silent "$(run "$RD/capital-reader.md" rn21)"
+
+cat > "$RD/dev-words.md" <<'EOF2'
+# Client and scheduler notes
+
+If you called the API before init() returned, the call threw NotReady (src/client.ts:44). If you called it from a worker, the worker needed its own init() too. When you asked the daemon to stop during a flush, the flush finished first.
+
+The scheduler was rewritten to use epoll instead of a poll loop (src/sched/loop.rs:12). The queue was reworked from a linked list to a ring buffer because of lock contention. The retry table is now rewritten from YAML to TOML. As of commit 3f2a9c14 the timer wheel has 256 slots.
+
+Behaviour that changed since the last release: the default port changed from 8080 to 8443, and tokens expire after 12 h, which changed since the earlier 4.2 behaviour. This spec supersedes the previous version and replaces the old plan for the flag rollout.
+
+Status: draft. This draft proposes a bounded queue. This draft does not cover the dead-letter path. The third draft of the wire format is frozen; the second draft is not.
+
+The scorer counts a case as failed when the model got wrong the unit or the sign, or got it wrong twice.
+EOF2
+expect "history: ordinary developer prose about rewrites, drafts and commits is quiet" silent "$(run "$RD/dev-words.md" rh0)"
+printf '# Eval harness\n\nThe scorer compares the answer with the expected one. A case counts as failed when the model got wrong the unit or the sign.\n\n| Flag | Effect |\n|---|---|\n| `--cases N` | run the first N cases |\n| `--json` | print one JSON row per case |\n\nRun `python3 eval.py --cases 20 --json` for a quick pass. As of commit 4f2a9c1 the scorer also checks units.\n' > "$RD/eval-harness.md"
+expect "history: a plain eval doc with a flag table is not draft history" silent "$(run "$RD/eval-harness.md" rh01)"
+n=0
+while IFS= read -r line; do
+  n=$((n+1))
+  printf '# Plan\n\n%s\n\nThe job copies rows to the cache.\n\n%s\n' "$line" "$line" > "$RD/narr-$n.md"
+  expect "history: narration is called out ($line)" "own draft history" "$(run "$RD/narr-$n.md" rh$n)"
+done <<'EOF2'
+In the first draft, retries were unbounded.
+Earlier versions of this doc said retries were unbounded.
+Revised after feedback from the owner.
+I rewrote this section after the review.
+This section was updated after the review round.
+The previous version of this plan used 5 waves.
+Changes since the first draft: retries are bounded.
+Rewritten after the review: retries are bounded.
+v2 of this doc replaces v1.
+EOF2
+printf '# Audit\n\nThe table doc says "an earlier draft of this doc said" twice, and `an earlier draft` once. The note "an earlier draft of this doc counted" is quoted too.\n' > "$RD/quoted.md"
+expect "history: a phrase inside quotes or code is cited, not said" silent "$(run "$RD/quoted.md" rh30)"
+
+cat > "$RD/agent-guide.md" <<'EOF2'
+---
+reader: agent
+---
+# Reviewer seat guide
+
+You own the review queue. You pick the next PR by age. You read the diff before the description.
+You decide whether a finding blocks. Your report goes to the supervisor, not the author.
+You write findings as the file and the input that breaks. You stop when the queue is empty.
+Your output file is the only thing the supervisor reads.
+EOF2
+expect "reader: second-person directives to an agent are its register, not coddling" silent "$(run "$RD/agent-guide.md" rn30)"
+cat > "$RD/we-plan.md" <<'EOF2'
+# Cutover plan
+
+We will move the auth service to the new cluster after the soak ends.
+We're keeping the old path until the error rate settles.
+We'll drop the legacy token format once clients upgrade.
+We will freeze deploys during the cutover window.
+We're also holding the DNS change until the last check passes.
+Let's keep the rollback script ready the whole time.
+
+| Step | Owner | Gate |
+|---|---|---|
+| Soak | infra | error rate under 0.1% |
+| Cutover | infra | green checks |
+EOF2
+expect "reader: a team's plan voice ('We will', 'Let's keep') is not coddling" silent "$(run "$RD/we-plan.md" rn31)"
+cat > "$RD/nav-lines.md" <<'EOF2'
+# Flags
+
+The following table lists the flags `--force`, `--dry`, `--json`.
+
+| Flag | Effect |
+|---|---|
+| --force | overwrite |
+| --dry | no writes |
+| --json | machine output |
+
+See the exit codes below.
+See the defaults below.
+Read the notes below before you upgrade.
+The next section shows the exit codes for each flag.
+The following table lists the defaults.
+It's fine to omit `--dry` in CI; the job is read-only.
+Heads up: `--force` skips the lock check.
+Keep this in mind when scripting: `--json` changes the exit code on warnings.
+Here's how the lock works: it is a pidfile at `/run/tool.pid`.
+Good to know: the pidfile is removed on SIGTERM.
+EOF2
+expect "reader: navigation and notes that carry a flag or path are reference, not coddling" silent "$(run "$RD/nav-lines.md" rn32)"
+
 # End to end on empty and odd input: nothing crashes, nothing is flagged by accident.
 : > "$RD/empty.md"
 printf -- '---\nreader: developer\n---\n' > "$RD/front-only.md"
@@ -609,7 +717,11 @@ printf '# T\n\n| only | a | table |\n|---|---|---|\n| aaaaa | bbbbb | ccccc |\n'
 printf '# T\n\nYou have it' > "$RD/no-newline.md"
 { printf -- '---\nreader:\n---\n'; cat "$RD/coddle.md"; } > "$RD/blank-reader.md"
 printf '\xff\xfe# T\n\nbroken \xc3\x28 bytes. You have it. Let us go.\n' > "$RD/bytes.md"
-for f in empty front-only bad-table table-only no-newline blank-reader bytes; do
+printf -- '---\r\nreader: developer\r\n---\r\n' > "$RD/crlf-front.md"
+printf '\xef\xbb\xbf---\nreader: CEO\n---\n# T\n\nYou have it.\n' > "$RD/bom.md"
+printf -- '---\nreader: ""\n---\n# T\n\nYou have it.\n' > "$RD/quoted-reader.md"
+printf -- '---\nreader: CEO\n' > "$RD/unclosed.md"
+for f in empty front-only bad-table table-only no-newline blank-reader bytes crlf-front bom quoted-reader unclosed; do
   got=$(python3 "$H" --check "$RD/$f.md" 2>&1); code=$?
   case "$got" in *Traceback*) echo "FAIL odd input $f: traceback"; fail=1 ;; *) [ "$code" = 0 ] || [ "$code" = 1 ] && echo "ok   odd input: --check on $f does not crash" || { echo "FAIL odd input $f: exit $code"; fail=1; } ;; esac
   got=$(run "$RD/$f.md" odd1 2>&1)
@@ -648,7 +760,7 @@ printf '%s' "$got" | grep -q "only name code" && echo "ok   MUTATION: without th
 mut nocoddle 's/^        if coddling_fires(cod):/        if False:/'
 got=$(runmut nocoddle "$RD/coddle.md" mu13)
 [ -z "$got" ] && echo "ok   MUTATION: without the coddling check the beginner-register doc is quiet" || { echo "FAIL nocoddle mutant still speaks: '${got:0:120}'"; fail=1; }
-mut noconcrete 's/elif NARRATION.search(s) and not CONCRETE.search(s):/elif NARRATION.search(s):/'
+mut noconcrete 's/elif narrates and NARRATION.search(s) and not CONCRETE.search(s):/elif narrates and NARRATION.search(s):/'
 got=$(runmut noconcrete "$RD/second-person-concrete.md" mu14)
 printf '%s' "$got" | grep -q "explaining to a beginner" && echo "ok   MUTATION: without the command-number-path exemption, a second-person reference doc is called coddling" || { echo "FAIL noconcrete mutant: '${got:0:120}'"; fail=1; }
 mut nohistory 's/^    if history_fires(hist):/    if False:/'
@@ -657,6 +769,44 @@ got=$(runmut nohistory "$RD/history.md" mu15)
 mut nothreshold 's/^CODDLE_MIN = 5 /CODDLE_MIN = 1 /'
 got=$(runmut nothreshold "$RD/four.md" mu16)
 printf '%s' "$got" | grep -q "explaining to a beginner" && echo "ok   MUTATION: with the minimum removed, four such sentences in a long doc are called coddling" || { echo "FAIL nothreshold mutant: '${got:0:120}'"; fail=1; }
+
+# The 18 Dec 2026 reader-parsing and precision fixes, each removed alone.
+mut notengineer 's/^    if NOT_ENGINEER.search(r):/    if False:/'
+got=$(runmut notengineer "$RD/nonreader-1.md" mu20)
+printf '%s' "$got" | grep -q "explaining to a beginner" && echo "ok   MUTATION: without the negation rule, 'non-engineer' reads as a developer and the plain doc is held" || { echo "FAIL notengineer mutant: '${got:0:120}'"; fail=1; }
+mut spacereader 's/^    return value or None/    return value/'
+got=$(runmut spacereader "$RD/space-reader.md" mu21)
+printf '%s' "$got" | grep -q "explaining to a beginner" && ! printf '%s' "$got" | grep -q "the default for repo docs" && echo "ok   MUTATION: without the blank check, a spaces-only reader line counts as a named reader" || { echo "FAIL spacereader mutant: '${got:0:160}'"; fail=1; }
+mut crlf 's/^NL = r"\\r?\\n"/NL = r"\\n"/'
+got=$(PYTHONPATH="$(dirname "$H")" python3 -c '
+import importlib.util, sys
+sp = importlib.util.spec_from_file_location("g", sys.argv[1]); g = importlib.util.module_from_spec(sp); sp.loader.exec_module(g)
+print(g.reader_of("---\r\nreader: CEO\r\n---\r\nbody"))' "$T/mut/hooks/mut-crlf.py")
+[ "$got" = None ] && echo "ok   MUTATION: without the CRLF allowance, the reader line is lost" || { echo "FAIL crlf mutant: '${got:0:120}'"; fail=1; }
+mut capital 's/re.MULTILINE | re.IGNORECASE)/re.MULTILINE)/'
+got=$(runmut capital "$RD/capital-reader.md" mu23)
+printf '%s' "$got" | grep -q "explaining to a beginner" && echo "ok   MUTATION: without the case fold, Reader: is not read" || { echo "FAIL capital mutant: '${got:0:120}'"; fail=1; }
+mut agentnarr 's/    narrates = reader_class(text) != "agent"/    narrates = True/'
+got=$(runmut agentnarr "$RD/agent-guide.md" mu24)
+printf '%s' "$got" | grep -q "explaining to a beginner" && echo "ok   MUTATION: counting narration for an agent reader holds the directive guide" || { echo "FAIL agentnarr mutant: '${got:0:120}'"; fail=1; }
+mut weform 's/|now you|so you|here you)/|we.(?:ll|re)|we will|let.s|now you|so you|here you)/'
+got=$(runmut weform "$RD/we-plan.md" mu25)
+printf '%s' "$got" | grep -q "explaining to a beginner" && echo "ok   MUTATION: counting 'We will' and 'Let's' as narration holds the team plan" || { echo "FAIL weform mutant: '${got:0:120}'"; fail=1; }
+mut nofact 's/            if not CARRIES_FACT.search(s):/            if True:/'
+got=$(runmut nofact "$RD/nav-lines.md" mu26)
+printf '%s' "$got" | grep -q "explaining to a beginner" && echo "ok   MUTATION: without the flag-or-path exemption, notes that carry a fact are called coddling" || { echo "FAIL nofact mutant: '${got:0:120}'"; fail=1; }
+mut navlines 's/^    r"|\\beverything below\\b", re.IGNORECASE)/    r"|^(?:see|read)\\b[^.]{0,40}\\bbelow\\b|\\bthe (?:next|following) (?:section|table) (?:shows?|lists?)\\b|\\beverything below\\b", re.IGNORECASE)/'
+got=$(runmut navlines "$RD/nav-lines.md" mu31)
+printf '%s' "$got" | grep -q "explaining to a beginner" && echo "ok   MUTATION: counting plain navigation lines (See ... below, The next section shows) holds the reference doc" || { echo "FAIL navlines mutant: '${got:0:120}'"; fail=1; }
+mut ambiguous 's/^    r"|\\bchanges since the/    r"|\\bgot (?:it |this |that )?wrong\\b|\\byou called the\\b|\\bchanges since the/'
+got=$(runmut ambiguous "$RD/dev-words.md" mu27)
+printf '%s' "$got" | grep -q "own draft history" && echo "ok   MUTATION: restoring 'got wrong' and 'you called the' holds the developer doc" || { echo "FAIL ambiguous mutant: '${got:0:120}'"; fail=1; }
+mut noversions '/versions? of this/d'
+got=$(runmut noversions "$RD/narr-2.md" mu28)
+[ -z "$got" ] && echo "ok   MUTATION: without the 'earlier versions of this doc' phrase the narration is missed" || { echo "FAIL noversions mutant still speaks: '${got:0:120}'"; fail=1; }
+mut noquotes 's/QUOTED.sub(" ", body_of(text))/body_of(text)/'
+got=$(runmut noquotes "$RD/quoted.md" mu29)
+printf '%s' "$got" | grep -q "own draft history" && echo "ok   MUTATION: counting quoted phrases holds a doc that only cites them" || { echo "FAIL noquotes mutant: '${got:0:120}'"; fail=1; }
 
 trash "$T" 2>/dev/null
 exit $fail

@@ -72,10 +72,18 @@ engineer. Two checks fire the other way. For a developer or agent reader, a
 doc that reads as if explaining to a beginner fails: second-person narration with no
 command, number or path, reassurance lines, sentences that announce the next part,
 paragraphs that restate the table beside them (the owner, 2026-11-20: "ARE YOU WRITING LIKE
-YOU ARE CODDLING ME AS A KID"). For any reader, a doc that narrates its own draft history
-fails ("the earlier draft got wrong", "re-read at commit", "you called this too short"):
-history belongs in git or PR text. Both are numbers, judged against the doc's baseline like
-the rest, and a reasoned decline in the reply still ends the turn.
+YOU ARE CODDLING ME AS A KID"). Not counted as coddling: second-person sentences in a doc for
+an agent (that is how a guide to an agent is written), a team's "We will" plan voice, and a
+note or navigation line that names a command, flag or path or only points at another part
+of the page ("See the exit codes below"). A reader line that negates the role ("non-engineer",
+"not an engineer", "non-technical owner") names a non-engineer; a blank one names nobody.
+For any reader, a doc that narrates its own draft history fails ("the earlier draft", "earlier
+versions of this doc", "re-read at commit", "you called this too short", "revised after
+feedback"): history belongs in git or PR text. Only phrases that name a draft or review of
+this doc count; wording that also describes code or a product ("was rewritten to use epoll",
+"you called the API", "got it wrong", "as of commit", "this draft" in an RFC) does not, and
+neither does a phrase in quotes or code. Both are numbers, judged against the doc's baseline
+like the rest, and a reasoned decline in the reply still ends the turn.
 
 Mute: touch ~/.claude/.no-doc-voice-gate · One-shot: DOC_VOICE_OFF=1
 Test: bash ~/.claude/scripts/hooks/doc-voice-gate.test.sh
@@ -265,12 +273,21 @@ def unnamed_decline(reply, paths):
     return found, False
 
 
+# Frontmatter at the very top of a doc. A byte-order mark is skipped and CRLF endings are accepted
+# (a file read in text mode already has them folded, so this is for a string handed in as it is).
+NL = r"\r?\n"
+FRONT = re.compile(r"\A\ufeff?---[ \t]*" + NL + r"(.*?)" + NL + r"---[ \t]*(?:" + NL + r"|\Z)", re.DOTALL)
+
+
 def reader_of(text):
-    m = re.match(r"^---\n(.*?)\n---\n", text, re.DOTALL)
+    """The reader the frontmatter names, lowercased, or None when it names nobody: no
+    `reader:` line, or one with nothing after it. The key may be written in any case."""
+    m = FRONT.match(text)
     if not m:
         return None
-    r = re.search(r"^reader:[ \t]*(.+)$", m.group(1), re.MULTILINE)
-    return r.group(1).strip().lower() if r else None
+    r = re.search(r"^reader[ \t]*:(.*)$", m.group(1), re.MULTILINE | re.IGNORECASE)
+    value = r.group(1).strip().strip("\"'").strip().lower() if r else ""
+    return value or None
 
 
 def owner_exempt(path):
@@ -325,7 +342,7 @@ def cited(path, reply):
 def body_of(text, keep_tail=False):
     """The text a reader reads, without front matter, code, and the final Sources
     section, which is the right home for ids and file:line (keep_tail=True keeps it)."""
-    text = re.sub(r"^---\n.*?\n---\n", "", text, count=1, flags=re.DOTALL)
+    text = FRONT.sub("", text, count=1)
     text = FENCE.sub("", text)
     if keep_tail:
         return text
@@ -454,6 +471,13 @@ LAY_READER = re.compile(r"\b(?:non-?engineers?|non-?technical|lay(?:people|perso
                         r"customers?|clients?|end[- ]users?|users?|stakeholders?|executives?|ceo|cfo|coo|founders?|"
                         r"managers?|sales|marketing|support|friends?|public|students?|board)\b", re.IGNORECASE)
 SKIM_TELLS_DENSE = ("dense-block", "spliced-line")
+# "non-engineer", "not an engineer", "non-technical owner": the role word is there, negated. This is
+# read before the developer words, which would otherwise match inside the negation.
+NOT_ENGINEER = re.compile(
+    r"\bnon[- ]?(?:engineers?|engineering|developers?|devs?|technical|tech|programmers?|coders?)\b"
+    r"|\bnot (?:an? |the )?(?:engineers?|developers?|devs?|programmers?|technical|coders?)\b"
+    r"|\b(?:no|without) (?:engineering|technical|coding|programming) (?:background|experience|knowledge)\b",
+    re.IGNORECASE)
 
 
 def reader_class(text):
@@ -461,6 +485,8 @@ def reader_class(text):
     r = reader_of(text)
     if r is None:
         return "developer"
+    if NOT_ENGINEER.search(r):
+        return "non-engineer"
     if r.startswith("agent"):
         return "agent"
     if DEV_READER.search(r):
@@ -480,9 +506,13 @@ def dense_reader(text):
 # The coddling register: a developer or agent doc that explains itself to a beginner.
 # A sentence with a command, a number, a path, a flag or a URL carries something a developer can use.
 CONCRETE = re.compile(r"`|\d|https?://|(?:^|[\s(])[\w.~-]*/[\w.-]+|\b[\w-]+\.%s\b|\s--?[a-z]|\b[A-Z][A-Z0-9_]{3,}\b" % CODE_EXT)
+# A command, a flag, a path or a URL in a sentence: what an announcing or reassuring line must carry
+# to count as reference. Bare digits and ALL-CAPS words do not, so padding a beginner sentence with a
+# number does not get it past.
+CARRIES_FACT = re.compile(r"`|https?://|(?:^|[\s(])[\w.~-]*/[\w.-]+|\b[\w-]+\.%s\b|\s--?[a-z]" % CODE_EXT)
+# Second-person narration. "We will..." and "Let's keep..." are a team's plan voice, so they are not here.
 NARRATION = re.compile(r"^(?:\*\*|_)?(?:you(?!\s+(?:must|should|never|always|do not|don['’]t|are|were|will not|won['’]t|cannot|can['’]t|"
-                       r"need to|have to)\b)|your|you['’](?:ll|ve|d)|let['’]s|let us|we['’](?:ll|re)|we will|now you|"
-                       r"so you|here you)\b", re.IGNORECASE)
+                       r"need to|have to)\b)|your|you['’](?:ll|ve|d)|now you|so you|here you)\b", re.IGNORECASE)
 REASSURANCE = re.compile(
     r"\b(?:don['’]?t|do not) (?:worry|be (?:afraid|nervous|scared|shy)|panic|hesitate)\b|\bno need to (?:worry|panic)\b"
     r"|\bnothing to (?:worry|fear)\b|\bnot to worry\b|\brest assured\b|\bno pressure\b|\btake your time\b"
@@ -490,15 +520,17 @@ REASSURANCE = re.compile(
     r"|\b(?:feel free|you['’]?ve got this|you got this)\b|\b(?:easy|simple) as that\b|\bthat['’]?s (?:it|all)[!.]"
     r"|\bhappy to help\b|\bgood news\b|\bnothing (?:scary|hard|difficult)\b|\bsounds? (?:scary|complicated|hard)\b"
     r"|\bdon['’]?t be put off\b|\bnot as (?:scary|hard|bad) as it\b", re.IGNORECASE)
+# Navigation a reference doc needs ("See the exit codes below", "The next section shows the flags", "in this
+# table") is not here: only lines that talk the reader through the doc.
 ANNOUNCE = re.compile(
-    r"^(?:\*\*|_)?(?:let['’]s|let us|now,? let['’]s)\b|\bin this (?:section|guide|doc|document|page|part|chapter),? "
+    r"^(?:\*\*|_)?(?:now,? )?let(?:['’]s| us) (?:get|begin|start|dive|take|look|walk|go|talk|explore|recap|review|move|jump|see)\b"
+    r"|\bin this (?:section|guide|doc|document|page|part|chapter),? "
     r"(?:we|you|i)\b|\b(?:below|here) (?:you['’]?ll |you will |we['’]?ll |is what |are the things )?(?:find|see)\b"
     r"|\bhere['’]?s (?:what|how|a quick|the (?:short|quick) version)\b|\bas you can see\b|\bwalk(?:s|ing)? you through\b"
     r"|\b(?:before we|before you) (?:begin|start|dive in|get started)\b|\bwithout further ado\b|\bthings to know\b"
     r"|\bgood to know\b|\ba quick (?:note|word|heads[- ]up)\b|\bheads[- ]up\b|\bkeep (?:this|that|it) in mind\b"
-    r"|\b(?:the )?(?:next|following) (?:section|table|list|steps?|part) (?:shows?|lists?|explains?|describes?|covers?|walks)\b"
-    r"|\bthis (?:section|guide|page) (?:explains|covers|walks|shows you|will show)\b"
-    r"|\bthe next (?:section|part|page)\b|\bin this table\b|^(?:follow|see|read|go to|jump to)\b[^.]{0,40}\bbelow\b"
+    r"|\bthis (?:section|guide|page) (?:walks|shows you|will show)\b"
+    r"|\bthe next (?:section|part|page) (?:tells|will tell|shows you|will show|walks)\b"
     r"|\beverything below\b", re.IGNORECASE)
 MIN_CELL_CHARS, MIN_RESTATED_CELLS = 5, 4
 CODDLE_MIN = 5          # sentences of these kinds before the doc is called coddling (the bad README had 20)
@@ -547,12 +579,16 @@ def coddling(text):
     number or a table row. Returns {kind: [snippets]}; empty for a doc that reads as reference."""
     found = {"narration": [], "reassurance": [], "announcing": [], "restating": []}
     sents = prose_sentences(text)
+    # "You pick the next PR. You write findings as file:line." is how a doc speaks to an agent.
+    narrates = reader_class(text) != "agent"
     for s in sents:
         if REASSURANCE.search(s):
-            found["reassurance"].append(s)
+            if not CARRIES_FACT.search(s):
+                found["reassurance"].append(s)
         elif ANNOUNCE.search(s):
-            found["announcing"].append(s)
-        elif NARRATION.search(s) and not CONCRETE.search(s):
+            if not CARRIES_FACT.search(s):
+                found["announcing"].append(s)
+        elif narrates and NARRATION.search(s) and not CONCRETE.search(s):
             found["narration"].append(s)
     found["restating"] = [p[:140] for p in restated_tables(text)]
     found = {k: v for k, v in found.items() if v}
@@ -570,31 +606,50 @@ def coddling_fires(found):
 
 
 # Draft history: a doc that tells how it got here instead of how things stand.
-# History belongs in git, in the PR text or in a review record. A phrase here names a draft, a
-# review round or a conversation, which a reader of the doc was not part of.
+# History belongs in git, in the PR text or in a review record. A phrase here names a draft of THIS doc, a
+# review round or a conversation, which a reader of the doc was not part of. Words that also describe code
+# or a product ("was rewritten to use epoll", "you called the API", "got it wrong", "as of commit", "this
+# draft" in an RFC that is itself a draft) are left out: they hold ordinary developer docs.
+_DOC = r"(?:doc|document|page|plan|guide|readme|spec|section|proposal)"
+_PRIOR = r"(?:earlier|previous|prior|old|first|original|initial)"
+_EDIT = r"(?:rewritten|reworded|reworked|reframed|corrected|revised|updated|restructured)"
 HISTORY_STRONG = re.compile(
-    r"\b(?:the |an? |our )?(?:earlier|previous|prior|old) (?:draft|rewrite)s?\b"
-    r"|\bthe (?:first|original|initial) (?:draft|version) (?:proposed|said|claimed|got|had|called|made|read|listed)\b"
-    r"|\bthis (?:draft|rewrite)\b|\b(?:second|third|fourth|fifth) draft\b"
-    r"|\b(?:was|were|been|got|is now) (?:rewritten|reworded|reworked|reframed|corrected|rewrote) (?:to|so|after|from|because|following)\b"
-    r"|\b(?:replaces|supersedes|replacing|superseding) (?:the |an? |our )?(?:earlier|previous|prior|old|first|original) "
-    r"(?:draft|doc|document|plan|version|spec|page)\b"
-    r"|\bre-?read at (?:commit|HEAD|[0-9a-f]{7})|\b(?:as of|at) commit [0-9a-f]{7,}"
-    r"|\byou (?:called|said|asked|told|flagged|pointed out|rejected) (?:this|it|that|the|me)\b"
+    # an earlier draft, named
+    r"\b(?:the |an? |our )?(?:earlier|previous|prior|old) drafts?\b"
+    r"|\bin the " + _PRIOR + r" draft\b"
+    r"|\bthe (?:first|original|initial) draft (?:proposed|said|claimed|got|had|called|made|read|listed)\b"
+    r"|\bthe (?:first|original|initial) version (?:proposed|said|claimed|called|made|read|listed)\b"
+    r"|\b(?:second|third|fourth|fifth|next|latest) draft (?:fixes|corrects|replaces|drops|adds|changes|removes|"
+    r"rewrites|incorporates|addresses|restores)\b"
+    r"|\b(?:replaces|supersedes|replacing|superseding) (?:the |an? |our )?" + _PRIOR + r" drafts?\b"
+    # an earlier version of this doc, or this doc edited after the fact
+    r"|\b" + _PRIOR + r" versions? of this " + _DOC + r"\b"
+    r"|\bv\d+ of this " + _DOC + r" (?:replaces|supersedes)\b"
+    r"|\bthis " + _DOC + r" (?:was|were|has been|got|is now) " + _EDIT + r"\b"
+    r"|\b(?:I|we) (?:rewrote|reworded|reworked|revised|restructured|trimmed) (?:this|the) " + _DOC + r"\b"
+    r"|(?:^[ \t>*_-]*|[.!?]\s+)" + _EDIT + r" (?:after|following|per|in response to) (?:the |your |my |some |owner |reviewer )?"
+    r"(?:\w+ )?(?:review|feedback|comments|critique)\b"
+    r"|\bchanges since the (?:first|last|previous|earlier|prior) (?:draft|revision|review)\b"
+    # a round of review or a conversation the reader was not in
+    r"|\bre-?read at (?:commit|HEAD|[0-9a-f]{7})"
+    r"|\byou (?:called|said|found|thought|felt|flagged) (?:this|that|the (?:doc|draft|plan|section|page)) "
+    r"(?:too|as|was|were|unclear|wrong|vague|confusing|not)\b"
     r"|\b(?:after|following) the (?:last|latest|second|first|third) (?:review|feedback)\b"
-    r"|\bper (?:your|the owner['’]?s?|the reviewer['’]?s?) (?:feedback|review|note)\b|\bgot (?:it |this |that )?wrong\b"
-    r"|\b(?:now|newly) (?:corrected|rewritten)\b|\bchanged (?:from|since) the (?:last|earlier|previous|first) ",
-    re.IGNORECASE)
+    r"|\bper (?:your|the owner['’]?s?|the reviewer['’]?s?) (?:feedback|review|note)\b",
+    re.IGNORECASE | re.MULTILINE)
 # Time-relative words are history too, but weaker: "today" and "now" are ordinary words in a doc.
 HISTORY_WEAK = re.compile(r"\b(?:this week|last week|yesterday|earlier today|this morning|last night|just now|"
                           r"recently (?:changed|added|rewritten|landed))\b", re.IGNORECASE)
+# A phrase inside quotes or code is being cited or discussed, not said: a doc about how to write docs, or an
+# audit of someone else's draft, quotes "an earlier draft of this doc said" without narrating its own.
+QUOTED = re.compile(r"`[^`\n]{0,200}`|\"[^\"\n]{0,200}\"|\u201c[^\u201d\n]{0,200}\u201d")
 HISTORY_MIN = 2
 
 
 def draft_history(text):
     """{strong: [...], weak: [...]} phrases in the body that narrate the doc's own history."""
-    body = body_of(text)
-    strong = [m.group(0) for m in HISTORY_STRONG.finditer(body)]
+    body = QUOTED.sub(" ", body_of(text))
+    strong = [m.group(0).lstrip(".!? \t\n>*_-") for m in HISTORY_STRONG.finditer(body)]
     weak = [m.group(0) for m in HISTORY_WEAK.finditer(body)]
     return {k: v for k, v in (("strong", strong), ("weak", weak)) if v}
 
