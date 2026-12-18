@@ -169,6 +169,17 @@ expect("an input path followed by a colon or in backticks is read without them",
            ("/tmp/x/a.md", "the rules it must follow", None), ("/tmp/x/a.md", "the rules it must follow", None),
            ("/tmp/x/a.md", "the rules it must follow", "3")])
 
+for bad, why in ((OUT.replace("report.md", "report"), "no file extension"),
+                 ("/dev/null/nope/report.md", "cannot be made")):
+    r = run_seat("compose", brief_file("bad-out.md", GOOD.replace(OUT, bad)), "--role", "reviewer", "--model", "sonnet",
+                 "--no-cold-read")
+    expect("a deliverable path with %s is refused before dispatch" % why, r.returncode == 1 and why in r.stderr)
+r = run_seat("compose", good, "--role", "worker", "--model", "sonnet", "--scope", "~/.claude/scripts/hooks/guard-x.sh",
+             "--no-cold-read")
+expect("a worker scoped to live hooks is told to edit a scratch copy", "Never edit a live hook file in place" in r.stdout)
+r = run_seat("compose", good, "--role", "worker", "--model", "sonnet", "--scope", T, "--no-cold-read")
+expect("and a worker scoped elsewhere is not", "live hook" not in r.stdout)
+
 # The receipt table is waiting in the output file before the seat starts.
 STUB_OUT = os.path.join(T, "stub-out", "report.md")
 stub_brief = brief_file("stub.md", GOOD.replace(OUT, STUB_OUT).replace("## Return", "## Must read\n%s\n%s\n\n## Return" % (GUIDE, TARGET)))

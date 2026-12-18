@@ -90,6 +90,10 @@ WORKER_RULE = ("One PR, expected diff under about 800 lines; if the work will no
                "proposal. Before the PR, write and run an end-to-end check on empty and odd input (empty list, "
                "missing field, malformed row) and paste its output. Report \"author tests pass, not reviewed\", "
                "never \"all tests pass\".")
+# Every session on the machine runs the live hook files, so a half-written one breaks all their Bash calls.
+HOOK_RULE = ("Your scope holds live hook files that every session on this machine runs. Edit a scratch copy, run its "
+             "tests against the copy, then install it in one step: copy it to a temp name beside the hook and `mv` it "
+             "over the hook. Never edit a live hook file in place.")
 ENTRY_RULE = ("Report one captured run of the built entry point as the owner would launch it, with no stubs and no "
               "seeded state: a line `Entry-point run: <command>` followed by a fenced block holding the output. If "
               "you cannot run it, write `UNCONFIRMED: <entry path> not run`, naming the entry point in the brief's own "
@@ -510,6 +514,25 @@ def output_path(b):
     return (files or paths or [""])[0]
 
 
+def deliverable_problems(out):
+    """Why a seat could not write its deliverable where the brief says, so compose refuses before dispatch."""
+    if not out:
+        return ["Deliverable: names no absolute path (/... or ~/...) for the output file"]
+    if not re.search(r"\.[A-Za-z0-9]{1,5}$", os.path.basename(out)):
+        return ["Deliverable: '%s' has no file extension, so it reads as a folder or a cut-off path" % out]
+    d = os.path.dirname(out)
+    while d and not os.path.exists(d):
+        d = os.path.dirname(d)
+    if not (os.path.isdir(d) and os.access(d, os.W_OK)):
+        return ["Deliverable: the folder for '%s' cannot be made (%s is not a writable folder)" % (out, d or "/")]
+    return []
+
+
+def hook_scope(scope):
+    """True when a worker may edit hook files that every session on the machine runs."""
+    return bool(scope) and re.search(r"(^|[\s,/])(scripts/hooks|adapters/[^\s,/]+/hooks|\.claude/hooks)(/|\s|,|$)", scope) is not None
+
+
 def excerpts(b):
     out = []
     for l in lines_of(b["Inputs"]):
@@ -612,6 +635,8 @@ def cmd_compose(a):
     refusals = gate(b)
     if a.role == "worker":
         refusals += check_one_pr(b)
+    if not refusals:
+        refusals += deliverable_problems(output_path(b))
     sid = "s-%s-%s" % (dt.datetime.now().strftime("%Y%m%d-%H%M%S"), secrets.token_hex(2))
     persona_text = ""
     if a.persona:
@@ -639,7 +664,8 @@ def cmd_compose(a):
     header = "[seat %s] role=%s persona=%s provider=%s model=%s effort=%s output=%s" % (
         sid, a.role, a.persona or "none", a.provider, a.model, a.effort, out)
     entry_proof = a.role == "worker" and names_entry_point(b)
-    worker_rules = ([WORKER_RULE] + ([ENTRY_RULE] if entry_proof else [])) if a.role == "worker" else []
+    worker_rules = ([WORKER_RULE] + ([ENTRY_RULE] if entry_proof else [])
+                    + ([HOOK_RULE] if hook_scope(a.scope) else [])) if a.role == "worker" else []
     parts = [header, "",
              "# Who you are",
              (persona_text + "\n\n" if persona_text else "") +
