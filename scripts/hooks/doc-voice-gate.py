@@ -28,8 +28,9 @@ Runtime contract:
   doc-voice-gate.py --check FILE
                              judge one file now, from a shell: prints what is
                              wrong and exits 1, or says it passes and exits 0
-Scope: .md files under a `docs/` folder, or any .md whose frontmatter names a
-non-agent `reader:` (that includes a file under `.claude/`). Skips `archive/`,
+Scope: .md files under a `docs/` folder, a repo's root README.md and AGENTS.md
+(judged as developer docs unless they name another reader), or any .md whose
+frontmatter names a non-agent `reader:` (that includes a file under `.claude/`). Skips `archive/`,
 other `.claude/` files, and changelogs, RCAs and ADRs. `reader: agent` exempts
 a file outside `docs/` only; under `docs/` only the owner's list does
 (~/.claude/doc-voice-exempt.txt, one path glob per line). Fenced code and
@@ -186,6 +187,9 @@ SIGNALS = {
 TAIL = re.compile(r"^#{1,6}\s*(sources|references|appendix|evidence)\b", re.IGNORECASE | re.MULTILINE)
 # A fence may be indented under a list item and may use tildes, as in readability_core.
 FENCE = re.compile(r"^[ \t]*(```|~~~).*?^[ \t]*\1", re.DOTALL | re.MULTILINE)
+# A raw HTML block (badges, a centred logo, an inline SVG) runs from a line that opens
+# with a tag or comment to the next blank line. It is markup, not prose.
+HTML_BLOCK = re.compile(r"^[ \t]*<(?:[A-Za-z/]|!--)[^\n]*(?:\n(?![ \t]*\n)[^\n]*)*", re.MULTILINE)
 SEPARATOR_CELL = re.compile(r"^:?-+:?$")
 SKIP_NAME = re.compile(r"changelog|(^|[-_/])rca([-_./]|$)|(^|[-_/])adr([-_./]|$)", re.IGNORECASE)
 LIST_ITEM = re.compile(r"[-*+]\s|\d+[.)]\s|>\s?")
@@ -313,9 +317,23 @@ def agent_ledger(path):
     return "/.claude/output/" in path and bool(LEDGER_NAME.search(os.path.splitext(os.path.basename(path))[0]))
 
 
+ROOT_DOC_NAMES = {"readme.md", "agents.md"}
+
+
+def repo_root_doc(path):
+    """The README or AGENTS file at the top of a git repo: the first page a developer
+    or agent opens, so it is judged whatever its reader line says."""
+    if os.path.basename(path).lower() not in ROOT_DOC_NAMES:
+        return False
+    # .git is a folder in a checkout and a file in a worktree.
+    return os.path.exists(os.path.join(os.path.dirname(os.path.abspath(path)), ".git"))
+
+
 def in_scope(path, text):
     if skippable(path) or agent_ledger(path):
         return False
+    if repo_root_doc(path):
+        return True
     reader = reader_of(text)
     under_docs = "/docs/" in path
     if reader is not None and reader.startswith("agent"):
@@ -340,10 +358,11 @@ def cited(path, reply):
 
 
 def body_of(text, keep_tail=False):
-    """The text a reader reads, without front matter, code, and the final Sources
-    section, which is the right home for ids and file:line (keep_tail=True keeps it)."""
+    """The text a reader reads, without front matter, code, raw HTML blocks, and the final
+    Sources section, which is the right home for ids and file:line (keep_tail=True keeps it)."""
     text = FRONT.sub("", text, count=1)
     text = FENCE.sub("", text)
+    text = HTML_BLOCK.sub("", text)
     if keep_tail:
         return text
     tails = list(TAIL.finditer(text))
