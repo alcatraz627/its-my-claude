@@ -43,3 +43,8 @@ emits it into every brief.
 
 You are composing an `Agent` prompt and cannot point at each of the five clauses in
 it.
+
+## Full wording of lines shortened in the always-loaded rule (2026-12-18)
+
+- **Read receipts, when the brief names a guide, file or link to read.** "Open your report with a read receipt for each named source: one line quoted from it, or `NOT OPENED: <reason>`. A missing receipt makes the report incomplete." `seat` records the sources, and `seat land` rejects a receipt that is missing, says NOT OPENED, or quotes a line the source lacks. The parent sends back a report that skipped one instead of using it (owner, 2026-12-11: agents skipped guides they were told to read, then excused it in the audit).
+- **Outside a skill, build the prompt with `seat`** (`~/.claude/scripts/seats/seat template`, then `seat compose BRIEF --role R --model M`): it adds the five clauses, persona, role rules and standing constraints, refuses a thin brief, and records the seat. After it lands: `seat feedback ID`. A raw unseated dispatch only warns (owner ruling, 2026-10-10).

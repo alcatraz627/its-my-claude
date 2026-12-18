@@ -101,3 +101,11 @@ You're about to type "done"/"works"/"passing" and the last thing you actually
 ## Related
 - `rules/testing.md`: scale-to-task ladder · `rules/testing-patterns.md`: `[collect-not-run]`, `[declared-ready]`
 - Atone lineage: `bash ~/.claude/scripts/atone.sh search declared-ready`
+
+## Full wording of lines shortened in the always-loaded rule (2026-12-18)
+
+- **Collect ≠ run.** Never call a suite green off a collect.
+- **A cached re-run is one run.** Bust the cache or vary the key before counting a repeat.
+- **Mark the un-exercisable honestly:** `UNCONFIRMED: <reason>`, never a checkmark. A run through a stand-in (a rehearsal script, a log line, a copy of the config, another environment) leaves the real entry point unexercised; name it the same way: `UNCONFIRMED: <the path the owner uses> not run`.
+- **A command you hand the owner to run is exercised first** (a dry run, `--help`, a read of the same resource, or the `vg` verb). If it cannot be run from here, take its flags from the same subcommand used elsewhere in the repo (grep first) or from its `--help`, never from memory, and mark it `UNCONFIRMED: not run`. A `<placeholder>` left in it breaks it in zsh. The Stop hook `owner-ask-content-stop.py` adds a note (never a block) when a shell fence holds one, or a gcloud `add-iam-policy-binding` with no `--condition`.
+- Scale the run to the change (typo → syntax check; transform → smoke test with real data). Enforcement: `declared-ready-stop.sh`, armed (owner, 2026-10-19: keep it armed). It blocks a done-claim with no run behind it once per claim, then demotes to a soft note. Mute it only with `touch ~/.claude/.no-declared-ready-gate`; the SessionStart brief lists muted gates.

@@ -119,3 +119,8 @@ These never inherit prior approval. Confirm for every invocation, naming the tar
 ## Command & gh cheatsheet
 
 Full command examples and `gh` usage patterns live in **[`features/git-commands.md`](../features/git-commands.md)**: load it on demand when user is actively working with git/gh.
+
+## Full wording of lines shortened in the always-loaded rule (2026-12-18)
+
+- `gh repo create --public` by default, **except the versable-git org: every repo there is private** (owner, 2026-08-21). A public repo there is also silently cut off from the org's private reusable CI workflows. `guard-repo-visibility.sh` blocks a public create there; audit with `gh repo list versable-git --visibility public`.
+- Where a PR stands is one word from `gcc-gh status <pr>` (CLEAR, FINDINGS_OPEN, NO_VERDICT…); say that word, never a softer one. Merges are held to it. Also `gcc-gh ci <pr>` for failed checks with their log, `review <pr>` for findings, `deploy <pr>` before saying live, `checks` for every check and its level. Plain `gh` stays fine for the rest. Guide: `features/gcc-gh.md`.

@@ -8,7 +8,7 @@ related:
   - rules/README.md
 tier: 0
 category: rules
-updated: 2026-12-04
+updated: 2026-12-18
 stale_after_days: 365
 ---
 
@@ -16,7 +16,7 @@ stale_after_days: 365
 
 65 rules in `rules/`: 36 scoped, 29 always-on.
 DERIVED from each rule's frontmatter; regenerate with `bash ~/.claude/scripts/rules-index.sh`.
-Regenerated 2026-12-04 19:44.
+Regenerated 2026-12-18 21:56.
 
 ## Scoped rules: not in your context
 
@@ -38,7 +38,7 @@ rule also loads by itself when you touch a matching file; the rest never load un
 | `env-var-config-pattern` | env var · configuration · "process.env" · "os.getenv" · "os.environ" · autoloads on *.ts *.tsx *.js *.jsx *.py +2 | Before adding a raw env var read, grep how existing vars are read in the project. Route through the central config module or schema if one exists |
 | `error-classification` | error handling · cause routing · "err.message.match" · "cause_message" · "includes(" · autoloads on *.ts *.tsx *.js *.jsx *.py | Never regex-match a string error message to drive selector logic. Propagate a structured code instead |
 | `flag-coupled-dependencies` | scope · "drop" · "simplify" · "remove" | When the user says drop X and something they want to keep depends on X, push back on that piece before accepting the broader simplification |
-| `github-agent-marker` | github comments · agent attribution · `gh` · "comment on the PR" | Every comment posted to GitHub under the owner's account carries the owner's attribution marker near the top |
+| `github-agent-marker` | github comments · agent attribution · `gh` · "comment on the PR" | Every comment posted to GitHub under the owner's account carries the owner's attribution marker near the top, "> Generated via a 🤖 on @<gh-user> machine |
 | `helper-return-type-assumption` | helper call · type assumption · ".isoformat()" · "helper return" | Before calling a method on a helper's return value, grep the helper's definition. Don't assume its shape |
 | `human-note-preferences` | comments · "NOTE(by human)" · "HACK" | Code marked NOTE(by human), HACK, or IMPORTANT is a deliberate, tested choice: never override it silently; ask first with reasoning, then verify the result |
 | `js-escape-sequences-in-template-literals` | template literals · server side rendering · "renderPage" · "backtick" · "inline script" · autoloads on *.ts *.tsx *.js *.jsx *.mjs +1 | JS inside server-side backtick template literals needs DOUBLE escapes; `node --check` won't catch it, so verify in a real browser |
@@ -79,7 +79,7 @@ rule also loads by itself when you touch a matching file; the rest never load un
 | `goal-statement-on-starting-work` | Every agent hands the owner a `/goal <text>` paste line whenever it starts something, before the work, not after |
 | `grep-scope-before-claiming-absence` | Grep the FULL relevant tree (not just one subdir) before claiming a module/function/helper doesn't exist or proposing to create one |
 | `invariant-graduation` | "X stays / X unaffected / only threading needed" claims in plans, design docs, and reports must immediately become a verification task + a Standing-constraints checkpoint |
-| `literal-request-over-intent` | A request names a goal; the wording is a sample of it, not its boundary. Seven shapes with distinct tells |
+| `literal-request-over-intent` | A request names a goal; the wording is a sample of it, not its boundary. Eight shapes with distinct tells, one precheck, one escape hatch |
 | `model-tier-routing` | Smallest adequate lane, a Model Plan for sub-agent plans, no model switch without confirmation |
 | `never-halt-on-authority-you-hold` | Never halt on authority you already hold. Six atone slugs, 14 events in 21 days: a go already given, naming the next work |
 | `never-modify-anthropic-credentials` | NEVER set/modify/rotate/unset the Anthropic API key or any global-blast-radius credential. A bad value crashes EVERY Claude instance at once |
@@ -91,7 +91,7 @@ rule also loads by itself when you touch a matching file; the rest never load un
 | `pushback-and-self-criticism` | One doctrine for disagreement. Run the checks a self-critical reply names before sending it; never prescribe softer agreement; contradict a false load-bearing premise |
 | `shell` | Inline commands run zsh (never name a var `path`); trash not rm; no Glob from ~/; non-interactive flags |
 | `structural-claim-without-reading-code` | Before asserting how a subsystem works (authority, data flow, hot path), name the file:line that proves it, or read the code first |
-| `subagent-dispatch-prompt` | Every sub-agent dispatch prompt carries five clauses. They are a model pin, no nested seats, a scope close, an output path written before returning |
+| `subagent-dispatch-prompt` | Every sub-agent dispatch prompt carries five clauses, six when it names something to read. They are a model pin, no nested seats, a scope close |
 | `testing` | Test every non-trivial change scaled to task size; clean-slate checklist; verify each change independently |
 | `todo-discipline` | Live todos live in the Task tool, the agent's checklist FOR THIS SESSION and what the TUI shows |
 | `ui-visual-verification` | A UI claim is verified only by a rendered image read as a person would: describe the whole frame before answering any prepared question |

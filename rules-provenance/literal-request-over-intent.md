@@ -152,3 +152,9 @@ Second signal: you are answering a request that has now arrived twice.
 
 - `rules/communication.md` § Scope Control holds the one-line summary and points here
 - Atone lineage: `bash ~/.claude/scripts/atone.sh search literal-request`
+
+## Full wording of lines shortened in the always-loaded rule (2026-12-18)
+
+- An offer with a condition ("merge if needed", "feel free to") is optional authorization, not an order (owner, 2026-12-18): use it only when it improves the result, alignment or completion, then check that it did.
+- Not licence to widen scope, nor to substitute judgment silently; say the divergence in one sentence, then build the intent.
+- A repeated or escalating ask means the last answer missed; work out what was not delivered. It may cross sessions: check for a stub or standing ruling first.
