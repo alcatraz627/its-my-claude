@@ -81,6 +81,15 @@ quiet "six images passes quietly" "$(run n2 "$UI" "gh pr create --body \"${seven
 
 # Diffs with no screen in them, and commands that open no pull request.
 quiet "a docs-only diff stays quiet" "$(run d1 "$DOCS" 'gh pr create --fill')"
+
+# --head names a branch that is not checked out here (a worktree branch opened from another folder).
+MIX=$(repo mix notes/readme.md)
+git_in "$MIX" checkout -b ui-work main
+mkdir -p "$MIX/src/pages"; echo x > "$MIX/src/pages/home.html"
+git_in "$MIX" add -A; git_in "$MIX" commit -m ui
+git_in "$MIX" checkout feature
+refuses "--head names the pull request's branch, not the one checked out" "$(run k1 "$MIX" 'gh pr create --head ui-work --base main --fill')"
+quiet "and a docs branch named by --head stays quiet" "$(run k2 "$UI" 'gh pr create --head main --base main --fill')"
 quiet "a test file under pages stays quiet" "$(run d2 "$TESTS" 'gh pr create --fill')"
 quiet "plain JS elsewhere stays quiet" "$(run d4 "$UTIL" 'gh pr create --fill')"
 quiet "a command that is not a pull request stays quiet" "$(run e1 "$UI" 'git status')"
@@ -131,6 +140,8 @@ quiet "MCP create with no head stays quiet" "$(runm m4 "$UI" $CREATE '{"owner":"
 quiet "MCP create with no owner stays quiet" "$(runm m5 "$UI" $CREATE '{"repo":"demo","head":"feature","base":"main","body":"x"}')"
 quiet "another GitHub MCP tool stays quiet" "$(runm m6 "$UI" mcp__github__get_pull_request '{"owner":"acme","repo":"demo","pull_number":3}')"
 refuses "MCP create for another repo asks GitHub, and a UI file there is refused" "$(runm m7 "$UI" $CREATE '{"owner":"other","repo":"app","head":"feature","base":"main","body":"x"}' UI_PR_NUDGE_GH="$T/gh-ui")"
+refuses "gh -R another repo --head asks GitHub, and a UI file there is refused" "$(run k3 "$UI" 'gh pr create -R other/app --head feature --base main --fill' UI_PR_NUDGE_GH="$T/gh-ui")"
+quiet "and a docs file there is not, whatever this checkout holds" "$(run k4 "$UI" 'gh pr create -R other/app --head feature --base main --fill' UI_PR_NUDGE_GH="$T/gh-docs")"
 quiet "and a docs file there is not" "$(runm m8 "$UI" $CREATE '{"owner":"other","repo":"app","head":"feature","base":"main","body":"x"}' UI_PR_NUDGE_GH="$T/gh-docs")"
 refuses "MCP update that rewrites the body of a UI pull request is refused" "$(runm m9 "$DOCS" $UPDATE '{"owner":"acme","repo":"demo","pull_number":12,"body":"x"}' UI_PR_NUDGE_GH="$T/gh-ui")"
 quiet "MCP update whose body carries an image passes" "$(runm m10 "$DOCS" $UPDATE '{"owner":"acme","repo":"demo","pull_number":12,"body":"![a](https://x.test/a.png)"}' UI_PR_NUDGE_GH="$T/gh-ui")"

@@ -106,14 +106,36 @@ $(cat "$body_file")"
       files=$(gh_run pr diff "$explicit" --name-only)
     else
       base=$(printf '%s' "$cmd" | rg -o -- '(--base|-B)[ =]\S+' 2>/dev/null | head -1 | sed -E 's/^(--base|-B)[ =]//')
-      ref=""
-      for cand in ${base:+"origin/$base"} ${base:+"$base"} "origin/HEAD" "origin/main" "origin/master" "main" "master"; do
-        if git -C "$cwd" rev-parse --verify --quiet "$cand" >/dev/null 2>&1; then ref=$cand; break; fi
-      done
-      [ -n "$ref" ] || exit 0
-      files=$(git -C "$cwd" diff --name-only "$ref"...HEAD 2>/dev/null)
+      # --head and -R name a pull request that need not be this checkout's branch (a worktree
+      # branch opened from another folder), so the diff is base...head, not base...HEAD.
+      head_opt=$(printf '%s' "$cmd" | rg -o -- '(--head|-H)[ =]\S+' 2>/dev/null | head -1 | sed -E 's/^(--head|-H)[ =]//')
+      head_opt=${head_opt#*:}
+      repo_opt=$(printf '%s' "$cmd" | rg -o -- '(--repo|-R)[ =]\S+' 2>/dev/null | head -1 | sed -E 's/^(--repo|-R)[ =]//')
+      here=1
+      if [ -n "$repo_opt" ] && git -C "$cwd" remote -v 2>/dev/null | rg -q 'github\.com' \
+         && ! git -C "$cwd" remote -v 2>/dev/null | rg -qi -- "[:/]${repo_opt}(\.git)?\s"; then here=0; fi
+      ref="" tip=""
+      if [ "$here" = 1 ]; then
+        for cand in ${base:+"origin/$base"} ${base:+"$base"} "origin/HEAD" "origin/main" "origin/master" "main" "master"; do
+          if git -C "$cwd" rev-parse --verify --quiet "$cand" >/dev/null 2>&1; then ref=$cand; break; fi
+        done
+        for cand in ${head_opt:+"origin/$head_opt"} ${head_opt:+"$head_opt"}; do
+          if git -C "$cwd" rev-parse --verify --quiet "$cand" >/dev/null 2>&1; then tip=$cand; break; fi
+        done
+        [ -z "$head_opt" ] && tip=HEAD
+      fi
+      if [ -n "$ref" ] && [ -n "$tip" ]; then
+        files=$(git -C "$cwd" diff --name-only "$ref"..."$tip" 2>/dev/null)
+      elif [ -n "$head_opt" ]; then
+        slug=${repo_opt:-$(gh_run repo view --json nameWithOwner --jq .nameWithOwner)}
+        [ -n "$base" ] || base=$(gh_run api "repos/$slug" --jq .default_branch)
+        [ -n "$slug" ] && [ -n "$base" ] || exit 0
+        files=$(gh_run api "repos/$slug/compare/$base...$head_opt" --jq '.files[].filename')
+      else
+        exit 0
+      fi
     fi
-    branch=$(git -C "$cwd" rev-parse --abbrev-ref HEAD 2>/dev/null)
+    branch=${head_opt:-$(git -C "$cwd" rev-parse --abbrev-ref HEAD 2>/dev/null)}
     ;;
   mcp__github__create_pull_request|mcp__github__update_pull_request)
     mowner=$(printf '%s' "$input" | jq -r '.tool_input.owner // empty' 2>/dev/null)

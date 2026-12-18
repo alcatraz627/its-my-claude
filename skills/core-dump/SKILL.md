@@ -717,7 +717,11 @@ one through for a set time before you close:
 python3 ~/.claude/scripts/keepwarm/keepwarm.py expect --kind seat|job|monitor|ipc|cron --match "<task id, seat name or peer alias>" --for 60m
 ```
 
-Skip it when nothing is worth collecting. It only opens the gate for that wake; it never
+Before you close, name every background job or seat still running from this session
+(the task list and the seats you dispatched), and run the line above once for each
+one whose result you will read. A watcher job left running with no expect entry has
+its report held, and the result never wakes the session. Skip it when nothing is
+worth collecting. It only opens the gate for that wake; it never
 keeps the session warm. Pings are decided separately (owner, 2026-12-11). Name it in
 the box's `note` row when you set one.
 

@@ -177,7 +177,9 @@ marked missed and the quiz moves on.
 `quiz.py report <dir>` writes and prints `map.md`: held (never wrong), shaky
 (wrong before, right last), retry due (wrong once), missed (wrong twice), and up
 to three slices to read, each the one behind the question actually missed, ranked by
-how many chunks depend on them. No percentage. Show it in full. If a workspace
+how many chunks depend on them. No percentage. Show it in full, pasted into the
+reply as plain markdown and never inside a code fence, so the table renders and the
+owner does not see raw pipes. If a workspace
 notes file is open, add one line pointing at the record folder.
 
 A later `/quiz` on the same artifact offers "retest the missed chunks only" when

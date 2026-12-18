@@ -96,6 +96,16 @@ lockdown so the text reads naturally.
 Pick by asking what a misreading costs. High cost and an acting reader means
 strict. A reader who is deciding or orienting means flavored.
 
+On a doc the owner has already reviewed, flavored mode edits nothing by default.
+It returns a suggestion table with the columns section, before, after, kind and
+why. Kind is either fact fix or style. List contradiction and fact fixes apart
+from style tightening, so the owner can apply them alone. Before suggesting
+anything, read the doc's preserve list: bold lead-ins, labelled bullets, formats
+the owner asked for, and text quoted in recent rulings. A suggestion never touches
+a preserved item. Put the same list in the brief when a sub-agent runs the pass.
+Rewrite in place only when the owner asks, or when the doc is your own unreviewed
+draft.
+
 ## Two limits. Read these before running the skill
 
 **The accepted corpus outranks this skill.** When a target surface has a
