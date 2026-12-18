@@ -1997,7 +1997,9 @@ describe('counts, seat output and the wire log (the mod is off in all of these)'
     expect(r.text).toBe('[output file: /out/a.md, 0 B]\nfailed halfway')
   })
 
-  test('the output path is the first absolute file after "write" or "output", never an input, a URL or a bare name', () => {
+  test('the output path is the absolute file closest after "write" or "output", never an input, a URL or a bare name', () => {
+    // "your output file" named early, a source path next, the real target later (18 Dec).
+    expect(outputPathIn('Do not change any file except your output file.\n\nSources to sweep:\n1. ~/.claude/proposals.jsonl via the list verb.\n- Write your report to /r/inventory.md BEFORE returning.')).toBe('/r/inventory.md')
     expect(outputPathIn('Read /in/spec.md then write the audit to ~/out/audit.md.')).toBe('/Users/alcatraz627/out/audit.md')
     expect(outputPathIn('Output path (write before returning): /out/x.json')).toBe('/out/x.json')
     expect(outputPathIn('Output notes: https://example.com/page.html and a bare report.md')).toBeNull()

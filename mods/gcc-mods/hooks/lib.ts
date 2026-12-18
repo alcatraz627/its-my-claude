@@ -485,19 +485,22 @@ export function appendWire(base: unknown, rows: WireRow[], cap = 500, keep = 8):
 
 // Seat output files, for the parent's report.
 
-// The file a dispatch prompt says the agent writes: the first absolute path
-// with an extension within 200 characters after "write" or "output". A URL or
-// a bare file name is not one.
+// The file a dispatch prompt says the agent writes: of the absolute paths with
+// an extension within 200 characters after "write" or "output", the one closest
+// to its word. A URL or a bare file name is not one.
 const ABS_FILE = /(?<![\w:./~-])(?:~|\/)[\w.@+%\-/]+\.[A-Za-z0-9]{1,8}\b/
 export function outputPathIn(prompt: string): string | null {
   // The word must stand alone: "output" inside a path such as .claude/output/x is not
   // an instruction, and reading on from it returned a cut-off path (11 Dec 2026).
+  // Closest wins because a brief often says "your output file" well before naming
+  // it, and the first path after that mention is usually a source to read.
+  let best: { gap: number; path: string } | null = null
   for (const k of prompt.matchAll(/(?<![\w./~-])(?:write|writes|written|output)\b(?![/.\w-])/gi)) {
     const from = k.index! + k[0].length
     const hit = prompt.slice(from, from + 200).match(ABS_FILE)
-    if (hit) return abs(hit[0])
+    if (hit && (!best || hit.index! < best.gap)) best = { gap: hit.index!, path: hit[0] }
   }
-  return null
+  return best ? abs(best.path) : null
 }
 
 export function fileSize(n: number): string {
