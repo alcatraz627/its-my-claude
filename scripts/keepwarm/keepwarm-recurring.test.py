@@ -1067,17 +1067,43 @@ if os.path.exists(task_file):
 
 # The other ledger sources, each read by itself. A decision page counts only for the session that handed it over.
 pages = os.path.join(T, "pages")
-for slug, project in (("mine-page", "/tmp/proj"), ("their-page", "/tmp/other")):
+for slug, session, project in (("mine-page", "ledger-src", "/tmp/proj"),
+                               ("mine-friendly", "csync-catch-4e", "~/tmp/elsewhere"),
+                               ("sibling-page", "other-3c", "/tmp/proj"),
+                               ("sibling-tilde", "other-3c", "~/tmp/proj"),
+                               ("their-page", "other-3c", "/tmp/other")):
     os.makedirs(os.path.join(pages, slug))
-    json.dump({"origin": {"session": "x", "project": project}}, open(os.path.join(pages, slug, "config.json"), "w"))
+    json.dump({"origin": {"session": session, "project": project}}, open(os.path.join(pages, slug, "config.json"), "w"))
 dp_stub = os.path.join(T, "dp.sh")
-open(dp_stub, "w").write("#!/bin/bash\nprintf 'mine-page\\ntheir-page\\n'\n")
+open(dp_stub, "w").write("#!/bin/bash\nprintf 'mine-page\\nmine-friendly\\nsibling-page\\nsibling-tilde\\ntheir-page\\n'\n")
 K.DP_SH, K.DP_REG = dp_stub, pages
 K.ipc_owed = lambda sid: False   # never the owner's live broker
+real_aliases = K.session_aliases
+K.session_aliases = lambda sid: ["csync-catch-4e"]   # never the owner's live roster
 items = K.ledger("ledger-src", {"cwd": "/tmp/proj", "bg_jobs": ["make build"]})
-expect("a decision page of this project is on the ledger", any("mine-page" in i for i in items))
+expect("a decision page stored under the session's UUID is on the ledger", any("mine-page" in i for i in items))
+expect("a page stored under the session's friendly id is too, whatever its project", any("mine-friendly" in i for i in items))
+expect("a sibling session's page in the same project is not, in either path spelling",
+       not any("sibling-page" in i or "sibling-tilde" in i for i in items))
 expect("another project's page is not", not any("their-page" in i for i in items))
 expect("a running job is", "job running: make build" in items)
+K.session_aliases = lambda sid: []
+expect("with no friendly id to read, only the UUID's pages count",
+       [i.split()[2] for i in K.ledger("ledger-src", {"cwd": "/tmp/proj"}) if "decision page" in i] == ["mine-page"])
+fake_bin = os.path.join(T, "fakebin")
+os.makedirs(fake_bin)
+roster = {"peers": [{"sessionId": "u-1", "aliases": ["a-1", "a-2"]}, {"sessionId": "u-2", "aliases": ["b-1"]},
+                    {"sessionId": "svc:x", "aliases": ["x"]}, "junk", {"aliases": None}]}
+open(os.path.join(fake_bin, "claude-ipc"), "w").write("#!/bin/bash\ncat <<'EOF'\n%s\nEOF\n" % json.dumps(roster))
+os.chmod(os.path.join(fake_bin, "claude-ipc"), 0o755)
+real_path = os.environ["PATH"]
+os.environ["PATH"] = fake_bin + os.pathsep + real_path
+expect("the friendly ids come from this session's roster row alone", real_aliases("u-1") == ["a-1", "a-2"] and real_aliases("u-2") == ["b-1"])
+expect("a session the roster does not know has none, and so does a malformed row", real_aliases("nope") == [] and real_aliases("") == [])
+os.environ["PATH"] = real_path
+os.environ["PATH"] = os.path.join(T, "empty-bin") + os.pathsep + "/usr/bin" + os.pathsep + "/bin"
+expect("with no claude-ipc at all there are none", real_aliases("u-1") == [])
+os.environ["PATH"] = real_path
 K.DP_SH = ""
 expect("an empty ledger is empty", K.ledger("ledger-src", {"cwd": "/tmp/proj"}) == [])
 expect("a job the Stop input shows running is kept for the cron path, an endless one is not",
@@ -1094,7 +1120,12 @@ K.PROJECTS_DIR = ENV["KEEPWARM_PROJECTS_DIR"]
 for text, hit in (("no-core-dumps-drive-through-compaction", True), ("never dump unasked, that wake included", True),
                   ("Don't core-dump on your own", True), ("do not dump the session", True),
                   ("Sessions always end in a core-dump; compaction is never a keep-warm step", False),
-                  ("User relies on /catchup and /core-dump for long sessions", False)):
+                  ("User relies on /catchup and /core-dump for long sessions", False),
+                  ("feedback-no-premature-core-dumps", True), ("never write a core dump unasked", True),
+                  ("Always core-dump at the end, never skip the core dump", False), ("never forget to run core-dump", False),
+                  ("do not skip core-dump before ending", False), ("feedback_never-skip-core-dump", False),
+                  ("no more than one core dump per day is fine", False), ("never run a heap dump in prod", False),
+                  ("never heap dump the server", False)):
     expect("memory wording %r %s" % (text[:40], "forbids" if hit else "does not forbid"), bool(K.NO_DUMP_MEMORY.search(text)) is hit)
 
 
@@ -1124,6 +1155,18 @@ os.unlink(os.path.join(mem, "feedback_dumps.md"))
 text = declared_done_dump("recent-0", typed_ago=10)
 expect("the owner wrote 10 minutes ago: no dump, a warm tick", "core-dump" not in text and "keeps the cache warm" in text)
 expect("and the hold is logged", any(e["ev"] == "dump-held" for e in events("recent-0")))
+# A closed usage gate means no more pings, so the owner-recent hold may not turn its dump into one.
+gate_run(10, 95, int(time.time()) + 3600)
+begin("recent-g")
+out = fire("recent-g", away=30, cache=45, typed_ago=30)
+expect("gate closed, the owner wrote 30 minutes ago: neither a ping nor a dump",
+       ctx(out) == "" and not state("recent-g").get("dump_asked") and state("recent-g")["wakes"] == 0)
+expect("and the log says it waited on the owner, not that it warmed",
+       any(e["ev"] == "wait" and "owner wrote" in e["why"] for e in events("recent-g")) and not any(e["ev"] == "wake" for e in events("recent-g")))
+begin("recent-g2")
+expect("the same closed gate an hour and a half after they wrote writes the dump",
+       "full /core-dump" in ctx(fire("recent-g2", away=100, cache=45, typed_ago=90)))
+gate_run(10, 10, int(time.time()) + 3600)
 expect("while the same order 90 minutes after they wrote goes through", "full /core-dump" in declared_done_dump("recent-1", typed_ago=90))
 begin("recent-2")
 set_state("recent-2", hint={"done": True, "at": time.time()})

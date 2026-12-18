@@ -240,7 +240,7 @@ Each guard exists because a session was dumped too early. The incidents are unde
 | A busy session gets no chosen dump | a running job or open ipc ask turns a chosen dump into a warm tick |
 | A wake reads the ledger | open work means the wake names it, and never allows a bare "warm" |
 | A no-dump memory ends the order | a project memory saying "never dump" stops the dump, and the session ends |
-| A dump waits an hour after the owner wrote | a chosen dump within 60 minutes of their last typed message is a warm tick |
+| A dump waits an hour after the owner wrote | a chosen dump within 60 minutes of their last typed message is a warm tick, or a wait when the usage gate ordered it |
 | The dump text says why now | the agent may decline in one line if its own work is running |
 | Each window has an off switch | a window switched off in Switchboard no longer gates |
 | A dump counts once it ran | proven by the checkpoint index row or the skill call |
@@ -288,8 +288,10 @@ warm while a PR drifted into a conflict). It lists:
 
 - this session's task rows that are pending or in progress,
 - decision pages handed to the owner and not cleared (`decision-page.sh pending list`),
-  counted only when the page's `origin` names this session or its project folder, since that
-  list is shared by every session,
+  counted only when the page's `origin.session` is this session's UUID or a friendly id it
+  registered with ipc (`session_aliases()`, read from `claude-ipc peers --by-session`), since that
+  list is shared by every session. Pages store the friendly id, not the UUID. The project is never
+  matched, so a sibling session in the same folder does not see the page,
 - background jobs the last Stop hook saw running (`bg_jobs`, the same filter as busy), a seat
   included,
 - an ipc ask the session owes.
@@ -304,7 +306,8 @@ since the last turn's end still shows until the next turn, as it does for busy.
 Before any dump or mini dump is ordered, `dump_ban()` reads the project's memory folder
 (`~/.claude/projects/<project>/memory/`, found from the transcript path, else from the working
 directory). A `feedback*.md` file whose name or description says no, never or don't, then a
-dump (`NO_DUMP_MEMORY`), forbids it. The session stops with `dump-banned` in the log, because a
+dump (`NO_DUMP_MEMORY`), forbids it. A ban word followed by skip, forget, lose or miss is a demand
+to dump, and a heap, thread or memory dump is another kind of dump, so neither counts. The session stops with `dump-banned` in the log, because a
 dump that would have been the last act is not worth another ping. An `/away` the owner gave is
 an ask, so it is not stopped by the memory. The memory's body is never read.
 
@@ -312,7 +315,9 @@ an ask, so it is not stopped by the memory. The memory's body is never read.
 
 `typed_at` is set when the owner's own prompt arrives, never by a job report, a wake or a
 hand-stop. A dump ordered less than `RECENT_OWNER_MIN` (60) minutes after it becomes a warm tick
-and logs `dump-held`. Not held: an `/away`, a window dump and the near-auto-compact dump, since
+and logs `dump-held`. A dump ordered by a closed usage gate is the exception: no ping is worth
+paying for then, so it becomes a wait (no turn, look again later) with the same `dump-held` log,
+and the dump comes once the hour has passed. Not held: an `/away`, a window dump and the near-auto-compact dump, since
 the owner asked for the first and the other two have no other way out. The busy half of this
 (a live job or seat) is the existing rule above, up to the ping cap.
 

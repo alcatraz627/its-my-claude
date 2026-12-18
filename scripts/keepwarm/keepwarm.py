@@ -468,8 +468,13 @@ BAN_WHY = "no-dump memory in this project"
 RECENT_OWNER_MIN = 60
 # The dumps nothing may hold back: the owner asked for them, or the window or context leaves no other way.
 UNHELD_DUMPS = (AWAY_WHY, WINDOW_WHY, COMPACT_WHY)
-# A feedback memory whose name or description says "no core dumps", "never dump", "don't core-dump".
-NO_DUMP_MEMORY = re.compile(r"(?<![a-z])(?:no|never|don'?t|do[ _-]not)[\s_-]+(?:[\w']+[\s_-]+){0,3}?(?:core[\s_-]?)?dumps?\b", re.I)
+# A feedback memory whose name or description bans dumping: a ban word, then at most two
+# filler words, then "dump" or "core-dump". A filler that turns it into a demand to dump
+# ("never skip the core dump") or names another kind of dump ("never run a heap dump") breaks the match.
+NO_DUMP_MEMORY = re.compile(
+    r"(?<![a-z])(?:no|never|don'?t|do[ _-]not)[\s_-]+"
+    r"(?:(?!(?:skip|forget|lose|miss|omit|neglect|fail|stop|heap|thread|memory|db))[\w']+[\s_-]+){0,2}"
+    r"(?:core[\s_-]?)?dumps?\b", re.I)
 PROJECTS_DIR = os.environ.get("KEEPWARM_PROJECTS_DIR") or os.path.join(HOME, ".claude", "projects")
 # Decision pages "handed off, awaiting the human". A test names its own, and otherwise reads none.
 DP_SH = os.environ.get("KEEPWARM_DP_SH") or ("" if "KEEPWARM_DIR" in os.environ else
@@ -1231,11 +1236,32 @@ def short(text, size=60):
     return text if len(text) <= size else text[:size - 1].rstrip() + "..."
 
 
+def session_aliases(sid):
+    """The friendly ids this session registered with claude-ipc, or [] when they cannot be read.
+
+    Decision pages record the friendly id of the session that made them, never its UUID, so
+    this is how a wake recognises its own pages.
+    """
+    exe = shutil.which("claude-ipc")
+    if not exe or not sid:
+        return []
+    try:
+        out = subprocess.run([exe, "peers", "--by-session"], capture_output=True, text=True, timeout=5).stdout
+        peers = json.loads(out).get("peers") or []
+    except (OSError, subprocess.SubprocessError, ValueError, AttributeError):
+        return []
+    for peer in peers:
+        if isinstance(peer, dict) and peer.get("sessionId") == sid:
+            return [a for a in peer.get("aliases") or [] if isinstance(a, str)]
+    return []
+
+
 def pending_pages(sid, st):
     """Slugs of decision pages this session handed to the owner and nobody has cleared.
 
-    The shared pending list holds every session's pages, so a page counts only when its
-    origin names this session or this session's project folder.
+    The shared pending list holds every session's pages, so a page counts only when its origin
+    names this session, by its UUID or a friendly id it registered. Never by project: a sibling
+    session in the same folder would then be told to answer this session's page.
     """
     if not DP_SH or not os.path.exists(DP_SH):
         return []
@@ -1243,16 +1269,18 @@ def pending_pages(sid, st):
         out = subprocess.run(["bash", DP_SH, "pending", "list"], capture_output=True, text=True, timeout=10).stdout
     except (OSError, subprocess.SubprocessError):
         return []
+    slugs = [line.strip() for line in out.splitlines() if line.strip() and " " not in line.strip()]
+    if not slugs:
+        return []
+    mine_ids = ({sid, sid[:8]} | set(session_aliases(sid))) - {""}
     mine = []
-    for slug in (line.strip() for line in out.splitlines()):
-        if not slug or " " in slug:
-            continue   # a blank, or the "no pages awaiting an answer" line
+    for slug in slugs:
         try:
             with open(os.path.join(DP_REG, slug, "config.json")) as f:
                 origin = json.load(f).get("origin") or {}
         except (OSError, ValueError, AttributeError):
             continue
-        if origin.get("session") in (sid, sid[:8]) or (st.get("cwd") and origin.get("project") == st.get("cwd")):
+        if origin.get("session") in mine_ids:
             mine.append(slug)
     return mine
 
@@ -1537,8 +1565,9 @@ def hold_dump(sid, st, inp, action, why, record=True):
 
     A project memory that forbids unasked dumps ends the asking, since the session is then
     not worth another ping (stop). A dump within an hour of the owner's last typed message
-    becomes a warm tick, because they may still be working here. Dumps the owner asked for,
-    or that the window or the context forces, are never held.
+    becomes a warm tick, because they may still be working here, except one ordered by a closed
+    usage gate, which waits instead: no ping is worth paying for then. Dumps the owner asked
+    for, or that the window or the context forces, are never held.
     """
     if action not in ("dump", "mini") or why == AWAY_WHY:
         return action, why
@@ -1551,7 +1580,8 @@ def hold_dump(sid, st, inp, action, why, record=True):
     if typed and why not in UNHELD_DUMPS and (now_s() - typed) / 60.0 < RECENT_OWNER_MIN:
         if record:
             log(sid, "dump-held", why=why, typed_min=round((now_s() - typed) / 60))
-        return "warm", "the owner wrote less than %d minutes ago" % RECENT_OWNER_MIN
+        # A closed gate means no pings at all, so the hold waits instead of warming.
+        return ("wait" if why == GATE_WHY else "warm"), "the owner wrote less than %d minutes ago" % RECENT_OWNER_MIN
     return action, why
 
 
