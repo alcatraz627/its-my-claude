@@ -254,9 +254,9 @@ def settle(at, cfg, tuesday):
     if not os.environ.get("GCC_SCHED_META") or snoozed(at, cfg) or minutes_late(at, cfg, tuesday) < LATE_MIN:
         return
     start = (at + dt.timedelta(seconds=SETTLE_S)).strftime("%H:%M")
+    # The body is what `zterminal inbox run` starts: running the day now. Skipping is `gcc-daily snooze`.
     subprocess.run([sys.executable, INBOX, "add", "Daily run: starts at %s" % start, "--key", "daily-run-" + at.date().isoformat(),
-                    "--source", "gcc-daily", "--body=The Mac was off or asleep at the usual time.\nTo start now: ~/.claude/scripts/daily-run/gcc-daily run\nTo skip today: ~/.claude/scripts/daily-run/gcc-daily snooze %s"
-                    % (at.date() + dt.timedelta(days=1)).isoformat()], capture_output=True, text=True)
+                    "--source", "gcc-daily", "--body=%s run" % os.path.realpath(__file__)], capture_output=True, text=True)
     time.sleep(SETTLE_S)
 
 
@@ -379,13 +379,15 @@ def tell(at, jobs, ran):
     table = ["| Job | Result | Detail |", "|---|---|---|"] + [
         "| %s | %s | %s |" % (j["says"], words.get(r["state"], r["state"]), str(r.get("reason") or "").replace("|", "/")) for j, r in rows]
     logs = ["- %s: `%s`" % (j["says"], r["log"]) for j, r in rows if r["state"] == "failed" and r.get("log")]
-    nxt = next_try(at)
-    with open(page, "w") as f:
-        f.write("# %s, %s\n\n%s\n%s" % (title, at.strftime("%-d %B"), "\n".join(table), "\n\n## Logs\n\n%s\n" % "\n".join(logs) if logs else "\n"))
     stamp = [title, list(body)]
     if any(r["state"] != "done" for _, r in rows):
-        body.append("Next try: %s" % nxt)
-    body.append("Full list: %s" % page)
+        body.append("Next try: %s" % next_try(at))
+    lead = "".join("- %s\n" % line for line in body)
+    with open(page, "w") as f:
+        f.write("# %s, %s\n\n%s%s\n%s" % (title, at.strftime("%-d %B"), lead + "\n" if lead else "", "\n".join(table),
+                                         "\n\n## Logs\n\n%s\n" % "\n".join(logs) if logs else "\n"))
+    # An inbox body is the command `zterminal inbox run` starts, so it opens this day's list.
+    body = ["glow %s" % page]
     key = "daily-run-" + day
     unseen = read_json(STATE + "/told.json", {})
     if unseen.get(key) == stamp:

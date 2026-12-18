@@ -355,7 +355,8 @@ def cmd_run(dry=False, model=ask_model):
                                                            "applied": False}, indent=1, ensure_ascii=False))
     count = len(cfg["decisions"]) + len(cfg["sections"])
     broken = check.returncode != 0 and "ok  config" not in check.stdout
-    tell("Tuesday review: %d to answer" % count, "%s\nPage: %s\nFull review: %s/review.md" % (good["summary"], url, folder), "tuesday-review-" + at.date().isoformat())
+    # An inbox body is the command `zterminal inbox run` starts; the summary lives in review.md.
+    tell("Tuesday review: %d to answer" % count, "open %s" % url, "tuesday-review-" + at.date().isoformat())
     detail = "%d questions, %d closed, $%.2f" % (count, len(closed), spent)
     report("failed" if broken else "ok", "page_broken" if broken else "done", (check.stdout + check.stderr).strip()[-200:] if broken else detail)
     print(detail + "\n" + url)

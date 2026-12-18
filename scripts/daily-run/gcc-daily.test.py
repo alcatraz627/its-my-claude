@@ -51,6 +51,8 @@ class Day(unittest.TestCase):
     def test_the_second_try_runs_only_what_did_not_finish(self):
         self.jobs({"name": "good"}, {"name": "bad", "run": "echo bad >> %s; test -f %s/fixed" % (self.ran, self.t)})
         self.assertEqual(self.go("2026-12-17T11:00").returncode, 1)
+        page = self.state + "/days/2026-12-17.md"
+        self.assertIn("- Bad: ", open(page).read().split("| Job |")[0], "the summary leads the day's list")
         open(self.t + "/fixed", "w").close()
         self.assertEqual(self.go("2026-12-17T19:00").returncode, 0)
         self.assertEqual(self.log(), ["good 2", "bad", "bad"])
@@ -58,6 +60,8 @@ class Day(unittest.TestCase):
         self.assertEqual(titles, ["Daily run: bad failed", "Daily run: all 2 done"])
         keys = {m[m.index("--key") + 1] for m in self.inbox() if m[0] == "add"}
         self.assertEqual(keys, {"daily-run-2026-12-17"}, "one message a day")
+        bodies = [a for m in self.inbox() if m[0] == "add" for a in m if a.startswith("--body=")]
+        self.assertEqual(set(bodies), {"--body=glow " + page}, "the body is the command `zterminal inbox run` starts")
 
     def test_a_failure_shows_even_when_that_days_message_was_snoozed(self):
         self.jobs({"name": "bad", "run": "exit 3"})
