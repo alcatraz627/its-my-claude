@@ -48,6 +48,8 @@ type World = {
   logs: string[]
   boxes: () => string
   stdins: string[]
+  // The --mark calls the mod made, with how many boxes had been logged by then.
+  marks: { argv: string[]; logged: number }[]
   box: { text: string; cursor: number }
   files: Record<string, string>
   exists: Set<string>
@@ -92,7 +94,7 @@ const deskBody = (...states: string[]) => JSON.stringify({ replies: states.map((
 
 function world(on: On) {
   const w: World = {
-    toasts: [], fills: [], copies: [], submitted: [], commands: [], rendered: [], statuses: [], runs: [], logs: [], boxes: () => '{"boxes": []}', stdins: [],
+    toasts: [], fills: [], copies: [], submitted: [], commands: [], rendered: [], statuses: [], runs: [], logs: [], boxes: () => '{"boxes": []}', stdins: [], marks: [],
     box: { text: '', cursor: 0 }, files: {}, exists: new Set(),
     pathPy: () => ok(goalJson('USER: pick one')),
     resolve: () => miss,
@@ -221,6 +223,10 @@ function world(on: On) {
     if (argv.includes('creation-box-stop.py --show')) {
       w.stdins.push(String(e.init?.stdin ?? ''))
       return ok(w.boxes())
+    }
+    if (argv.includes('creation-box-stop.py --mark')) {
+      w.marks.push({ argv: [...e.argv], logged: w.logs.length })
+      return ok('')
     }
     if (argv.includes('resolve.sh')) return w.resolve()
     if (argv.includes('claude-ipc peers')) return ok('{"peers":[]}')
@@ -654,6 +660,34 @@ describe('record boxes at the end of a turn', () => {
     const order = w.runs.map(a => (a.join(' ').includes('--show') ? 'show' : a[0])).filter(x => x === 'show' || x === '<settings Stop hooks>')
     expect(order).toEqual(['show', '<settings Stop hooks>'])
     expect(JSON.parse(w.stdins[0]!)).toMatchObject(STOP)
+  })
+
+  test('a box is marked shown only after it is on screen, and only the ones drawn', async ($, on) => {
+    const w = world(on)
+    w.boxes = () => JSON.stringify({ boxes: [
+      { kind: 'proposal', id: 'prop-20261216-074031-22', text: BOX },
+      { kind: 'atone', id: 'mist-20261216-074031-aa', text: '   ' },
+      { kind: 'pin', id: 'pin-20261216074031-bb', text: BOX },
+    ] })
+    await $.classic.SessionStart({ source: 'startup' })
+    await $.classic.Stop(STOP as any)
+    expect(w.marks).toHaveLength(1)
+    expect(w.marks[0]!.argv.slice(1)).toEqual([expect.stringContaining('creation-box-stop.py'), '--mark', 'test-session-0001', 'prop-20261216-074031-22', 'pin-20261216074031-bb'])
+    expect(w.marks[0]!.logged).toBe(2)
+  })
+
+  // The turn counter moves after the Stop hooks beneath, so it shows the handler got that far.
+  test('odd --show output marks nothing and never keeps the turn from finishing', ON, async ($, on) => {
+    const w = world(on)
+    withCheckpoint(w)
+    await $.classic.SessionStart({ source: 'clear' })
+    for (const odd of ['{"boxes": 5}', '{"boxes": [null]}', '{"boxes": [{"id": "x"}]}']) {
+      w.boxes = () => odd
+      await $.classic.Stop(STOP as any)
+    }
+    expect(w.marks).toEqual([])
+    expect(w.runs.filter(a => a[0] === '<settings Stop hooks>')).toHaveLength(3)
+    expect(await (await mountBand($)).find({ key: 'cu-load' })).toBeUndefined()
   })
 
   test('nothing owed, a failed run, or a seat stopping draws nothing', async ($, on) => {

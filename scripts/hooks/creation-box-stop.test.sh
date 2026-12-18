@@ -72,9 +72,21 @@ RP="prop-20261216-074031-22"
 transcript "$T/m.jsonl" "bash ~/.claude/scripts/propose.sh add --title t" "filed $RP" "Filed it."
 shown=$(printf '{"session_id":"m1","transcript_path":"%s"}' "$T/m.jsonl" | python3 "$H" --show)
 case "$shown" in *'"id": "'$RP'"'*'┌'*) ok "--show draws the owed box from the record" ;; *) ko "--show drew nothing: $shown" ;; esac
-out=$(run m1 "$T/m.jsonl"); [ -z "$out" ] && ok "a box the mod showed is not asked of the agent" || ko "blocked after the mod showed it: $out"
+# --show only hands the box over. The mod marks it shown with --mark once it is on screen,
+# so a draw that fails leaves the box owed.
 again=$(printf '{"session_id":"m1","transcript_path":"%s"}' "$T/m.jsonl" | python3 "$H" --show)
-[ "$again" = '{"boxes": []}' ] && ok "--show does not draw the same box twice" || ko "drawn twice: $again"
+[ "$again" = "$shown" ] && ok "--show hands over the same box again until --mark runs" || ko "--show marked it on its own: $again"
+out=$(run m1 "$T/m.jsonl")
+case "$out" in *'"decision": "block"'*) ok "a box handed over but not marked is still asked of the agent" ;; *) ko "no block before --mark: $out" ;; esac
+python3 "$H" --mark m1 "$RP"
+out=$(run m1 "$T/m.jsonl"); [ -z "$out" ] && ok "a box the mod marked shown is not asked of the agent" || ko "blocked after --mark: $out"
+again=$(printf '{"session_id":"m1","transcript_path":"%s"}' "$T/m.jsonl" | python3 "$H" --show)
+[ "$again" = '{"boxes": []}' ] && ok "--show does not hand over a marked box" || ko "handed over twice: $again"
+# --mark takes a full session id (the hook keys on its first 8 characters), and odd input does nothing.
+python3 "$H" --mark m6-long-session-id "$RP"; [ -e "$T/creation-box-m6-long--shown-$RP" ] && ok "--mark keys on the first 8 characters of the session id" || ko "no marker for a long session id"
+n=$(ls "$T" | wc -l)
+python3 "$H" --mark m7; python3 "$H" --mark m7 "../escape"; python3 "$H" --mark
+[ "$(ls "$T" | wc -l)" = "$n" ] && ok "--mark with no ids, an unsafe id or no session writes nothing" || ko "--mark wrote on odd input"
 out=$(run m2 "$T/m.jsonl")
 case "$out" in *'"decision": "block"'*) ok "without the mod the gate still blocks" ;; *) ko "no fallback block: $out" ;; esac
 # A record that cannot be drawn is not marked shown, so the agent is still asked for it.

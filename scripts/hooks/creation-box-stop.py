@@ -11,7 +11,8 @@ atone.sh/affirm.sh/propose.sh add or i-dream pin add, and its output carries the
 new id) must end on a reply that shows a box (a ┌ line) and names each new id.
 Blocks once per distinct reply, then becomes a note so a session never wedges.
 With gcc-mods loaded the agent is not sent back: the mod runs `--show` before this
-gate, draws each box on the owner's screen, and a record shown that way is not asked for.
+gate, draws each box on the owner's screen, then runs `--mark <session> <ids>` for the boxes it
+drew, and a record marked that way is not asked for.
 Telemetry: ~/.claude/logs/creation-box-gate.jsonl. Mute: touch ~/.claude/.no-creation-box-gate, or set CREATION_BOX_GATE_OFF=1; either also silences --show
 Replay over real transcripts: creation-box-stop.py --replay <dir> [--days N]
 """
@@ -173,9 +174,10 @@ def show():
     """Draw the boxes this turn still owes the owner, for gcc-mods to put on screen.
 
     Reads the Stop input on stdin and prints {"boxes": [{"kind", "id", "text"}]}.
-    Each box drawn is marked as shown, so the gate that runs after it lets the turn
-    end. A record record-box.py cannot draw is left out and unmarked, and the gate
-    still asks the agent for it. When the owner has muted the check, nothing is drawn.
+    Marks nothing: the mod calls `--mark` once a box is on screen, so a draw that
+    fails leaves the box owed. A record record-box.py cannot draw is left out, and
+    the gate still asks the agent for it. When the owner has muted the check,
+    nothing is drawn.
     """
     boxes = []
     if muted():
@@ -199,18 +201,36 @@ def show():
             if r.returncode != 0 or not r.stdout.strip():
                 continue
             boxes.append({"kind": kind, "id": rid, "text": r.stdout.rstrip()})
-            try:
-                open(seen_mark(sid, rid), "w").close()
-            except OSError:
-                pass
-        if boxes:
-            log({"ts": time.time(), "session": sid, "action": "shown", "ids": [b["id"] for b in boxes]})
     print(json.dumps({"boxes": boxes}, ensure_ascii=False))
+
+
+def mark_shown(args):
+    """Record that the owner has been shown these records: `--mark <session_id> <record_id>...`.
+
+    The mod runs it after a box is on screen, and the gate then stops asking for it.
+    An id that is not a plain record id is skipped, so it cannot name a path.
+    """
+    if len(args) < 2:
+        return
+    sid = str(args[0])[:8]
+    shown = []
+    for rid in args[1:]:
+        if not re.fullmatch(r"[A-Za-z0-9-]+", rid):
+            continue
+        try:
+            open(seen_mark(sid, rid), "w").close()
+        except OSError:
+            continue
+        shown.append(rid)
+    if shown:
+        log({"ts": time.time(), "session": sid, "action": "shown", "ids": shown})
 
 
 def main():
     if len(sys.argv) > 1 and sys.argv[1] == "--show":
         return show()
+    if len(sys.argv) > 1 and sys.argv[1] == "--mark":
+        return mark_shown(sys.argv[2:])
     if len(sys.argv) > 2 and sys.argv[1] == "--replay":
         days = int(sys.argv[sys.argv.index("--days") + 1]) if "--days" in sys.argv else 30
         return replay(sys.argv[2], days)

@@ -419,15 +419,28 @@ function logStopBlock($: $T, block: string) {
 
 // A record made this turn (an atone, affirm, pin or proposal) is drawn on the owner's
 // screen as its box when the turn ends, so the agent never has to send a second reply
-// to show it. The creation-box gate asks for what is owed and marks each box it hands
-// over as shown, so the gate that runs after this lets the turn end; a box this could
-// not draw is still asked of the agent. Runs whether the mod is on or off, because the
-// alternative is a blocked turn.
+// to show it. The creation-box gate hands over what is owed (--show), and only after a
+// box is on screen does this mark it shown (--mark), so the gate that runs after this
+// lets the turn end; a box this could not draw stays owed and is asked of the agent.
+// Runs whether the mod is on or off, because the alternative is a blocked turn. It never
+// throws: the Stop hooks beneath must run even when a box cannot be drawn.
 async function showRecordBoxes($: $T, stop: unknown) {
-  const r = await run($, ['python3', GCC + '/scripts/hooks/creation-box-stop.py', '--show'], { stdin: JSON.stringify(stop), timeoutMs: 20_000 })
-  if (!r.ok) return
-  const boxes = jsonOr<{ boxes?: { id?: string; text?: string }[] }>(r.out, {}).boxes ?? []
-  for (const b of boxes) if (typeof b.text === 'string' && b.text.trim()) $.ui.log(b.text)
+  try {
+    const hook = GCC + '/scripts/hooks/creation-box-stop.py'
+    const r = await run($, ['python3', hook, '--show'], { stdin: JSON.stringify(stop), timeoutMs: 20_000 })
+    if (!r.ok) return
+    const boxes = jsonOr<{ boxes?: { id?: string; text?: string }[] }>(r.out, {}).boxes ?? []
+    const drawn: string[] = []
+    for (const b of boxes) {
+      if (typeof b.text !== 'string' || !b.text.trim()) continue
+      await $.ui.log(b.text)
+      if (typeof b.id === 'string' && b.id) drawn.push(b.id)
+    }
+    const sid = (stop as { session_id?: unknown } | null)?.session_id
+    if (drawn.length && typeof sid === 'string' && sid) await run($, ['python3', hook, '--mark', sid, ...drawn])
+  } catch {
+    // A box that was not drawn stays unmarked, so the gate still asks the agent for it.
+  }
 }
 
 // Continuity: the checkpoint offer after a clear or resume.
