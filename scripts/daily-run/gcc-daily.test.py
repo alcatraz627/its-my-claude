@@ -223,6 +223,33 @@ class Day(unittest.TestCase):
             subprocess.run([sys.executable, HERE + "/keepwarm-defects.py"], env=env, check=True, capture_output=True)
         self.assertEqual(sorted(json.loads(x)["slug"] for x in open(self.t + "/defects")), ["cold-ping", "still-pings"])
 
+    def test_model_check_names_a_newer_version_and_a_new_family_once(self):
+        lm, offers = self.t + "/lm", self.t + "/offers"
+        open(lm, "w").write('#!/bin/bash\n[ -f "%s.$1" ] && cat "%s.$1"\n' % (offers, offers))
+        os.chmod(lm, 0o755)
+
+        def offer(which, listed, *names):
+            json.dump({"ok": True, "listed": listed, "offered": [{"model": n} for n in names]}, open("%s.%s" % (offers, which), "w"))
+
+        def check():
+            r = subprocess.run([sys.executable, HERE + "/model-check.py"], capture_output=True, text=True,
+                               env={**os.environ, "MODEL_CHECK_LM": lm, "MODEL_CHECK_SEEN": self.t + "/seen.json"})
+            return r.returncode, r.stdout
+
+        offer("gemini", ["gemini-4-neon"], "gemini-4-neon", "gemini-3.9-neon", "gemini-5-neon-preview")
+        offer("gpt", ["gpt-6.2-sol"], "gpt-6.2-sol", "gpt-6.1-sol")
+        self.assertEqual(check(), (0, "Every model lm uses is the newest of its family.\n"))
+        offer("gemini", ["gemini-4-neon"], "gemini-4-neon", "gemini-4-xenon")
+        offer("gpt", ["gpt-6.2-sol"], "gpt-6.2-sol", "gpt-6.10-sol")
+        code, said = check()
+        self.assertIn("GPT: gpt-6.10-sol is out; lm uses gpt-6.2-sol", said)   # 6.10 is newer than 6.2
+        self.assertIn("Gemini: new family, gemini-4-xenon", said)
+        self.assertNotIn("xenon", check()[1])   # said once
+        os.remove(offers + ".gpt")
+        code, said = check()
+        self.assertEqual(code, 1)
+        self.assertIn("GPT: could not ask", said)
+
 
 if __name__ == "__main__":
     unittest.main(warnings="ignore")

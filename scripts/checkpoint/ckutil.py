@@ -156,6 +156,55 @@ def scan_transcript(path):
     return out
 
 
+JOB_START_RE = re.compile(r'Command running in background with ID: (\w+)')
+SEAT_START_RE = re.compile(r'Async agent launched successfully.*?agentId: (\w+)', re.S)
+TASK_END_RE = re.compile(r"<task-id>(\w+)</task-id>.*?<status>(completed|failed|killed|stopped)</status>", re.S)
+
+
+def live_jobs(path):
+    """Background commands and sub-agents this session started that have not reported an end.
+
+    Returns [(kind, id, description)], kind being "job" or "seat". Starts are read only from
+    tool results and ends only from the harness's own notices, so a transcript or a log that is
+    merely quoted in the session does not count.
+    """
+    asked, started = {}, {}
+    with open(path, errors="replace") as fh:
+        for line in fh:
+            if not ('"tool_use"' in line or "background with ID" in line or "Async agent launched" in line
+                    or "<task-id>" in line):
+                continue
+            try:
+                e = json.loads(line)
+            except ValueError:
+                continue
+            if not isinstance(e, dict) or e.get("isSidechain"):
+                continue
+            content = (e.get("message") or {}).get("content")
+            blocks = content if isinstance(content, list) else []
+            for b in blocks:
+                if not isinstance(b, dict):
+                    continue
+                if b.get("type") == "tool_use":
+                    asked[b.get("id")] = str((b.get("input") or {}).get("description") or b.get("name") or "")
+                elif b.get("type") == "tool_result":
+                    body = b.get("content")
+                    if isinstance(body, list):
+                        body = "\n".join(x.get("text", "") for x in body if isinstance(x, dict))
+                    body = str(body or "")
+                    for kind, rx in (("job", JOB_START_RE), ("seat", SEAT_START_RE)):
+                        m = rx.match(body)
+                        if m:
+                            started[m.group(1)] = (kind, asked.get(b.get("tool_use_id"), ""))
+            notice = content if isinstance(content, str) else "\n".join(
+                b.get("text", "") for b in blocks if isinstance(b, dict) and b.get("type") == "text")
+            if e.get("type") == "attachment":
+                notice = str((e.get("attachment") or {}).get("prompt") or "")
+            for m in TASK_END_RE.finditer(notice or ""):
+                started.pop(m.group(1), None)
+    return [(kind, i, what) for i, (kind, what) in started.items()]
+
+
 def queued_owner_words(line):
     """The owner's words in a queued-command attachment line, or None when it is not the owner's."""
     try:

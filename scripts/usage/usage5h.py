@@ -786,6 +786,13 @@ def cmd_plan(args):
             "; run the full /core-dump first, since this context is large (owner grant 2026-10-21)" if dump else ""))
         print("  python3 %s record --strategy finish --sid %s" % (SELF, (sid or "SID")[:8]))
         return 0
+    # Parking early wastes the window: below the amber line, or with no 5h window at all, work just goes on.
+    amber = pol_int("ops.usage5h_amber_pct", 80)
+    if work != "hibernate" and (not has_window() or (p.get("pct") is not None and p["pct"] < amber)):
+        print("strategy: carry on (%s)" % ("the window is under its %d%% line" % amber if has_window()
+                                           else "this plan has no 5h window to wait for"))
+        print("do: nothing. Keep working; run this again past %d%%." % amber)
+        return 0
     # "hibernate" is the owner asking for it by name, which always parks in place.
     if work != "hibernate" and halts(p.get("reset_min"), ctx, p.get("pct")):
         mini = (p.get("pct") or 0) >= MINI_PCT

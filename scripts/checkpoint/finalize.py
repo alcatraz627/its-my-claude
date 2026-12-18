@@ -23,6 +23,7 @@ import re
 import shlex
 import subprocess
 import sys
+import time
 from datetime import datetime
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -225,6 +226,27 @@ def check_consistency(text, report):
                 break
 
 
+def check_live_jobs(tpath, uuid, report):
+    """Name each job or seat still running whose result keep-warm would hold back from this session."""
+    try:
+        jobs = ck.live_jobs(tpath)
+    except OSError:
+        return
+    state = os.path.join(os.environ.get("KEEPWARM_DIR") or os.path.join(ck.claude_home(), "keepwarm"), uuid + ".json")
+    try:
+        expects = json.loads(ck.read_text(state)).get("expect") or []
+    except (OSError, ValueError, AttributeError):
+        expects = []
+    expects = [e for e in expects if isinstance(e, dict) and e.get("until", 0) > time.time()]
+    for kind, i, what in jobs:
+        # An entry with words in it is matched against the notice, which holds both the id and the description.
+        if any(e.get("kind") in (kind, "any") and (e.get("match") or "").lower() in (i + " " + what).lower() for e in expects):
+            continue
+        report.append("WARN: %s %s is still running%s and its report would be held. To be woken by it: "
+                      "python3 ~/.claude/scripts/keepwarm/keepwarm.py expect --kind %s --match %s --for 60m"
+                      % (kind, i, " (%s)" % clip(what, 60) if what else "", kind, i))
+
+
 def check_constraints(text, prev_text, prev_name, report):
     items = field_items(text, "Standing constraints")
     for it in items:
@@ -373,6 +395,8 @@ def main():
 
     check_rulings(text, path, root, report)
     check_consistency(text, report)
+    if tpath:
+        check_live_jobs(tpath, uuid, report)
 
     link = os.path.join(os.path.dirname(path), "_checkpoint.claude.md")
     if os.path.basename(path) != "_checkpoint.claude.md":

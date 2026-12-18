@@ -269,6 +269,32 @@ def analyze(body):
     return {k: v for k, v in found.items() if v}
 
 
+def slop_words(posts):
+    """Snippets around marketing words. The github surface only warns on them, so nothing is refused."""
+    return [f["snippet"] for _label, body in posts for f in engine().lint(body, SURFACE)["findings"]
+            if f["tell"] == "jargon-marketing" and f["action"] == "warn"]
+
+
+DONE_CLAIM = re.compile(r"\b(findings?|review(er)? comments?|comments?|issues?|feedback|nits?)\b[^.?\n]{0,60}"
+                        r"\b(fixed|addressed|resolved|done|handled)\b|"
+                        r"\b(fixed|addressed|resolved|handled)\b[^.?\n]{0,40}"
+                        r"\b(findings?|review(er)? comments?|comments?|feedback|nits?)\b", re.I)
+CARRIES_MORE = re.compile(r"\?|^\s*/\w|\b(because|disagree|won't|will not|not a bug|by design|instead|left|skipped|"
+                          r"follow-up|except|since|so|by|now|moved|adds?|added|removed?|renamed)\b", re.I | re.M)
+
+
+def only_says_fixed(posts):
+    """True when a PR comment does nothing but announce that review findings were fixed. The commits
+    show that, and gcc-gh records it per finding, so the comment only adds a notification."""
+    for label, body in posts:
+        if label not in ("gh pr comment", "github add_issue_comment"):
+            continue
+        text = "\n".join(l for l in body.splitlines() if "Generated via a" not in l).strip()
+        if len(text) <= 400 and DONE_CLAIM.search(text) and not CARRIES_MORE.search(text):
+            return True
+    return False
+
+
 def judge(posts):
     """The readability findings across all posts, or {} when every body reads fine."""
     merged = {}
@@ -300,6 +326,8 @@ def main():
         if not posts:
             return 0
         found = judge(posts)
+        fixed_only = not found and only_says_fixed(posts)
+        slop = [] if found else slop_words(posts)
     except Exception:
         return 0   # a bug here must never block a post by accident
     sid = data.get("session_id")
@@ -308,6 +336,20 @@ def main():
         if st.pop("last_block", None):
             heed_log("%s:%s" % (HOOK_ID, (sid or "x")[:8]), "true")
             save(sid, st)
+        notes = []
+        if fixed_only:
+            warn_log("warn", "comment only says findings were fixed")
+            notes.append("This comment only says findings were fixed, and the owner does not want those posted: the "
+                         "commits show it. Record each answer with `gcc-gh review <pr> answer \"1=fixed:why\"` instead, "
+                         "and delete this comment if it went up. A comment is worth posting when it argues a finding "
+                         "or asks something.")
+        if slop:
+            warn_log("warn", "slop words: %s" % "; ".join(slop))
+            notes.append("Marketing words in this GitHub text (%d), e.g. \"%s\". Say the plain fact instead, now or "
+                         "in the next edit." % (len(slop), slop[0]))
+        if notes:
+            print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse",
+                                                     "additionalContext": "\n".join(notes)}}))
         return 0
     digest = hashlib.sha1("\n".join(b for _l, b in posts).encode("utf-8", "replace")).hexdigest()[:12]
     n = st["seen"].get(digest, 0)

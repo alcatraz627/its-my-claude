@@ -496,6 +496,26 @@ chmod 755 "$HOME/.claude/checkpoints"
 check "and says /catchup cannot find the checkpoint" "$OUT" "FIX: the pointer write failed"
 lacks "and does not render a sealed record for it" "$OUT" "DOCKET"
 
+echo "== background work whose report would be held =="
+cp "$TX" "$T/tx-before-jobs"
+cat >> "$TX" <<'JOBS'
+{"type":"assistant","timestamp":"2026-10-13T09:30:00Z","message":{"id":"msg_j","content":[{"type":"tool_use","id":"t1","name":"Bash","input":{"command":"x","description":"Install after the probe"}},{"type":"tool_use","id":"t2","name":"Bash","input":{"command":"y","description":"Finished job"}},{"type":"tool_use","id":"t3","name":"Agent","input":{"description":"Review seat"}},{"type":"tool_use","id":"t4","name":"Bash","input":{"command":"cat log"}}]}}
+{"type":"user","timestamp":"2026-10-13T09:30:01Z","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"t1","content":"Command running in background with ID: jlive1. Output is being written to: /x"},{"type":"tool_result","tool_use_id":"t2","content":"Command running in background with ID: jdone2. Output is being written to: /x"},{"type":"tool_result","tool_use_id":"t3","content":[{"type":"text","text":"Async agent launched successfully. (internal)\nagentId: aseat3 (internal ID)"}]},{"type":"tool_result","tool_use_id":"t4","content":"an old log says: Command running in background with ID: jquoted4. Output"}]}}
+{"type":"user","timestamp":"2026-10-13T09:31:00Z","message":{"role":"user","content":"<task-notification>\n<task-id>jdone2</task-id>\n<status>completed</status>\n</task-notification>"}}
+JOBS
+export KEEPWARM_DIR="$T/kw"; mkdir -p "$KEEPWARM_DIR"
+reset; mk; OUT=$(F)
+check "a job still running is named with what it was for" "$OUT" "WARN: job jlive1 is still running (Install after the probe)"
+check "with the line that lets its report through" "$OUT" "expect --kind job --match jlive1 --for 60m"
+check "a running seat too" "$OUT" "WARN: seat aseat3 is still running (Review seat)"
+lacks "a job that finished is not" "$OUT" "jdone2"
+lacks "nor one only quoted in a log" "$OUT" "jquoted4"
+printf '{"expect":[{"kind":"job","match":"jlive1","until":9999999999},{"kind":"seat","match":"aseat3","until":1}]}' > "$KEEPWARM_DIR/$UUID.json"
+reset; mk; OUT=$(F)
+lacks "a job already expected is not repeated" "$OUT" "jlive1"
+check "an expectation that has run out does not count" "$OUT" "WARN: seat aseat3"
+unset KEEPWARM_DIR; cp "$T/tx-before-jobs" "$TX"
+
 echo "== usage =="
 bash "$FINALIZE" "$T/does-not-exist.md" >/dev/null 2>&1; rc=$?
 [ "$rc" = 2 ] && ok "a missing file exits 2" || bad "missing file exit $rc"

@@ -133,6 +133,33 @@ rev=$(jq -nc --arg b "$DENSE" '{owner:"o", repo:"r", pullNumber:1, event:"COMMEN
 [ "$(run_mcp mcp__github__create_pull_request_review "$rev")" = 2 ] && ok "REFUSED: mcp review comment body" || bad "mcp review comment not refused"
 [ "$(run_mcp mcp__github__get_issue '{"owner":"o"}')" != 2 ] && ok "allow: mcp read" || bad "mcp read refused"
 
+# ---- a comment that only says findings were fixed still posts, with a note that it was not wanted
+noted() { run_bash "$1" >/dev/null; grep -q "only says findings were fixed" "$T/out"; }
+for t in 'All review findings are fixed in abc1234.' 'Addressed the review comments.' 'Findings 1 to 3 resolved, thanks.'; do
+  noted "gh pr comment 3 --body '$t'" && ok "noted: $t" || bad "no note: $t"
+done
+[ "$(run_bash "gh pr comment 3 --body 'All review findings are fixed.'")" = 0 ] && ok "and it still goes through" || bad "the note blocked a comment"
+for t in 'Finding 2 is not a bug: the caller already checks the length.' 'Fixed findings 1 and 2. Should finding 3 wait for the next release?' '/clanky review' 'The retry cap is now five.' 'Fixed finding 3 by moving the check to the caller, since the loop cannot see it.' 'Review comment 2 resolved: the cache key now includes the tenant id.'; do
+  noted "gh pr comment 3 --body '$t'" && bad "wrongly noted: $t" || ok "no note: $t"
+done
+noted "gh pr create --title t --body 'Addressed the review comments.'" && bad "a PR description was noted" || ok "no note: a PR description"
+
+# ---- marketing words: the text posts, and the agent is told, so the warning can be counted.
+# The sample word comes from the engine's own list, so this row follows the list when it changes.
+SLOP=$(python3 - "$HERE/../style/prose-lint.py" <<'PY'
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("p", sys.argv[1])
+p = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(p)
+print(next(w for w in sorted(p.JARGON) if w.isalpha()))
+PY
+)
+[ "$(run_bash "gh pr comment 3 --body 'A $SLOP retry.'")" = 0 ] && grep -q "Marketing words" "$T/out" \
+  && ok "noted, not refused: a marketing word" || bad "marketing word ($SLOP): $(head -c 200 "$T/out")"
+grep -q "slop words" "$T/warn.jsonl" && ok "and the warning is in the log" || bad "the slop warning was not logged"
+run_bash "gh pr comment 3 --body 'The retry stops after five tries.'" >/dev/null
+grep -q "Marketing words" "$T/out" && bad "plain text was noted" || ok "no note: plain text"
+
 # ---- loop safety: the same body is refused twice, then goes through with a note
 S=loop1
 a=$(run_bash "gh pr comment 9 --body '$DENSE'" $S); b=$(run_bash "gh pr comment 9 --body '$DENSE'" $S); c=$(run_bash "gh pr comment 9 --body '$DENSE'" $S)

@@ -138,6 +138,7 @@ def gather(at):
         "thesaurus-review.txt": newest("style/last-weekly-review.txt"),
         "usage-report.txt": newest("state/daily-run/weekly/usage.txt"),
         "seats.txt": newest("state/daily-run/weekly/seats.txt"),
+        "models.txt": newest("state/daily-run/weekly/models.txt"),
     }
     for name, src in files.items():
         if not src or dt.date.fromtimestamp(os.path.getmtime(src)).isoformat() < since:

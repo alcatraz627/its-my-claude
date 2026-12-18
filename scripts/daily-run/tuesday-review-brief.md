@@ -11,6 +11,8 @@ Not available this week:
 - `backlog-sort.md`: the sorter's view of the improvement backlog. The full backlog is ~/.claude/proposals.jsonl.
 - `preference-candidates.md`, `thesaurus-review.txt`, `friction.jsonl`: how the owner's words and corrections are trending.
 - `local-model-audit.md`, `usage-report.txt`, `seats.txt`: tools, spending and sub-agents.
+- `models.txt` (first Tuesday of the month): a newer version of a model we use, or a new family. Each line is a
+  switch to offer the owner; "could not ask" is a broken check, not a quiet month.
 - `daily-run-results.jsonl`, `keepwarm-defects.jsonl`, `session-triage.jsonl`: what failed or went wrong this week.
 - `owner-notes.md`: one-off things the owner or an agent asked this review to look at. Work through every one.
 - `repos.txt`: work that is not committed or pushed.
