@@ -8,7 +8,7 @@ name first and by csync's ssh route when the tailnet is down (owner, 2026-12-18:
 svc itself when the gcc is there, and PM2 directly otherwise.
 
 Usage: svc-pi.py route | status | up NAME | down NAME | need NAME
-Settings: SVC_PI_NAME (tailnet machine name, default rpi), SVC_PI_CSYNC (csync host, default csync-rpi).
+Settings: SVC_PI_NAME (tailnet machine name, default raspberrypi), SVC_PI_CSYNC (csync host, default csync-rpi).
 """
 import json
 import os
@@ -16,7 +16,7 @@ import shlex
 import subprocess
 import sys
 
-NAME = os.environ.get("SVC_PI_NAME", "rpi")
+NAME = os.environ.get("SVC_PI_NAME", "raspberrypi")
 CSYNC_HOST = os.environ.get("SVC_PI_CSYNC", "csync-rpi")
 CSYNC_CONFIG = os.path.expanduser(os.environ.get("SVC_PI_CSYNC_CONFIG", "~/.config/csync/ssh_config"))
 SSH = os.environ.get("SVC_PI_SSH", "ssh")

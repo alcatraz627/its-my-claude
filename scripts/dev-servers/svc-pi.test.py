@@ -40,7 +40,7 @@ TS = stub("tailscale", 'if [ -n "$TS_DOWN" ]; then echo "Tailscale is stopped." 
 
 def status(online=True):
     with open(os.path.join(root, "status.json"), "w") as f:
-        json.dump({"Peer": {"k": {"HostName": "rpi", "DNSName": "rpi.tail-x.ts.net.", "Online": online}}}, f)
+        json.dump({"Peer": {"k": {"HostName": "raspberrypi", "DNSName": "raspberrypi.tail-x.ts.net.", "Online": online}}}, f)
 
 
 def run(args, **env):
@@ -55,7 +55,7 @@ def run(args, **env):
 status(True)
 r, calls = run(["route"])
 check("the tailnet name is tried first and used when it connects",
-      r.returncode == 0 and "tailnet" in r.stdout and len(calls) == 1 and " rpi " in " %s " % calls[0], r.stdout + str(calls))
+      r.returncode == 0 and "tailnet" in r.stdout and len(calls) == 1 and " raspberrypi " in " %s " % calls[0], r.stdout + str(calls))
 
 r, calls = run(["route"], TS_DOWN="1")
 check("with tailscale stopped it goes by csync's ssh", r.returncode == 0 and "csync ssh" in r.stdout
@@ -66,11 +66,11 @@ r, calls = run(["route"])
 check("a Pi offline on the tailnet goes by csync's ssh", r.returncode == 0 and "csync ssh" in r.stdout, r.stdout + r.stderr)
 
 status(True)
-r, calls = run(["route"], FAIL="rpi")
+r, calls = run(["route"], FAIL="raspberrypi")
 check("a tailnet ssh that cannot connect falls back to csync's ssh",
       r.returncode == 0 and "csync ssh" in r.stdout and len(calls) == 2, r.stdout + r.stderr + str(calls))
 
-r, calls = run(["route"], FAIL="rpi csync-rpi")
+r, calls = run(["route"], FAIL="raspberrypi csync-rpi")
 check("with both routes down it stops and names both", r.returncode == 3 and "tailnet" in r.stderr
       and "csync ssh" in r.stderr, r.stderr)
 
