@@ -47,6 +47,7 @@ Owner, 2026-11-03, on a page that passed every check and an independent review: 
 | Buttons are plain: an icon and a word, or an icon with a tooltip, and a shade on hover. Use `.kit-btn` and `.kit-icon-only`. A border or a fill needs a reason | Read computed border and background at rest |
 | Every button that acts has an icon, from the kit's sprite, and every icon-only control has a tooltip and a label | Search the rendered page for controls without an svg or `data-tip` |
 | The bar, search and alerts belong to one design: same background, same control height, same radius as what is below them. Search can live in the bar | Screenshot the top 200px and ask whether they look like one page |
+| A tip says ONE thing the screen does not show, in five words or fewer and no comma, or it is not there (`conventions/language-quality.md`, the ONE-thing rule) | Read each tip beside its label |
 | No footer of words nobody reads. Key lists and explanations go in a help icon's tooltip | Read the last line of the page and ask who it is for |
 | No `...` or `…` anywhere on screen, including progress text. Say "Starting bfb-phone" and show progress with a real indicator | Search the page's strings for both forms |
 | Plain, formal words on controls: "Confirm stop", never "Sure?" | Read every label aloud as a stranger would |

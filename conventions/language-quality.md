@@ -213,6 +213,22 @@ A status is a word, a chip, a dot or a number. It is never a sentence that narra
 | state as a sentence | `case 'sent': return 'Sent to … Not seen yet.'` beside a word table | reuse the state word; put detail in a tooltip only if it adds a fact |
 | second person | "your", "we" in a product that bans them | per product: a `.ui-copy.json` with `"ban_person_words": true` at the repo root turns it on |
 
+### The ONE-thing rule for tips and hints
+
+A tip, a hover line or a subtitle says one thing: the fact that matters most and that the screen does not already show. If there is no such fact, show nothing.
+
+| Rule | Wrong | Right |
+|---|---|---|
+| One fact, five words or fewer, no comma | "Runs on Saturday and Sunday, but not Friday night" | "Excludes Friday night" |
+| Never the label or the line beside it again | "Weekend: Sat, Sun" under a row that says Sat, Sun | "Excludes Friday night" |
+| A pair is `Key: value` | "This one looks at the Fable week only" | "Meter: Fable week only" |
+| A list is joined with + | "Add a condition, move or remove" | "Add + move + remove" |
+| The limit or the exception beats the description | "Applies when Codex has room" | "Stops 3h before reset" |
+
+To find the fact, ask what would surprise someone who turned this on after reading only its name. Check it against the code or the data, since a short claim is easy to get wrong, and drop the tip when the thing it describes is edited.
+
+Owner, 19 Dec 2026. Two outside guides agree on not repeating the label: Nielsen Norman Group calls a tip that repeats its button "repetitive and unnecessary" (https://www.nngroup.com/articles/tooltip-guidelines/), and SAP calls it redundant. Apple allows 60 to 75 characters; five words is the owner's stricter line. Switchboard enforces it for footer tips in `tests/ui_words.py`; no check covers other products yet.
+
 Before writing copy, read the product's own copy rules (its CLAUDE.md, a copy brief) and its existing word tables, and reuse them. After a pass that rewrites copy, read each before and after pair for a change in meaning, since a tone-only pass in winhere-pim PR #124 changed six rules.
 
 Enforcement: `scripts/style/code-copy-lint.py` blocks the precise shapes above on a write (through `guard-prose-quality.sh`) and sweeps a tree with `--sweep <dir>`. It checks only status-sized strings (80 characters or less) for the narrating shapes, so help text and honest error reasons ("so it cannot be read") pass. Hedged voice, meaning drift and over-compression need a reader: `/ui-categorical-check` carries that question. Evidence for every shape: `/Users/alcatraz627/Code/Claude/i-dream/.claude/output/20261207-0330-away-batch/slop-shapes.md`.
