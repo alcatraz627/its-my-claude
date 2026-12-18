@@ -13,6 +13,7 @@ Usage:
 import argparse
 import json
 import math
+import re
 import subprocess
 import sys
 
@@ -22,7 +23,8 @@ LARGE_LINES = 3000
 
 # Files a person sees on screen: these get the frames and copy stages.
 UI_SUFFIXES = (".tsx", ".jsx", ".vue", ".svelte", ".css", ".scss", ".html", ".swift")
-TEST_MARKERS = ("test", "spec", "__snapshots__", ".snap")
+# A test is named by a folder or a name part, never a bare substring: "contest" and "inspector" are screens.
+TEST_PATH = re.compile(r"(^|/)(tests?|specs?|__tests__|__snapshots__)/|[._-](test|spec)s?\.[^/]+$|\.snap$")
 
 # Rough dollars per seat, measured on this account in Dec 2026. Estimates, not quotes.
 SONNET_SEAT = 1.50
@@ -33,7 +35,7 @@ def classify(files):
     ui, tests = [], []
     for f in files:
         p = f["path"].lower()
-        if any(m in p for m in TEST_MARKERS):
+        if TEST_PATH.search(p):
             tests.append(f["path"])
         elif p.endswith(UI_SUFFIXES):
             ui.append(f["path"])
@@ -91,7 +93,7 @@ def fetch(pr, repo):
     view = ["pr", "view", str(pr), "--json", "additions,deletions,changedFiles"]
     data = json.loads(gh(view + (["--repo", repo] if repo else [])))
     slug = repo or "{owner}/{repo}"
-    names = gh(["api", "--paginate", f"repos/{slug}/pulls/{pr}/files", "--jq", ".[].filename"]).split()
+    names = gh(["api", "--paginate", f"repos/{slug}/pulls/{pr}/files", "--jq", ".[].filename"]).splitlines()
     if len(names) != data["changedFiles"]:
         sys.exit(f"PR {pr} lists {len(names)} files but says it changes {data['changedFiles']}; not pricing a partial list")
     data["files"] = [{"path": n} for n in names]

@@ -3155,8 +3155,7 @@
     "id": "82a3c3d0-02c0-4abf-b2d1-2169e2046c74",
     "patterns_linked": [
       "f0f2ccb7-acd0-4199-a603-4e721bd0785a",
-      "7fdb76a5-1dd7-4500-8f52-f323e3d991e5",
-      "11f4e4fd-d1b7-4343-b1c0-035dccba8a98"
+      "7fdb76a5-1dd7-4500-8f52-f323e3d991e5"
     ],
     "hypothesis": "The agent assumes the consumer of its output has access to the same context it does — bare IDs without descriptions, tool-only state without visible surfacing, and path-only references without inline content all stem from failing to model that the reader (user or orchestrator) sees a strictly smaller information set.",
     "confidence": 0.78,
@@ -3167,16 +3166,14 @@
     "auto_intention_id": null,
     "patterns_linked_stable": [
       "8386a7596c6b1659",
-      "2d3051cb4df81dcb",
-      "de2d26aea59e99ed"
+      "2d3051cb4df81dcb"
     ]
   },
   {
     "id": "10512cae-fecc-41cb-9e37-bb19ef25d78e",
     "patterns_linked": [
       "7fdb76a5-1dd7-4500-8f52-f323e3d991e5",
-      "64b242ba-6942-4c9b-8792-98a25649d6ea",
-      "11f4e4fd-d1b7-4343-b1c0-035dccba8a98"
+      "64b242ba-6942-4c9b-8792-98a25649d6ea"
     ],
     "hypothesis": "The agent treats tool-mediated side-channel writes (IPC messages, tool-call recordings, sub-agent file outputs) as sufficient communication, but users and orchestrators only see the visible reply text; any information that matters must be surfaced in-band regardless of where it was also written.",
     "confidence": 0.78,
@@ -3187,8 +3184,7 @@
     "auto_intention_id": null,
     "patterns_linked_stable": [
       "2d3051cb4df81dcb",
-      "b5341d52939cc77e",
-      "de2d26aea59e99ed"
+      "b5341d52939cc77e"
     ]
   },
   {
@@ -5501,8 +5497,7 @@
     "id": "30b08d90-e641-40be-90eb-5a008182ffd3",
     "patterns_linked": [
       "7fdb76a5-1dd7-4500-8f52-f323e3d991e5",
-      "64b242ba-6942-4c9b-8792-98a25649d6ea",
-      "11f4e4fd-d1b7-4343-b1c0-035dccba8a98"
+      "64b242ba-6942-4c9b-8792-98a25649d6ea"
     ],
     "hypothesis": "The agent treats tool-call side effects as communication — recording something via a tool, dispatching to a sub-agent, or queueing an IPC reply — without ensuring the result surfaces where the recipient (user, orchestrator, or peer) can actually see it, creating invisible work.",
     "confidence": 0.72,
@@ -5513,8 +5508,7 @@
     "auto_intention_id": null,
     "patterns_linked_stable": [
       "2d3051cb4df81dcb",
-      "b5341d52939cc77e",
-      "de2d26aea59e99ed"
+      "b5341d52939cc77e"
     ]
   },
   {
@@ -5727,7 +5721,6 @@
     "id": "1d99b429-f40f-40ef-b7b0-c183149e0572",
     "patterns_linked": [
       "12e35e91-9c59-45d0-baaf-1c63dea80446",
-      "11f4e4fd-d1b7-4343-b1c0-035dccba8a98",
       "64b242ba-6942-4c9b-8792-98a25649d6ea"
     ],
     "hypothesis": "Information recorded in non-visible channels (tool output, file paths, IPC queues) is systematically treated as 'communicated' even though the recipient never sees it — the agent conflates writing with delivering across tool use, sub-agent reports, and IPC.",
@@ -5739,7 +5732,6 @@
     "auto_intention_id": null,
     "patterns_linked_stable": [
       "61f5e8591972acee",
-      "de2d26aea59e99ed",
       "b5341d52939cc77e"
     ]
   },
@@ -5747,7 +5739,6 @@
     "id": "f2035c84-e760-47e7-b086-13a696f7ca25",
     "patterns_linked": [
       "12e35e91-9c59-45d0-baaf-1c63dea80446",
-      "11f4e4fd-d1b7-4343-b1c0-035dccba8a98",
       "64b242ba-6942-4c9b-8792-98a25649d6ea"
     ],
     "hypothesis": "There is a recurring failure to surface information at the layer where it will actually be consumed — tool output not shown to user, sub-agent reports not inlined for orchestrator, IPC messages not answered for peers — all instances of assuming the downstream consumer has access to context it cannot see.",
@@ -5759,7 +5750,6 @@
     "auto_intention_id": null,
     "patterns_linked_stable": [
       "61f5e8591972acee",
-      "de2d26aea59e99ed",
       "b5341d52939cc77e"
     ]
   },
@@ -5829,7 +5819,6 @@
     "id": "70ea123a-98cb-4460-a5bc-dca221f56833",
     "patterns_linked": [
       "12e35e91-9c59-45d0-baaf-1c63dea80446",
-      "11f4e4fd-d1b7-4343-b1c0-035dccba8a98",
       "64b242ba-6942-4c9b-8792-98a25649d6ea"
     ],
     "hypothesis": "The agent systematically fails to surface information that crosses tool boundaries: tool output not shown to user, sub-agent output not inlined for orchestrator, IPC messages not answered — all are instances of assuming the recipient can see what the sender produced.",
@@ -5841,7 +5830,6 @@
     "auto_intention_id": null,
     "patterns_linked_stable": [
       "61f5e8591972acee",
-      "de2d26aea59e99ed",
       "b5341d52939cc77e"
     ]
   },

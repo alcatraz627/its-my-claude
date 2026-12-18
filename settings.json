@@ -1623,7 +1623,8 @@
   "effortLevel": "medium",
   "modelSettings": {
     "claude-opus-5-5": {
-      "effortLevel": "medium"
+      "effortLevel": "medium",
+      "autoCompactWindow": 715000
     },
     "claude-fable-5-1": {
       "effortLevel": "medium"

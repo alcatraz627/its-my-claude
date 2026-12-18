@@ -92,6 +92,58 @@ expect("a worker without --scope is refused", r.returncode == 2)
 r = run_seat("compose", good, "--role", "reviewer", "--model", "gpt-6.2-sol", "--provider", "codex", "--no-cold-read")
 expect("a codex seat prints the codex-gcc command", "codex-gcc exec --no-brief --model gpt-6.2-sol" in r.stdout)
 
+# Outside models: a stand-in lm records how it was called and answers, or fails when told to.
+FAKE_LM = os.path.join(T, "fake-lm")
+LM_CALLS = os.path.join(T, "lm-calls.txt")
+with open(FAKE_LM, "w") as f:
+    f.write("#!/bin/bash\nprintf '%%s\\n' \"$@\" >> %s\n"
+            "[[ -f %s/lm-fail ]] && { echo 'gemini_unavailable' >&2; exit 1; }\n"
+            "echo '{\"ok\": true, \"text\": \"| source | line |\\\\nreceipt row\\\\nthe report\", \"model\": \"gemini-4-neon\"}'\n"
+            % (LM_CALLS, T))
+os.chmod(FAKE_LM, 0o755)
+ENV["SEAT_LM"] = FAKE_LM
+OUT2 = os.path.join(T, "out", "outside.md")
+outside = brief_file("outside.md", GOOD.replace(OUT, OUT2))
+r = run_seat("compose", outside, "--role", "reviewer", "--model", "neon", "--provider", "gemini",
+             "--must-read", TARGET, "--no-cold-read")
+expect("an outside-model seat composes and points at seat run", r.returncode == 0 and "seat run s-" in r.stdout)
+osid = r.stdout.split("seat ")[1].split()[0]
+orec = json.load(open(os.path.join(T, "seats", osid + ".json")))
+pack = open(orec["pack"]).read()
+expect("its pack carries the prompt and each must-read source in full",
+       "[seat " + osid in pack and "## Source: " + TARGET in pack and "line 39" in pack)
+expect("and tells the model its answer is the report", "Your whole answer is saved" in pack and OUT2 in pack)
+r = run_seat("run", osid)
+calls = open(LM_CALLS).read().split("\n")
+expect("seat run asks lm with the pack as the file and the seat's model",
+       r.returncode == 0 and "--file" in calls and orec["pack"] in calls and "neon" in calls)
+expect("and saves the answer as the seat's output", "the report" in open(OUT2).read())
+expect("the record says it returned", json.load(open(os.path.join(T, "seats", osid + ".json")))["state"] == "returned")
+
+open(os.path.join(T, "lm-fail"), "w").close()
+r = run_seat("compose", outside, "--role", "reviewer", "--model", "neon", "--provider", "gemini", "--no-cold-read")
+fsid = r.stdout.split("seat ")[1].split()[0]
+os.remove(OUT2)
+r = run_seat("run", fsid)
+expect("a model that answers nothing fails the run and writes no output",
+       r.returncode == 1 and not os.path.exists(OUT2)
+       and json.load(open(os.path.join(T, "seats", fsid + ".json")))["state"] == "failed")
+os.remove(os.path.join(T, "lm-fail"))
+
+secret = os.path.join(T, "api-token.txt")
+open(secret, "w").write("not really a token\n")
+r = run_seat("compose", outside, "--role", "reviewer", "--model", "neon", "--provider", "gemini",
+             "--must-read", secret, "--no-cold-read")
+expect("a secret-shaped source is never packed", r.returncode == 1 and "secret-shaped" in r.stderr)
+
+open(LM_CALLS, "w").close()
+r = run_seat("compose", outside, "--role", "reviewer", "--model", "qwen-local", "--provider", "local", "--no-cold-read")
+lsid = r.stdout.split("seat ")[1].split()[0]
+run_seat("run", lsid)
+calls = open(LM_CALLS).read().split("\n")
+expect("a local seat runs as an lm agent with the answer check lm requires",
+       "agent" in calls and "--check" in calls and any(c.endswith("answer-not-empty.sh") for c in calls))
+
 r = run_seat("land", sid, "--outcome", "ok")
 expect("landing without the output file warns and fails", r.returncode == 1 and "output file missing" in r.stdout)
 os.makedirs(os.path.dirname(OUT), exist_ok=True)

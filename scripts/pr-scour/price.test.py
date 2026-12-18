@@ -29,6 +29,12 @@ class Price(unittest.TestCase):
         self.assertEqual(p["ui_files"], 1)
         self.assertEqual(p["test_files"], 2)
 
+    def test_a_screen_named_like_a_test_word_is_still_a_screen(self):
+        p = price.plan(pr(["src/inspector/InspectorPanel.tsx", "src/contest/ContestBoard.tsx",
+                           "src/tests/helpers.ts", "src/Panel.spec.tsx", "api/handler_test.go"]))
+        self.assertEqual(p["ui_files"], 2)
+        self.assertEqual(p["test_files"], 3)
+
     def test_the_total_counts_only_stages_that_run(self):
         p = price.plan(pr(["ui/A.tsx"] + [f"s{i}.py" for i in range(59)], 5000, 0), has_criteria=True)
         expected = sum(s["cost"] for s in p["stages"] if s["runs"])
