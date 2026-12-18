@@ -17,6 +17,7 @@ Usage:
   seat pack ID                             (outside models) write the context pack: prompt plus sources
   seat run ID                              (outside models) ask the model through lm; its answer becomes the output
   seat ask ID "QUESTION"                   (gemini, gpt) a follow-up to a returned seat, added to its report
+  seat mail ID                             (gemini, gpt) answer the seat's claude-ipc mail, replying as the seat
   seat header --role R --model M --output PATH --goal TEXT [--effort E] [--persona P] [--must-read SOURCE]...
                                            record a seat for a hand-written prompt; prints its header line
   A seat with must-read sources (a `## Must read` brief section or --must-read) lands partial, and
@@ -840,6 +841,8 @@ def cmd_run(a):
         f.write(text.rstrip() + "\n")
     rec.update(state="returned", ran_s=round(time.time() - started, 1), answered_by=reply.get("model", rec["model"]))
     save(rec)
+    if OUTSIDE[rec["provider"]][1] == "oneshot":
+        ipc_register(rec)   # it can be asked again, so other sessions may write to it: seat mail answers
     print("%s answered; saved %d characters to %s\nnext: read it, then seat land %s --outcome ok|partial|failed"
           % (rec["provider"], len(text), rec["output"], rec["id"]))
     return 0
@@ -853,13 +856,22 @@ def cmd_ask(a):
     Agent seats (opencode, local) cannot be continued after they finish.
     """
     rec = load(a.id)
+    text = ask_seat(rec, a.question)
+    if text is None:
+        return 1
+    print(text)
+    return 0
+
+
+def ask_seat(rec, question):
+    """One follow-up to a returned outside-model seat; returns the answer, or None after saying why."""
     provider = rec.get("provider")
     if provider not in OUTSIDE:
-        die("seat %s is a %s seat; continue it with SendMessage or its own tool" % (a.id, provider))
+        die("seat %s is a %s seat; continue it with SendMessage or its own tool" % (rec["id"], provider))
     if OUTSIDE[provider][1] == "agent":
         die("an %s seat cannot be continued once its run ends; compose a new seat with the follow-up" % provider)
     if not os.path.exists(rec.get("output", "")):
-        die("seat %s has no answer yet; run it first: seat run %s" % (a.id, a.id))
+        die("seat %s has no answer yet; run it first: seat run %s" % (rec["id"], rec["id"]))
     session = "seat-" + rec["id"]
     if provider == "gemini":
         if not rec.get("session"):
@@ -871,12 +883,12 @@ def cmd_ask(a):
                 return 1
             rec["session"] = session
             save(rec)
-        cmd = [LM, "gemini", "ask", "--session", session, "-m", rec["model"], "--json", a.question]
+        cmd = [LM, "gemini", "ask", "--session", session, "-m", rec["model"], "--json", question]
     else:
         both = os.path.join(SEATS, rec["id"] + ".followup.md")
         with open(both, "w") as f:
             f.write(open(rec["pack"]).read() + "\n\n## Your answer so far\n\n" + open(rec["output"]).read())
-        cmd = [LM, provider, "-m", rec["model"], "--file", both, "--json", a.question]
+        cmd = [LM, provider, "-m", rec["model"], "--file", both, "--json", question]
     r = subprocess.run(cmd, capture_output=True, text=True)
     try:
         reply = json.loads(r.stdout.strip().splitlines()[-1])
@@ -886,13 +898,53 @@ def cmd_ask(a):
     if r.returncode != 0 or not text:
         print("seat: %s gave no answer to the follow-up (exit %d): %s" % (provider, r.returncode,
               (r.stderr or r.stdout).strip()[-400:]), file=sys.stderr)
-        return 1
+        return None
     with open(rec["output"], "a") as f:
-        f.write("\n\n## Follow-up: %s\n\n%s\n" % (a.question, text))
-    rec.setdefault("followups", []).append({"q": a.question, "chars": len(text),
+        f.write("\n\n## Follow-up: %s\n\n%s\n" % (question, text))
+    rec.setdefault("followups", []).append({"q": question, "chars": len(text),
                                             "at": dt.datetime.now().isoformat(timespec="seconds")})
     save(rec)
-    print(text)
+    return text
+
+
+IPC = os.environ.get("SEAT_IPC") or "claude-ipc"
+
+
+def ipc_register(rec):
+    """Give the seat a mailbox under its own id, so any session can message it."""
+    r = subprocess.run([IPC, "register", rec["id"], "--service"], capture_output=True, text=True)
+    if r.returncode == 0:
+        rec["ipc"] = rec["id"]
+        save(rec)
+    return r.returncode == 0
+
+
+def cmd_mail(a):
+    """Answer the mail waiting for an outside-model seat, replying as the seat itself."""
+    rec = load(a.id)
+    if not rec.get("ipc") and not ipc_register(rec):
+        die("seat %s has no mailbox and claude-ipc would not give it one" % a.id)
+    r = subprocess.run([IPC, "inbox", rec["id"], "--consume"], capture_output=True, text=True)
+    try:
+        mail = json.loads(r.stdout).get("messages", [])
+    except ValueError:
+        die("claude-ipc gave no readable inbox for %s: %s" % (a.id, (r.stderr or r.stdout).strip()[-300:]))
+    asks = [m for m in mail if m.get("body") and m.get("kind") in ("query", "request", "inform")]
+    for m in asks:
+        text = ask_seat(rec, m["body"])
+        body = os.path.join(SEATS, rec["id"] + ".reply.md")
+        with open(body, "w") as f:
+            f.write(text if text else "The seat could not answer this; its model returned nothing.")
+        cmd = ([IPC, "reply", m["id"], "--from", rec["id"], "--body-file", body] if m.get("kind") != "inform" else
+               [IPC, "send", "--from", rec["id"], "--to", m.get("fromAlias", ""), "--body-file", body])
+        if not text:
+            cmd[3:3] = ["--status", "error"] if m.get("kind") != "inform" else []
+        sent = subprocess.run(cmd, capture_output=True, text=True)
+        print("%s %s from %s: %s" % ("answered" if sent.returncode == 0 else "could not send the answer to",
+                                     m["id"], m.get("fromAlias", "?"),
+                                     (text or "no answer")[:80].replace("\n", " ")))
+    if not asks:
+        print("no mail for %s" % rec["id"])
     return 0
 
 
@@ -1109,6 +1161,7 @@ def main(argv):
     pk = sub.add_parser("pack"); pk.add_argument("id")
     rn = sub.add_parser("run"); rn.add_argument("id")
     ak = sub.add_parser("ask"); ak.add_argument("id"); ak.add_argument("question")
+    ml = sub.add_parser("mail"); ml.add_argument("id")
     c.add_argument("--scope"); c.add_argument("--no-cold-read", action="store_true")
     c.add_argument("--must-read", action="append", metavar="SOURCE")
     hd = sub.add_parser("header")
@@ -1140,6 +1193,8 @@ def main(argv):
         return cmd_run(a)
     if a.cmd == "ask":
         return cmd_ask(a)
+    if a.cmd == "mail":
+        return cmd_mail(a)
     if a.cmd == "sweep":
         return cmd_sweep(a)
     if a.cmd == "land":

@@ -102,6 +102,15 @@ with open(FAKE_LM, "w") as f:
             % (LM_CALLS, T))
 os.chmod(FAKE_LM, 0o755)
 ENV["SEAT_LM"] = FAKE_LM
+# A stand-in claude-ipc: never the real broker. It logs calls and serves the inbox from a file.
+FAKE_IPC = os.path.join(T, "fake-ipc")
+IPC_CALLS = os.path.join(T, "ipc-calls.txt")
+INBOX = os.path.join(T, "inbox.json")
+with open(FAKE_IPC, "w") as f:
+    f.write("#!/bin/bash\nprintf '%%s\\n' \"$@\" >> %s\n"
+            "if [[ $1 == inbox ]]; then cat %s 2>/dev/null || echo '{\"messages\": []}'; fi\n" % (IPC_CALLS, INBOX))
+os.chmod(FAKE_IPC, 0o755)
+ENV["SEAT_IPC"] = FAKE_IPC
 OUT2 = os.path.join(T, "out", "outside.md")
 outside = brief_file("outside.md", GOOD.replace(OUT, OUT2))
 r = run_seat("compose", outside, "--role", "reviewer", "--model", "neon", "--provider", "gemini",
@@ -127,6 +136,18 @@ calls = open(LM_CALLS).read().split("\n")
 expect("a gemini follow-up loads the seat's session once, then only asks",
        r.returncode == 0 and calls.count("ingest") == 1 and calls.count("ask") == 2 and "seat-" + osid in calls)
 expect("each follow-up is added to the seat's report", open(OUT2).read().count("## Follow-up:") == 2)
+
+ipc = open(IPC_CALLS).read().split("\n")
+expect("a returned seat gets a mailbox under its own id", "register" in ipc and osid in ipc and "--service" in ipc)
+json.dump({"messages": [{"id": "msg-q1", "kind": "query", "fromAlias": "peer", "body": "is line 36 the bug?"}]},
+          open(INBOX, "w"))
+open(IPC_CALLS, "w").close()
+r = run_seat("mail", osid)
+ipc = open(IPC_CALLS).read().split("\n")
+expect("seat mail answers a question and replies to it as the seat",
+       r.returncode == 0 and "reply" in ipc and "msg-q1" in ipc and ipc[ipc.index("--from") + 1] == osid)
+expect("and the question is added to the report", "## Follow-up: is line 36 the bug?" in open(OUT2).read())
+os.remove(INBOX)
 
 open(os.path.join(T, "lm-fail"), "w").close()
 r = run_seat("compose", outside, "--role", "reviewer", "--model", "neon", "--provider", "gemini", "--no-cold-read")
