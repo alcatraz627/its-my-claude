@@ -395,11 +395,24 @@ softrail_token() { # <rail> <target>: the file a skip for this target lives in
   printf '%s/%s-%s.json' "$(softrail_state)" "$1" "$h"
 }
 
+# The log keeps what a call was, never the credentials in it: a held curl or deploy carries its token in its arguments.
+SOFTRAIL_REDACT_PL='s/(authorization["\x27]?\s*[:=]\s*)(?:(?:bearer|basic|token|digest)\s+)?[^\s"\x27,}]+/${1}[redacted]/gi;
+s/\b(bearer|basic)\s+[A-Za-z0-9._~+\/=-]{6,}/$1 [redacted]/gi;
+s/(\s(?:-u|--user|--proxy-user|--oauth2-bearer)[\s=]+)(?:"[^"]*"|\x27[^\x27]*\x27|\S+)/${1}[redacted]/gi;
+s/(["\x27]?[\w.-]*(?:token|secret|passw(?:or)?d|api[_-]?key|access[_-]?key|private[_-]?key|credential)[\w.-]*["\x27]?\s*[:=]\s*["\x27]?)[^\s"\x27&,}]+/${1}[redacted]/gi;
+s/(\b[a-z][a-z0-9+.-]*:\/\/[^\/\s:@]+:)[^@\s\/]+@/${1}[redacted]@/gi;
+s/\b(?:sk-|ghp_|gho_|ghs_|github_pat_|xox[abprs]-|AKIA|AIza|glpat-)[A-Za-z0-9_-]{8,}/[redacted]/g;'
+
+softrail_redact() { # <text>: the text with credentials masked
+  printf '%s' "$1" | perl -pe "$SOFTRAIL_REDACT_PL" 2>/dev/null || printf '[unredactable]'
+}
+
 softrail_log() { # <rail> <action> <target> <session-id> [reason]
-  local log="${SOFT_RAIL_LOG:-$HOME/.claude/logs/soft-rails.jsonl}"
+  local log="${SOFT_RAIL_LOG:-$HOME/.claude/logs/soft-rails.jsonl}" target reason
   mkdir -p "$(dirname "$log")" 2>/dev/null || return 0
-  jq -cn --arg ts "$(date +%Y-%m-%dT%H:%M:%S)" --arg rail "$1" --arg action "$2" --arg target "$3" \
-    --arg session "$4" --arg reason "${5:-}" \
+  target=$(softrail_redact "$3"); reason=$(softrail_redact "${5:-}")
+  jq -cn --arg ts "$(date +%Y-%m-%dT%H:%M:%S)" --arg rail "$1" --arg action "$2" --arg target "$target" \
+    --arg session "$4" --arg reason "$reason" \
     '{ts:$ts, rail:$rail, action:$action, target:$target, session:$session} + (if $reason == "" then {} else {reason:$reason} end)' \
     >> "$log" 2>/dev/null || true
 }
@@ -421,13 +434,19 @@ softrail_mint() { # <rail> <hook-name> <target> <reason>
 }
 
 softrail_take() { # <rail> <target> <session-id>: prints the reason, returns 0 when a live skip was consumed
-  local f tok ts tsess; f=$(softrail_token "$1" "$2")
+  local f claim tok ts tsess; f=$(softrail_token "$1" "$2")
   [ -f "$f" ] || return 1
-  tok=$(cat "$f" 2>/dev/null); rm -f "$f"
-  ts=$(printf '%s' "$tok" | jq -r '.ts // 0' 2>/dev/null) || return 1
-  [ $(( $(date +%s) - ${ts%%.*} )) -le "$SOFTRAIL_TTL" ] || return 1
+  tok=$(cat "$f" 2>/dev/null)
+  ts=$(printf '%s' "$tok" | jq -r '.ts // 0' 2>/dev/null)
+  case "$ts" in ''|*[!0-9.]*) rm -f "$f"; return 1;; esac   # an unreadable token is no use to anyone
+  [ $(( $(date +%s) - ${ts%%.*} )) -le "$SOFTRAIL_TTL" ] || { rm -f "$f"; return 1; }
+  # A skip minted by another session is theirs: leave it for them rather than spend it on a call they have not made.
   tsess=$(printf '%s' "$tok" | jq -r '.session // ""' 2>/dev/null)
   if [ -n "$tsess" ] && [ -n "${3:-}" ] && [ "$tsess" != "$3" ]; then return 1; fi
+  # Renaming first means two racing calls cannot both spend the same skip.
+  claim="$f.used-$$"
+  mv "$f" "$claim" 2>/dev/null || return 1
+  rm -f "$claim"
   printf '%s' "$tok" | jq -r '.reason // ""' 2>/dev/null
 }
 

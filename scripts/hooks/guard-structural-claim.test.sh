@@ -245,6 +245,21 @@ o1=$(runt scurl015 "$URL1"); o2=$(runt scurl015 "$URL1"); runt scurl015 "$URL1" 
 if holds "$o1" && holds "$o2" && ! holds "$o4" && printf '%s' "$o4" | jq -e '.systemMessage | test("Not holding it again")' >/dev/null 2>&1; then
   ok "retry: the same link is held again on a retry, and released with a note on the fourth"; else bad "retry behaviour ($o2 | $o4)"; fi
 
+# a release lets one link go, not the whole message: a made-up link sent with it is still held
+rail_cleanup
+for n in 1 2 3; do runt scurl032 "$URL1" >/dev/null; done
+out=$(runt scurl032 "$URL1 Also the run list is at https://console.cloud.google.com/run/detail/asia-east2/made-up-svc/logs.")
+if holds "$out" && printf '%s' "$out" | jq -r .reason | rg -q 'made-up-svc'; then ok "retry: a released link does not free a new made-up link sent with it"; else bad "release must not bypass other links ($out)"; fi
+rail_cleanup
+
+# the query names the destination: a sourced ?project=staging link does not source the ?project=prod one
+STG='https://console.cloud.google.com/run/detail/asia-east2/svc?project=staging'
+out=$(runt scurl030 'The service page is https://console.cloud.google.com/run/detail/asia-east2/svc?project=prod now.' "Bash=gcloud run services describe svc=>See $STG")
+if holds "$out" && printf '%s' "$out" | jq -r .reason | rg -q 'project=prod'; then ok "unsourced-url: a sourced link with project=staging does not source the project=prod one"; else bad "query must identify the link ($out)"; fi
+out=$(runt scurl031 "The service page is $STG now." "Bash=gcloud run services describe svc=>See $STG")
+[ -z "$out" ] && ok "unsourced-url: the same link with the same query passes" || bad "same query passes ($out)"
+rail_cleanup
+
 # unsourced-ci: said once, never a hold
 out=$(runt scurl020 "$CI1"); nudges "$out" && ok "unsourced-ci: 'Phase 3 is green' with no CI call is nudged, not held" || bad "ci nudge ($out)"
 out=$(runt scurl021 "$CI1" "Bash=gh pr checks 331 --repo o/r=>build pass")

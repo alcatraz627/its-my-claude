@@ -64,7 +64,7 @@ key=""; what=""; hold_kind=""; hold_target=""
 # ── The ruling rail (see the header): is this call against a ruling the session loaded? ──
 # Sets its own output and exit when it holds a call; otherwise returns.
 read -r -d '' RULING_PY <<'PY'
-import json, re, sys
+import json, re, shlex, sys
 
 kind, target, text = sys.argv[1], sys.argv[2], sys.argv[3]
 labels = {"Standing constraints": "", "Standing authorizations": ""}
@@ -91,13 +91,16 @@ for line in sys.stdin:
         continue
     for s in walk(d):
         for lab in labels:
-            m = re.search(re.escape(lab) + r":\*\*([^\n]*)", s)
+            # The field is the label's own line plus any indented lines under it (a bullet list).
+            m = re.search(re.escape(lab) + r":\*\*([^\n]*(?:\n[ \t]+[^\n]*)*)", s)
             if m:
                 labels[lab] = m.group(1)
 
 
 def items(field):
-    return [i.strip() for i in field.split(" \u00b7 ") if i.strip()]
+    """One ruling per " · " part or per line, with a leading bullet mark dropped."""
+    parts = (re.sub(r"^\s*(?:[-*\u2022]\s+)?", "", p).strip() for p in re.split(r"\n| \u00b7 ", field))
+    return [p for p in parts if p]
 
 
 HOLD = re.compile(
@@ -113,11 +116,31 @@ STOP = {"the", "yet", "any", "all", "only", "just", "been", "for", "from", "with
         "you", "your", "more", "less", "have", "has", "but", "and", "use", "using", "merge", "deploy", "push",
         "touch", "change", "enough", "sure", "tested", "verified", "run", "raise", "delete", "apply", "yet"}
 
-prs = set(re.findall(r"(?:\bmerge\s+(?:https?://\S+/pull/)?|/pull/|#)(\d+)", target))
-flags = set(re.findall(r"--[a-z][a-z-]*", target))
+# gh pr merge options that take a value, so the value is not mistaken for the PR number.
+VALUE_FLAGS = {"-R", "--repo", "-b", "--body", "-F", "--body-file", "-t", "--subject", "-A", "--author-email",
+               "--match-head-commit"}
 
 
-def merge_level(h):
+def merge_target(tgt):
+    """The PR numbers and the --flags a merge command names, wherever the number sits among the flags."""
+    prs = set(re.findall(r"(?:\bmerge\s+(?:https?://\S+/pull/)?|/pull/|#)(\d+)", tgt))
+    try:
+        words = shlex.split(tgt)
+    except ValueError:
+        words = tgt.split()
+    if "merge" in words:
+        skip = False
+        for w in words[words.index("merge") + 1:]:
+            if skip:
+                skip = False
+            elif w.startswith("-"):
+                skip = w in VALUE_FLAGS
+            elif w.isdigit():
+                prs.add(w)
+    return prs, set(re.findall(r"--[a-z][a-z-]*", tgt))
+
+
+def merge_level(h, prs, flags):
     if not HOLD.search(h) or not (re.search(r"merg", h, re.I) or PROD.search(h)):
         return None
     named = set(re.findall(r"(?:#|\bPR\s*#?\s*|pull/)(\d+)", h))
@@ -129,14 +152,18 @@ def merge_level(h):
     return "nudge" if CARVE.search(h) else "block"
 
 
-out = {"mode": "", "ruling": ""}
+out = {"mode": "", "ruling": "", "target": target}
 cons, auths = items(labels["Standing constraints"]), items(labels["Standing authorizations"])
 if kind == "merge":
-    levels = [(merge_level(h), h) for h in cons]
+    # A call can hold several merges; each is judged, and the one a ruling blocks is the one reported.
+    hits = []
+    for tgt in [t for t in target.split("\n") if t.strip()] or [target]:
+        prs, flags = merge_target(tgt)
+        hits += [(merge_level(h, prs, flags), h, tgt) for h in cons]
     for want in ("block", "nudge"):
-        hit = next((h for lv, h in levels if lv == want), None)
+        hit = next((x for x in hits if x[0] == want), None)
         if hit:
-            out = {"mode": want, "ruling": hit}
+            out = {"mode": want, "ruling": hit[1], "target": hit[2]}
             break
 elif kind == "deploy":
     hit = next((h for h in cons if HOLD.search(h) and re.search(r"deploy|releas|prod|ship", h, re.I)), None)
@@ -157,7 +184,7 @@ print(json.dumps(out))
 PY
 ruling_rail() {
   [ -n "$hold_kind" ] || return 0
-  local tp lines verdict mode ruling text sid hh script sreason
+  local tp lines verdict mode ruling text sid hh script sreason held
   . "${BASH_SOURCE[0]%/*}/hook-common.sh" 2>/dev/null || return 0
   tp=$(printf '%s' "$input" | jq -r '.transcript_path // empty' 2>/dev/null)
   [ -n "$tp" ] && [ -f "$tp" ] || return 0
@@ -168,6 +195,9 @@ ruling_rail() {
   verdict=$(printf '%s\n' "$lines" | python3 -I -c "$RULING_PY" "$hold_kind" "$hold_target" "$text" 2>/dev/null) || return 0
   mode=$(printf '%s' "$verdict" | jq -r '.mode // ""' 2>/dev/null)
   [ -n "$mode" ] || return 0
+  # With several merges in one call, the verdict names the one that was held.
+  held=$(printf '%s' "$verdict" | jq -r '.target // empty' 2>/dev/null)
+  [ -z "$held" ] || hold_target="$held"
   ruling=$(printf '%s' "$verdict" | jq -r '.ruling // ""' 2>/dev/null | cut -c1-240)
   sid=$(printf '%s' "$input" | jq -r '.session_id // empty' 2>/dev/null)
   if [ "$mode" = nudge ]; then
@@ -363,7 +393,15 @@ case "$tool" in
     fi
     printf '%s' "$cmd" | grep -qE "${GH}pr[[:space:]]+merge" && hold_kind=merge
     case "$key" in deploy.vercel|deploy.cloudflare) hold_kind=deploy;; esac
-    [ -z "$hold_kind" ] || hold_target=$(printf '%s' "$cmd" | grep -E -m1 "(gh|wrangler|vercel|gcloud)[[:space:]]" | tr -s '[:space:]' ' ' | sed -E 's/^ +| +$//g');;
+    # The call the ruling is judged against is the merge or deploy itself, never an earlier gh read in the same line.
+    # Every merge is kept (one per line); the rail judges each.
+    case "$hold_kind" in
+      "") ;;
+      merge) hold_target=$(printf '%s\n' "$cmd" | grep -E "${GH}pr[[:space:]]+merge" | sed -E 's/[[:space:]]+/ /g; s/^ +| +$//g');;
+      *)
+        hold_target=$(printf '%s\n' "$cmd" | grep -E -m1 "${S}(wrangler[[:space:]]+(deploy|publish|rollback|versions|pages)|vercel|gcloud[[:space:]]+(run|builds))" | sed -E 's/[[:space:]]+/ /g; s/^ +| +$//g')
+        [ -n "$hold_target" ] || hold_target=$(printf '%s\n' "$cmd" | grep -E -m1 "(gh|wrangler|vercel|gcloud)[[:space:]]" | sed -E 's/[[:space:]]+/ /g; s/^ +| +$//g');;
+    esac;;
   *) exit 0;;
 esac
 

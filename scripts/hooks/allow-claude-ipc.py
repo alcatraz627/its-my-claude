@@ -23,6 +23,7 @@ import importlib.util
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import time
@@ -34,25 +35,105 @@ LOG = os.environ.get("SOFT_RAIL_LOG", os.path.expanduser("~/.claude/logs/soft-ra
 SNOOZE = os.environ.get("SOFT_RAIL_SNOOZE", os.path.join(HERE, "hook-snooze.sh"))
 IPC = os.environ.get("CLAUDE_IPC_UNDER_TEST", "claude-ipc")
 SKIP_TTL, MIN_WORDS, MIN_CHARS = 600, 6, 30
+def _rx(rx):
+    return lambda c: bool(rx.search(c.line()))
+
+
+# curl short options that take a value, so `-H x` or `-ofile` is not read as a flag cluster.
+CURL_VALUE_SHORT = set("AbcCdDeEFHKmoPQrTuUwxXyYz")
+CURL_DATA_LONG = {"--data", "--data-raw", "--data-binary", "--data-urlencode", "--data-ascii", "--json"}
+CURL_FORM_LONG = {"--form", "--form-string", "--upload-file"}
+CURL_LOCAL = re.compile(r"^(?:https?://)?(?:localhost|127\.|0\.0\.0\.0|\[::1\])", re.I)
+
+
+def curl_writes(c):
+    """True when this curl sends a body or a write verb to somewhere that is not this machine.
+
+    curl makes a POST by itself when it is given -d, --data*, --json or -F, and a PUT for -T, so the verb
+    need not be spelled out. -G turns -d data into a query string (a GET)."""
+    args = c.words()[1:]
+    method, data, form, get = "", False, False, False
+    i = 0
+    while i < len(args):
+        a = args[i]
+        i += 1
+        if a.startswith("--"):
+            name, eq, val = a.partition("=")
+            takes_value = name in CURL_DATA_LONG or name in CURL_FORM_LONG or name == "--request"
+            if takes_value and not eq and i < len(args):
+                val = args[i]
+                i += 1
+            if name == "--request":
+                method = val.upper()
+            elif name in CURL_DATA_LONG:
+                data = True
+            elif name in CURL_FORM_LONG:
+                form = True
+            elif name == "--get":
+                get = True
+            elif name == "--head":
+                method = "HEAD"
+        elif a.startswith("-") and len(a) > 1:
+            for k, ch in enumerate(a[1:], 1):
+                if ch == "G":
+                    get = True
+                elif ch == "I":
+                    method = "HEAD"
+                elif ch in CURL_VALUE_SHORT:
+                    rest = a[k + 1:]
+                    if not rest and i < len(args):
+                        rest = args[i]
+                        i += 1
+                    if ch == "X":
+                        method = rest.upper()
+                    elif ch == "d":
+                        data = True
+                    elif ch in "FT":
+                        form = True
+                    break
+    if any(CURL_LOCAL.match(w) for w in args):
+        return False
+    if method in ("POST", "PUT", "PATCH", "DELETE"):
+        return True
+    return method not in ("GET", "HEAD") and (form or (data and not get))
+
+
 # Commands that change something outside this machine. Verbs are listed, so reads (describe, list, get, tail) pass.
 INFRA = [
-    ("gcloud", re.compile(r"^gcloud\b(?!.*\b(?:config|auth|info|version)\b).*\b(?:create|update|delete|deploy|submit|"
-                          r"add-iam-policy-binding|remove-iam-policy-binding|set-iam-policy|enable|disable|patch|replace|import)\b")),
-    ("wrangler", re.compile(r"^(?:npx\s+)?wrangler\s+(?:deploy|publish|rollback|delete|secret\s+(?:put|delete|bulk)|"
-                            r"(?:kv|r2)\b.*\b(?:put|delete|create)\b|d1\s+(?:execute|migrations\s+apply))")),
-    ("terraform", re.compile(r"^terraform\s+(?:apply|destroy|import)\b")),
-    ("kubectl", re.compile(r"^kubectl\s+(?:apply|delete|patch|replace|scale|rollout|create)\b")),
-    ("vercel", re.compile(r"^(?:npx\s+)?vercel\s+(?:deploy|--prod|promote|rollback|remove|rm|env\s+(?:add|rm)|domains\s+(?:add|rm))")),
-    ("curl", re.compile(r"^curl\b(?=.*(?:\s-X\s*(?:POST|PUT|PATCH|DELETE)\b|\s--request\s+(?:POST|PUT|PATCH|DELETE)\b))"
-                        r"(?!.*https?://(?:localhost|127\.|0\.0\.0\.0))")),
+    ("gcloud", _rx(re.compile(r"^gcloud\b(?!.*\b(?:config|auth|info|version)\b).*\b(?:create|update|delete|deploy|submit|"
+                             r"add-iam-policy-binding|remove-iam-policy-binding|set-iam-policy|enable|disable|patch|replace|import)\b"))),
+    ("wrangler", _rx(re.compile(r"^(?:npx\s+)?wrangler\s+(?:deploy|publish|rollback|delete|secret\s+(?:put|delete|bulk)|"
+                               r"(?:kv|r2)\b.*\b(?:put|delete|create)\b|d1\s+(?:execute|migrations\s+apply))"))),
+    ("terraform", _rx(re.compile(r"^terraform\s+(?:apply|destroy|import)\b"))),
+    # rollout status and history only read; restart, undo, pause and resume change the cluster.
+    ("kubectl", _rx(re.compile(r"^kubectl\s+(?:apply|delete|patch|replace|scale|create|rollout\s+(?:restart|undo|pause|resume))\b"))),
+    ("vercel", _rx(re.compile(r"^(?:npx\s+)?vercel\s+(?:deploy|--prod|promote|rollback|remove|rm|env\s+(?:add|rm)|domains\s+(?:add|rm))"))),
+    ("curl", lambda c: os.path.basename(c.name) == "curl" and curl_writes(c)),
 ]
+
+# Values that must not reach the log: a held curl or deploy call carries its credentials in its arguments.
+SECRET_SUBS = [
+    (re.compile(r"(?i)(authorization[\"']?\s*[:=]\s*)(?:(?:bearer|basic|token|digest)\s+)?[^\s\"',}]+"), r"\1[redacted]"),
+    (re.compile(r"(?i)\b(bearer|basic)\s+[A-Za-z0-9._~+/=-]{6,}"), r"\1 [redacted]"),
+    (re.compile(r"(?i)(\s(?:-u|--user|--proxy-user|--oauth2-bearer)[\s=]+)(?:\"[^\"]*\"|'[^']*'|\S+)"), r"\1[redacted]"),
+    (re.compile(r"(?i)([\"']?[\w.-]*(?:token|secret|passw(?:or)?d|api[_-]?key|access[_-]?key|private[_-]?key|credential)[\w.-]*[\"']?\s*[:=]\s*[\"']?)[^\s\"'&,}]+"), r"\1[redacted]"),
+    (re.compile(r"(?i)(\b[a-z][a-z0-9+.-]*://[^/\s:@]+:)[^@\s/]+@"), r"\1[redacted]@"),
+    (re.compile(r"\b(?:sk-|ghp_|gho_|ghs_|github_pat_|xox[abprs]-|AKIA|AIza|glpat-)[A-Za-z0-9_-]{8,}"), "[redacted]"),
+]
+
+
+def redact(text):
+    for rx, sub in SECRET_SUBS:
+        text = rx.sub(sub, text)
+    return text
 
 
 def rail_log(row):
     try:
         os.makedirs(os.path.dirname(LOG), exist_ok=True)
         with open(LOG, "a") as f:
-            f.write(json.dumps({"ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "rail": RAIL, **row}, ensure_ascii=False) + "\n")
+            safe = {k: redact(v) if isinstance(v, str) else v for k, v in row.items()}
+            f.write(json.dumps({"ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "rail": RAIL, **safe}, ensure_ascii=False) + "\n")
     except OSError:
         pass
 
@@ -70,22 +151,31 @@ def mint_skip(target, reason):
     sid = os.environ.get("CLAUDE_CODE_SESSION_ID", "")
     os.makedirs(STATE, exist_ok=True)
     with open(token(target), "w") as f:
-        json.dump({"target": target, "reason": reason, "ts": time.time(), "session": sid}, f)
+        json.dump({"target": redact(target), "reason": reason, "ts": time.time(), "session": sid}, f)
     rail_log({"action": "skip-minted", "target": target, "reason": reason, "session": sid})
     print("ipc-owed skip minted: the next attempt at this call passes once, within ten minutes. Reason logged.")
     return 0
 
 
 def take_skip(target, sid):
+    """Spend this call's skip when it is live and was minted by this session; anyone else's is left alone."""
+    path = token(target)
     try:
-        with open(token(target)) as f:
+        with open(path) as f:
             tok = json.load(f)
-        os.remove(token(target))
-    except (OSError, ValueError):
+        expired = time.time() - float(tok.get("ts") or 0) > SKIP_TTL
+    except (OSError, ValueError, TypeError, AttributeError):
         return None
-    if time.time() - float(tok.get("ts") or 0) > SKIP_TTL or (tok.get("session") and sid and tok["session"] != sid):
+    if not expired and tok.get("session") and sid and tok["session"] != sid:
         return None
-    return tok.get("reason") or ""
+    # Renaming first means two racing calls cannot both spend the same skip.
+    claim = "%s.used-%d" % (path, os.getpid())
+    try:
+        os.rename(path, claim)
+        os.remove(claim)
+    except OSError:
+        return None
+    return None if expired else (tok.get("reason") or "")
 
 
 def owed_lines():
@@ -102,7 +192,7 @@ def owed_lines():
 
 def infra_rail(payload, commands):
     """Hold a call that changes outside infrastructure while peer asks are owed. Prints a deny, or returns."""
-    call = next((c.line() for c in commands for _n, rx in INFRA if rx.search(c.line())), None)
+    call = next((c.line() for c in commands for _n, hits in INFRA if hits(c)), None)
     if not call:
         return
     owed = owed_lines()
@@ -124,8 +214,8 @@ def infra_rail(payload, commands):
     msg = ("ipc-owed (soft rail): %d peer ask%s still owed an answer (%s). Answer first, even with one line "
            "(claude-ipc reply <msg-id> \"not started, back after this\"), then run this call. A peer waiting while you "
            "change infrastructure is how a policy rule got missed. If this call cannot wait, step past it once: "
-           "python3 %s --skip '%s' --reason \"<why it cannot wait, %d+ words>\"; the reason is logged and reviewed."
-           % (len(owed), "" if len(owed) == 1 else "s", shown, os.path.abspath(__file__), call, MIN_WORDS))
+           "python3 %s --skip %s --reason \"<why it cannot wait, %d+ words>\"; the reason is logged and reviewed."
+           % (len(owed), "" if len(owed) == 1 else "s", shown, shlex.quote(os.path.abspath(__file__)), shlex.quote(call), MIN_WORDS))
     print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
                                              "permissionDecisionReason": msg}}))
 

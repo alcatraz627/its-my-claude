@@ -246,10 +246,23 @@ if [ -s "$work/urls.txt" ] || [ -s "$work/cisent.txt" ]; then
     printf '%s\n' "$turn_json" | jq -Rr 'fromjson? | select(.type=="user") | (.message.content? // empty) | arrays | .[] | select(.type=="tool_result") | (.content | if type=="string" then . elif type=="array" then (map(.text? // "") | join("\n")) else "" end)' 2>/dev/null
   } > "$work/urlev.txt"
   rail_script="$(cd "$(dirname "$0")" && pwd)/guard-structural-claim.sh"
+  release_note=""
   while IFS= read -r u; do
     [ -n "$u" ] || continue
-    ukey=$(printf '%s' "$u" | sed -E 's/[#?].*$//; s#/+$##')
-    rg -qiF -- "$ukey" "$work/urlev.txt" 2>/dev/null && continue
+    # The query names the destination (?project=prod is not ?project=staging), so the path and every
+    # key=value of the query must each be sourced. The #fragment never names one.
+    upath=$(printf '%s' "$u" | sed -E 's/[#?].*$//; s#/+$##')
+    uquery=$(printf '%s' "$u" | sed -nE 's/^[^?#]*\?([^#]*).*$/\1/p')
+    ukey="$upath"; [ -z "$uquery" ] || ukey="$upath?$uquery"
+    sourced=1
+    rg -qiF -- "$upath" "$work/urlev.txt" 2>/dev/null || sourced=0
+    if [ "$sourced" = 1 ] && [ -n "$uquery" ]; then
+      printf '%s\n' "$uquery" | tr '&;' '\n\n' > "$work/uquery.txt"
+      while IFS= read -r pair; do
+        [ -z "$pair" ] || rg -qiF -- "$pair" "$work/urlev.txt" 2>/dev/null || { sourced=0; break; }
+      done < "$work/uquery.txt"
+    fi
+    [ "$sourced" = 1 ] && continue
     if ureason=$(softrail_take unsourced-url "$ukey" "$sid"); then
       softrail_log unsourced-url skip-used "$ukey" "$sid" "$ureason"
       [ -x "$WARN" ] && bash "$WARN" --hook "$HOOK_ID" --action soft --heeded unknown --cwd "$cwd" --target "$ukey" --detail "unsourced-url skipped" >/dev/null 2>&1
@@ -261,9 +274,10 @@ if [ -s "$work/urls.txt" ] || [ -s "$work/cisent.txt" ]; then
     UMARK="/tmp/claude-unsourced-url-${sid8}-${uh}"
     n=$(cat "$UMARK" 2>/dev/null); n=$(( ${n:-0} + 1 )); printf '%s' "$n" > "$UMARK" 2>/dev/null
     if [ "$n" -gt 3 ]; then
+      # Letting this one link go must not let the rest of the message go with it: keep checking.
       softrail_log unsourced-url released "$ukey" "$sid"
-      jq -cn --arg m "⚠ structural-claim (unsourced link): '${ukey}' went out three times with no source this turn. Not holding it again." '{systemMessage:$m}' 2>/dev/null || true
-      exit 0
+      release_note="⚠ structural-claim (unsourced link): '${ukey}' went out three times with no source this turn. Not holding it again."
+      continue
     fi
     softrail_log unsourced-url block "$ukey" "$sid"
     [ -x "$WARN" ] && bash "$WARN" --hook "$HOOK_ID" --action block --heeded unknown --cwd "$cwd" --target "$ukey" --detail "unsourced-url: $ukey" >/dev/null 2>&1
@@ -279,11 +293,15 @@ if [ -s "$work/urls.txt" ] || [ -s "$work/cisent.txt" ]; then
     if hook_loop_check "/tmp/claude-unsourced-ci-${sid8}" "$cs"; then
       softrail_log unsourced-ci nudge "$cs" "$sid"
       [ -x "$WARN" ] && bash "$WARN" --hook "$HOOK_ID" --action soft --heeded unknown --cwd "$cwd" --detail "unsourced-ci: $cs" >/dev/null 2>&1
-      jq -cn --arg m "⚠ structural-claim (unsourced CI status): \"${cs}\" states how CI stands, and no gh run, gh pr checks or gcc-gh call this turn asked it. A status from a plan doc or an earlier turn can be stale (\"Phase 3 is green\" was laptop runs, October 2026). Ask CI, then restate with the run id." '{systemMessage:$m}' 2>/dev/null || true
+      jq -cn --arg m "⚠ structural-claim (unsourced CI status): \"${cs}\" states how CI stands, and no gh run, gh pr checks or gcc-gh call this turn asked it. A status from a plan doc or an earlier turn can be stale (\"Phase 3 is green\" was laptop runs, October 2026). Ask CI, then restate with the run id.${release_note:+ }${release_note}" '{systemMessage:$m}' 2>/dev/null || true
+      release_note=""
     fi
   fi
 fi
-[ -s "$work/claims.tsv" ] || exit 0
+if [ ! -s "$work/claims.tsv" ]; then
+  [ -z "${release_note:-}" ] || jq -cn --arg m "$release_note" '{systemMessage:$m}' 2>/dev/null || true
+  exit 0
+fi
 
 first_klass=$(head -n 1 "$work/claims.tsv" | cut -f1)
 

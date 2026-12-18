@@ -495,6 +495,14 @@ run "$GP" "$(tp_payload "$TP117" 'gh pr merge 117 --squash')"; expect_block "rul
 TPADM=$(loaded_tp admin '- **Standing constraints:** never `gh pr merge --admin` (bypassing branch protection) without explicit owner approval')
 run "$GP" "$(tp_payload "$TPADM" 'gh pr merge 276 --squash')";         expect_silent "ruling: an --admin hold does not hold a plain merge"
 run "$GP" "$(tp_payload "$TPADM" 'gh pr merge 276 --squash --admin')"; expect_block "ruling: it holds the --admin merge"
+run "$GP" "$(tp_payload "$TP117" 'gh pr merge --squash 120')"; expect_silent "ruling: a PR number after a merge flag is still PR 120, not held by the PR 117 hold"
+run "$GP" "$(tp_payload "$TP117" 'gh pr merge --repo o/r --squash 117')"; expect_block "ruling: a PR number after merge flags and a flag value is still found (117 held)"
+run "$GP" "$(tp_payload "$TP117" 'gh pr merge --repo o/r 120 --squash')"; expect_silent "ruling: flag values are not read as the PR number"
+run "$GP" "$(tp_payload "$TPADM" 'if gh pr view 42; then gh pr merge 42 --admin; fi')"; expect_block "ruling: the rail judges the merge command, not the first gh command in the line"
+run "$GP" "$(tp_payload "$TP117" 'gh pr merge 5 --squash; gh pr merge 117 --squash')"; expect_block "ruling: a second merge in the same call is judged too"
+TPML=$(loaded_tp multi $'- **Standing constraints:**\n  - never merge PR 55 into main\n  - "do not touch the staging database"\n- **Next action:** nothing')
+run "$GP" "$(tp_payload "$TPML" 'gh pr merge 55 --squash')"; expect_block "ruling: a constraint written as an indented bullet under the label is read"
+run "$GP" "$(tp_payload "$TPML" 'gh pr merge 56 --squash')"; expect_silent "ruling: and a bullet that names PR 55 does not hold PR 56"
 TPBUT=$(loaded_tp carve '- **Standing constraints:** "don'"'"'t merge UI integration into main but rest is fine" (owner 2026-12-02)')
 run "$GP" "$(tp_payload "$TPBUT" 'gh pr merge 109 --merge')"
 if [ "$RC" = 0 ] && printf '%s' "$OUT" | jq -e '.hookSpecificOutput.additionalContext | contains("ruling-hold")' >/dev/null 2>&1; then ok "ruling: a hold with a carve-out is a nudge, not a block"; else bad "carve-out nudge (rc=$RC out=${OUT:0:120})"; fi
@@ -524,6 +532,14 @@ SKIP_SID=other skip "$target" --reason "the owner said merge it in the standup t
 run "$GP" "$(tp_payload "$TPFULL" "$MERGE")"; expect_block "skip: another session's skip does not pass"
 skip "gh pr merge 99 --squash" --reason "the owner said merge it in the standup today" >/dev/null
 run "$GP" "$(tp_payload "$TPFULL" "$MERGE")"; expect_block "skip: a skip for another call does not pass this one"
+skip "$target" --reason "the owner said merge it in the standup today" >/dev/null
+run "$GP" "$(tp_payload "$TPFULL" "$MERGE" | jq -c '.session_id="other"')"; expect_block "skip: a second session meeting the call is held"
+run "$GP" "$(tp_payload "$TPFULL" "$MERGE")"; expect_silent "skip: and that attempt leaves the minting session's skip unspent"
+SECRET_MERGE='gh pr merge 37 --squash --body "api_key=FAKE-SECRET-XYZ789"'
+run "$GP" "$(tp_payload "$TPFULL" "$SECRET_MERGE")"; expect_block "log: a held call that carries a secret is held"
+skip "$SECRET_MERGE" --reason "the owner said merge it in the standup today" >/dev/null
+if grep -q 'FAKE-SECRET-XYZ789' "$SK"; then bad "log: a secret in the call's arguments reached soft-rails.jsonl"; else ok "log: the call is logged with its secret left out"; fi
+if grep -q 'gh pr merge 37 --squash --body' "$SK"; then ok "log: the rest of the call is still readable in the log"; else bad "log: the call itself is missing from the log"; fi
 touch "$SNZ_FLAG"; run "$GP" "$(tp_payload "$TPFULL" "$MERGE")"; rm -f "$SNZ_FLAG"
 expect_silent "snooze: the owner's expiring off-switch passes the call"
 

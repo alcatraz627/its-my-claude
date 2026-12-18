@@ -117,6 +117,11 @@ rail("skip: and covers one call only", True, denied(CF))
 subprocess.run([sys.executable, HOOK, "--skip", call, "--reason", "the peer asked about domains not this record and it cannot wait"],
                env=dict(os.environ, CLAUDE_CODE_SESSION_ID="other"), capture_output=True, text=True)
 rail("skip: another session's skip does not pass", True, denied(CF))
+REASON = "the peer asked about domains not this record and it cannot wait"
+# A skip belongs to the session that minted it: another session meeting the same call must not spend it.
+subprocess.run([sys.executable, HOOK, "--skip", call, "--reason", REASON], env=env, capture_output=True, text=True)
+rail("skip: another session meeting the call is held", True, denied(CF, "s2"))
+rail("skip: and that attempt leaves the owner session's skip alone", False, denied(CF, "s1"))
 open(os.path.join(tmp, "snoozed"), "w").close()
 rail("snooze: the owner's expiring off-switch passes the call", False, denied(CF))
 os.remove(os.path.join(tmp, "snoozed"))
@@ -127,6 +132,38 @@ rail("skip: minted, used, blocked and snoozed are all logged", True,
 used = next((r for r in rows if r["action"] == "skip-used"), {})
 rail("skip: the used row carries the reason and session", True,
      "domains" in used.get("reason", "") and used.get("session") == "s1", str(used))
+# Findings from the codex review of the rails: what counts as an infrastructure write.
+for cmd in ("curl --data 'event=deploy' https://deploy.example.net/hook", "curl -sd event=deploy https://deploy.example.net/hook",
+            "curl -F file=@a.txt https://deploy.example.net/up", "curl --json '{\"a\":1}' https://deploy.example.net/hook",
+            "curl -T build.zip https://deploy.example.net/up", "curl -XPOST https://deploy.example.net/hook",
+            "kubectl rollout restart deployment/api", "kubectl rollout undo deployment/api"):
+    rail(f"owed: implicit or attached curl write, or a rollout change, is held: {cmd[:44]}", True, denied(cmd))
+for cmd in ("kubectl rollout status deployment/api", "kubectl rollout history deployment/api",
+            "curl -G -d q=1 https://api.example.net/search", "curl --data x=y http://localhost:3000/hook",
+            "curl -X GET https://api.example.net/x", "curl -sS -o out.json https://api.example.net/x"):
+    rail(f"owed: a read is not held: {cmd[:44]}", False, denied(cmd))
+
+# The printed skip command must survive the shell when the call holds an apostrophe, and must then let the call through.
+OB = "curl -s -X POST https://api.example.net/people -d \"name=O'Brien\""
+msg = verdict(OB).get("hookSpecificOutput", {}).get("permissionDecisionReason", "")
+cmdline = msg.split("python3 ", 1)[1].split("; the reason is logged", 1)[0] if "python3 " in msg else ""
+cmdline = cmdline.replace('"<why it cannot wait, 6+ words>"', '"' + REASON + '"')
+minted = subprocess.run(["bash", "-c", "python3 " + cmdline], env=dict(os.environ, CLAUDE_CODE_SESSION_ID="s1"),
+                        capture_output=True, text=True)
+rail("skip: the printed command runs as printed when the call holds an apostrophe", True,
+     "minted" in minted.stdout and not denied(OB), minted.stdout + minted.stderr + cmdline)
+
+# A held call's arguments are logged without the secrets in them.
+SECRET = "FAKE-TEST-TOKEN-9f3k2x7q"
+LEAKY = ("curl -s -X POST https://api.example.net/deploy -H 'Authorization: Bearer %s' "
+         "-H 'X-Api-Key: %s-key' -u admin:%s-pw -d 'api_key=%s-body'" % ((SECRET,) * 4))
+rail("log: the leaky call is held", True, denied(LEAKY))
+subprocess.run([sys.executable, HOOK, "--skip", LEAKY, "--reason", REASON], env=env, capture_output=True, text=True)
+logged = open(os.environ["SOFT_RAIL_LOG"]).read()
+rail("log: a held call with credentials in its arguments is logged", True, "api.example.net/deploy" in logged)
+rail("log: no row carries the token, key, password or body secret", True, SECRET not in logged,
+     "; ".join(ln[:200] for ln in logged.splitlines() if SECRET in ln))
+
 with open(fake, "w") as f:
     f.write('#!/bin/sh\necho "broker error: cannot read mailbox"\nexit 1\n')
 rail("owed: a claude-ipc that errors fails open", False, denied(CF))
