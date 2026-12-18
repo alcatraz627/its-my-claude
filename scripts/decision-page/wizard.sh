@@ -134,9 +134,10 @@ while IFS="$FS" read -r id group gctx question qctx optblob; do
   printf '\n%s[%d/%d] %s%s\n' "${TUI_BOLD:-}" "$i" "$total" "$question" "${TUI_RESET:-}"
   [ -n "$qctx" ] && { wrap "      ${TUI_DIM:-}" "$qctx"; printf '%s' "${TUI_RESET:-}"; }
 
-  # code<TAB>label for tui_pick_key; the recommended row is marked and sorted first
+  # code<TAB>label for tui_pick_key; the recommended row is sorted first and marked
+  # before its label, so a long label is what gets cut, never the marker
   menu=$(printf '%s' "$optblob" | tr "$RS" '\n' | awk -F"$US" -v R="${TUI_GREEN:-}" -v Z="${TUI_RESET:-}" '
-    { if ($3=="1") rec = $1 "\t" $2 "  " R "(recommended)" Z; else rest = rest $1 "\t" $2 "\n" }
+    { if ($3=="1") rec = $1 "\t" R "(recommended)" Z " " $2; else rest = rest $1 "\t" $2 "\n" }
     END { if (rec) print rec; printf "%s", rest }')
   pick=$(printf '%s\n' "$menu" | tui_pick_key --prompt "$id> " --non-tty first 2>/dev/null || true)
   if [ -z "$pick" ]; then
