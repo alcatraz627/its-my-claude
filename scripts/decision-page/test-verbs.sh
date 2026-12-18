@@ -110,6 +110,10 @@ has "check: an object with no src is refused" "$(bash "$DP" check "$SLUG" 2>&1)"
 setimg '{"src":"shot.png","caption":["not","text"]}'
 has "check: a caption that is not text is refused" "$(bash "$DP" check "$SLUG" 2>&1)" "caption must be text"
 cp "$PAGE/config.keep" "$PAGE/config.json"
+pair() { touch "$PAGE/$1" "$PAGE/$2"; python3 -c 'import json,sys;c=json.load(open(sys.argv[1]));c["sections"][0]["images"]=sys.argv[2:];json.dump(c,open(sys.argv[1],"w"))' "$PAGE/config.json" "$1" "$2"; bash "$DP" check "$SLUG" 2>&1; }
+has "check: a light and dark pair it cannot match is noted" "$(pair list-light.png rows-dark.png)" "no light or dark twin"
+case "$(pair list-light.png list-dark.png)" in *twin*) no "check: a matching pair gets no note" "noted" ;; *READY*) ok "check: a matching pair gets no note" ;; *) no "check: a matching pair gets no note" "not ready" ;; esac
+cp "$PAGE/config.keep" "$PAGE/config.json"
 
 printf '%s' "x" | bash "$DP" submit zz-no-such-page >/dev/null 2>&1; rc=$?
 eq "submit to an unknown page: exit 1" "$rc" "1"

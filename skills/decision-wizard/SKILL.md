@@ -83,6 +83,9 @@ bash ~/.claude/scripts/decision-page/decision-page.sh new "$S" \
      and draw a box or arrow on it, and name in the option label what to look
      at. The owner cannot judge an image whose point they have to hunt for
      (owner, 2026-12-18).
+   - Name a picture `<screen>-<light|dark>[-<width>].png`, with the same
+     `<screen>` in every option, and write an option label as `name: what it
+     does`. The page turns those into one picture with a light and dark switch.
    - **Cluster your items** with `group` on each section, and give each cluster a
      one-line `context` (and optional `color`) via `groups`. It orients the user
      fast. Set a per-page `accent` if you want the page themed.

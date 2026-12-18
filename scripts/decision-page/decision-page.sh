@@ -355,6 +355,22 @@ if missing:
     print("FAIL missing images: " + ", ".join(missing))
     print(f"  fix: drop the files into {os.path.dirname(p)}/ or remove them from 'images'")
 if probs or missing: sys.exit(1)
+# The page pairs a screen's light and dark pictures by file name and shows one with a
+# switch, so a picture whose twin it cannot find is named here. Never a failure.
+import re
+def words(n): return [w for w in re.split(r"[-_ .]+", os.path.splitext(os.path.basename(n))[0].lower()) if w]
+def alone(entries):
+    names = [src_of(im) for im in entries or []]
+    tone = {n: next((w for w in words(n) if w in ("light", "dark")), "") for n in names}
+    rest = {n: [w for w in words(n) if w not in ("light", "dark")] for n in names}
+    if {"light", "dark"} <= set(tone.values()):
+        return [n for n in names if tone[n] and not any(tone[o] not in ("", tone[n]) and rest[o] == rest[n] for o in names)]
+    return []
+for d in c.get("decisions") or []:
+    for owner, e in [(d["id"], d)] + [(f"{d['id']}/{o.get('code','?')}", o) for o in d.get("options") or []]:
+        for n in alone(e.get("images")): print(f"note {owner}: {n} has no light or dark twin; name both <screen>-light and <screen>-dark")
+for s in c.get("sections") or []:
+    for n in alone(s.get("images")): print(f"note {s['id']}: {n} has no light or dark twin; name both <screen>-light and <screen>-dark")
 d, s = len(c.get("decisions") or []), len(c.get("sections") or [])
 print(f"ok  config: {d} decision(s), {s} section(s), title: {c['title'][:60]}")
 PY

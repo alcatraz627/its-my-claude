@@ -194,6 +194,12 @@ case "$pg" in
 esac
 trash "$dpdir" 2>/dev/null || true
 
+# Feedback from a page: only this server's own pages may file it. These all
+# refuse, so the owner's note is never written to from here.
+fb(){ code -X POST "$S/api/bfb-feedback" -H 'content-type: application/json' "$@"; }
+got="$(fb -d '{"text":"x"}') $(fb -H 'Origin: http://evil.example' -d '{"text":"x"}') $(fb -H "Host: evil.example:$PORT" -H "Origin: http://evil.example:$PORT" -d '{"text":"x"}') $(fb -H "Origin: $S" -d '{"text":" "}')"
+[ "$got" = "403 403 403 400" ] && ok "feedback is taken only from this server's own pages, and never empty" || no "feedback is taken only from this server's own pages, and never empty" "got $got"
+
 echo
 echo "======== pass=$pass fail=$fail ========"
 [ "$fail" = 0 ]

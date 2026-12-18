@@ -1792,6 +1792,22 @@ const server = Bun.serve({
       return json({ ok: true, slug, already: false });
     }
 
+    // Feedback about bfb, typed on a decision page opened over http: one line under
+    // today in the owner's feedback note, through the same command an agent uses.
+    // A page from another site can post here too, so only this server's own pages may.
+    if (req.method === "POST" && p === "/api/bfb-feedback") {
+      // The name matters too: another site can point its own name at this Mac.
+      const from = req.headers.get("origin"), host = req.headers.get("host") ?? "";
+      if (from !== `http://${host}` || !/^(localhost|127\.0\.0\.1|\[::1\]):\d+$/.test(host)) return json({ error: "only a page served here can file feedback" }, 403);
+      const text = ((await req.json().catch(() => null)) as { text?: unknown } | null)?.text;
+      if (typeof text !== "string" || !text.trim() || text.length > 20000) return json({ error: "write something first" }, 400);
+      const run = Bun.spawn([process.env.ZBFB_BIN ?? path.join(os.homedir(), ".local/bin/zbfb"), "feedback", "add", "-"],
+        { stdin: new Blob([text.trim() + "\n"]), stdout: "ignore", stderr: "pipe" });
+      const said = await new Response(run.stderr).text();
+      if (await run.exited) return json({ error: said.trim().split("\n")[0] || "it could not be filed" }, 500);
+      return json({ ok: true });
+    }
+
     // A tag's colour, held across boards (#66): global rather than per board,
     // because the same word should look the same everywhere. Empty hue clears.
     if (req.method === "POST" && p === "/api/tag-colour") {

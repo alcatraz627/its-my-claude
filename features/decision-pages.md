@@ -159,6 +159,16 @@ automatically if the server has no submit endpoint.
 }
 ```
 
+Names the page reads:
+
+| What | Write it as | What the page does with it |
+|---|---|---|
+| Picture file | `<screen>-<light\|dark>[-<width>].png`, same `<screen>` in every option | light and dark share one place with a switch; widths become buttons; options flip on the same screen |
+| Option label | `v2 Sentence: each rule reads as plain words` | the part before the colon is the option's name, bold on the card and alone beside its pictures |
+| Web address, `file://` or `~/` path in any text | as is | a link |
+
+`check` notes a light or dark picture whose twin it cannot find.
+
 Any `images` entry can be an object instead of a filename, to say what the picture shows and where to look:
 
 ```jsonc
