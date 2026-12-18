@@ -182,9 +182,98 @@ class ListNesting(unittest.TestCase):
         blocks = gdoc.md_blocks("- one\n    - inner\n")
         self.assertEqual([b[1] for b in blocks if b[0] == "li"], [1, 2])
 
+    def test_three_space_bullets_nest_under_a_numbered_item(self):
+        # Tight, loose (blank lines between items) and blank-before-child shapes all keep the bullets as children.
+        for md in ("1. one\n   - a\n   - b\n2. two\n",
+                   "1. **one**\n   - a\n   - b\n\n2. **two**\n   - c\n",
+                   "1. one\n\n   - a\n\n2. two\n\n   - c\n"):
+            with self.subTest(md=md):
+                items = [(b[1], runs_text(b[3])) for b in gdoc.md_blocks(md) if b[0] == "li"]
+                self.assertTrue(items[0][0] == 1 and items[1][0] == 2, items)
+                self.assertEqual([d for d, _ in items if d == 1], [1, 1])
+                self.assertNotIn("two", " ".join(t for d, t in items if d == 2))
+                self.assertEqual(items[0][1].strip(), "one")
+
     def test_code_fences_keep_their_indent(self):
         # The opposite proof: a list-looking line inside fenced code is not touched.
         self.assertEqual(gdoc.widen_list_indent("```\n  - x\n```"), "```\n  - x\n```")
+
+
+def runs_text(runs):
+    return "".join(t for t, _ in runs)
+
+
+def paragraph_runs(md):
+    """The (text, styles) runs of the first paragraph of the markdown."""
+    return next(b[1] for b in gdoc.md_blocks(md) if b[0] == "p")
+
+
+class HouseFonts(unittest.TestCase):
+    def setUp(self):
+        self._fonts = dict(gdoc.G["fonts"])
+        self._tables = {k: dict(gdoc.G[k]) for k in ("table", "table_light")}
+
+    def tearDown(self):
+        gdoc.G["fonts"].clear(); gdoc.G["fonts"].update(self._fonts)
+        for k, v in self._tables.items():
+            gdoc.G[k].clear(); gdoc.G[k].update(v)
+
+    def faces(self):
+        reqs = gdoc.named_style_requests("t.0")
+        return {r["updateNamedStyle"]["namedStyle"]["namedStyleType"]:
+                r["updateNamedStyle"]["namedStyle"]["textStyle"]["weightedFontFamily"]["fontFamily"] for r in reqs}
+
+    def test_comfortaa_for_headings_open_sans_for_body_and_tables_and_a_doc_can_override(self):
+        faces = self.faces()
+        for name in ("TITLE", "SUBTITLE", "HEADING_1", "HEADING_2", "HEADING_5"):
+            self.assertEqual(faces[name], "Comfortaa", name)
+        self.assertEqual(faces["NORMAL_TEXT"], "Open Sans")
+        for key in ("table", "table_light"):
+            self.assertEqual((gdoc.G[key]["header_font"], gdoc.G[key]["body_font"]), ("Open Sans", "Open Sans"))
+        # A doc's own fonts win, and a new body face carries into the tables.
+        gdoc.apply_fonts({"heading": "Lora", "body": "Lato"})
+        faces = self.faces()
+        self.assertEqual((faces["HEADING_2"], faces["NORMAL_TEXT"], faces["TITLE"]), ("Lora", "Lato", "Comfortaa"))
+        self.assertEqual(gdoc.G["table"]["body_font"], "Lato")
+
+
+class BareUrls(unittest.TestCase):
+    def test_bare_url_becomes_a_link_without_its_trailing_punctuation(self):
+        runs = paragraph_runs("See https://claude.ai/artifact/abc_def, then (https://x.com/a_(b)) and [t](https://k.com) and `https://c.com`.\n")
+        links = [(t, next(s[5:] for s in st if s.startswith("link:"))) for t, st in runs if any(s.startswith("link:") for s in st)]
+        self.assertEqual(links, [("https://claude.ai/artifact/abc_def", "https://claude.ai/artifact/abc_def"),
+                                 ("https://x.com/a_(b)", "https://x.com/a_(b)"), ("t", "https://k.com")])
+        # The opposite proof: a URL inside inline code stays code, unlinked.
+        code = [(t, st) for t, st in runs if t == "https://c.com"]
+        self.assertEqual(len(code), 1)
+        self.assertEqual(code[0][1], {"code"})
+        # It reaches the Docs request as a link on exactly that text.
+        reqs = gdoc.style_requests(runs, 1, "t.0")
+        urls = [r["updateTextStyle"]["textStyle"]["link"]["url"] for r in reqs if "link" in r["updateTextStyle"]["textStyle"]]
+        self.assertEqual(urls, ["https://claude.ai/artifact/abc_def", "https://x.com/a_(b)", "https://k.com"])
+
+
+class ChannelNames(unittest.TestCase):
+    def coded(self, runs):
+        return [t for t, st in runs if "code" in st]
+
+    def test_channel_gets_code_styling_and_headings_are_left_alone(self):
+        md = ("- #scraper-requests opens a bullet\n\n#scraper-requests opens a line\n\n"
+              "Post in #scraper-requests, not #fff or #12 or http://x.com/p#anchor.\n\n"
+              "# Real heading\n\n## Sub #foo\n")
+        blocks = gdoc.md_blocks(md)
+        self.assertEqual([b[0] for b in blocks], ["li", "p", "p", "h", "h"])
+        self.assertEqual(self.coded(blocks[0][3]), ["#scraper-requests"])
+        self.assertEqual(self.coded(blocks[1][1]), ["#scraper-requests"])
+        self.assertEqual(self.coded(blocks[2][1]), ["#scraper-requests"])
+        # Headings keep their text and carry no code style, even with a hash inside.
+        self.assertEqual([runs_text(b[2]) for b in blocks[3:]], ["Real heading", "Sub #foo"])
+        self.assertEqual([self.coded(b[2]) for b in blocks[3:]], [[], []])
+        # The styled run is padded like other inline code.
+        self.assertIn(("\u2009", {"codepad"}), blocks[2][1])
+        # And in a table cell.
+        table = next(b for b in gdoc.md_blocks("| a |\n|---|\n| #scraper-requests |\n") if b[0] == "table")
+        self.assertEqual(self.coded(table[1][1][0]), ["#scraper-requests"])
 
 
 def cell(text):

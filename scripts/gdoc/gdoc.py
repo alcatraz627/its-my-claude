@@ -58,6 +58,22 @@ DRIVE_SCOPES = ("https://www.googleapis.com/auth/drive", "https://www.googleapis
                 "https://www.googleapis.com/auth/documents")
 G = doc_style.load_look("gdoc")
 SPEC = {"callouts": G["callouts"]}
+# House faces for a Google Doc: Comfortaa for the title and headings, Open Sans for body text and tables.
+# They sit here, not in the shared spec, because /word-doc reads the same spec file with its own fonts.
+# A doc's own "fonts" in its config still wins (see main).
+DEFAULT_FONTS = {"title": "Comfortaa", "heading": "Comfortaa", "body": "Open Sans"}
+
+
+def apply_fonts(fonts):
+    """Set the named faces; a new body face also becomes the table text, which has its own entries."""
+    G["fonts"].update(fonts)
+    if fonts.get("body"):
+        for key in ("table", "table_light"):
+            if key in G:
+                G[key].update({"header_font": fonts["body"], "body_font": fonts["body"]})
+
+
+apply_fonts(DEFAULT_FONTS)
 CALLOUT_RE = re.compile(r"^\[!(NOTE|TIP|WARNING|IMPORTANT|CAUTION)\]\s*")
 SOFT_BREAK = "\u000b"  # a line break inside one paragraph, so a block keeps one box
 SAMPLES_HEADING = "Blocks the document skills produce"
@@ -430,7 +446,10 @@ class Blocks(HTMLParser):
             self._flush(); self.block_kind = ("h", int(tag[1]))
         elif tag == "p":
             if self.cell is None:
-                self._flush(); self.block_kind = ("p",)
+                if self.block_kind and self.block_kind[0] == "li" and not runs_text(self.runs).strip():
+                    self.runs = []  # a loose item wraps its text in <p>; that text is the item's own
+                else:
+                    self._flush(); self.block_kind = ("p",)
         elif tag in ("ul", "ol"):
             self._flush(); self.list_stack.append(tag == "ol")
         elif tag == "li":
@@ -536,28 +555,59 @@ def md_blocks(text, base=None):
     notes = dict(re.findall(r"^\[\^([^\]]+)\]:\s*(.+)$", text, flags=re.M))
     text = re.sub(r"^\[\^[^\]]+\]:.*\n?", "", text, flags=re.M)
     text = re.sub(r"\[\^([^\]]+)\]", lambda m: obj_marker("footnote", {"text": notes.get(m.group(1), "")}) if m.group(1) in notes else m.group(0), text)
-    h = markdown.Markdown(extensions=["tables", "fenced_code", "sane_lists"]).convert(widen_list_indent(text))
+    h = markdown.Markdown(extensions=["tables", "fenced_code", "sane_lists"]).convert(widen_list_indent(escape_channel_starts(text)))
     p = Blocks(); p.feed(h); p._flush()
-    return pad_inline_code(chips(p.blocks))
+    return pad_inline_code(channel_code(autolink(chips(p.blocks))))
 
 
-LIST_ITEM_RE = re.compile(r"^( +)([-*+]|\d+[.)]) ")
+LIST_ITEM_RE = re.compile(r"^( *)([-*+]|\d+[.)]) ")
+CHANNEL_START_RE = re.compile(r"^((?:\s*(?:(?:[-*+]|\d+[.)])\s+|>\s*))*)#(?=[a-z])")
 
 
 def widen_list_indent(text):
-    """Nest 2-space-indented list items the way GitHub does.
+    """Nest list items the way GitHub does, whatever indent the writer used.
 
-    python-markdown only nests an item indented by 4 spaces, so the common 2-space style came
-    out as one flat list. List-item lines whose indent is not a multiple of 4 get it doubled;
-    fenced code is left alone.
+    python-markdown only nests an item indented by 4 spaces, so 2-space bullets and 3-space bullets
+    under a numbered item ("1. ") came out flat or tangled. An item nests under the nearest open
+    item whose text column it reaches, and is rewritten to 4 spaces per level. Fenced code is left
+    alone, and an item that sits under no open item keeps its indent (doubled when it is not a
+    multiple of 4, as before).
+    """
+    out, fenced, open_items = [], False, []  # open_items: the text column of each item still open
+    for line in text.split("\n"):
+        if line.lstrip().startswith(("```", "~~~")):
+            fenced = not fenced
+            out.append(line)
+            continue
+        m = None if fenced else LIST_ITEM_RE.match(line)
+        if m:
+            n = len(m.group(1))
+            while open_items and n < open_items[-1]:
+                open_items.pop()
+            if open_items:
+                line = " " * (4 * len(open_items)) + line[n:]
+            elif n % 4:
+                line = " " * (n * 2) + line[n:]
+            open_items.append(n + len(m.group(2)) + 1)
+        elif not fenced and line.strip() and not line.startswith(" "):
+            open_items.clear()
+        out.append(line)
+    return "\n".join(out)
+
+
+def escape_channel_starts(text):
+    """Keep a line that opens with a Slack channel (#scraper-requests) from becoming a heading.
+
+    python-markdown reads `#word` with no space as a heading, which GitHub does not. Only a hash
+    straight before a lowercase letter is escaped, so `# Title` and `## Title` are untouched. Also
+    reaches past a list or quote marker, where the same line would otherwise open a heading inside it.
     """
     out, fenced = [], False
     for line in text.split("\n"):
         if line.lstrip().startswith(("```", "~~~")):
             fenced = not fenced
-        m = None if fenced else LIST_ITEM_RE.match(line)
-        if m and len(m.group(1)) % 4:
-            line = " " * (len(m.group(1)) * 2) + line[len(m.group(1)):]
+        elif not fenced:
+            line = CHANNEL_START_RE.sub(lambda m: m.group(1) + "\\#", line)
         out.append(line)
     return "\n".join(out)
 
@@ -588,6 +638,75 @@ def chips(blocks):
         else:
             fixed.append(b)
     return fixed
+
+
+def map_runs(blocks, fix):
+    """Apply `fix` (runs in, runs out) to every paragraph-like block and table cell; headings and code are left alone."""
+    fixed = []
+    for b in blocks:
+        if b[0] in ("p", "li", "callout", "quote"):
+            fixed.append(b[:-1] + (fix(b[-1]),))
+        elif b[0] == "table":
+            fixed.append(("table", [[fix(c) for c in r] for r in b[1]], b[2]))
+        else:
+            fixed.append(b)
+    return fixed
+
+
+URL_RE = re.compile(r"https?://[^\s<>\[\]]+")
+
+
+def trim_url(url):
+    """A bare URL without the sentence punctuation or unmatched closing bracket that trails it."""
+    while url and (url[-1] in ".,;:!?'\"" or (url[-1] == ")" and url.count(")") > url.count("("))):
+        url = url[:-1]
+    return url
+
+
+def autolink(blocks):
+    """A bare http(s) URL in running text becomes a link; text already linked or in code is left alone."""
+    def fix(runs):
+        out = []
+        for t, st in runs:
+            if "http" not in t or "code" in st or any(s.startswith("link:") for s in st):
+                out.append((t, st)); continue
+            pos = 0
+            for m in URL_RE.finditer(t):
+                url = trim_url(m.group())
+                if not re.match(r"https?://[^/\s]", url) or m.start() < pos:
+                    continue
+                if m.start() > pos: out.append((t[pos:m.start()], st))
+                out.append((url, set(st) | {"link:" + url}))
+                pos = m.start() + len(url)
+            if pos < len(t): out.append((t[pos:], st))
+        return out
+    return map_runs(blocks, fix)
+
+
+# A hash that starts a word, then a lowercase channel name. Not a heading (those are blocks by now),
+# not a URL fragment (the hash follows text), not an issue number (needs a letter first).
+CHANNEL_RE = re.compile(r"(?<![^\s(\[{\"'\u201c])#([a-z][a-z0-9_]*(?:-[a-z0-9_]+)*)(?!\w)")
+
+
+def channel_code(blocks):
+    """Slack channel names (#scraper-requests) get the inline-code look; a hex colour like #fff does not."""
+    def is_channel(m):
+        name = m.group(1)
+        return not (len(name) in (3, 4, 6, 8) and re.fullmatch(r"[0-9a-f]+", name))
+    def fix(runs):
+        out = []
+        for t, st in runs:
+            if "#" not in t or "code" in st or any(s.startswith("link:") for s in st):
+                out.append((t, st)); continue
+            pos = 0
+            for m in CHANNEL_RE.finditer(t):
+                if not is_channel(m): continue
+                if m.start() > pos: out.append((t[pos:m.start()], st))
+                out.append((m.group(), set(st) | {"code"}))
+                pos = m.end()
+            if pos < len(t): out.append((t[pos:], st))
+        return out
+    return map_runs(blocks, fix)
 
 
 def pad_inline_code(blocks):
@@ -1841,11 +1960,7 @@ def main():
     cfg_path = pathlib.Path(a.config).resolve(); cfg = json.loads(cfg_path.read_text()); base = cfg_path.parent
     # A doc may ask for its own faces (title, heading, body); the body face also sets the table text.
     if cfg.get("fonts"):
-        G["fonts"].update(cfg["fonts"])
-        if cfg["fonts"].get("body"):
-            for key in ("table", "table_light"):
-                if key in G:
-                    G[key].update({"header_font": cfg["fonts"]["body"], "body_font": cfg["fonts"]["body"]})
+        apply_fonts(cfg["fonts"])
         print(f"fonts    {G['fonts']}")
     if cfg.get("pageless", True):
         apply_pageless()
