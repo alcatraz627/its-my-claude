@@ -107,6 +107,8 @@ setimg '{"src":"../x.png","marks":[]}'
 has "check: an object's src obeys the folder rule" "$(bash "$DP" check "$SLUG" 2>&1)" "outside the page folder"
 setimg '{"marks":[]}'
 has "check: an object with no src is refused" "$(bash "$DP" check "$SLUG" 2>&1)" "needs a 'src'"
+setimg '{"src":"shot.png","caption":["not","text"]}'
+has "check: a caption that is not text is refused" "$(bash "$DP" check "$SLUG" 2>&1)" "caption must be text"
 cp "$PAGE/config.keep" "$PAGE/config.json"
 
 printf '%s' "x" | bash "$DP" submit zz-no-such-page >/dev/null 2>&1; rc=$?

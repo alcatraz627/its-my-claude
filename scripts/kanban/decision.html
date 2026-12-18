@@ -109,10 +109,27 @@ h3 .idtag{color:var(--text-3);font:500 var(--fs-caption)/1.4 var(--mono);letter-
 .shots{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
 /* Owner ruling 2026-10-01: a click zooms the image inline, in place, and any
    number can stay open at once. A modal made reading and comparing shots hard. */
-.shots img{flex:0 1 236px;max-width:236px;width:100%;border:1px solid var(--border);border-radius:var(--r-card);cursor:zoom-in;background:#fff;
-  transition:max-width .28s ease,flex-basis .28s ease}
-.shots img.zoomed{flex-basis:100%;max-width:100%;cursor:zoom-out}
-@media (prefers-reduced-motion:reduce){.shots img{transition:none}}
+.shots figure{flex:0 1 236px;max-width:236px;width:100%;margin:0;transition:max-width .28s ease,flex-basis .28s ease}
+.shots figure.zoomed{flex-basis:100%;max-width:100%}
+.shots .frame{position:relative;line-height:0}
+.shots img{display:block;width:100%;border:1px solid var(--border);border-radius:var(--r-card);cursor:zoom-in;background:#fff}
+.shots figure.zoomed img{cursor:zoom-out}
+.shots figure.pinning img{cursor:crosshair}
+@media (prefers-reduced-motion:reduce){.shots figure{transition:none}}
+/* Marks are the author's boxes over what to look at; pins are the owner's comments. */
+.shots .mark{position:absolute;border:2px solid var(--amber);border-radius:4px;box-shadow:0 0 0 1px rgba(0,0,0,.35);pointer-events:none}
+.shots .mark b{position:absolute;left:-2px;bottom:100%;margin-bottom:2px;background:var(--amber);color:#16130c;
+  font:600 11px/1.5 var(--sans);padding:0 5px;border-radius:3px;white-space:nowrap}
+.shots .pin{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--blue);color:#fff;
+  font:700 11px/18px var(--sans);text-align:center;box-shadow:0 0 0 2px var(--card);pointer-events:none}
+.shots figcaption{display:flex;gap:8px;align-items:baseline;margin-top:5px;font-size:var(--fs-caption);line-height:1.4;color:var(--text-2)}
+.shots figcaption .cap{flex:1}
+.shots .pinbtn{flex:none;padding:1px 7px;border:1px solid var(--border);border-radius:var(--r-control);background:var(--well);
+  color:var(--text-2);font:500 var(--fs-caption)/1.5 var(--sans);cursor:pointer}
+.shots figure.pinning .pinbtn{border-color:var(--blue);color:var(--blue)}
+.shots .pinrow{display:flex;gap:6px;align-items:center;margin-top:4px;font-size:var(--fs-caption);color:var(--text-3)}
+.shots .pinrow input{flex:1;min-width:0;padding:2px 6px;border:1px solid var(--border);border-radius:var(--r-control);
+  background:var(--well);color:var(--text);font:var(--fs-caption)/1.4 var(--sans)}
 .slots{font-size:var(--fs-body);margin:8px 0}
 .slots b{display:inline-block;min-width:62px;color:var(--text-3);font-weight:600;font-size:var(--fs-caption);letter-spacing:.05em}
 .slots div{margin:3px 0}
@@ -130,9 +147,9 @@ section.card.focused .opt .num{display:inline-block}
   grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))}
 .opts.gallery .opt{margin:0;display:flex;flex-direction:column;gap:8px;padding:10px}
 .opts.gallery .opt .shots{margin:0}
-.opts.gallery .opt .shots img{max-width:100%}
+.opts.gallery .opt .shots figure{max-width:100%;flex-basis:100%}
 /* a zoomed tile takes the whole row, or "full width" is only the tile's width */
-.opts.gallery .opt:has(.shots img.zoomed){grid-column:1/-1}
+.opts.gallery .opt:has(.shots figure.zoomed){grid-column:1/-1}
 .opt.shot .optline{display:block}
 /* the reject-everything option reads as a way out, not as a peer of the others */
 .opt.none{border-style:dashed;color:var(--text-3)}
@@ -228,9 +245,37 @@ const BOARD_GLYPH = (typeof kindById === "function" && kindById("boards")?.icon)
 /* One image strip, wherever images appear: a section, a decision, or a single
    option. They all get the same zoom and the same keyboard because they are all
    the same act of looking (owner, 2026-08-25). */
-function shotsOf(images, alt) {
-  return `<div class="shots">` + (images || []).map(im =>
-    `<img src="${esc(im)}" alt="${esc(alt || "")}" loading="lazy">`).join("") + `</div>`;
+/* An image is a filename, or {src, caption, marks:[{x,y,w,h,label}]} with the
+   marks as fractions 0 to 1 of the picture. `where` names the card and option the
+   image belongs to, so an owner's pin can say which picture it is on. */
+function shotsOf(images, alt, where) {
+  const pct = v => (Math.max(0, Math.min(1, Number(v) || 0)) * 100).toFixed(2) + "%";
+  return `<div class="shots">` + (images || []).map(im => {
+    const o = typeof im === "string" ? { src: im } : (im || {});
+    const marks = (o.marks || []).map(m =>
+      `<span class="mark" style="left:${pct(m.x)};top:${pct(m.y)};width:${pct(m.w)};height:${pct(m.h)}">` +
+      (m.label ? `<b>${esc(m.label)}</b>` : "") + `</span>`).join("");
+    return `<figure data-pin="${esc((where || "") + ":" + (o.src || ""))}"><div class="frame">` +
+      `<img src="${esc(o.src || "")}" alt="${esc(o.caption || alt || "")}" loading="lazy">${marks}</div>` +
+      `<figcaption><span class="cap">${esc(o.caption || "")}</span>` +
+      `<button type="button" class="pinbtn" title="Comment on a spot (or ⌥-click the picture)">Pin</button></figcaption>` +
+      `<div class="pins"></div></figure>`;
+  }).join("") + `</div>`;
+}
+
+/* An owner pin: a numbered dot on the picture and a note row under it. */
+function addPin(fig, x, y, note) {
+  const n = $$(".pinrow", fig).length + 1;
+  const dot = document.createElement("span");
+  dot.className = "pin"; dot.textContent = n;
+  dot.style.left = (x * 100).toFixed(1) + "%"; dot.style.top = (y * 100).toFixed(1) + "%";
+  $(".frame", fig).appendChild(dot);
+  const row = document.createElement("div");
+  row.className = "pinrow"; row.dataset.x = x.toFixed(3); row.dataset.y = y.toFixed(3);
+  row.innerHTML = `<span>Pin ${n}</span><input type="text" placeholder="What about this spot?">`;
+  $("input", row).value = note || "";
+  $(".pins", fig).appendChild(row);
+  return $("input", row);
 }
 
 /* "None of these" is built in rather than hand-written per page. Without it the
@@ -280,7 +325,7 @@ function render() {
         <h3><span class="idtag">${esc(d.id)}</span> ${esc(d.question)}</h3>`;
       if (d.context) h += `<p class="read flow">${linkify(d.context)}</p>`;
       // a decision can carry its own evidence, the way a section always could
-      if ((d.images || []).length) h += shotsOf(d.images, d.question);
+      if ((d.images || []).length) h += shotsOf(d.images, d.question, d.id);
       const opts = optionsOf(d);
       // An option with a picture is a thing you LOOK at, so the row becomes a
       // tile and the group becomes a gallery. Owner, 2026-08-25: a pick-one-of-N
@@ -290,7 +335,7 @@ function render() {
       opts.forEach((o, i) => {
         h += `<label class="opt${o.none ? " none" : ""}${(o.images || []).length ? " shot" : ""}">
           <input type="radio" name="${esc(d.id)}" value="${esc(o.code)}" ${o.rec ? "checked" : ""}>
-          ${(o.images || []).length ? shotsOf(o.images, o.label) : ""}
+          ${(o.images || []).length ? shotsOf(o.images, o.label, d.id + "/" + o.code) : ""}
           <span class="optline"><b>${esc(o.code)}</b> · ${esc(o.label)}${
             o.rec ? '<span class="rec-tag">RECOMMENDED</span>' : ""}
           <span class="num">${i + 1}</span></span></label>`;
@@ -319,8 +364,7 @@ function render() {
       <h3>${esc(s.title)} <span class="idtag">${esc(s.id)}</span>${s.prio ? ` <span class="prio">${esc(s.prio)}</span>` : ""}</h3>`;
     if (s.read) h += `<p class="read flow">${linkify(s.read)}</p>`;
     if (s.pre) h += `<pre class="mock">${esc(s.pre).replace(/[\u{1F300}-\u{1FAFF}]️?/gu, m => `<span class="em">${m}</span>`)}</pre>`;
-    if ((s.images || []).length) h += `<div class="shots">` +
-      s.images.map(im => `<img src="${esc(im)}" alt="${esc(s.title)}" loading="lazy">`).join("") + `</div>`;
+    if ((s.images || []).length) h += shotsOf(s.images, s.title, s.id);
     if (s.slots) {
       h += `<div class="slots">` + Object.entries(s.slots).map(([k, v]) =>
         `<div><b>${esc(k)}</b> ${esc(v)}</div>`).join("") + `</div>`;
@@ -361,6 +405,8 @@ function state() {
   });
   s.endnotes = ($(".endnotes")?.value || "").trim();
   s.collapsed = $$(".group.collapsed").map(g => g.dataset.g);
+  s.pins = $$(".shots figure").flatMap(fig => $$(".pinrow", fig).map(r => ({
+    on: fig.dataset.pin, x: +r.dataset.x, y: +r.dataset.y, note: $("input", r).value.trim() })));
   return s;
 }
 const KEY = () => "decision-page:" + (CFG.storageKey || CFG.title || "default");
@@ -380,6 +426,8 @@ function load() {
     if (s.endnotes && $(".endnotes")) $(".endnotes").value = s.endnotes;
     (s.collapsed || []).forEach(g => {
       const el = $(`.group[data-g="${CSS.escape(g)}"]`); if (el) el.classList.add("collapsed"); });
+    (s.pins || []).forEach(p => {
+      const fig = $$(".shots figure").find(f => f.dataset.pin === p.on); if (fig) addPin(fig, p.x, p.y, p.note); });
   } catch {}
 }
 
@@ -390,6 +438,7 @@ function flips() {
     if (s.dnotes[d.id]) out.dnote.push(d.id);
   });
   Object.entries(s.screens).forEach(([k, v]) => { if (!v.agree || v.note) out.screens.push(k); });
+  out.pins = s.pins.filter(p => p.note);
   return out;
 }
 function answerString() {
@@ -404,8 +453,10 @@ function answerString() {
     if (!v.agree || v.note) lines.push(
       `${k}: ${v.agree ? "agree" : "DISAGREE"}${v.note ? ": " + v.note : ""}`);
   });
+  f.pins.forEach(p => lines.push(
+    `pin on ${p.on} at ${Math.round(p.x * 100)}%,${Math.round(p.y * 100)}%: ${p.note}`));
   if (s.endnotes) lines.push("notes:", s.endnotes);
-  if (!f.d.length && !f.dnote.length && !f.screens.length && !f.end)
+  if (!f.d.length && !f.dnote.length && !f.screens.length && !f.end && !f.pins.length)
     lines.push("all items: agree as drafted");
   return lines.join("\n");
 }
@@ -429,7 +480,7 @@ function refresh() {
   });
   const total = (CFG.decisions || []).length + (CFG.sections || []).length;
   const n = f.d.length + f.screens.length
-          + f.dnote.filter(id => !f.d.includes(id)).length + (f.end ? 1 : 0);
+          + f.dnote.filter(id => !f.d.includes(id)).length + (f.end ? 1 : 0) + f.pins.length;
   $("#progress").innerHTML = n
     ? `${total} items · <b>${n} flagged</b>` : `${total} items · all as drafted`;
   $("#copy .vlabel").textContent = n ? `Copy answers (${n})` : "Copy answers";
@@ -453,8 +504,10 @@ function openNote(card) {
 document.addEventListener("keydown", e => {
   const typing = /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName || "");
   if (e.key === "Escape") {
-    const zoomed = $$(".shots img.zoomed");
-    if (zoomed.length) return zoomed.forEach(i => i.classList.remove("zoomed"));
+    const arming = $$(".shots figure.pinning");
+    if (arming.length) return arming.forEach(f => f.classList.remove("pinning"));
+    const zoomed = $$(".shots figure.zoomed");
+    if (zoomed.length) return zoomed.forEach(f => f.classList.remove("zoomed"));
     if ($("#overlay").classList.contains("on")) return $("#overlay").classList.remove("on");
     if (typing) return document.activeElement.blur();
   }
@@ -486,10 +539,25 @@ document.addEventListener("keydown", e => {
 });
 
 document.body.addEventListener("click", e => {
+  // Inside an option's label, a click on a picture or its controls must not also pick the option.
+  if (e.target.matches(".shots .pinbtn")) {
+    e.preventDefault();
+    e.target.closest("figure").classList.toggle("pinning");
+    return;
+  }
+  if (e.target.matches(".shots .pinrow, .shots .pinrow *")) { e.preventDefault(); e.target.focus?.(); return; }
   if (e.target.matches(".shots img")) {
-    e.preventDefault();   // inside an option's label, a zoom click must not also pick it
-    const img = e.target, opening = img.classList.toggle("zoomed");
-    if (opening) setTimeout(() => img.scrollIntoView({ block: "nearest", behavior: "smooth" }), 300);
+    e.preventDefault();
+    const fig = e.target.closest("figure");
+    if (e.altKey || fig.classList.contains("pinning")) {
+      const r = e.target.getBoundingClientRect();
+      fig.classList.remove("pinning");
+      addPin(fig, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height).focus();
+      save();
+      return;
+    }
+    const opening = fig.classList.toggle("zoomed");
+    if (opening) setTimeout(() => fig.scrollIntoView({ block: "nearest", behavior: "smooth" }), 300);
     return;
   }
   if (e.target.matches(".addnote")) { e.preventDefault();

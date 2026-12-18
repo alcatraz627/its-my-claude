@@ -299,14 +299,17 @@ for d in c.get("decisions") or []:
         probs.append(f"{d['id']}: 'none' must be true/false (it adds a built-in \"None of these\" option)")
     if d.get("noneCode") and d["noneCode"] in {o.get("code") for o in d.get("options") or []}:
         probs.append(f"{d['id']}: noneCode '{d['noneCode']}' collides with an authored option code")
-# An image entry is a filename, or {src, marks:[{x,y,w,h,label}]} where the marks
-# are boxes drawn over the picture to show what to look at, x/y/w/h as fractions
-# 0 to 1 of the picture. Returns the src so the path rules below apply to it.
+# An image entry is a filename, or {src, caption, marks:[{x,y,w,h,label}]} where the
+# caption says what the picture shows and the marks are boxes drawn over it to show
+# what to look at, x/y/w/h as fractions 0 to 1 of the picture. Returns the src so
+# the path rules below apply to it.
 def mark_entry(owner, im):
     src = im.get("src")
     if not isinstance(src, str) or not src:
         probs.append(f"{owner}: an image object needs a 'src' filename")
         return None
+    if "caption" in im and not isinstance(im["caption"], str):
+        probs.append(f"{owner}: {src} caption must be text")
     for k, m in enumerate(im.get("marks") or []):
         bad = [f for f in ("x", "y", "w", "h") if not isinstance(m.get(f) if isinstance(m, dict) else None, (int, float))
                or not 0 <= m[f] <= 1]

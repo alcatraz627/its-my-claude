@@ -159,6 +159,17 @@ automatically if the server has no submit endpoint.
 }
 ```
 
+Any `images` entry can be an object instead of a filename, to say what the picture shows and where to look:
+
+```jsonc
+{ "src": "wm-01.png",                    // the file, inside the page folder
+  "caption": "Dashboard, dark, 1280 wide", // OPTIONAL: what the picture is
+  "marks": [ { "x": 0.30, "y": 0.22, "w": 0.67, "h": 0.01, "label": "clear" } ] }
+                                         // OPTIONAL boxes, x/y/w/h as fractions 0-1 of the picture
+```
+
+`check` refuses a mark that is not a fraction or runs off the picture, and a caption that is not text. The owner can pin a comment on any spot of a picture (the Pin button, or ⌥-click); each pin reaches the answer string as `pin on <card>:<file> at <x>%,<y>%: <note>`, and counts as flagged.
+
 Answer string shape (what the human pastes back; parse it leniently):
 
 ```
