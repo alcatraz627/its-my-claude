@@ -146,14 +146,15 @@ NEAR_COMPACT_MARGIN_PCT = 10
 CATCHUP_COST = 153000 * 20
 FRICTION = float(os.environ.get("KEEPWARM_FRICTION", 3e6))
 # Hours of the day in which the owner weights the chance of return up or down. A weight
-# of 100 changes nothing, and equal ends mean the whole day.
-BAND_FROM, BAND_TO, BAND_WEIGHT_PCT = 0, 0, 100.0
+# of 100 changes nothing, and equal ends mean the whole day. The weight fades in and out
+# over this many hours on either side; none is a hard step.
+BAND_FROM, BAND_TO, BAND_WEIGHT_PCT, BAND_EASE_H = 0, 0, 100.0, 0.0
 # The numbers the owner tunes from Switchboard, as policy key -> (module name, scale).
 # Each default is the constant above, so nothing changes until a value is set.
 KNOBS = {"keepwarm.friction_m": ("FRICTION", 1e6), "keepwarm.due_min": ("IDLE_DUE_MIN", 1),
          "keepwarm.max_pings": ("MAX_PINGS", 1), "keepwarm.compact_margin_pct": ("NEAR_COMPACT_MARGIN_PCT", 1),
          "keepwarm.band_from_hour": ("BAND_FROM", 1), "keepwarm.band_to_hour": ("BAND_TO", 1),
-         "keepwarm.band_weight_pct": ("BAND_WEIGHT_PCT", 1)}
+         "keepwarm.band_weight_pct": ("BAND_WEIGHT_PCT", 1), "keepwarm.band_ease_h": ("BAND_EASE_H", 1)}
 KNOB_CACHE_S = 300
 KNOB_DEFAULTS = {name: globals()[name] for name, _ in KNOBS.values()}
 # A run pointed at a scratch state folder is a test, and a test never reads the owner's policy.
@@ -594,12 +595,24 @@ def in_band(hour):
     return BAND_FROM <= h < BAND_TO if BAND_FROM < BAND_TO else h >= BAND_FROM or h < BAND_TO
 
 
+def band_share(hour):
+    """How much of the band's weight counts at this hour: all of it inside, none far from it,
+    and a straight slope between the two over the ease hours on either side."""
+    if in_band(hour):
+        return 1.0
+    if BAND_EASE_H <= 0:
+        return 0.0
+    h = hour % 24
+    return max(0.0, 1.0 - min((BAND_FROM - h) % 24, (h - BAND_TO) % 24) / BAND_EASE_H)
+
+
 def weighted_chance(away_min, hour):
     """The chance of return as the decision uses it: the fitted chance, scaled by the owner's
     weight inside their band of hours and kept under the model's own ceiling."""
     chance = return_chance(away_min, hour)
-    if BAND_WEIGHT_PCT != 100 and in_band(hour):
-        chance = min(chance * BAND_WEIGHT_PCT / 100.0, 0.95)
+    share = band_share(hour) if BAND_WEIGHT_PCT != 100 else 0.0
+    if share:
+        chance = min(chance * (1 + (BAND_WEIGHT_PCT / 100.0 - 1) * share), 0.95)
     return chance
 
 
@@ -2227,7 +2240,7 @@ def status(as_json):
 
 PREVIEW_AWAY = (30, 60, 120, 240, 480)
 PREVIEW_FORMULA = ("warm while chance x (catch-up cost + friction) > context;  chance = fitted return model x band "
-                   "weight inside the band;  a ping is due every `due` minutes, at most `max pings` of them;  from the "
+                   "weight inside the band, fading over the ease hours beside it;  a ping is due every `due` minutes, at most `max pings` of them;  from the "
                    "second wake a context past the near-compact line is checkpointed;  two pings in a row with nothing "
                    "done between them are followed by the checkpoint")
 
@@ -2243,6 +2256,7 @@ def preview(trial, ctx_tokens):
     for h in range(24):
         chances = {str(a): round(weighted_chance(a, h + 0.5), 4) for a in PREVIEW_AWAY}
         hours.append({"hour": h, "band": BAND_WEIGHT_PCT != 100 and in_band(h), "chance": chances,
+                      "share": round(band_share(h + 0.5), 3) if BAND_WEIGHT_PCT != 100 else 0.0,
                       "warm": {a: c > needed for a, c in chances.items()}})
     walk, start = [], local_hour()
     for k in range(1, 25):
@@ -2256,7 +2270,7 @@ def preview(trial, ctx_tokens):
             break
     return {"settings": {"friction_m": FRICTION / 1e6, "due_min": IDLE_DUE_MIN, "max_pings": MAX_PINGS,
                          "compact_margin_pct": NEAR_COMPACT_MARGIN_PCT, "band_from": BAND_FROM, "band_to": BAND_TO,
-                         "band_weight_pct": BAND_WEIGHT_PCT},
+                         "band_weight_pct": BAND_WEIGHT_PCT, "band_ease_h": BAND_EASE_H},
             "formula": PREVIEW_FORMULA, "ctx_tokens": ctx_tokens, "needed": round(needed, 4),
             "catchup_cost": CATCHUP_COST, "away": list(PREVIEW_AWAY), "now_hour": round(start, 2),
             "compact_line": round((AUTOCOMPACT_PCT - NEAR_COMPACT_MARGIN_PCT) / 100.0 * CTX_WINDOW),

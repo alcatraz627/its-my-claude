@@ -431,4 +431,20 @@ expect("Keep-warm's real preview applies the conditional band only with When ena
        band_preview("0")["settings"]["band_weight_pct"] == 100
        and band_preview("1")["settings"]["band_weight_pct"] == 40)
 
+
+def shares(ease):
+    """The weight's share at each hour for a band of 22:00 to 06:00, through the real command."""
+    sets = "keepwarm.band_from_hour=22,keepwarm.band_to_hour=6,keepwarm.band_weight_pct=20,keepwarm.band_ease_h=%s" % ease
+    out = subprocess.run([sys.executable, KW, "preview", "--json", "--set", sets], capture_output=True, text=True, env=policy_env)
+    hours = json.loads(out.stdout)["hours"]
+    return [h["share"] for h in hours], [h["chance"]["60"] for h in hours]
+
+
+hard, hard_chance = shares(0)
+soft, soft_chance = shares(4)
+expect("with no soft edge the weight is all or nothing at the hour", set(hard) == {0.0, 1.0} and hard[21] == 0 and hard[22] == 1)
+expect("a soft edge slopes on both sides and leaves the hours themselves whole",
+       soft[22:] + soft[:6] == [1.0] * 8 and 0 < soft[18] < soft[19] < soft[20] < soft[21] < 1 and 1 > soft[6] > soft[7] > soft[8] > soft[9] > 0 and soft[12] == 0)
+expect("and the chance itself follows the slope", soft_chance[21] < hard_chance[21] and soft_chance[12] == hard_chance[12] and soft_chance[2] == hard_chance[2])
+
 finish()

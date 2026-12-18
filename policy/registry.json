@@ -97,6 +97,8 @@
    "help": "The hour that stretch ends. The same hour as the start means the whole day."},
   {"key": "keepwarm.band_weight_pct", "group": "Limits", "label": "Keep-warm: return chance in those hours", "type": "number", "min": 0, "max": 300, "step": 5, "unit": "%", "default": 100, "scopes": ["global"],
    "help": "Inside those hours the chance you return is multiplied by this. 100 changes nothing. Lower lets sessions go cold sooner then; higher holds them longer."},
+  {"key": "keepwarm.band_ease_h", "group": "Limits", "label": "Keep-warm: soft edges", "type": "number", "min": 0, "max": 6, "step": 0.5, "unit": "h", "default": 0, "scopes": ["global"],
+   "help": "How many hours before and after that stretch the change fades in and out. 0 switches at the hour."},
   {"key": "away.finish", "group": "Limits", "label": "While you are away: own work", "type": "enum", "options": ["finish", "through", "stop"], "default": "finish", "scopes": ["global", "project"],
    "help": "What an agent does with its own unblocked work once you leave. finish: complete it, then checkpoint before the auto-compact line. through: complete it, driving through compaction. stop: no more work; checkpoint at the first idle check."},
   {"key": "away.halt_wakes", "group": "Limits", "label": "While you are away: after the checkpoint", "type": "enum", "options": ["hold", "allow"], "default": "hold", "scopes": ["global", "project"],
