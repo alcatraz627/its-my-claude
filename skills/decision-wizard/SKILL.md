@@ -79,7 +79,10 @@ bash ~/.claude/scripts/decision-page/decision-page.sh new "$S" \
    - `intro` states the contract: "Everything is pre-answered; untouched =
      agreed."
    - Screenshot first if the decision is visual; reference images by relative
-     filename inside the slug folder.
+     filename inside the slug folder. Crop each image to the part in question
+     and draw a box or arrow on it, and name in the option label what to look
+     at. The owner cannot judge an image whose point they have to hunt for
+     (owner, 2026-12-18).
    - **Cluster your items** with `group` on each section, and give each cluster a
      one-line `context` (and optional `color`) via `groups`. It orients the user
      fast. Set a per-page `accent` if you want the page themed.
