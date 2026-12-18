@@ -16,6 +16,7 @@ Usage:
                [--must-read SOURCE]...     check the brief, write the record, print the prompt
   seat pack ID                             (outside models) write the context pack: prompt plus sources
   seat run ID                              (outside models) ask the model through lm; its answer becomes the output
+  seat ask ID "QUESTION"                   (gemini, gpt) a follow-up to a returned seat, added to its report
   seat header --role R --model M --output PATH --goal TEXT [--effort E] [--persona P] [--must-read SOURCE]...
                                            record a seat for a hand-written prompt; prints its header line
   A seat with must-read sources (a `## Must read` brief section or --must-read) lands partial, and
@@ -844,6 +845,57 @@ def cmd_run(a):
     return 0
 
 
+def cmd_ask(a):
+    """Ask a returned outside-model seat a follow-up; the question and answer are added to its report.
+
+    Gemini keeps a session per seat, so the brief and its first answer are sent once and each
+    follow-up carries only the question. GPT has no sessions, so each follow-up re-sends both.
+    Agent seats (opencode, local) cannot be continued after they finish.
+    """
+    rec = load(a.id)
+    provider = rec.get("provider")
+    if provider not in OUTSIDE:
+        die("seat %s is a %s seat; continue it with SendMessage or its own tool" % (a.id, provider))
+    if OUTSIDE[provider][1] == "agent":
+        die("an %s seat cannot be continued once its run ends; compose a new seat with the follow-up" % provider)
+    if not os.path.exists(rec.get("output", "")):
+        die("seat %s has no answer yet; run it first: seat run %s" % (a.id, a.id))
+    session = "seat-" + rec["id"]
+    if provider == "gemini":
+        if not rec.get("session"):
+            r = subprocess.run([LM, "gemini", "ingest", rec["pack"], rec["output"], "--session", session,
+                                "-m", rec["model"], "--json"], capture_output=True, text=True)
+            if r.returncode != 0:
+                print("seat: could not load the seat's session: %s" % (r.stderr or r.stdout).strip()[-400:],
+                      file=sys.stderr)
+                return 1
+            rec["session"] = session
+            save(rec)
+        cmd = [LM, "gemini", "ask", "--session", session, "-m", rec["model"], "--json", a.question]
+    else:
+        both = os.path.join(SEATS, rec["id"] + ".followup.md")
+        with open(both, "w") as f:
+            f.write(open(rec["pack"]).read() + "\n\n## Your answer so far\n\n" + open(rec["output"]).read())
+        cmd = [LM, provider, "-m", rec["model"], "--file", both, "--json", a.question]
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    try:
+        reply = json.loads(r.stdout.strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        reply = {}
+    text = (reply.get("text") or "").strip()
+    if r.returncode != 0 or not text:
+        print("seat: %s gave no answer to the follow-up (exit %d): %s" % (provider, r.returncode,
+              (r.stderr or r.stdout).strip()[-400:]), file=sys.stderr)
+        return 1
+    with open(rec["output"], "a") as f:
+        f.write("\n\n## Follow-up: %s\n\n%s\n" % (a.question, text))
+    rec.setdefault("followups", []).append({"q": a.question, "chars": len(text),
+                                            "at": dt.datetime.now().isoformat(timespec="seconds")})
+    save(rec)
+    print(text)
+    return 0
+
+
 def cmd_header(a):
     """Records a seat for a prompt the parent writes by hand and prints the one
     header line to put on its first line, so a dispatch is seated in one call.
@@ -1056,6 +1108,7 @@ def main(argv):
     c.add_argument("--provider", choices=["claude", "codex"] + list(OUTSIDE), default="claude")
     pk = sub.add_parser("pack"); pk.add_argument("id")
     rn = sub.add_parser("run"); rn.add_argument("id")
+    ak = sub.add_parser("ask"); ak.add_argument("id"); ak.add_argument("question")
     c.add_argument("--scope"); c.add_argument("--no-cold-read", action="store_true")
     c.add_argument("--must-read", action="append", metavar="SOURCE")
     hd = sub.add_parser("header")
@@ -1085,6 +1138,8 @@ def main(argv):
         return cmd_pack(a)
     if a.cmd == "run":
         return cmd_run(a)
+    if a.cmd == "ask":
+        return cmd_ask(a)
     if a.cmd == "sweep":
         return cmd_sweep(a)
     if a.cmd == "land":

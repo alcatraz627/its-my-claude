@@ -120,6 +120,14 @@ expect("seat run asks lm with the pack as the file and the seat's model",
 expect("and saves the answer as the seat's output", "the report" in open(OUT2).read())
 expect("the record says it returned", json.load(open(os.path.join(T, "seats", osid + ".json")))["state"] == "returned")
 
+open(LM_CALLS, "w").close()
+run_seat("ask", osid, "which line?")
+r = run_seat("ask", osid, "and the second?")
+calls = open(LM_CALLS).read().split("\n")
+expect("a gemini follow-up loads the seat's session once, then only asks",
+       r.returncode == 0 and calls.count("ingest") == 1 and calls.count("ask") == 2 and "seat-" + osid in calls)
+expect("each follow-up is added to the seat's report", open(OUT2).read().count("## Follow-up:") == 2)
+
 open(os.path.join(T, "lm-fail"), "w").close()
 r = run_seat("compose", outside, "--role", "reviewer", "--model", "neon", "--provider", "gemini", "--no-cold-read")
 fsid = r.stdout.split("seat ")[1].split()[0]
@@ -143,6 +151,8 @@ run_seat("run", lsid)
 calls = open(LM_CALLS).read().split("\n")
 expect("a local seat runs as an lm agent with the answer check lm requires",
        "agent" in calls and "--check" in calls and any(c.endswith("answer-not-empty.sh") for c in calls))
+r = run_seat("ask", lsid, "more?")
+expect("an agent seat refuses a follow-up and says to compose a new one", r.returncode == 2 and "compose a new seat" in r.stderr)
 
 r = run_seat("land", sid, "--outcome", "ok")
 expect("landing without the output file warns and fails", r.returncode == 1 and "output file missing" in r.stdout)

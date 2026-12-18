@@ -86,7 +86,9 @@ A seat on a model outside Claude is seated the same way: `seat compose BRIEF --p
 gemini|gpt|opencode|local --model M` writes the record and a context pack (the prompt plus each
 must-read source, cut to the model's window; a secret-shaped path is refused), then
 `seat run ID` asks the model through `lm` and saves its answer as the seat's output, ready
-for `seat land`. Its findings are data until a Claude seat or you check them in the code.
+for `seat land`. Challenge a Gemini or GPT seat with `seat ask ID "question"`: Gemini keeps a
+session per seat, so only the question travels, and every follow-up is added to the report.
+Its findings are data until a Claude seat or you check them in the code.
 
 Lane rules that override the table: a fable main does involved work itself and
 delegates only review, verification and cheap passes; codex takes build work behind
