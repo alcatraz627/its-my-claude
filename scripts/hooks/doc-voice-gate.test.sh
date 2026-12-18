@@ -362,6 +362,100 @@ expect "nor at the end of a turn that does not hand it over" silent "$(stop lg1 
 run "$O3/review-fixes.md" lg2 >/dev/null
 expect "but it is judged once the reply hands it over" '"decision": "block"' "$(stop lg2 "Fixes are in $O3/review-fixes.md")"
 
+# The sibling-doc rail (soft rail). The two openings are the real ones from the 15 Oct sor session
+# (atone mist-20261015-154206-93): the conduit proposal written as a diff against the hub doc, and the
+# standalone rewrite the owner accepted. Both are out of scope for the other checks (notes/, no reader line).
+SB="$T/sor/notes"; mkdir -p "$SB"
+printf '# Hub\n\nThe per-source model.\n' > "$SB/20261015-rithum-integration-hub.md"
+printf '# Ingestion\n\nComplex ingestion.\n' > "$SB/20261006-rithum-and-complex-ingestion.md"
+cat > "$SB/20261015-rithum-conduit.md" <<'EOF2'
+# Rithum as the conduit
+
+<!-- sessions: sor-c2d1c4ee@2026-10-15 -->
+
+| | |
+|---|---|
+| For | Product and engineering |
+| Serves | The alternative to per-source connectors: v6 integrates once, with Rithum, and reaches sources and channels through it |
+| Read it and | You can say what v6 gets through Rithum alone, what still needs a direct connection, and what each customer must set up |
+| Answers to | [20261015-rithum-integration-hub](20261015-rithum-integration-hub.md) (the per-source model; Rithum and PDM mechanics live there) |
+
+On this page: 1. What changes · 2. Positions · 3. Shape · 4. Provenance through one store · 5. What still goes direct · 6. Onboarding a customer · 7. Temporary prices · 8. Risks · 9. To settle · 10. FAQ
+
+## 1. What changes from the per-source model
+
+| Area | Per-source model | Conduit model |
+|---|---|---|
+| Fitment | Direct | Direct (unchanged) |
+EOF2
+mkdir -p "$SB/plain"
+cat > "$SB/plain/20261015-rithum-conduit.md" <<'EOF2'
+# Rithum as the conduit
+
+<!-- sessions: sor-c2d1c4ee@2026-10-15 -->
+
+| | |
+|---|---|
+| For | Product and engineering |
+| Serves | Deciding how v6 exchanges product data with sources and marketplaces through Rithum |
+| Read it and | You can say what flows through Rithum, what goes direct, how each source keeps its identity, what a customer sets up, and how a temporary price works |
+| Answers to | [02-concepts-and-flows](../02-concepts-and-flows.md), [03-architecture](../03-architecture.md), [20261006-rithum-and-complex-ingestion](20261006-rithum-and-complex-ingestion.md) |
+
+On this page: 1. Positions · 2. Shape · 3. Rithum · 4. Provenance through one store · 5. PDM · 6. Who writes what · 7. Streams · 8. The consolidated record · 9. Temporary prices · 10. Onboarding a customer · 11. Customers not on Rithum · 12. What is doable · 13. Risks · 14. To settle · 15. FAQ · Evidence
+
+## 1. Positions
+
+Rithum is the only integration v6 builds for sources and channels.
+EOF2
+printf '# Ingestion\n\nComplex ingestion.\n' > "$SB/plain/20261006-rithum-and-complex-ingestion.md"
+export SOFT_RAIL_STATE="$T/skips" SOFT_RAIL_LOG="$T/soft-rails.jsonl" SOFT_RAIL_SNOOZE="$T/snooze-stub.sh" SNZ_FLAG="$T/snoozed"
+printf '#!/bin/bash\n[ -e "$SNZ_FLAG" ]\n' > "$T/snooze-stub.sh"
+CONDUIT="$SB/20261015-rithum-conduit.md"
+got=$(run "$CONDUIT" sb1)
+expect "sibling: the conduit doc written as a diff against its hub is flagged on write" "set against another doc" "$got"
+expect "sibling: the note names the neighbour and the diff word" "20261015-rithum-integration-hub.md, with .*What changes" "$got"
+expect "sibling: the note names the way past" "doc-voice-gate.py --skip" "$got"
+got=$(stop sb1 'Wrote the conduit proposal.')
+expect "sibling: the turn is held at the end" '"decision": "block"' "$got"
+expect "sibling: the hold repeats the reason and the rule" "set against another doc" "$got"
+expect "sibling: the standalone rewrite is quiet on write" silent "$(run "$SB/plain/20261015-rithum-conduit.md" sb2)"
+expect "sibling: and quiet at the end of the turn" silent "$(stop sb2 'Rewrote it as a standalone page.')"
+printf '# Plan\n\nThe plan stays unchanged from last week, which nobody has written down.\n\nSee [the other plan](../elsewhere.md) for what changes.\n' > "$SB/lone.md"
+expect "sibling: a diff word with no neighbour named is quiet" silent "$(run "$SB/lone.md" sb3)"
+printf '# Plan\n\nThis page lists the pages: 20261015-rithum-integration-hub.md and 20261006-rithum-and-complex-ingestion.md.\n\nEach is separate.\n' > "$SB/lists.md"
+expect "sibling: naming neighbours without a diff word is quiet" silent "$(run "$SB/lists.md" sb4)"
+printf '# Plan\n\nThe first paragraph is plain.\n\nThe second paragraph is plain too.\n\nWhat changes from 20261015-rithum-integration-hub.md is listed below.\n' > "$SB/late.md"
+expect "sibling: a comparison after the second block is not the opening" silent "$(run "$SB/late.md" sb4b)"
+sed 's/^# Rithum as the conduit/# Docs index/' "$CONDUIT" > "$SB/README.md"
+expect "sibling: an index page is exempt" silent "$(run "$SB/README.md" sb5)"
+mkdir -p "$SB/.claude/output"; cp "$CONDUIT" "$SB/.claude/output/20261015-rithum-conduit.md"; cp "$SB/20261015-rithum-integration-hub.md" "$SB/.claude/output/"
+expect "sibling: an agent working folder is not judged" silent "$(run "$SB/.claude/output/20261015-rithum-conduit.md" sb6)"
+RS="$T/sibrepo"; mkdir -p "$RS/notes"; git -C "$RS" init -q
+cp "$SB/20261015-rithum-integration-hub.md" "$RS/notes/"; cp "$CONDUIT" "$RS/notes/20261015-rithum-conduit.md"
+git -C "$RS" add notes; git -C "$RS" -c user.email=t@t -c user.name=t commit -q -m old
+printf '\nOne more line.\n' >> "$RS/notes/20261015-rithum-conduit.md"
+expect "sibling: an existing doc that already read this way is not a new doc" silent "$(run "$RS/notes/20261015-rithum-conduit.md" sb7)"
+
+# the skip: one reason, one doc, logged
+SKIPPED="$SB/skipped-conduit.md"; cp "$CONDUIT" "$SKIPPED"
+out=$(CLAUDE_CODE_SESSION_ID=sb8 python3 "$H" --skip "$SKIPPED" --reason "needed here")
+expect "skip: a thin reason is refused" "refused" "$out"
+expect "skip: and the doc is still flagged" "set against another doc" "$(run "$SKIPPED" sb8)"
+CLAUDE_CODE_SESSION_ID=sb9 python3 "$H" --skip "$SKIPPED" --reason "the owner asked for a side by side of the two models here" >/dev/null
+expect "skip: a reasoned skip lets the doc through on write" silent "$(run "$SKIPPED" sb9)"
+expect "skip: and at the end of the turn" silent "$(stop sb9 'Wrote the side by side.')"
+expect "skip: a later edit of the same doc in that session is not flagged again" silent "$(run "$SKIPPED" sb9)"
+expect "skip: another session still sees the fault" "set against another doc" "$(run "$SKIPPED" sb10)"
+CLAUDE_CODE_SESSION_ID=elsewhere python3 "$H" --skip "$SB/lone2.md" --reason "the owner asked for a side by side of the two models here" >/dev/null
+la=$(jq -r 'select(.rail=="sibling-doc") | .action' "$SOFT_RAIL_LOG" | sort | uniq -c | tr -s ' ' | tr '\n' ';')
+case "$la" in *"block"*"skip-minted"*"skip-used"*) echo "ok   skip: block, minted and used rows are all in the log" ;; *) echo "FAIL skip log: $la"; fail=1 ;; esac
+jq -e 'select(.action=="skip-used") | (.reason | test("side by side")) and .session == "sb9" and (.target | endswith("skipped-conduit.md"))' "$SOFT_RAIL_LOG" >/dev/null 2>&1 \
+  && echo "ok   skip: the used row carries the reason, session and file" || { echo "FAIL skip-used row"; fail=1; }
+jq -e 'select(.action=="block" and (.target | endswith("20261015-rithum-conduit.md")))' "$SOFT_RAIL_LOG" >/dev/null 2>&1 \
+  && echo "ok   the held turn is logged as a block row" || { echo "FAIL block row"; fail=1; }
+touch "$SNZ_FLAG"; cp "$CONDUIT" "$SB/snoozed-conduit.md"
+expect "snooze: the owner's expiring off-switch lets the doc through" silent "$(run "$SB/snoozed-conduit.md" sb11)"; rm -f "$SNZ_FLAG"
+
 # MUTATIONS: each new rule, removed alone, turns its assertion red. The mutants sit in a
 # hooks/ folder beside a style/ link, because the gate loads its prose engine from ../style.
 mkdir -p "$T/mut/hooks"; ln -s "$(dirname "$H")/../style" "$T/mut/style"

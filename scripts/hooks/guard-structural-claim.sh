@@ -37,6 +37,29 @@
 # Telemetry: warn-log.sh with this hook's own session id (CLAUDE_SESSION_ID) so ledger rows
 # carry the right sid; hook_heed_note settles the heed on the next Stop for the same subject.
 # Mute: touch ~/.claude/.no-structural-claim-gate
+#
+# Two rails ride in the same pass (conventions/soft-rails.md; atone fabricated-link-handed-to-owner
+# and plan-doc-claim-relayed-to-owner-without-verifying-current-state):
+#   unsourced-url   a dashboard, console or CI-run link in the reply that no tool call, tool result
+#                   or user message in the window contains. Blocks (soft rail: the agent may step
+#                   past one link once with  guard-structural-claim.sh --skip <url> --reason "<why>").
+#                   Replayed over 5,946 real turns (45 days): 15 fires, all vendor-console links
+#                   composed from memory, so it holds. Off-switch for the owner: hook-snooze.sh add unsourced-url.
+#   unsourced-ci    a CI or phase status ("CI is green", "Phase 3 is green") with no gh run, gh pr checks
+#                   or gcc-gh call this turn. A nudge only: the same replay gave 19 fires of which roughly
+#                   half were not claims about CI (a test suite called ci-kit, quoted issue titles).
+
+# Soft-rail skip: the agent's own way past the unsourced-url hold, one link, with a reason on record.
+if [ "${1:-}" = "--skip" ]; then
+  . "$HOME/.claude/scripts/hooks/hook-common.sh" 2>/dev/null || exit 0
+  _t="${2:-}"; _r=""
+  [ "${3:-}" = "--reason" ] && _r="${4:-}"
+  if [ -z "$_t" ] || [ "${_t#--}" != "$_t" ]; then
+    echo 'usage: guard-structural-claim.sh --skip <url> --reason "<why, six words or more>"'; exit 2
+  fi
+  _t=$(printf '%s' "$_t" | sed -E 's/[.,;:!?]+$//; s/[#?].*$//; s#/+$##')
+  softrail_mint unsourced-url guard-structural-claim "$_t" "$_r"; exit $?
+fi
 
 # Advice for a person reading the reply: see hook_should_run.
 . "$HOME/.claude/scripts/hooks/hook-common.sh" 2>/dev/null && { hook_should_run owner-turn || exit 0; }
@@ -123,6 +146,18 @@ AUTHORING_RX='\|[^|]*\b(owner|owns|authority|writer|owned)\b[^|]*\||──►|�
 CODE_RE='\.(py|ts|tsx|js|jsx|mjs|cjs|go|rs|swift|rb|java|kt|c|cc|cpp|h|hpp|sh|sql|vue|svelte|scala|php|lua)([^a-zA-Z0-9]|$)'
 MAN_RE='(package\.json|Cargo\.toml|go\.mod|requirements\.txt|pyproject\.toml|Gemfile|package-lock\.json|yarn\.lock|pnpm-lock\.yaml|go\.sum)'
 
+# The two soft rails (see the header). A dashboard or CI-run link: a console, dashboard, portal or admin
+# host, a CI vendor, or a GitHub Actions page. Local and example hosts are the agent's own dev servers.
+URL_CLASS_RX='^https?://(?:(?:dashboard|console|portal|admin|dash)\.[^/]+|[^/]*(?:circleci\.com|sentry\.io|supabase\.com|vercel\.com)|github\.com/[^/]+/[^/]+/actions)(?:[/?#:]|$)|^https?://[^/]+/[^?#]*(?:/pipelines?/|/-/jobs/|/cloud-build|/runs/\d+)|^https?://[^/]+/dashboard(?:[/?#]|$)'
+URL_SKIP_RX='^https?://(?:localhost|127\.|0\.0\.0\.0|[^/]*\.local\b|[^/]*example\.(?:com|org))'
+CI_SUBJ='(?:(?-i:\bCI\b)(?!-)|\bpipelines?\b|github actions|\b(?:actions|workflow|e2e|cloud ?build|deploy|build)\s+(?:run|job)s?\b|\bstatus checks?\b|\brequired checks?\b|\bPR checks?\b|\be2e\b|\bphase \d+\b)'
+CI_STATE='(?:green|red|passing|passed|failing|failed|succeeded)'
+CI_RX="${CI_SUBJ}[^.\\n]{0,40}?\\b${CI_STATE}\\b|\\b${CI_STATE}\\b[^.\\n]{0,12}?${CI_SUBJ}"
+# A condition or a plan ("once CI is green") states no current status.
+CI_COND='\b(if|once|when|until|unless|whether|should|will|would|could|wait|waiting|rerun|re-run|to be|go green|goes green|turns? green)\b|\|'
+# What counts as having asked CI this turn.
+CI_SOURCE_RX='\bgh\s+(run|pr\s+(checks|view|status)|api|workflow)|gcc-gh|actions/runs|get_pull_request_status|check-runs|circleci|cloudbuild|builds? (list|describe|log)'
+
 work=$(mktemp -d 2>/dev/null) || exit 0
 trap 'rm -rf "$work"' EXIT
 
@@ -153,7 +188,12 @@ for shape in authority named deploy callchain extmech manifest; do
     manifest)  rg -iP "$MANIFEST_RX"  "$work/segs.txt" 2>/dev/null ;;
   esac | while IFS= read -r s; do printf '%s\t%s\n' "$shape" "$s"; done >> "$work/claims.tsv"
 done
-[ -s "$work/claims.tsv" ] || exit 0
+# Candidates for the two soft rails: links worth sourcing, and CI or phase status sentences.
+: > "$work/urls.txt"; : > "$work/cisent.txt"
+rg -oP 'https?://[^\s)>\]"'"'"'`<,]+' "$work/clean.txt" 2>/dev/null | sed -E 's/[.,;:!?]+$//' \
+  | rg -iP "$URL_CLASS_RX" 2>/dev/null | rg -viP "$URL_SKIP_RX" 2>/dev/null | awk '!seen[$0]++' > "$work/urls.txt" || true
+rg -iP "$CI_RX" "$work/segs.txt" 2>/dev/null | rg -viP "$CI_COND" 2>/dev/null > "$work/cisent.txt" || true
+[ -s "$work/claims.tsv" ] || [ -s "$work/urls.txt" ] || [ -s "$work/cisent.txt" ] || exit 0
 
 # ── Stage 2: carve-outs on the whole message.
 for rx in "$UNVERIFIED_RX" "$PERSON_RX" "$PERSON2_RX" "$META_RX"; do
@@ -195,6 +235,55 @@ if printf '%s\n' "$turn_json" | jq -e 'select(.type=="assistant")|.message.conte
 [ "$web_lookup" = 0 ] && rg -qiP '\b(curl|wget)\b' "$work/inputs.txt" 2>/dev/null && web_lookup=1
 manifest_read=0
 rg -qiP "$MAN_RE" "$work/inputs.txt" 2>/dev/null && manifest_read=1
+
+# ── Stage 3b: the two soft rails (header). A link counts as sourced when it appears in a tool
+# call, a tool result or a user message the transcript window holds. A path longer than the
+# sourced one is composed, so it is not covered.
+if [ -s "$work/urls.txt" ] || [ -s "$work/cisent.txt" ]; then
+  {
+    printf '%s\n' "$window" | jq -Rr 'fromjson? | select(.type=="user") | (.message.content | if type=="string" then . elif type=="array" then (map(select(.type=="text") | .text) | join("\n")) else empty end)' 2>/dev/null
+    printf '%s\n' "$turn_json" | jq -Rr 'fromjson? | select(.type=="assistant") | .message.content[]? | select(.type=="tool_use") | (.input | tostring)' 2>/dev/null
+    printf '%s\n' "$turn_json" | jq -Rr 'fromjson? | select(.type=="user") | (.message.content? // empty) | arrays | .[] | select(.type=="tool_result") | (.content | if type=="string" then . elif type=="array" then (map(.text? // "") | join("\n")) else "" end)' 2>/dev/null
+  } > "$work/urlev.txt"
+  rail_script="$(cd "$(dirname "$0")" && pwd)/guard-structural-claim.sh"
+  while IFS= read -r u; do
+    [ -n "$u" ] || continue
+    ukey=$(printf '%s' "$u" | sed -E 's/[#?].*$//; s#/+$##')
+    rg -qiF -- "$ukey" "$work/urlev.txt" 2>/dev/null && continue
+    if ureason=$(softrail_take unsourced-url "$ukey" "$sid"); then
+      softrail_log unsourced-url skip-used "$ukey" "$sid" "$ureason"
+      [ -x "$WARN" ] && bash "$WARN" --hook "$HOOK_ID" --action soft --heeded unknown --cwd "$cwd" --target "$ukey" --detail "unsourced-url skipped" >/dev/null 2>&1
+      continue
+    fi
+    if softrail_snoozed unsourced-url; then softrail_log unsourced-url snoozed "$ukey" "$sid"; continue; fi
+    # Never trap a session: a link held three times is let go with a visible note.
+    uh=$(printf '%s' "$ukey" | shasum 2>/dev/null | cut -c1-10)
+    UMARK="/tmp/claude-unsourced-url-${sid8}-${uh}"
+    n=$(cat "$UMARK" 2>/dev/null); n=$(( ${n:-0} + 1 )); printf '%s' "$n" > "$UMARK" 2>/dev/null
+    if [ "$n" -gt 3 ]; then
+      softrail_log unsourced-url released "$ukey" "$sid"
+      jq -cn --arg m "⚠ structural-claim (unsourced link): '${ukey}' went out three times with no source this turn. Not holding it again." '{systemMessage:$m}' 2>/dev/null || true
+      exit 0
+    fi
+    softrail_log unsourced-url block "$ukey" "$sid"
+    [ -x "$WARN" ] && bash "$WARN" --hook "$HOOK_ID" --action block --heeded unknown --cwd "$cwd" --target "$ukey" --detail "unsourced-url: $ukey" >/dev/null 2>&1
+    body="you gave ${ukey}, a dashboard, console or CI-run link, and no command, tool result or message from the owner this turn contains it. A link built from memory or from a naming convention sends the owner to the wrong place (the ScraperAPI dashboard link and the e2e.yml Actions link, October 2026). Fix: take the link from a command (gh run list, gcloud, a repo grep) and quote that output, or name the destination in words and leave the link out. If this link really is right, step past it once: bash ${rail_script} --skip '${ukey}' --reason \"<why this link is right, ${SOFTRAIL_MIN_WORDS}+ words>\". The reason is logged and read in the weekly hook review."
+    jq -cn --arg r "⛔ structural-claim (unsourced-url, soft rail): $body" '{decision:"block", reason:$r}' 2>/dev/null || true
+    exit 0
+  done < "$work/urls.txt"
+  # A status stated as fact, with no CI call this turn: said once, never a hold (a replay
+  # over real replies found about half of its fires were not claims about CI).
+  if [ -s "$work/cisent.txt" ] && [ ! -s "$work/claims.tsv" ] && [ "$authoring" = 0 ] \
+     && ! rg -qiP "$CI_SOURCE_RX" "$work/inputs.txt" 2>/dev/null; then
+    cs=$(head -n 1 "$work/cisent.txt" | tr -s '[:space:]' ' ' | sed 's/^ //; s/ $//' | cut -c1-140)
+    if hook_loop_check "/tmp/claude-unsourced-ci-${sid8}" "$cs"; then
+      softrail_log unsourced-ci nudge "$cs" "$sid"
+      [ -x "$WARN" ] && bash "$WARN" --hook "$HOOK_ID" --action soft --heeded unknown --cwd "$cwd" --detail "unsourced-ci: $cs" >/dev/null 2>&1
+      jq -cn --arg m "⚠ structural-claim (unsourced CI status): \"${cs}\" states how CI stands, and no gh run, gh pr checks or gcc-gh call this turn asked it. A status from a plan doc or an earlier turn can be stale (\"Phase 3 is green\" was laptop runs, October 2026). Ask CI, then restate with the run id." '{systemMessage:$m}' 2>/dev/null || true
+    fi
+  fi
+fi
+[ -s "$work/claims.tsv" ] || exit 0
 
 first_klass=$(head -n 1 "$work/claims.tsv" | cut -f1)
 

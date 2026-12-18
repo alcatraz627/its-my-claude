@@ -81,7 +81,7 @@ out=$(run_read depsc006 "${DEPLOY_MSG}"$'\nThe workflow is at deploy/cloudrun/cl
 runt() {
   local sid="$1" reply="$2"; shift 2
   local tp="$T/$sid.jsonl" i=0 spec name rest res inp
-  { jq -nc '{type:"user", message:{role:"user", content:"how does it work?"}}'
+  { jq -nc --arg u "${USER_MSG:-how does it work?}" '{type:"user", message:{role:"user", content:$u}}'
     for spec in "$@"; do
       i=$((i+1)); name="${spec%%=*}"; rest="${spec#*=}"; res=""
       case "$rest" in *"=>"*) res="${rest#*=>}"; rest="${rest%%=>*}" ;; esac
@@ -187,6 +187,72 @@ if [ "$(printf '%s' "$heed" | jq -r .heeded)" = true ] && [ "$(printf '%s' "$hee
   ok "telemetry: reading the subject after the hold records heeded:true"
 else bad "heed row after read ($heed)"; fi
 rm -f /tmp/claude-heedkey-structural-claim-evid0018-*
+
+# ── soft rails: unsourced-url (blocks, skippable) and unsourced-ci (nudge). The reply texts are
+# the real ones from session 04f67879 (atone mist-20261009-104053-51, 20261008-145035-1b, 20261008-145050-66).
+export SOFT_RAIL_STATE="$T/skips" SOFT_RAIL_LOG="$T/soft-rails.jsonl"
+export SOFT_RAIL_SNOOZE="$T/snooze-stub.sh" SNZ_FLAG="$T/snoozed"
+printf '#!/bin/bash\n[ -e "$SNZ_FLAG" ]\n' > "$T/snooze-stub.sh"
+rail_cleanup() { rm -f /tmp/claude-unsourced-url-scurl* /tmp/claude-unsourced-ci-scurl*; }
+rail_cleanup
+URL1='1. Log in at https://dashboard.scraperapi.com and find the API key section.'
+URL2='- **Run list (GitHub Actions):** https://github.com/versable-git/enhancement-product/actions/workflows/e2e.yml?query=workflow%3A%22E2E+Tests%22. If that filter link misbehaves, open the Actions tab and pick **E2E Tests** in the left sidebar.'
+CI1='Phase 3 is green and its fixes are merged (#331 merged at 12:28 UTC, #330 earlier). There is no open PR against `release` yet.'
+nudges() { printf '%s' "$1" | jq -e '(.decision // "") == "" and (.systemMessage // "" | test("unsourced CI status"))' >/dev/null 2>&1; }
+log_actions() { jq -r --arg r "$1" 'select(.rail==$r) | .action' "$SOFT_RAIL_LOG" 2>/dev/null | tr '\n' ' '; }
+
+out=$(runt scurl001 "$URL1")
+if holds "$out" && printf '%s' "$out" | jq -r .reason | rg -q 'unsourced-url' && printf '%s' "$out" | jq -r .reason | rg -q -- '--skip'; then
+  ok "unsourced-url: the ScraperAPI dashboard link from memory is held, naming the rule and the skip"
+else bad "scraperapi link held with reason ($out)"; fi
+out=$(runt scurl002 "$URL2")
+if holds "$out" && printf '%s' "$out" | jq -r .reason | rg -q 'e2e.yml'; then ok "unsourced-url: the e2e.yml Actions link is held and named"
+else bad "e2e.yml link held ($out)"; fi
+out=$(runt scurl003 "$URL1" "Bash=rg -n scraperapi /repo=>docs at https://dashboard.scraperapi.com/keys")
+[ -z "$out" ] && ok "unsourced-url: the same link passes when a tool result this turn holds it" || bad "sourced link passes ($out)"
+out=$(USER_MSG='the key page is https://dashboard.scraperapi.com, use it' runt scurl004 "$URL1")
+[ -z "$out" ] && ok "unsourced-url: a link the owner gave in their message passes" || bad "owner-given link passes ($out)"
+out=$(runt scurl005 'Log in at https://dashboard.scraperapi.com/account/keys/new and find the section.' "Bash=curl -s https://dashboard.scraperapi.com=>ok")
+holds "$out" && ok "unsourced-url: a longer, composed path is not covered by a shorter sourced one" || bad "composed path held ($out)"
+for u in 'Docs live at https://docs.scraperapi.com/getting-started.' 'Open http://localhost:3000/dashboard to see it.' 'The PR is https://github.com/versable-git/enhancement-product/pull/331.'; do
+  out=$(runt scurl006 "$u"); [ -z "$out" ] && ok "unsourced-url: ordinary link passes: ${u:0:50}" || bad "ordinary link passes: $u ($out)"
+done
+out=$(runt scurl007 "$URL1 [UNVERIFIED]")
+[ -z "$out" ] && ok "unsourced-url: an [UNVERIFIED] tag passes, as for every claim" || bad "unverified tag passes ($out)"
+
+# the skip: refused when thin, one link, one session, single use, logged
+out=$(CLAUDE_CODE_SESSION_ID=scurl010 bash "$HOOK" --skip https://dashboard.scraperapi.com --reason "needed here")
+after=$(runt scurl010 "$URL1")
+if printf '%s' "$out" | rg -q 'refused' && holds "$after"; then ok "skip: a thin reason is refused and the link is still held"; else bad "thin reason must refuse and still hold ($out | $after)"; fi
+rail_cleanup; : > "$SOFT_RAIL_LOG"
+CLAUDE_CODE_SESSION_ID=scurl011 bash "$HOOK" --skip https://dashboard.scraperapi.com --reason "the owner pasted this exact login page link in the ticket" >/dev/null
+out=$(runt scurl011 "$URL1")
+[ -z "$out" ] && ok "skip: a minted skip with a reason lets the link through" || bad "skip passes ($out)"
+out=$(runt scurl011 "$URL1")
+holds "$out" && ok "skip: it covers one attempt only, the next is held again" || bad "skip single-use ($out)"
+la=$(log_actions unsourced-url)
+[ "$la" = "skip-minted skip-used block " ] && ok "skip: minted, used and the later block are all in the log" || bad "log actions ($la)"
+if jq -e 'select(.action=="skip-used") | (.reason | test("owner pasted")) and .target == "https://dashboard.scraperapi.com" and .session == "scurl011"' "$SOFT_RAIL_LOG" >/dev/null 2>&1; then
+  ok "skip: the used row carries the reason, target and session"; else bad "skip-used row"; fi
+CLAUDE_CODE_SESSION_ID=someoneelse bash "$HOOK" --skip https://dashboard.scraperapi.com --reason "the owner pasted this exact login page link in the ticket" >/dev/null
+out=$(runt scurl012 "$URL1"); holds "$out" && ok "skip: another session's skip does not pass" || bad "other session skip ($out)"
+touch "$SNZ_FLAG"; out=$(runt scurl014 "$URL1"); rm -f "$SNZ_FLAG"
+[ -z "$out" ] && ok "snooze: the owner's expiring off-switch passes the link, and logs it" || bad "snooze passes ($out)"
+
+# a retry is not a decision: held again, and let go with a note only after three holds
+rail_cleanup
+o1=$(runt scurl015 "$URL1"); o2=$(runt scurl015 "$URL1"); runt scurl015 "$URL1" >/dev/null; o4=$(runt scurl015 "$URL1")
+if holds "$o1" && holds "$o2" && ! holds "$o4" && printf '%s' "$o4" | jq -e '.systemMessage | test("Not holding it again")' >/dev/null 2>&1; then
+  ok "retry: the same link is held again on a retry, and released with a note on the fourth"; else bad "retry behaviour ($o2 | $o4)"; fi
+
+# unsourced-ci: said once, never a hold
+out=$(runt scurl020 "$CI1"); nudges "$out" && ok "unsourced-ci: 'Phase 3 is green' with no CI call is nudged, not held" || bad "ci nudge ($out)"
+out=$(runt scurl021 "$CI1" "Bash=gh pr checks 331 --repo o/r=>build pass")
+[ -z "$out" ] && ok "unsourced-ci: the same sentence after gh pr checks is silent" || bad "ci after gh call ($out)"
+for s in "I will merge it once CI is green." "All 1,111 ci-kit tests pass."; do
+  out=$(runt scurl022 "$s"); [ -z "$out" ] && ok "unsourced-ci: not a status claim: $s" || bad "ci false fire: $s ($out)"
+done
+rail_cleanup
 
 cleanup
 echo "---- pass=$pass fail=$fail"

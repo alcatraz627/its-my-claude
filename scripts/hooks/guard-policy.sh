@@ -24,6 +24,33 @@
 # quoted string or a heredoc is a mention, not a deploy. Only when the parser
 # cannot read a command does the raw string decide, and then a mention can
 # still over-match.
+#
+# A second job rides in the same pass (conventions/soft-rails.md; atone
+# merge-ask-deploys-production-against-standing-hold and recommended-against-a-carried-owner-ruling):
+# when the session loaded a ruling (the checkpoint's "Standing constraints" or "Standing
+# authorizations" line, read from the transcript) and this call goes against it, the call is
+# held once with the ruling quoted. Rail ruling-hold, a soft rail: the agent may step past one
+# call with  guard-policy.sh --skip "<the call>" --reason "<the owner's words that lifted it>".
+#   merge   gh pr merge or the merge tool, against a hold that names merging: BLOCK. Replayed over
+#           3,752 real sessions (90 days): armed in 60, and it would hold 6 merges in 2 of them (a
+#           blanket "production should not change" hold, and an "--admin" hold). A hold that names
+#           other PRs, other flags or carries a "but" never blocks.
+#   deploy  a deploy command against a hold: NUDGE only. In the same replay, 44 deploy-shaped calls
+#           fell in 9 held sessions and 27 of them named staging, dev or preview in the command,
+#           which a command line cannot always tell from production.
+#   comms   a comment, Slack or Linear write that names a person a ruling says not to route through:
+#           NUDGE only, because a name is matched by a loose pattern.
+# Only the transcript's checkpoint lines are read: a ruling that lives in memory or CLAUDE.md
+# alone is not seen here. Owner off-switch: hook-snooze.sh add ruling-hold (expiring).
+if [ "${1:-}" = "--skip" ]; then
+  . "${BASH_SOURCE[0]%/*}/hook-common.sh" 2>/dev/null || exit 0
+  _t=$(printf '%s' "${2:-}" | tr -s '[:space:]' ' '); _r=""
+  [ "${3:-}" = "--reason" ] && _r="${4:-}"
+  if [ -z "$_t" ] || [ "${_t#--}" != "$_t" ]; then
+    echo 'usage: guard-policy.sh --skip "<the call>" --reason "<why, six words or more>"'; exit 2
+  fi
+  softrail_mint ruling-hold guard-policy "$_t" "$_r"; exit $?
+fi
 set -uo pipefail
 command -v jq >/dev/null 2>&1 || exit 0
 POL="${POL_SH:-$HOME/.claude/scripts/pol/pol.sh}"
@@ -32,7 +59,139 @@ POL="${POL_SH:-$HOME/.claude/scripts/pol/pol.sh}"
 input=$(cat 2>/dev/null) || exit 0
 tool=$(printf '%s' "$input" | jq -r '.tool_name // empty' 2>/dev/null)
 
-key=""; what=""
+key=""; what=""; hold_kind=""; hold_target=""
+
+# ── The ruling rail (see the header): is this call against a ruling the session loaded? ──
+# Sets its own output and exit when it holds a call; otherwise returns.
+read -r -d '' RULING_PY <<'PY'
+import json, re, sys
+
+kind, target, text = sys.argv[1], sys.argv[2], sys.argv[3]
+labels = {"Standing constraints": "", "Standing authorizations": ""}
+
+
+def walk(o):
+    if isinstance(o, str):
+        yield o
+    elif isinstance(o, dict):
+        for v in o.values():
+            yield from walk(v)
+    elif isinstance(o, list):
+        for v in o:
+            yield from walk(v)
+
+
+# The last checkpoint field a user-side event (a tool result or the owner's message) put in front of the session.
+for line in sys.stdin:
+    try:
+        d = json.loads(line)
+    except ValueError:
+        continue
+    if d.get("type") != "user":
+        continue
+    for s in walk(d):
+        for lab in labels:
+            m = re.search(re.escape(lab) + r":\*\*([^\n]*)", s)
+            if m:
+                labels[lab] = m.group(1)
+
+
+def items(field):
+    return [i.strip() for i in field.split(" \u00b7 ") if i.strip()]
+
+
+HOLD = re.compile(
+    r"(?:\bdon'?t\b|\bdo not\b|\bnever\b|\bnot yet\b|\bhold\b|\bfreeze\b|\bfrozen\b|\bwait\b|\bshould not\b)\W+(?:\w+\W+){0,4}?"
+    r"(?:merg\w*|deploy\w*|ship\w*|releas\w*)"
+    r"|\bprod(?:uction)?\b[^.\u00b7]{0,40}\b(?:sacred|frozen|freeze|should not change|off.?limits)\b"
+    r"|\bno (?:merges?|deploys?|deployments?|releases?)\b", re.I)
+PROD = re.compile(r"\bprod(?:uction)?\b[^.\u00b7]{0,40}\b(?:sacred|frozen|freeze|should not change|off.?limits)\b", re.I)
+CARVE = re.compile(r"\b(?:but|except|unless|supersedes|rest is fine)\b", re.I)
+BAN = re.compile(r"(?:\bnot\b|\bnever (?:ask|route|involve|tie|assign)\w*|\bdon'?t (?:ask|route|involve|tie|assign)\w*"
+                 r"|\bwithout (?:asking|involving))\s+(?:to\s+)?([A-Za-z][a-z]{2,})\b")
+STOP = {"the", "yet", "any", "all", "only", "just", "been", "for", "from", "with", "this", "that", "them", "they",
+        "you", "your", "more", "less", "have", "has", "but", "and", "use", "using", "merge", "deploy", "push",
+        "touch", "change", "enough", "sure", "tested", "verified", "run", "raise", "delete", "apply", "yet"}
+
+prs = set(re.findall(r"(?:\bmerge\s+(?:https?://\S+/pull/)?|/pull/|#)(\d+)", target))
+flags = set(re.findall(r"--[a-z][a-z-]*", target))
+
+
+def merge_level(h):
+    if not HOLD.search(h) or not (re.search(r"merg", h, re.I) or PROD.search(h)):
+        return None
+    named = set(re.findall(r"(?:#|\bPR\s*#?\s*|pull/)(\d+)", h))
+    if named and prs and not (named & prs):
+        return None
+    hflags = set(re.findall(r"--[a-z][a-z-]*", h))
+    if hflags and not (hflags & flags):
+        return None
+    return "nudge" if CARVE.search(h) else "block"
+
+
+out = {"mode": "", "ruling": ""}
+cons, auths = items(labels["Standing constraints"]), items(labels["Standing authorizations"])
+if kind == "merge":
+    levels = [(merge_level(h), h) for h in cons]
+    for want in ("block", "nudge"):
+        hit = next((h for lv, h in levels if lv == want), None)
+        if hit:
+            out = {"mode": want, "ruling": hit}
+            break
+elif kind == "deploy":
+    hit = next((h for h in cons if HOLD.search(h) and re.search(r"deploy|releas|prod|ship", h, re.I)), None)
+    if hit:
+        out = {"mode": "nudge", "ruling": hit}
+elif kind == "comms":
+    for h in cons + auths:
+        for m in BAN.finditer(h):
+            name = m.group(1)
+            if name.lower() in STOP:
+                continue
+            if re.search(r"\b" + name[0].upper() + re.escape(name[1:]) + r"\b", text):
+                out = {"mode": "nudge", "ruling": h, "name": name}
+                break
+        if out["mode"]:
+            break
+print(json.dumps(out))
+PY
+ruling_rail() {
+  [ -n "$hold_kind" ] || return 0
+  local tp lines verdict mode ruling text sid hh script sreason
+  . "${BASH_SOURCE[0]%/*}/hook-common.sh" 2>/dev/null || return 0
+  tp=$(printf '%s' "$input" | jq -r '.transcript_path // empty' 2>/dev/null)
+  [ -n "$tp" ] && [ -f "$tp" ] || return 0
+  lines=$(rg -N -F -e 'Standing constraints:**' -e 'Standing authorizations:**' "$tp" 2>/dev/null | tail -n 12)
+  [ -n "$lines" ] || return 0
+  text=""
+  [ "$hold_kind" = comms ] && text=$(printf '%s' "$input" | jq -r '[.tool_input | .. | strings] | join(" ")' 2>/dev/null)
+  verdict=$(printf '%s\n' "$lines" | python3 -I -c "$RULING_PY" "$hold_kind" "$hold_target" "$text" 2>/dev/null) || return 0
+  mode=$(printf '%s' "$verdict" | jq -r '.mode // ""' 2>/dev/null)
+  [ -n "$mode" ] || return 0
+  ruling=$(printf '%s' "$verdict" | jq -r '.ruling // ""' 2>/dev/null | cut -c1-240)
+  sid=$(printf '%s' "$input" | jq -r '.session_id // empty' 2>/dev/null)
+  if [ "$mode" = nudge ]; then
+    hh=$(printf '%s' "$hold_target$ruling" | shasum 2>/dev/null | cut -c1-10)
+    [ -e "/tmp/claude-ruling-nudge-${sid:0:8}-$hh" ] && return 0
+    : > "/tmp/claude-ruling-nudge-${sid:0:8}-$hh" 2>/dev/null
+    softrail_log ruling-hold nudge "$hold_target" "$sid"
+    jq -cn --arg c "[ruling-hold, nudge] This session loaded the ruling (${ruling}), and this call (${hold_target:-$tool}) may go against it. Check it against the owner's words before you go on. If the call is outside what the ruling covers, carry on; if not, say so to the owner and leave the call undone." \
+      '{hookSpecificOutput: {hookEventName: "PreToolUse", additionalContext: $c}}'
+    return 0
+  fi
+  if sreason=$(softrail_take ruling-hold "$hold_target" "$sid" 2>/dev/null); then
+    softrail_log ruling-hold skip-used "$hold_target" "$sid" "$sreason"
+    bash "$HOME/.claude/scripts/hooks/warn-log.sh" --hook guard-policy --action soft --heeded unknown --detail "ruling-hold skipped" >/dev/null 2>&1 || true
+    return 0
+  fi
+  if softrail_snoozed ruling-hold; then softrail_log ruling-hold snoozed "$hold_target" "$sid"; return 0; fi
+  softrail_log ruling-hold block "$hold_target" "$sid"
+  bash "$HOME/.claude/scripts/hooks/warn-log.sh" --hook guard-policy --action block --heeded unknown --detail "ruling-hold" >/dev/null 2>&1 || true
+  script="${BASH_SOURCE[0]}"
+  printf '⛔ ruling-hold (soft rail): this session loaded the ruling (%s), and this call (%s) goes against it. A ruling stays in force until the owner lifts it in words, so going ahead is not the agent'"'"'s call. Leave the call undone, say so in your reply, and ask the owner for the go in one line. If the owner already lifted it this session, step past this one call: bash %s --skip '"'"'%s'"'"' --reason "<the owner'"'"'s words that lifted it, %s+ words>". The reason is logged and read in the weekly hook review.\n' \
+    "$ruling" "$hold_target" "$script" "$hold_target" "$SOFTRAIL_MIN_WORDS" >&2
+  exit 2
+}
 
 # ── MCP connectors: decide read versus write by the tool's verb ──────────────
 verb_of() { printf '%s' "${1##*__}"; }
@@ -85,6 +244,9 @@ case "$tool" in
     if is_read_verb "$v"; then exit 0; fi
     case "$v" in
       add_issue_comment|create_pull_request_review) key="github.comment"; what="a GitHub comment";;
+      merge_pull_request)
+        key="github.write"; what="a GitHub write ($v)"; hold_kind=merge
+        hold_target="mcp__github__merge_pull_request $(printf '%s' "$input" | jq -r '"\(.tool_input.owner)/\(.tool_input.repo)#\(.tool_input.pull_number)"' 2>/dev/null)";;
       push_files|create_or_update_file|delete_file|create_branch|update_pull_request_branch)
         o=$(printf '%s' "$input" | jq -r '.tool_input.owner // empty' 2>/dev/null)
         r=$(printf '%s' "$input" | jq -r '.tool_input.repo // empty' 2>/dev/null)
@@ -143,7 +305,7 @@ case "$tool" in
     [ -n "$cmd" ] || exit 0
     # Most Bash calls name none of these tools; one in-process match on the
     # tool name as a whole word lets them leave before any grep runs.
-    [[ "$cmd" =~ (^|[^[:alnum:]_-])(gh|wrangler|vercel|imagine|mflux-generate[a-z-]*|see|lm)([^[:alnum:]_-]|$) ]] || exit 0
+    [[ "$cmd" =~ (^|[^[:alnum:]_-])(gh|wrangler|vercel|gcloud|imagine|mflux-generate[a-z-]*|see|lm)([^[:alnum:]_-]|$) ]] || exit 0
     # Start of a command word. "/" is included so /opt/homebrew/bin/gh and
     # ./node_modules/.bin/wrangler are the same command as gh and wrangler.
     S='(^|[;&|(`[:space:]/])'
@@ -193,13 +355,24 @@ case "$tool" in
       key="deploy.vercel"; what="a Vercel deploy or change"
     elif printf '%s' "$cmd" | grep -qE "${S}(imagine|mflux-generate[a-z-]*)([[:space:]]|$)|${S}lm[[:space:]]+(imagine|see)([[:space:]]|$)|${S}see[[:space:]]+[^|;&]*\.(png|jpe?g|webp|gif)|${S}lm[[:space:]]+q[[:space:]]+[^|;&]*(--big|-m[[:space:]]+big)"; then
       key="model.heavy_local"; what="a heavy local model"
+    elif printf '%s' "$cmd" | grep -qE "${S}gcloud[[:space:]]+(run[[:space:]]+(deploy|services[[:space:]]+update)|builds[[:space:]]+submit)"; then
+      # No policy key: only the ruling rail looks at a gcloud deploy.
+      hold_kind=deploy
     else
       exit 0
-    fi;;
+    fi
+    printf '%s' "$cmd" | grep -qE "${GH}pr[[:space:]]+merge" && hold_kind=merge
+    case "$key" in deploy.vercel|deploy.cloudflare) hold_kind=deploy;; esac
+    [ -z "$hold_kind" ] || hold_target=$(printf '%s' "$cmd" | grep -E -m1 "(gh|wrangler|vercel|gcloud)[[:space:]]" | tr -s '[:space:]' ' ' | sed -E 's/^ +| +$//g');;
   *) exit 0;;
 esac
 
-[ -n "$key" ] || exit 0
+case "$key" in
+  github.comment|slack.post|linear.write)
+    [ -n "$hold_kind" ] || hold_kind=comms
+    [ -n "$hold_target" ] || hold_target=$(printf '%s' "${cmd:-$tool}" | head -n 1 | tr -s '[:space:]' ' ' | cut -c1-120);;
+esac
+[ -n "$key" ] || { ruling_rail; exit 0; }
 cwd=$(printf '%s' "$input" | jq -r '.cwd // empty' 2>/dev/null)
 . "${BASH_SOURCE[0]%/*}/../pol/when-on.sh" 2>/dev/null || when_on() { return 1; }
 why=""
@@ -251,4 +424,5 @@ case "$key:$val" in
     bash "$HOME/.claude/scripts/hooks/warn-log.sh" --hook guard-policy --action block --heeded unknown --detail "$key" >/dev/null 2>&1 || true
     exit 2;;
 esac
+ruling_rail
 exit 0

@@ -48,6 +48,21 @@ removed conflict markers from an old doc does not fail it, and only what got
 worse holds the turn. A new file is judged whole. A note during editing is
 sent once per change in the set of faults, not once per edit.
 
+A fourth failure is a new doc written as a comparison against its neighbour: a "what
+changes" table first, "unchanged" lines, a link to the sibling for the real content
+(atone chased-last-correction-and-dropped-the-original-spec, repeated after a same-session
+correction). It applies to any new .md that is not a log, changelog, RCA, ADR, index or
+agent working file (so a notes/ page counts, with or without a reader line), whose first two
+blocks both name a sibling file in the same folder and use a diff word ("what changes",
+"unchanged", "differs from", "compared to"). It is a soft rail (conventions/soft-rails.md):
+the agent may step past once, with a reason on record:
+  doc-voice-gate.py --skip <file> --reason "<why, six words or more>"
+Over 13,769 existing docs (agent folders and index pages left out) that rule would flag 27
+(0.2%), about half of them copies in worktrees, so a new doc trips it about once in 500: a
+true comparison page or a glossary that names a neighbour. That is why it holds and carries
+a skip. Owner off-switch: hook-snooze.sh add sibling-doc (expiring). A skip bypasses only
+this check; the others still judge the doc.
+
 Mute: touch ~/.claude/.no-doc-voice-gate · One-shot: DOC_VOICE_OFF=1
 Test: bash ~/.claude/scripts/hooks/doc-voice-gate.test.sh
 """
@@ -59,6 +74,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import hookpop  # noqa: E402
 
@@ -408,21 +424,22 @@ def skim_fires(found):
     return any(len(v) > limits[k] for k, v in found.items())
 
 
-def measure(text):
+def measure(text, path=None, sid=None):
     """The doc's faults as numbers, for telling worse from better: ledger marks
     (0 unless the ledger check fires), long cells, long paragraphs, and the
-    three skim counts."""
+    three skim counts. With a path and session it also counts the sibling comparison."""
     hits = score(text)
     cells, blocks = wall(text)
     found = skim(text)
     sh = shape(text)
-    return {"ledger": sum(len(v) for v in hits.values()) if fires(hits) else 0,
+    sib = bool(path and sibling_fault(path, text, sid))
+    return {"ledger": sum(len(v) for v in hits.values()) if fires(hits) else 0, "sibling": 1 if sib else 0,
             "cells": len(cells), "blocks": len(blocks),
             "dense": len(found.get("dense", [])), "spliced": len(found.get("spliced", [])),
             "mechanism": len(found.get("mechanism", [])),
             "codes": len(sh["codes"]), "sentences": len(sh["long_sentences"]),
             "flat": 1 if sh["flat"] else 0, "tail": 1 if sh["heavy_tail"] else 0,
-            "fails": bool(fires(hits) or wall_fires(cells, blocks) or skim_fires(found) or shape_fires(sh))}
+            "fails": bool(fires(hits) or wall_fires(cells, blocks) or skim_fires(found) or shape_fires(sh) or sib)}
 
 
 def committed_text(path):
@@ -473,10 +490,166 @@ def worse(base, now):
     if base is None or not base["fails"]:
         return True
     return any(now[k] > base.get(k, 0) for k in ("ledger", "cells", "blocks", "dense", "spliced", "mechanism",
-                                                 "codes", "sentences", "flat", "tail"))
+                                                 "codes", "sentences", "flat", "tail", "sibling"))
 
 
-def findings(path, force=False, hint=True):
+# ── The sibling-doc rail: a new doc set against another doc in its own folder ───────────────
+RAIL = "sibling-doc"
+RAIL_STATE = os.environ.get("SOFT_RAIL_STATE", os.path.expanduser("~/.claude/state/soft-rail-skips"))
+RAIL_LOG = os.environ.get("SOFT_RAIL_LOG", os.path.expanduser("~/.claude/logs/soft-rails.jsonl"))
+RAIL_SNOOZE = os.environ.get("SOFT_RAIL_SNOOZE", os.path.join(HERE, "hook-snooze.sh"))
+SKIP_TTL, MIN_REASON_WORDS, MIN_REASON_CHARS = 600, 6, 30
+# Diff-framing words: the doc says what it changes against, or what stays the same as, another doc.
+CONTRAST = re.compile(
+    r"\bwhat (?:changes|changed|stays|stays the same)\b|\bchanges? (?:from|vs\.?|versus)\b|\bunchanged\b|\bdiffers? from\b"
+    r"|\bdifferences? (?:from|between|to|with)\b|\bcompared (?:with|to)\b|\bin contrast to\b|\bas opposed to\b"
+    r"|\bdiff(?:ed)? against\b|\bdelta (?:from|against|to)\b|\bthe only (?:change|difference)\b", re.IGNORECASE)
+INDEX_NAMES = {"readme.md", "index.md"}
+HTML_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
+SIBLING_MARK = "set against another doc"
+
+
+def opening_blocks(text, n=2):
+    """The first n paragraphs, tables or lists a reader meets after the title. Headings do not count."""
+    blocks = []
+    for b in re.split(r"\n\s*\n", HTML_COMMENT.sub("", body_of(text, keep_tail=True))):
+        b = b.strip()
+        if b and not all(ln.lstrip().startswith("#") for ln in b.splitlines()):
+            blocks.append(b)
+        if len(blocks) == n:
+            break
+    return blocks
+
+
+def siblings_named(path, opening):
+    """Other docs in the file's own folder that the opening names, by file name or by a distinctive stem."""
+    me = os.path.basename(path)
+    try:
+        names = os.listdir(os.path.dirname(path) or ".")
+    except OSError:
+        return []
+    found = []
+    for name in sorted(names):
+        if name == me or name.lower() in INDEX_NAMES or not name.lower().endswith((".md", ".markdown")):
+            continue
+        stem = os.path.splitext(name)[0]
+        pats = [re.escape(name)] + ([re.escape(stem)] if len(stem) >= 8 and re.search(r"[0-9_-]", stem) else [])
+        if any(re.search(r"(?<![\w/.-])(?:\./)?(?:%s)(?![\w-])" % p, opening, re.IGNORECASE) for p in pats):
+            found.append(name)
+    return found
+
+
+def sibling_compare(path, text):
+    """(sibling, phrase) when the first two blocks both set the doc against another doc in its folder."""
+    opening = "\n\n".join(opening_blocks(text))
+    m = CONTRAST.search(opening) if opening else None
+    sib = siblings_named(path, opening) if m else []
+    return (sib[0], m.group(0)) if sib else None
+
+
+def sibling_scope(path, text):
+    """Docs the rail judges: any .md that is not a log, index or agent working file."""
+    return (path.endswith(".md") and not skippable(path) and "/.claude/" not in path
+            and os.path.basename(path).lower() not in INDEX_NAMES
+            and not ((reader_of(text) or "").startswith("agent") and "/docs/" not in path))
+
+
+def is_new_doc(path, sid):
+    """True when this session created the file: an empty pre-edit snapshot, or no snapshot and no commit."""
+    found, before = snapshot_text(path, sid)
+    return before is None if found else committed_text(path) is None
+
+
+def rail_log(row):
+    try:
+        os.makedirs(os.path.dirname(RAIL_LOG), exist_ok=True)
+        with open(RAIL_LOG, "a") as f:
+            f.write(json.dumps({"ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "rail": RAIL, **row}, ensure_ascii=False) + "\n")
+    except OSError:
+        pass
+
+
+def skip_token(path):
+    key = hashlib.sha256(os.path.realpath(os.path.expanduser(path)).encode()).hexdigest()[:20]
+    return os.path.join(RAIL_STATE, "%s-%s.json" % (RAIL, key))
+
+
+def mint_skip(path, reason):
+    """The agent's own way past the rail: this one file, with a reason on record."""
+    reason = (reason or "").strip()
+    if len(reason.split()) < MIN_REASON_WORDS or len(reason) < MIN_REASON_CHARS:
+        print("doc-voice skip refused: the reason must say why this doc is the exception, in at least %d words. "
+              "It is logged and read in the weekly hook review." % MIN_REASON_WORDS)
+        return 2
+    target, sid = os.path.realpath(os.path.expanduser(path)), os.environ.get("CLAUDE_CODE_SESSION_ID", "")
+    os.makedirs(RAIL_STATE, exist_ok=True)
+    with open(skip_token(target), "w") as f:
+        json.dump({"file": target, "reason": reason, "ts": time.time(), "session": sid}, f)
+    rail_log({"action": "skip-minted", "target": target, "reason": reason, "session": sid})
+    print("doc-voice skip minted for %s: its comparison with a neighbour passes this session, once. Reason logged." % target)
+    return 0
+
+
+def take_skip(path, sid):
+    """Consume a live skip for this file, returning its reason, or None."""
+    sp = skip_token(path)
+    try:
+        with open(sp) as f:
+            tok = json.load(f)
+        os.remove(sp)
+    except (OSError, ValueError):
+        return None
+    if time.time() - float(tok.get("ts") or 0) > SKIP_TTL or (tok.get("session") and sid and tok["session"] != sid):
+        return None
+    return tok.get("reason") or ""
+
+
+def skipped_path(sid):
+    return os.path.join(STATE_DIR, "claude-docgate-sibskip-%s.json" % (sid or "unknown")[:8])
+
+
+def skipped_docs(sid):
+    try:
+        with open(skipped_path(sid)) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return []
+
+
+def sibling_fault(path, text, sid):
+    """The sentence naming a new doc's comparison with its neighbour, or None.
+
+    A doc the agent got past (a skip or the owner's snooze) is remembered for the session,
+    so the check, which runs again at every edit and at the end of the turn, asks once.
+    """
+    if not sid or not sibling_scope(path, text):
+        return None
+    hit = sibling_compare(path, text)
+    if not hit or not is_new_doc(path, sid) or os.path.realpath(path) in skipped_docs(sid):
+        return None
+    real = os.path.realpath(path)
+    reason, snoozed = take_skip(path, sid), False
+    if reason is None:
+        try:
+            snoozed = subprocess.run(["bash", RAIL_SNOOZE, "check", RAIL], capture_output=True, timeout=5).returncode == 0
+        except (OSError, subprocess.SubprocessError):
+            pass
+    if reason is not None or snoozed:
+        with open(skipped_path(sid), "w") as f:
+            json.dump(skipped_docs(sid) + [real], f)
+        rail_log({"action": "skip-used" if reason is not None else "snoozed", "target": real, "reason": reason or "",
+                  "sibling": hit[0], "session": sid})
+        warn_log("soft", "skipped: sibling-doc", sid)
+        return None
+    sib, phrase = hit
+    return ("it is %s in its folder (%s, with \"%s\" in its opening). A doc stands on its own: a reader should not need "
+            "%s to follow it, and what changed from it belongs in your reply, not in the doc. Carry what this doc needs "
+            "from %s into it and open with what this doc is for. If the comparison really is the point of this doc, "
+            "step past it once: python3 %s --skip %s --reason \"<why, %d+ words>\"; the reason is logged and reviewed"
+            % (SIBLING_MARK, sib, phrase, sib, sib, os.path.abspath(__file__), path, MIN_REASON_WORDS))
+
+
+def findings(path, force=False, hint=True, sid=None):
     """What is wrong with the doc as it stands now, as sentences; empty when it
     reads fine. `force` judges a doc that is out of scope by location, because
     the reply handed it to the owner. `hint=False` leaves out the advice about
@@ -486,9 +659,10 @@ def findings(path, force=False, hint=True):
             text = f.read()
     except OSError:
         return []
+    sib = sibling_fault(path, text, sid)
     if not force and not in_scope(path, text):
-        return []
-    out = []
+        return [sib] if sib else []
+    out = [sib] if sib else []
     hits = score(text)
     if fires(hits):
         parts = ", ".join("%d %s" % (len(v), k) for k, v in hits.items())
@@ -552,7 +726,8 @@ def findings(path, force=False, hint=True):
 # change" can be answered from the findings, or from a note already sent.
 KIND_MARKERS = (("ledger", "internal ledger"), ("wall", "wall of text"), ("dense", "dense paragraphs"),
                 ("glued", "glued with"), ("mechanism", "only name code"), ("codes", "agent codes"),
-                ("long-sentences", "run past"), ("flat", "section headings"), ("tail", "outweighs the page"))
+                ("long-sentences", "run past"), ("flat", "section headings"), ("tail", "outweighs the page"),
+                ("sibling", SIBLING_MARK))
 
 
 def fault_kinds(text):
@@ -627,7 +802,7 @@ def decline_holds(sid, path, text):
     base = declined.get(path)
     if base is None:
         return False
-    if worse(base, measure(text)):
+    if worse(base, measure(text, path, sid)):
         del declined[path]
         save_declined(sid, declined)
         return False
@@ -686,7 +861,7 @@ def post(data):
     if data.get("tool_name") not in ("Write", "Edit", "MultiEdit"):
         return 0
     path = (data.get("tool_input") or {}).get("file_path") or ""
-    found = findings(path)
+    found = findings(path, sid=data.get("session_id"))
     if not found:
         note_candidate(data, path)
         forget_noted(data.get("session_id"), path)
@@ -745,12 +920,12 @@ def stop(data):
             os.remove(state_path(sid))
         return 0
     forced = st.get("forced", [])
-    failing = {p: findings(p, force=p in forced) for p in st["docs"]}
+    failing = {p: findings(p, force=p in forced, sid=sid) for p in st["docs"]}
     failing = {p: f for p, f in failing.items() if f}
     claims = any(claims_better(reply, p) for p in failing)
     # Only the agent's own doing holds the turn: a doc it made fail or made worse, or a claim it is better.
     if not claims:
-        failing = {p: f for p, f in failing.items() if worse(st.get("base", {}).get(p), measure(read_text(p)))}
+        failing = {p: f for p, f in failing.items() if worse(st.get("base", {}).get(p), measure(read_text(p), p, sid))}
     # A doc the reply names and says plainly still fails is the agent's decision to
     # leave it. The turn may end, and the owner hears it from the hook.
     # A doc the agent already gave a reasoned decline for this session is not raised again
@@ -765,7 +940,7 @@ def stop(data):
     if reasoned:
         declined = load_declined(sid)
         for p in reasoned:
-            declined[p] = measure(read_text(p))
+            declined[p] = measure(read_text(p), p, sid)
         save_declined(sid, declined)
     detail = " ".join("%s: %s." % (os.path.basename(p), "; ".join(f)) for p, f in failing.items())
     if not failing:
@@ -782,6 +957,9 @@ def stop(data):
         st["blocks"] += 1
         save(sid, st)
         warn_log("block", sid=sid)
+        for p, f in failing.items():
+            if any(SIBLING_MARK in x for x in f):
+                rail_log({"action": "block", "target": os.path.realpath(p), "session": sid})
         lead = ("Your reply tells the owner the doc is better, and it still fails the doc check. "
                 if claims else "A doc you wrote this turn still fails the doc check. ")
         print(json.dumps({"decision": "block", "reason": lead + detail + " Rewrite it until it passes, then give "
@@ -822,6 +1000,12 @@ def check(path):
 
 
 def main(argv):
+    if argv[:1] == ["--skip"]:
+        target = argv[1] if len(argv) > 1 else ""
+        if not target or target.startswith("--"):
+            print("usage: doc-voice-gate.py --skip <file> --reason \"<why, six words or more>\"")
+            return 2
+        return mint_skip(target, argv[argv.index("--reason") + 1] if "--reason" in argv[:-1] else "")
     if argv[:1] == ["--check"]:
         return check(argv[1] if len(argv) > 1 else "")
     if os.environ.get("DOC_VOICE_OFF") == "1" or os.path.exists(MUTE):

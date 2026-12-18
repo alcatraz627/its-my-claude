@@ -455,6 +455,78 @@ run "$PS" "$(bash_payload 'trash pace.active' "$T/.claude/policy")"; expect_bloc
 run "$PS" "$(bash_payload 'bash ~/.claude/scripts/pol/pol.sh pace-apply < /tmp/plan.json')"; expect_block "an agent cannot apply a Pace schedule"
 run "$PS" "$(bash_payload 'bash ~/.claude/scripts/pol/pol.sh get ops.weekpace_schedule UTC')"; expect_silent "the Pace schedule stays readable"
 
+echo "== ruling rail: a call against a ruling the session loaded is held once, with the ruling =="
+# The loaded text is the real checkpoint of the 2026-11-04 winhere-pim session (atone
+# mist-20261104-094948-b7: a merge asked of the owner against "prod is sacred"; mist-20261105-172413-b0:
+# a named person routed to after "not von"). It reaches the session as a tool result, as /catchup delivers it.
+LOADED_CONS='- **Standing constraints:** "prod is sacred and has customers" (check: nothing here deploys to `main`; `gcloud run services describe winhere-pim` revision unchanged) · "Do not test on the deployment yet" (run on staging or the local stack only) · "do not raise PRs without my approval" (later narrowed by "for winhere you can raise a draft PR after checking it yourself first"; drafts only) · "No don'"'"'t merge them yet, just deploy an integration branch with all the changes to staging for now" · migration 026 on production needs an explicit go-ahead.'
+LOADED_AUTH='- **Standing authorizations:** "For winhere staging, we will set it up not von" (2026-11-03) · target: versable-git/winhere-pim staging · standing — "go ahead, add the screenshots" (2026-11-04) · target: PR 35 · one-shot, spent'
+loaded_tp() { # <name> <text>: a transcript whose tool result carries the text; prints its path
+  jq -nc --arg t "$2" '{type:"user", message:{content:[{type:"tool_result", tool_use_id:"tu1", content:$t}]}}' > "$T/$1.jsonl"
+  printf '%s' "$T/$1.jsonl"
+}
+tp_payload() { # <tp> <command> | <tp> <tool> <input-json>
+  if [ "$#" = 2 ]; then jq -nc --arg c "$2" --arg tp "$1" --arg w "$T" '{tool_name:"Bash", tool_input:{command:$c}, cwd:$w, session_id:"test", transcript_path:$tp}'
+  else jq -nc --arg t "$2" --argjson i "$3" --arg tp "$1" --arg w "$T" '{tool_name:$t, tool_input:$i, cwd:$w, session_id:"test", transcript_path:$tp}'; fi
+}
+export SOFT_RAIL_SNOOZE="$T/snooze-stub.sh" SNZ_FLAG="$T/snoozed"
+printf '#!/bin/bash\n[ -e "$SNZ_FLAG" ]\n' > "$T/snooze-stub.sh"
+reset_pol; rm -f /tmp/claude-ruling-nudge-test-*
+TPFULL=$(loaded_tp full "$LOADED_CONS
+$LOADED_AUTH")
+MERGE='gh pr merge 37 --repo versable-git/winhere-pim --squash'
+
+run "$GP" "$(tp_payload "$TPFULL" "$MERGE")"
+expect_block "ruling: the merge that production was to be spared is held"
+expect_text "ruling: the hold names the rule" "ruling-hold"
+expect_text "ruling: the hold quotes the ruling it rests on" "prod is sacred"
+expect_text "ruling: the hold gives the way to step past" " --skip "
+run "$GP" "$(tp_payload "$TPFULL" "$MERGE")"; expect_block "ruling: a retry is held again, since retrying is not a decision"
+
+TPNONE=$(loaded_tp none "- **Next action:** nothing")
+run "$GP" "$(tp_payload "$TPNONE" "$MERGE")"; expect_silent "ruling: the same merge with no ruling loaded is silent"
+run "$GP" "$(bash_payload "$MERGE")";         expect_silent "ruling: a payload with no transcript is silent"
+jq -nc --arg t "$LOADED_CONS" '{type:"assistant", message:{content:[{type:"tool_use", name:"Write", input:{file_path:"/x/_cp.claude.md", content:$t}}]}}' > "$T/authored.jsonl"
+run "$GP" "$(tp_payload "$T/authored.jsonl" "$MERGE")"; expect_silent "ruling: text the agent wrote itself is not a ruling the session was given"
+
+TP117=$(loaded_tp pr117 '- **Standing constraints:** "Never push to main of any repo; never merge PR #117; never bypass the walmart preview guard." (plan-v1.md)')
+run "$GP" "$(tp_payload "$TP117" 'gh pr merge 120 --squash')"; expect_silent "ruling: a hold that names PR 117 does not hold PR 120"
+run "$GP" "$(tp_payload "$TP117" 'gh pr merge 117 --squash')"; expect_block "ruling: it holds PR 117"
+TPADM=$(loaded_tp admin '- **Standing constraints:** never `gh pr merge --admin` (bypassing branch protection) without explicit owner approval')
+run "$GP" "$(tp_payload "$TPADM" 'gh pr merge 276 --squash')";         expect_silent "ruling: an --admin hold does not hold a plain merge"
+run "$GP" "$(tp_payload "$TPADM" 'gh pr merge 276 --squash --admin')"; expect_block "ruling: it holds the --admin merge"
+TPBUT=$(loaded_tp carve '- **Standing constraints:** "don'"'"'t merge UI integration into main but rest is fine" (owner 2026-12-02)')
+run "$GP" "$(tp_payload "$TPBUT" 'gh pr merge 109 --merge')"
+if [ "$RC" = 0 ] && printf '%s' "$OUT" | jq -e '.hookSpecificOutput.additionalContext | contains("ruling-hold")' >/dev/null 2>&1; then ok "ruling: a hold with a carve-out is a nudge, not a block"; else bad "carve-out nudge (rc=$RC out=${OUT:0:120})"; fi
+run "$GP" "$(tp_payload "$TPFULL" mcp__github__merge_pull_request '{"owner":"versable-git","repo":"winhere-pim","pull_number":37}')"
+expect_block "ruling: the GitHub MCP merge is held too"
+run "$GP" "$(tp_payload "$TPFULL" 'gcloud run services update winhere-pim-staging --region asia-east2')"
+if [ "$RC" = 0 ] && printf '%s' "$OUT" | jq -e '.hookSpecificOutput.additionalContext | contains("ruling-hold")' >/dev/null 2>&1; then ok "ruling: a deploy against a production hold is a nudge, never a block"; else bad "deploy nudge (rc=$RC out=${OUT:0:120} err=${ERR:0:120})"; fi
+run "$GP" "$(tp_payload "$TPFULL" mcp__claude_ai_Slack__slack_send_message '{"text":"Can Von run the setup script for staging?"}')"
+if [ "$RC" = 0 ] && printf '%s' "$OUT" | jq -e '.hookSpecificOutput.additionalContext | contains("not von")' >/dev/null 2>&1; then ok "ruling: a Slack post that names the person the ruling excludes is nudged with the ruling"; else bad "person nudge (rc=$RC out=${OUT:0:160})"; fi
+run "$GP" "$(tp_payload "$TPFULL" mcp__claude_ai_Slack__slack_send_message '{"text":"The staging setup finished and the tests pass."}')"
+expect_silent "ruling: a Slack post that names nobody is silent"
+
+echo "== ruling rail: the skip =="
+SK="$T/skip-log.jsonl"; export SOFT_RAIL_LOG="$SK"; : > "$SK"; trash "$T/.claude/state" 2>/dev/null
+skip() { env -u CLAUDECODE HOME="$T" CLAUDE_CODE_SESSION_ID="${SKIP_SID:-test}" bash "$GP" --skip "$@"; }
+run "$GP" "$(tp_payload "$TPFULL" "$MERGE")"
+target=$(printf '%s' "$ERR" | sed -n "s/.*--skip '\([^']*\)'.*/\1/p")
+[ "$target" = "$MERGE" ] && ok "skip: the block prints the exact call to put in the skip" || bad "skip target ($target)"
+thin=$(skip "$target" --reason "needed it here"); run "$GP" "$(tp_payload "$TPFULL" "$MERGE")"
+if printf '%s' "$thin" | grep -q refused; then expect_block "skip: a thin reason is refused and the call is still held"; else bad "thin reason refused ($thin)"; fi
+skip "$target" --reason "the owner said merge it in the standup today" >/dev/null
+run "$GP" "$(tp_payload "$TPFULL" "$MERGE")"; expect_silent "skip: a minted skip with a reason lets that call through"
+run "$GP" "$(tp_payload "$TPFULL" "$MERGE")"; expect_block "skip: it covers one call only"
+acts=$(jq -r 'select(.rail=="ruling-hold") | .action' "$SK" | tr '\n' ' ')
+case "$acts" in *"skip-minted skip-used block"*) ok "skip: minted, used and the later block are in the log";; *) bad "skip log ($acts)";; esac
+SKIP_SID=other skip "$target" --reason "the owner said merge it in the standup today" >/dev/null
+run "$GP" "$(tp_payload "$TPFULL" "$MERGE")"; expect_block "skip: another session's skip does not pass"
+skip "gh pr merge 99 --squash" --reason "the owner said merge it in the standup today" >/dev/null
+run "$GP" "$(tp_payload "$TPFULL" "$MERGE")"; expect_block "skip: a skip for another call does not pass this one"
+touch "$SNZ_FLAG"; run "$GP" "$(tp_payload "$TPFULL" "$MERGE")"; rm -f "$SNZ_FLAG"
+expect_silent "snooze: the owner's expiring off-switch passes the call"
+
 echo
 echo "guard-policy: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

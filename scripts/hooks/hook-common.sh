@@ -370,3 +370,67 @@ hook_heed_note() {
   esac
   return 0
 }
+
+# ── Soft rails (conventions/soft-rails.md): shell side ───────────────────────
+#
+# A soft rail blocks by default and lets the agent through once, for one target,
+# when it mints a skip with a written reason. These helpers are the shared half of
+# the bash rails (guard-structural-claim.sh, guard-policy.sh); the Python rails
+# carry the same shape inline (guard-living-doc.py is the reference).
+#
+#   softrail_mint <rail> <hook-name> <target> <reason>   the agent's way past: exit 0 minted, 2 refused
+#   softrail_take <rail> <target> <session-id>           consume a live skip; prints its reason, returns 0
+#   softrail_log  <rail> <action> <target> <session-id> [reason]
+#   softrail_snoozed <rail>                              the owner's expiring off-switch (hook-snooze.sh)
+#
+# State and log paths are overridable for tests: SOFT_RAIL_STATE, SOFT_RAIL_LOG.
+SOFTRAIL_TTL=600
+SOFTRAIL_MIN_WORDS=6
+SOFTRAIL_MIN_CHARS=30
+
+softrail_state() { printf '%s' "${SOFT_RAIL_STATE:-$HOME/.claude/state/soft-rail-skips}"; }
+
+softrail_token() { # <rail> <target>: the file a skip for this target lives in
+  local h; h=$(printf '%s' "$2" | shasum -a 256 2>/dev/null | cut -c1-20)
+  printf '%s/%s-%s.json' "$(softrail_state)" "$1" "$h"
+}
+
+softrail_log() { # <rail> <action> <target> <session-id> [reason]
+  local log="${SOFT_RAIL_LOG:-$HOME/.claude/logs/soft-rails.jsonl}"
+  mkdir -p "$(dirname "$log")" 2>/dev/null || return 0
+  jq -cn --arg ts "$(date +%Y-%m-%dT%H:%M:%S)" --arg rail "$1" --arg action "$2" --arg target "$3" \
+    --arg session "$4" --arg reason "${5:-}" \
+    '{ts:$ts, rail:$rail, action:$action, target:$target, session:$session} + (if $reason == "" then {} else {reason:$reason} end)' \
+    >> "$log" 2>/dev/null || true
+}
+
+softrail_mint() { # <rail> <hook-name> <target> <reason>
+  local rail="$1" hook="$2" target="$3" reason="$4" words sid
+  reason=$(printf '%s' "$reason" | sed -E 's/^[[:space:]]+|[[:space:]]+$//g')
+  words=$(printf '%s' "$reason" | wc -w | tr -d ' ')
+  if [ "$words" -lt "$SOFTRAIL_MIN_WORDS" ] || [ "${#reason}" -lt "$SOFTRAIL_MIN_CHARS" ]; then
+    printf '%s skip refused: the reason must say why this case is the exception, in at least %s words. It is logged and read in the weekly hook review.\n' "$hook" "$SOFTRAIL_MIN_WORDS"
+    return 2
+  fi
+  sid="${CLAUDE_CODE_SESSION_ID:-}"
+  mkdir -p "$(softrail_state)" 2>/dev/null || return 2
+  jq -cn --arg t "$target" --arg r "$reason" --arg s "$sid" --argjson ts "$(date +%s)" \
+    '{target:$t, reason:$r, ts:$ts, session:$s}' > "$(softrail_token "$rail" "$target")" || return 2
+  softrail_log "$rail" skip-minted "$target" "$sid" "$reason"
+  printf '%s skip minted: the next attempt at this target passes once, within ten minutes. Reason logged.\n' "$hook"
+}
+
+softrail_take() { # <rail> <target> <session-id>: prints the reason, returns 0 when a live skip was consumed
+  local f tok ts tsess; f=$(softrail_token "$1" "$2")
+  [ -f "$f" ] || return 1
+  tok=$(cat "$f" 2>/dev/null); rm -f "$f"
+  ts=$(printf '%s' "$tok" | jq -r '.ts // 0' 2>/dev/null) || return 1
+  [ $(( $(date +%s) - ${ts%%.*} )) -le "$SOFTRAIL_TTL" ] || return 1
+  tsess=$(printf '%s' "$tok" | jq -r '.session // ""' 2>/dev/null)
+  if [ -n "$tsess" ] && [ -n "${3:-}" ] && [ "$tsess" != "$3" ]; then return 1; fi
+  printf '%s' "$tok" | jq -r '.reason // ""' 2>/dev/null
+}
+
+softrail_snoozed() { # <rail>
+  bash "${SOFT_RAIL_SNOOZE:-$HOME/.claude/scripts/hooks/hook-snooze.sh}" check "$1" >/dev/null 2>&1
+}

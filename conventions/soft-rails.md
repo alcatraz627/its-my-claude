@@ -48,3 +48,9 @@ A skip rate is the rail's health line. Many skips with similar reasons mean the 
 ## Rails built on this contract
 
 - `scripts/hooks/guard-living-doc.py`: refuses an edit that adds a dated update line, a dated entry or a finished-history heading to a living status doc. Tests: `scripts/hooks/guard-living-doc.test.py`.
+- `scripts/hooks/guard-structural-claim.sh`, rail `unsourced-url`: holds a reply that gives a link no tool call, tool result or owner message supplied (vendor console links composed from memory). Claims that CI is green with no CI read are only nudged (`unsourced-ci`). The fourth hold on the same link releases it with a note, so the Stop gate never traps a session.
+- `scripts/hooks/doc-voice-gate.py`, rail `sibling-doc`: holds a new doc whose opening explains itself as a diff against a neighbour file ("what changes", "differs from"), since a reader arriving cold has not read the neighbour.
+- `scripts/hooks/guard-policy.sh`, rail `ruling-hold`: holds a PR merge that a loaded standing constraint forbids, quoting the ruling. Deploys and messages that name a person a ruling excludes are only nudged.
+- `scripts/hooks/allow-claude-ipc.py`, rail `ipc-owed`: holds an outside-infrastructure write (deploys, IAM, terraform, kubectl, remote POSTs) while a peer session's ask is still owed an answer.
+
+The bash rails share `softrail_mint`, `softrail_take`, `softrail_log` and `softrail_snoozed` in `scripts/hooks/hook-common.sh`.
