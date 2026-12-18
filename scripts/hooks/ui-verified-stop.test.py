@@ -331,8 +331,11 @@ else:
     failed += 1
     print("FAIL the control hold names the control")
 run("button added, clicked after the edit", "pass", [gu, add_btn, *two, *click("c1", "Save draft button"), say(OK)], "uivg0021")
-run("click before the last edit does not count", "block",
-    [gu, add_btn, *click("c1", "Save draft button"), CSS, *two, say(OK)], "uivg0022")
+run("a click before the edit that added the control does not count", "block",
+    [gu, *click("c1", "Save draft button"), add_btn, CSS, *two, say(OK)], "uivg0022")
+# A later style edit does not undo the click: only an edit that added a control moves the line.
+run("a click after the control was added still counts through a later CSS edit", "pass",
+    [gu, add_btn, *click("c1", "Save draft button"), CSS, *two, say(OK)], "uivg0044")
 run("a click that errored does not count", "block", [gu, add_btn, *two, *click("c1", "Save draft button", error=True), say(OK)], "uivg0023")
 run("an existing button moved is not an added control", "pass",
     [gu, edit_text(TSX, SAVE, f"<div>{SAVE}</div>"), *two, say(OK)], "uivg0024")
@@ -386,6 +389,39 @@ if "Only one frame was read" in out and "added" in out and "not clicked:" in out
 else:
     failed += 1
     print("FAIL both holds are reported together")
+
+# A type argument is not an element: `useState<Tab>` is code, `(<Button onClick=..>)` is a control.
+generics = "const [tab, setTab] = useState<Tab>('home'); const m = new Map<string, Input>(); const b = useRef<Button>(null);"
+run("a TypeScript generic is not a control", "pass", [gu, edit_text(TSX, "", generics), *two, say(OK)], "uivg0060")
+run("a control after a paren or space is still a control", "block",
+    [gu, edit_text(TSX, "", "return (<Button onClick={go}>Go</Button>)"), *two, say(OK)], "uivg0061")
+
+# The reply after a hold arrives with stop_hook_active set. It is read only to log the step
+# past, and it is never held a second time.
+n0 = len(RAIL_ROWS())
+run("hold, first time", "block", [gu, CSS, *one, say(FRAME + "Verified, it looks right.")], "uivg0070")
+STEP = FRAME + "Verified. No sibling frame: this is the only settings screen in the app."
+run("the reply after the hold steps past: no second hold", "pass", [gu, CSS, *one, say(STEP)], "uivg0070", active=True)
+rows = [r for r in RAIL_ROWS()[n0:] if r["session"] == "uivg0070" and r["action"] == "step-past"]
+if len(rows) == 1 and "only settings screen" in rows[0]["detail"]:
+    passed += 1
+else:
+    failed += 1
+    print(f"FAIL the step past written after a hold is logged once with its reason ({rows})")
+run("the same reply again does not log a second step past", "pass", [gu, CSS, *one, say(STEP)], "uivg0070", active=True)
+if len([r for r in RAIL_ROWS()[n0:] if r["session"] == "uivg0070" and r["action"] == "step-past"]) == 1:
+    passed += 1
+else:
+    failed += 1
+    print("FAIL a repeated Stop logs the same step past again")
+n1 = len(RAIL_ROWS())
+run("a reply after a hold with no step past: silent, no second hold", "pass",
+    [gu, CSS, *one, say(FRAME + "Verified, it looks right, really.")], "uivg0071", active=True)
+if len(RAIL_ROWS()) == n1:
+    passed += 1
+else:
+    failed += 1
+    print("FAIL a second look after a hold wrote a rail row")
 
 # Odd input must not crash the hook (run() fails on a traceback).
 run("malformed edits: no crash, no control found", "pass",

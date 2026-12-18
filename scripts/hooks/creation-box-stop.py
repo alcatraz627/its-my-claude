@@ -12,7 +12,7 @@ new id) must end on a reply that shows a box (a ┌ line) and names each new id.
 Blocks once per distinct reply, then becomes a note so a session never wedges.
 With gcc-mods loaded the agent is not sent back: the mod runs `--show` before this
 gate, draws each box on the owner's screen, and a record shown that way is not asked for.
-Telemetry: ~/.claude/logs/creation-box-gate.jsonl. Mute: touch ~/.claude/.no-creation-box-gate
+Telemetry: ~/.claude/logs/creation-box-gate.jsonl. Mute: touch ~/.claude/.no-creation-box-gate, or set CREATION_BOX_GATE_OFF=1; either also silences --show
 Replay over real transcripts: creation-box-stop.py --replay <dir> [--days N]
 """
 import glob
@@ -26,7 +26,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import hookpop  # noqa: E402
 
-MUTE = os.path.expanduser("~/.claude/.no-creation-box-gate")
+MUTE = os.environ.get("CREATION_BOX_MUTE") or os.path.expanduser("~/.claude/.no-creation-box-gate")
 RECORD_BOX = os.path.expanduser("~/.claude/scripts/box/record-box.py")
 STATE = os.environ.get("CREATION_BOX_STATE", "/tmp")
 # The log feeds two weekly reviews, so it lives where a reboot does not clear it.
@@ -145,6 +145,11 @@ def warn_log(action):
         pass
 
 
+def muted():
+    """Has the owner turned this check off, by the mute file or the env switch?"""
+    return os.path.exists(MUTE) or os.environ.get("CREATION_BOX_GATE_OFF") == "1"
+
+
 def seen_mark(sid, rid):
     """The marker that says the owner has already been shown this record in this session."""
     return os.path.join(STATE, f"creation-box-{sid}-shown-{rid}")
@@ -170,9 +175,12 @@ def show():
     Reads the Stop input on stdin and prints {"boxes": [{"kind", "id", "text"}]}.
     Each box drawn is marked as shown, so the gate that runs after it lets the turn
     end. A record record-box.py cannot draw is left out and unmarked, and the gate
-    still asks the agent for it.
+    still asks the agent for it. When the owner has muted the check, nothing is drawn.
     """
     boxes = []
+    if muted():
+        print(json.dumps({"boxes": boxes}))
+        return
     try:
         inp = json.load(sys.stdin)
         turn = last_turn(inp) if hookpop.should_run() else None
@@ -206,7 +214,7 @@ def main():
     if len(sys.argv) > 2 and sys.argv[1] == "--replay":
         days = int(sys.argv[sys.argv.index("--days") + 1]) if "--days" in sys.argv else 30
         return replay(sys.argv[2], days)
-    if os.path.exists(MUTE) or os.environ.get("CREATION_BOX_GATE_OFF") == "1" or not hookpop.should_run():
+    if muted() or not hookpop.should_run():
         return
     try:
         inp = json.load(sys.stdin)

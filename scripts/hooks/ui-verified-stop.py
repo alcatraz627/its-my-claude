@@ -69,9 +69,10 @@ except ValueError:
     sys.exit(0)
 if not isinstance(inp, dict):
     sys.exit(0)
-if inp.get("stop_hook_active"):
-    sys.exit(0)
-tp = inp.get("transcript_path") or ""
+# Set when this Stop follows one this hook (or another) already held. The reply is still
+# read, to record a step past, but it is never held a second time.
+active = bool(inp.get("stop_hook_active"))
+tp =inp.get("transcript_path") or ""
 if not os.path.isfile(tp):
     sys.exit(0)
 
@@ -123,7 +124,8 @@ BROWSER_TOOL = re.compile(r"(playwright|chrome|devtools|browser|puppeteer)", re.
 
 # Controls an edit adds. An element is a control when its tag is a form control or a kit
 # control, it carries an interactive role, or it has a click or change handler.
-ELEMENT = re.compile(r"<([A-Za-z][\w.]*)((?:=>|[^<>])*)>")
+# A `<` right after a word character is a type argument (`useState<Tab>`), not an element.
+ELEMENT = re.compile(r"(?<![\w$])<([A-Za-z][\w.]*)((?:=>|[^<>])*)>")
 HTML_CONTROLS = {"button", "input", "select", "textarea", "summary"}
 KIT_CONTROL = re.compile(r"^(Icon)?Button$|^(Text|Number|Search)?Input$|^(Native)?Select$|^Checkbox$|^Radio(Group)?$|^Switch$"
                          r"|^Toggle(Group)?$|^Dropdown(Menu)?(Trigger|Item)?$|^Combobox$|^Tabs?(Trigger)?$|^DialogTrigger$"
@@ -218,6 +220,7 @@ def stepped_past(pattern, text):
 
 
 last_edit, last_seen, reply = -1, -1, ""
+last_ctl_edit = -1   # the last edit that added a control: a click before it tested a page without that control
 uses, errored = {}, set()   # tool_use id -> (name, args); ids whose result was an error
 frames = []    # (record index, label) for each image handed to the model
 added = []     # (kind, name) of each control this turn's UI edits added
@@ -246,7 +249,10 @@ for i, r in enumerate(recs[start:], start):
             uses[b.get("id")] = (b.get("name") or "", b.get("input") or {})
             if b.get("name") in ("Edit", "Write", "MultiEdit") and isinstance(b.get("input"), dict) \
                     and UI.search(b["input"].get("file_path") or ""):
-                added.extend(controls_added(b["name"], b["input"]))
+                new_controls = controls_added(b["name"], b["input"])
+                added.extend(new_controls)
+                if new_controls:
+                    last_ctl_edit = i
             acts.extend((i, b.get("id"), t) for t in drives(b.get("name") or "", b.get("input")))
         elif kind == ("user", "tool_result"):
             if b.get("is_error"):
@@ -275,28 +281,6 @@ if not reply:
     sys.exit(0)
 review_turn = last_edit < 0     # no UI file edited: only a visual verdict can trip the hook
 if review_turn and (looked or not touched_ui):
-    sys.exit(0)
-
-prose = re.sub(r"`[^`\n]*`", "", re.sub(r"```.*?```", "", reply, flags=re.S))
-if review_turn:
-    # A verdict about how a UI looks, paired with a sign the reply is about a UI, so
-    # "verified the migration" or "the tests pass" do not count.
-    verdict = re.search(r"\b((?<!not )(?<!un)verified|looks? (right|good|correct|clean|fine|great|intended|balanced|aligned)"
-                        r"|renders? (correctly|cleanly|fine|properly)|reads? (cleanly|fine|well)|holds? up"
-                        r"|(is|are|now) (fixed(?! (in|at|to|width|height|size|position|by)\b)|aligned|centred|centered)|(layout|alignment) (is |are )?(fixed|clean|correct)"
-                        r"|no (overflow|clipping|truncation|sideways scroll|horizontal scroll|layout shift)"
-                        r"|(fine|clean|correct|fits?|passes) (at|on|across) )", prose, re.I)
-    ui_sign = re.search(r"(\b\d{3,4} ?px|\b(breakpoints?|viewports?|responsive|layouts?|alignment|overflow|navbar"
-                        r"|(mobile|phone|tablet|desktop) (view|width|layout|screen)|on screen|rendered|css|ui|visual(ly)?"
-                        r"|screenshots?|widths?)\b)", prose, re.I)
-    claim = verdict if (verdict and ui_sign) else None
-else:
-    claim = re.search(r"\b((?<!not )(?<!un)verified|(it|this|that|now|everything) works|works now|is working"
-                      r"|(is|are|now) fixed|fixed (it|the|this|that)|fixed(?=[.!])|looks (right|good|correct)"
-                      r"|renders (correctly|fine))\b", prose, re.I)
-honest = re.search(r"not looked at|UNCONFIRMED|not (yet )?(verified|looked|checked)|unverified"
-                   r"|ha(ve|s)( not|n't) (been )?(verified|looked|checked)", prose, re.I)
-if not claim or honest:
     sys.exit(0)
 
 LOG = os.path.join(HOME, ".claude/scripts/hooks/warn-log.sh")
@@ -329,6 +313,89 @@ def remember(path):
     with open(path, "w") as f:
         f.write(reply_hash)
 
+
+def rail_log(rail, action, detail):
+    try:
+        os.makedirs(os.path.dirname(RAIL_LOG), exist_ok=True)
+        with open(RAIL_LOG, "a") as f:
+            f.write(json.dumps({"ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "rail": rail, "action": action,
+                                "session": inp.get("session_id") or "", "detail": detail}, ensure_ascii=False) + "\n")
+    except OSError:
+        pass
+
+
+def log_step_past(rail, reason):
+    """Log a step past once per reply, however many Stops that reply goes through."""
+    marker = f"{state}-step-{rail}"
+    if not already_said(marker):
+        remember(marker)
+        rail_log(rail, "step-past", reason)
+
+
+def snoozed(rail):
+    try:
+        return subprocess.run(["bash", SNOOZE, "check", rail], capture_output=True, timeout=5).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def compare_gap():
+    """Why the turn holds no named comparison for its subject frame, or None when it does."""
+    labels = list(dict.fromkeys(label for _, label in frames))
+    if len(labels) < 2:
+        return "Only one frame was read this turn"
+    stems = [os.path.splitext(l)[0].lower() for l in labels if not l.startswith("image#") and len(os.path.splitext(l)[0]) >= 4]
+    if NAMED_COMPARE.search(reply_text) or any(s in reply_text.lower() for s in stems):
+        return None
+    return f"{len(labels)} frames were read, but the reply never says what the subject was compared with"
+
+
+def control_gap():
+    """The controls this turn added that no browser interaction after the edit that added them covers."""
+    need = list(dict.fromkeys(added))[:MAX_CONTROLS]
+    pool = [t for j, tid, t in acts if j > last_ctl_edit and tid not in errored]
+    left = []
+    for kind, name in need:
+        hit = next((k for k, t in enumerate(pool) if name and name in t), None)
+        if hit is None:
+            left.append((kind, name))
+        else:
+            pool.pop(hit)
+    return left[len(pool):]    # an interaction that names no control is credited to the next uncovered one
+
+
+reply_text = re.sub(r"```.*?```", "", reply, flags=re.S)
+if active:
+    # The reply after a hold. The agent steps past a rail by writing a reason in it, so it is
+    # read for that and logged; nothing is held a second time.
+    if not review_turn:
+        if compare_gap() and stepped_past(STEP_COMPARE, reply_text):
+            log_step_past("ui-compare", stepped_past(STEP_COMPARE, reply_text))
+        if control_gap() and stepped_past(STEP_CLICK, reply_text):
+            log_step_past("ui-controls", stepped_past(STEP_CLICK, reply_text))
+    sys.exit(0)
+
+prose = re.sub(r"`[^`\n]*`", "", re.sub(r"```.*?```", "", reply, flags=re.S))
+if review_turn:
+    # A verdict about how a UI looks, paired with a sign the reply is about a UI, so
+    # "verified the migration" or "the tests pass" do not count.
+    verdict = re.search(r"\b((?<!not )(?<!un)verified|looks? (right|good|correct|clean|fine|great|intended|balanced|aligned)"
+                        r"|renders? (correctly|cleanly|fine|properly)|reads? (cleanly|fine|well)|holds? up"
+                        r"|(is|are|now) (fixed(?! (in|at|to|width|height|size|position|by)\b)|aligned|centred|centered)|(layout|alignment) (is |are )?(fixed|clean|correct)"
+                        r"|no (overflow|clipping|truncation|sideways scroll|horizontal scroll|layout shift)"
+                        r"|(fine|clean|correct|fits?|passes) (at|on|across) )", prose, re.I)
+    ui_sign = re.search(r"(\b\d{3,4} ?px|\b(breakpoints?|viewports?|responsive|layouts?|alignment|overflow|navbar"
+                        r"|(mobile|phone|tablet|desktop) (view|width|layout|screen)|on screen|rendered|css|ui|visual(ly)?"
+                        r"|screenshots?|widths?)\b)", prose, re.I)
+    claim = verdict if (verdict and ui_sign) else None
+else:
+    claim = re.search(r"\b((?<!not )(?<!un)verified|(it|this|that|now|everything) works|works now|is working"
+                      r"|(is|are|now) fixed|fixed (it|the|this|that)|fixed(?=[.!])|looks (right|good|correct)"
+                      r"|renders (correctly|fine))\b", prose, re.I)
+honest = re.search(r"not looked at|UNCONFIRMED|not (yet )?(verified|looked|checked)|unverified"
+                   r"|ha(ve|s)( not|n't) (been )?(verified|looked|checked)", prose, re.I)
+if not claim or honest:
+    sys.exit(0)
 
 if review_turn:
     # A visual verdict with no look this turn: block once per distinct reply.
@@ -364,49 +431,6 @@ if last_seen <= last_edit:
 
 
 
-def rail_log(rail, action, detail):
-    try:
-        os.makedirs(os.path.dirname(RAIL_LOG), exist_ok=True)
-        with open(RAIL_LOG, "a") as f:
-            f.write(json.dumps({"ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "rail": rail, "action": action,
-                                "session": inp.get("session_id") or "", "detail": detail}, ensure_ascii=False) + "\n")
-    except OSError:
-        pass
-
-
-def snoozed(rail):
-    try:
-        return subprocess.run(["bash", SNOOZE, "check", rail], capture_output=True, timeout=5).returncode == 0
-    except (OSError, subprocess.SubprocessError):
-        return False
-
-
-def compare_gap():
-    """Why the turn holds no named comparison for its subject frame, or None when it does."""
-    labels = list(dict.fromkeys(label for _, label in frames))
-    if len(labels) < 2:
-        return "Only one frame was read this turn"
-    stems = [os.path.splitext(l)[0].lower() for l in labels if not l.startswith("image#") and len(os.path.splitext(l)[0]) >= 4]
-    if NAMED_COMPARE.search(reply_text) or any(s in reply_text.lower() for s in stems):
-        return None
-    return f"{len(labels)} frames were read, but the reply never says what the subject was compared with"
-
-
-def control_gap():
-    """The controls this turn added that no browser interaction after the last edit covers."""
-    need = list(dict.fromkeys(added))[:MAX_CONTROLS]
-    pool = [t for j, tid, t in acts if j > last_edit and tid not in errored]
-    left = []
-    for kind, name in need:
-        hit = next((k for k, t in enumerate(pool) if name and name in t), None)
-        if hit is None:
-            left.append((kind, name))
-        else:
-            pool.pop(hit)
-    return left[len(pool):]    # an interaction that names no control is credited to the next uncovered one
-
-
-reply_text = re.sub(r"```.*?```", "", reply, flags=re.S)
 gaps = []     # (rail, why, how to step past)
 why = compare_gap()
 if why and not stepped_past(STEP_COMPARE, reply_text):
@@ -416,16 +440,16 @@ if why and not stepped_past(STEP_COMPARE, reply_text):
                  "header height and padding are the same\"",
                  "`no sibling frame: <why none exists, six words or more>`"))
 elif why:
-    rail_log("ui-compare", "step-past", stepped_past(STEP_COMPARE, reply_text))
+    log_step_past("ui-compare", stepped_past(STEP_COMPARE, reply_text))
 loose = control_gap()
 if loose and not stepped_past(STEP_CLICK, reply_text):
     names = ", ".join(f"{k} \"{n}\"" if n else k for k, n in loose)
     gaps.append(("ui-controls", f"This turn's edits added {names}, and the browser driver recorded no click, key or typed "
-                 "text for it after the last edit. A frame shows a control, not that it works. Click or press each one "
+                 "text for it after the edit that added it. A frame shows a control, not that it works. Click or press each one "
                  "(browser_click, browser_press_key, browser_fill_form) and read what changed",
                  "`not clicked: <why you could not drive it, six words or more>`"))
 elif loose:
-    rail_log("ui-controls", "step-past", stepped_past(STEP_CLICK, reply_text))
+    log_step_past("ui-controls", stepped_past(STEP_CLICK, reply_text))
 held = []
 for g in gaps:
     if snoozed(g[0]):

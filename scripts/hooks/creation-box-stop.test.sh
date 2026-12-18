@@ -3,7 +3,7 @@ export HOOK_TEST=1  # keeps real hooks fired here out of the live ledger
 # Tests for creation-box-stop.py on synthetic transcripts.
 #   bash ~/.claude/scripts/hooks/creation-box-stop.test.sh
 set -uo pipefail
-H="$HOME/.claude/scripts/hooks/creation-box-stop.py"
+H="${CREATION_BOX_HOOK:-$HOME/.claude/scripts/hooks/creation-box-stop.py}"
 T=$(mktemp -d); export CREATION_BOX_STATE="$T"
 pass=0; fail=0
 ok(){ pass=$((pass+1)); echo "  ok    $1"; }; ko(){ fail=$((fail+1)); echo "  FAIL  $1"; }
@@ -82,6 +82,16 @@ shown=$(printf '{"session_id":"m3","transcript_path":"%s"}' "$T/a.jsonl" | pytho
 [ "$shown" = '{"boxes": []}' ] && ok "--show leaves out a record it cannot draw" || ko "drew a missing record: $shown"
 out=$(run m3 "$T/a.jsonl")
 case "$out" in *'"decision": "block"'*) ok "a record the mod could not draw still blocks" ;; *) ko "no block: $out" ;; esac
+
+# The owner's mute silences the mod's boxes too: --show draws nothing, and marks nothing, while muted.
+showm() { printf '{"session_id":"%s","transcript_path":"%s"}' "$1" "$T/m.jsonl" | python3 "$H" --show; }
+shown=$(CREATION_BOX_GATE_OFF=1 showm m4)
+[ "$shown" = '{"boxes": []}' ] && ok "--show draws nothing under the env switch" || ko "drew while switched off: $shown"
+: > "$T/mutefile"
+shown=$(CREATION_BOX_MUTE="$T/mutefile" showm m5)
+[ "$shown" = '{"boxes": []}' ] && ok "--show draws nothing under the mute file" || ko "drew while muted: $shown"
+shown=$(CREATION_BOX_MUTE="$T/no-such-file" showm m4)
+case "$shown" in *'"id": "'$RP'"'*) ok "unmuted, the same input draws the box (the mute left no marker)" ;; *) ko "muted run lost the box: $shown" ;; esac
 
 trash "$T" >/dev/null 2>&1
 echo "---- pass=$pass fail=$fail"; [ $fail -eq 0 ]
