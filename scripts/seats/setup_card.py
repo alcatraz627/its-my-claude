@@ -100,7 +100,7 @@ def card(rec):
     if rec["mode"] == "show":
         return "\n".join(lines)
     if rec["cheaper"]:
-        lines += ["", "CHEAPER, about $%.0f%s" % (total(rec["cheaper"]), ": " + rec["loses"] if rec["loses"] else "")] + table(rec["cheaper"])
+        lines += ["", "CHEAPER, about $%.0f%s" % (total(rec["cheaper"]), ". You lose " + rec["loses"] if rec["loses"] else "")] + table(rec["cheaper"])
     words = "go, cheaper or hold" if rec["cheaper"] else "go or hold"
     lines += ["", "Asking because %s. Reply %s." % (rec["why"], words)]
     if rec["mode"] == "must":
