@@ -80,3 +80,12 @@ Not "avoid workflows." Fan-out earns its cost on large/parallel/verification wor
 ## Diagnostic
 
 You're about to launch a workflow or a sub-agent fleet for something that's really a handful of mechanical edits or one targeted lookup. Stop: do it inline. Or: you're writing an `Agent` prompt with no scope-close clause, or you have verified an agent's output and left it running.
+
+## Full wording of lines shortened in the always-loaded rule (2026-12-18)
+
+- **Never stop a sub-agent that has started and not yet delivered** (owner, 2026-12-17: "we paid the cost and didn't even get the output file"). Wrong model, wrong brief or a change of plan is not a reason: let it finish, take its output file, and change the next dispatch. Stop one only when the owner says so, or it is doing damage.
+- **A Fable or Opus main never waits in the foreground on a PR review or its checks** (owner, 2026-12-04). Start `gcc-gh watch <pr>` in the background and do other work, or end the turn; never `review wait`, `ci --wait` or a sleep loop. Review rounds that are small fixes go to one Sonnet seat with the findings, not the main agent. Enforced by the gcc-gh check `wait.foreground` (block; a background call and a seat pass).
+- **Reviews go to Sonnet or Codex sol high, never Opus** (owner, 2026-12-17). A Codex quota past its limit means Sonnet, not a step up.
+- Every dispatch prompt carries the scope-close clause (`rules/subagent-dispatch-prompt.md`), and the parent TaskStops a verified agent. An idle one gets commandeered by a board auto-dispatcher.
+- The inaction this could license: declining in-scope dispatch because dispatch costs tokens. When that is what is happening, the cheaper failure is the dispatch.
+- Diagnostic: a Fable or Opus turn blocked on a review, a workflow for a handful of mechanical edits, a dispatch prompt without a scope-close clause, a verified agent left running, a running agent about to be stopped before its file exists, or `model: opus` on a review.

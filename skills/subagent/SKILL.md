@@ -1,6 +1,6 @@
 ---
 name: subagent
-description: Takes one sub-agent dispatch from decision to verified return: inline vs one seat vs fleet, a price line, lane and model, a seated brief, then waiting, landing and closing. Use before any Agent dispatch that is not inside another skill's own seat step.
+description: Takes one sub-agent dispatch from decision to verified return: inline vs one seat vs fleet, a priced setup card shown to or approved by the owner, lane and model, a seated brief, then waiting, landing and closing. Use before any Agent dispatch that is not inside another skill's own seat step.
 allowed-tools: Agent, Bash, Read, Write, Edit, SendMessage, TaskStop
 user-invocable: true
 argument-hint: "[<what the seat should do>] [--fleet N] [--shape build|review|judge|plan|research|digest]"
@@ -48,21 +48,27 @@ Ask in order, and stop at the first that settles it:
 4. **Does it split into N independent units that each need real reading or
    reasoning?** A fleet. If the units share state or must agree, it is one seat.
 
-Then price anything that is a fleet or carries an opus or fable seat, as one line
-before dispatch:
+Then show the setup for anything that is a fleet or carries an opus or fable seat.
+One command prices it and prints the card to paste (owner, 2026-12-18):
 
-```
-price: <N> calls x <model> x ~<unit> = ~$<total>
+```bash
+S=~/.claude/scripts/seats/seat
+$S setup "<goal>" --row "find|sonnet|high|2|reads each half" --row "judge|opus|medium|1|rules on what is left" \
+   [--cheaper "<row>" --loses "<what the cheaper one misses>"] [--unattended] [--must-ask "<the rule>"]
 ```
 
-Units, measured on this account on 2026-10-15 (examples, not quotes): a Sonnet
-research seat of about 250k tokens, $1 to $3; an Opus judge call on one transcript,
-about $0.30; an unattended overnight Opus seat, about $13. The owner re-measures them
-on the `zusage` page; there is no agent-readable price, so the line is an estimate.
-Over $20, ask once in one line and offer a cheaper shape (sonnet seats, deterministic
-checks first, opus only on what stays undecided). Over $50, or anything running
-overnight, offer to defer. A single sonnet or haiku lookup needs no price line. Cost
-alone is never the reason to keep in-scope work inline.
+| The card | When | What you do |
+|---|---|---|
+| Shown | $20 or less | Paste it and dispatch in the same turn |
+| Asked, with a default | Over $20, or unattended | Paste it, run `seat setup-wait ID` in the background, keep working. It ends after 20 minutes or on an answer, and you act on the word it prints |
+| Asked, no default | Extra-high effort, or a rule says ask first | Paste it and do other work until they say yes |
+
+Over $20 the default is the setup as shown. Over $50, or unattended, it is the cheaper
+one, or leaving the work when there is none, so offer a cheaper one: sonnet seats,
+scripted checks first, opus only on what stays undecided. When the owner replies, record
+it with `seat setup-answer ID go|cheaper|hold`. The card can be shown well before the
+dispatch. Prices are estimates from the spend counter's own table. A single sonnet or
+haiku lookup needs no card. Cost alone is never the reason to keep in-scope work inline.
 
 ## Route: shape, lane, model, effort
 
@@ -71,24 +77,23 @@ Name the shape from the goal. A goal with two shapes is two seats.
 | Shape | The seat's job | Model | Effort |
 |---|---|---|---|
 | build | change files toward a stated end | sonnet (opus when the spec is thin) | high |
-| review | find what is wrong in work it did not do | opus | medium |
+| review | find what is wrong in work it did not do | sonnet, or codex sol; never opus | high |
 | judge | rule on a claim or options, without the author's reasoning | opus | medium |
 | plan | produce a plan or design call, one file | opus | medium |
 | research | bring back evidence from outside the tree | sonnet | high |
 | digest | compress a large input to what matters | sonnet | medium |
 
 For a review seat, ask `python3 ~/.claude/scripts/review-lane/review-lane.py pick`
-first. It probes codex, then gemini-4-neon, then falls back to a sonnet seat (add
-`--need opus` when the work calls for opus). After the review, record what it found
+first. It probes codex, then gemini-4-neon, then falls back to a sonnet seat. After the review, record what it found
 with `review-lane.py record` so `review-lane.py report` can compare the lanes.
 
 A seat on a model outside Claude is seated the same way: `seat compose BRIEF --provider
 gemini|gpt|opencode|local --model M` writes the record and a context pack (the prompt plus each
 must-read source, cut to the model's window; a secret-shaped path is refused), then
 `seat run ID` asks the model through `lm` and saves its answer as the seat's output, ready
-for `seat land`. Challenge a Gemini or GPT seat with `seat ask ID "question"`: Gemini keeps a
-session per seat, so only the question travels, and every follow-up is added to the report.
-A returned Gemini or GPT seat also has a claude-ipc mailbox under its seat id; `seat mail ID`
+for `seat land`. Challenge any outside seat with `seat ask ID "question"`: Gemini, opencode and
+local seats keep their session, so only the question travels, and every follow-up is added to the report.
+A returned outside seat also has a claude-ipc mailbox under its seat id; `seat mail ID`
 answers what other sessions sent it, replying as the seat. Its answer and every follow-up
 are posted to the board topic `seat-ID`; post a verify verdict there too, and `seat thread ID`
 reads the whole exchange.
@@ -214,7 +219,7 @@ priced and seated. Checks an agent can run:
 2. In the same output, outcomes: `ok` outnumbers `partial` and `never dispatched`,
    and prompt feedback `thin` stays rare.
 3. Per run: the output file existed when the seat returned, no duplicate seat was
-   launched for the same goal, and a fleet or opus seat had a price line in the
+   launched for the same goal, and a fleet or opus seat had a setup card in the
    transcript before its dispatch.
 
 ## Runtime notes and ledger

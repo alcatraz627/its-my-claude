@@ -1,18 +1,19 @@
 ---
-brief: Mechanics of the model-tier harness. guard-model-tier.sh (warn on unpinned dispatch, hard-block fable-as-sub-agent, dispatch telemetry), the logs it writes, the scheduled reviews, and the lm gemini pairing lane.
+brief: Mechanics of the model-tier harness. guard-model-tier.sh (warn on unpinned dispatch, hard-block fable-as-sub-agent, dispatch telemetry), the logs it writes, the scheduled reviews, and the lane table for Gemini, GPT and local models.
 triggers:
   - tool:guard-model-tier
   - tool:lm-gemini
   - topic:model-tier
   - topic:dispatch-telemetry
   - topic:gemini
+  - topic:lane-routing
 related:
   - rules/model-tier-routing.md
   - features/hook-design.md
   - features/local-models.md
 tier: 2
 category: features
-updated: 2026-07-10
+updated: 2026-12-18
 stale_after_days: 180
 ---
 
@@ -71,12 +72,20 @@ Scheduled (gcc-schedule, calendar-visible): **image-tools-review** one-shot Tue
 2026-07-28 15:00 · **tier-telemetry-review** one-shot Tue 2026-08-04 15:00. Both run
 `scripts/image-tools-review.sh`, which digests every stream above over a 21-day window.
 
-## The gemini lane: `lm gemini`
+## The other lanes: Gemini, GPT and local models
 
-It lives in the local-models suite (`~/Code/local-models/lib/gemini`, front door
-`lm gemini`), NOT here. See `features/local-models.md` and that repo's CAPABILITIES.md.
-Contract highlights: the default model is `gemini-4-hydrogen`, with `-m gemini-4-neon` for a stronger seat. **Claude never invokes the `gemini`
-binary directly, wrapper only**, which isolates the deprecated gemini-cli backend (EOL
-2026-12-18; a later swap to Antigravity/ACP is wrapper-internal). Sessions are per project
-(ingest/ask). A structured `gemini_unavailable` error means the agent FLAGS it to the user and
-falls back to sonnet/lm.
+They are different kinds of worker, not cheaper Claudes. Pick by the shape of the job.
+The full policy, with each tool's flags, is `~/Code/local-models/docs/routing.md`.
+
+| Lane | Give it | What it needs around it | Never give it |
+|---|---|---|---|
+| Gemini: `lm gemini`, `lm research`, a seat with `--provider gemini` | Breadth: a whole repo, a long document, a web lookup, a second read of a plan. Effectively unlimited | Quotes checked against the source. Split a change of thousands of lines, or it stops without an answer | Secrets, the last word on a large diff |
+| GPT: `lm gpt`, a seat with `--provider gpt`, the review lane | An independent review of a plan or diff Claude wrote | One focused ask with the diff attached. It is the scarcest lane, so check the week first (`codex-gcc status`) | Bulk work, files outside the folder it starts in |
+| Local: `q`, `lm fleet`, a seat with `--provider local` | Sorting, pulling fields out, counting, retrying until a test passes. Free and private, so it can run all night | A check that is not a model, and a retry or drop on failure | Judgment, or anything nothing checks |
+
+**Handing off review rounds.** A Fable or Opus main does not clear small findings itself. It
+gives the open findings to one Sonnet seat, runs `gcc-gh watch <pr>` in the background, and
+reads the result once. After two rounds on the same small edge, it stops and fixes the cause.
+
+**When a lane is down**, say so in the reply and use a Sonnet seat. Never call a model's own
+binary: the `lm` wrapper carries the limits, logs and session names.

@@ -98,8 +98,10 @@ LM_CALLS = os.path.join(T, "lm-calls.txt")
 with open(FAKE_LM, "w") as f:
     f.write("#!/bin/bash\nprintf '%%s\\n' \"$@\" >> %s\n"
             "[[ -f %s/lm-fail ]] && { echo 'gemini_unavailable' >&2; exit 1; }\n"
+            "[[ $1 == agent && $2 == wake ]] && { cat %s/wake.json; exit 0; }\n"
+            "[[ $1 == agent ]] && { echo '{\"ok\": true, \"run\": \"run-77\", \"answer\": \"the agent report\"}'; exit 0; }\n"
             "echo '{\"ok\": true, \"text\": \"| source | line |\\\\nreceipt row\\\\nthe report\", \"model\": \"gemini-4-neon\"}'\n"
-            % (LM_CALLS, T))
+            % (LM_CALLS, T, T))
 os.chmod(FAKE_LM, 0o755)
 ENV["SEAT_LM"] = FAKE_LM
 # A stand-in claude-ipc: never the real broker. It logs calls and serves the inbox from a file.
@@ -175,8 +177,26 @@ run_seat("run", lsid)
 calls = open(LM_CALLS).read().split("\n")
 expect("a local seat runs as an lm agent with the answer check lm requires",
        "agent" in calls and "--check" in calls and any(c.endswith("answer-not-empty.sh") for c in calls))
+expect("and speaks on claude-ipc under its own seat id", calls[calls.index("--ipc") + 1] == lsid)
+expect("and takes no helper models from the owner's lm settings", calls[calls.index("--helpers") + 1] == "none")
+open(LM_CALLS, "w").close()
 r = run_seat("ask", lsid, "more?")
-expect("an agent seat refuses a follow-up and says to compose a new one", r.returncode == 2 and "compose a new seat" in r.stderr)
+expect("a follow-up to an agent seat is the next turn of the run lm kept",
+       r.returncode == 0 and open(LM_CALLS).read().split("\n")[:4] == ["agent", "continue", "run-77", "more?"])
+WAKE = os.path.join(T, "wake.json")
+json.dump({"ok": False, "handled": [
+    {"id": "msg-a", "from": "peer", "result": "passed", "exit": 0, "answer": "told peer: yes"},
+    {"id": "msg-b", "from": "peer", "result": "failed", "exit": 1, "answer": ""}]}, open(WAKE, "w"))
+open(IPC_CALLS, "w").close()
+r = run_seat("mail", lsid)
+ipc = open(IPC_CALLS).read().split("\n")
+expect("seat mail wakes an agent seat and keeps its answer on the report",
+       "answered msg-a" in r.stdout and "told peer: yes" in open(OUT2).read())
+expect("only the mail it failed on gets an error reply, so the sender is not left waiting",
+       r.returncode == 1 and ipc.count("reply") == 1 and "msg-b" in ipc and "msg-a" not in ipc)
+r = run_seat("compose", outside, "--role", "reviewer", "--model", "neon", "--provider", "opencode", "--no-cold-read")
+r = run_seat("ask", r.stdout.split("seat ")[1].split()[0], "more?")
+expect("an agent seat that never ran refuses a follow-up", r.returncode == 2 and "no kept run" in r.stderr)
 
 r = run_seat("land", sid, "--outcome", "ok")
 expect("landing without the output file warns and fails", r.returncode == 1 and "output file missing" in r.stdout)
@@ -431,4 +451,39 @@ DOCSEARCH = GOOD.replace("Do: read the code and run probes against a dummy child
 r, _ = worker_seat(DOCSEARCH, "docsearch.md")
 expect("documentation search is a feature, not documentation for another one",
        r.returncode == 1 and "one PR per build seat" in r.stderr)
+
+# The setup card: shown when cheap, asked with a default when dear, and held for a yes when a rule says ask.
+def setup(*args):
+    r = run_seat("setup", "check the relay", *args)
+    sids = sorted(os.listdir(os.path.join(T, "seats", "setups")), key=lambda n: os.path.getmtime(os.path.join(T, "seats", "setups", n))) \
+        if os.path.isdir(os.path.join(T, "seats", "setups")) else []
+    return r, (sids[-1][:-5] if sids else "")
+
+
+CHEAP = ["--row", "find|sonnet|high|2|reads each half"]
+DEAR = ["--row", "find|sonnet|high|4|reads each quarter", "--row", "judge|opus|high|1|rules on what is left"]
+LESS = ["--cheaper", "find|sonnet|high|2|reads each half", "--loses", "one reader per half, so less overlap"]
+r, sid = setup(*CHEAP)
+expect("a cheap setup is shown and starts", "about $7. Starting now." in r.stdout and "Reply" not in r.stdout)
+r, sid = setup(*DEAR, *LESS, "--wait", "0.01")
+expect("a dear setup asks, names the cheaper one and says what happens with no reply",
+       "about $24" in r.stdout and "CHEAPER, about $7" in r.stdout and "No reply by" in r.stdout and "I start it as shown" in r.stdout)
+w = run_seat("setup-wait", sid)
+expect("with no reply the wait ends on the default", w.stdout.strip() == sid + ": go")
+r, sid = setup(*DEAR, *LESS, "--wait", "60")
+run_seat("setup-answer", sid, "cheaper")
+expect("the owner's word beats the default", run_seat("setup-wait", sid).stdout.strip() == sid + ": cheaper")
+BIG = ["--row", "build|fable|high|4|one area each"]
+r, sid = setup(*BIG)
+expect("past $50 with no cheaper version the default is to leave it", "I leave it and do other work" in r.stdout)
+expect("past $50 the full setup cannot be the default", setup(*BIG, "--default", "go")[0].returncode == 1)
+r, sid = setup(*CHEAP, "--must-ask", "you asked to see this one first")
+expect("a setup a rule says to ask about waits for a yes", "waits for your yes" in r.stdout and "No reply by" not in r.stdout)
+expect("and it never times out into a go", run_seat("setup-wait", sid).returncode == 1)
+r, sid = setup("--row", "judge|opus|xhigh|1|the hard call")
+expect("extra-high effort asks by itself", "extra-high effort" in r.stdout and "waits for your yes" in r.stdout)
+r, sid = setup(*BIG, "--cheaper", "judge|opus|xhigh|1|the hard call")
+expect("extra-high effort in the cheaper version waits for a yes too", "waits for your yes" in r.stdout and "No reply by" not in r.stdout)
+for bad in ("find|sonnet|high|2", "find|mystery|high|2|why", "find|sonnet|high|0|why"):
+    expect("a row the owner could not judge is refused: " + bad, setup("--row", bad)[0].returncode == 1)
 finish()

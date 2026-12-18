@@ -28,6 +28,11 @@ Usage:
   seat-hook.py on SubagentStop holds a finishing seat once while its rows are empty.
   A worker brief naming a CLI verb, TUI screen, hook or page must show one captured run of it (or
   UNCONFIRMED:) or lands partial; a worker Scope listing more than two features is refused.
+  seat setup GOAL --row "stage|model|effort|count|why"... [--cheaper ROW]... [--loses TEXT] [--unattended]
+             [--must-ask WHY] [--default go|cheaper|hold] [--wait MIN]
+                                           price several seats and print the card for the owner: shown, or asked
+  seat setup-answer ID go|cheaper|hold     record the owner's reply to a setup that asked
+  seat setup-wait ID                       (run in the background) ends on an answer or when the time is up
   seat sweep [--stale-hours N]             land finished background seats
   seat land ID --outcome ok|partial|failed [--note TEXT]
   seat feedback ID --prompt ok|thin|wrong --persona fit|misfit|none [--note TEXT]
@@ -811,6 +816,9 @@ def lm_command(rec):
     if OUTSIDE[provider][1] == "oneshot":
         return [LM, provider, "-m", model, "--file", pack, "--json", "Follow the brief in this file. Return the full report."]
     cmd = [LM, "agent", "run", "-m", model, "--dir", os.path.dirname(pack), "--json"]
+    # Its name on claude-ipc. It also makes lm keep the run's session, so it can be asked again.
+    # No helpers: a seat starts no sub-agents, and lm refuses a local one from the owner's settings without a check.
+    cmd += ["--ipc", rec["id"], "--helpers", "none"]
     if provider == "local":
         cmd += ["--check", ANSWER_CHECK]   # lm asks a local model's run for a check it cannot set
     return cmd + ["Read %s in full and follow it. Your final answer is the full report." % pack]
@@ -842,12 +850,17 @@ def cmd_run(a):
         f.write(text.rstrip() + "\n")
     rec.update(state="returned", ran_s=round(time.time() - started, 1), answered_by=reply.get("model", rec["model"]))
     save(rec)
-    if OUTSIDE[rec["provider"]][1] == "oneshot" and ipc_register(rec):
+    if OUTSIDE[rec["provider"]][1] == "agent":
+        rec.update(run=reply.get("run"), ipc=rec["id"])   # lm registered the name and kept the session
+        save(rec)
+    if rec.get("ipc") or ipc_register(rec):
         # it can be asked again, so other sessions may write to it (seat mail answers) and read its thread
         board_post(rec, "answered (%s %s): %s ... full report %s" % (rec["provider"], rec["model"], text[:300],
                                                                      rec["output"]))
     print("%s answered; saved %d characters to %s\nnext: read it, then seat land %s --outcome ok|partial|failed"
           % (rec["provider"], len(text), rec["output"], rec["id"]))
+    if rec.get("run"):
+        print("its session is kept for seat ask and seat mail; when you are done with it: lm agent stop %s" % rec["run"])
     return 0
 
 
@@ -856,7 +869,7 @@ def cmd_ask(a):
 
     Gemini keeps a session per seat, so the brief and its first answer are sent once and each
     follow-up carries only the question. GPT has no sessions, so each follow-up re-sends both.
-    Agent seats (opencode, local) cannot be continued after they finish.
+    Agent seats (opencode, local) take the question as the next turn of the run lm kept for them.
     """
     rec = load(a.id)
     text = ask_seat(rec, a.question)
@@ -871,12 +884,14 @@ def ask_seat(rec, question):
     provider = rec.get("provider")
     if provider not in OUTSIDE:
         die("seat %s is a %s seat; continue it with SendMessage or its own tool" % (rec["id"], provider))
-    if OUTSIDE[provider][1] == "agent":
-        die("an %s seat cannot be continued once its run ends; compose a new seat with the follow-up" % provider)
+    if OUTSIDE[provider][1] == "agent" and not rec.get("run"):
+        die("seat %s has no kept run to continue; run it first, or compose a new seat with the follow-up" % rec["id"])
     if not os.path.exists(rec.get("output", "")):
         die("seat %s has no answer yet; run it first: seat run %s" % (rec["id"], rec["id"]))
     session = "seat-" + rec["id"]
-    if provider == "gemini":
+    if OUTSIDE[provider][1] == "agent":
+        cmd = [LM, "agent", "continue", rec["run"], question, "--json"]
+    elif provider == "gemini":
         if not rec.get("session"):
             r = subprocess.run([LM, "gemini", "ingest", rec["pack"], rec["output"], "--session", session,
                                 "-m", rec["model"], "--json"], capture_output=True, text=True)
@@ -897,18 +912,23 @@ def ask_seat(rec, question):
         reply = json.loads(r.stdout.strip().splitlines()[-1])
     except (ValueError, IndexError):
         reply = {}
-    text = (reply.get("text") or "").strip()
+    text = (reply.get("text") or reply.get("answer") or "").strip()
     if r.returncode != 0 or not text:
         print("seat: %s gave no answer to the follow-up (exit %d): %s" % (provider, r.returncode,
               (r.stderr or r.stdout).strip()[-400:]), file=sys.stderr)
         return None
+    note_followup(rec, question, text)
+    return text
+
+
+def note_followup(rec, question, text):
+    """Keep one question and answer on the seat's report, its record and its board topic."""
     with open(rec["output"], "a") as f:
         f.write("\n\n## Follow-up: %s\n\n%s\n" % (question, text))
     rec.setdefault("followups", []).append({"q": question, "chars": len(text),
                                             "at": dt.datetime.now().isoformat(timespec="seconds")})
     save(rec)
     board_post(rec, "Q: %s A: %s" % (question[:150], text[:400]))
-    return text
 
 
 IPC = os.environ.get("SEAT_IPC") or "claude-ipc"
@@ -945,9 +965,37 @@ def cmd_thread(a):
     return r.returncode
 
 
+def wake_agent_seat(rec):
+    """Give an agent seat its waiting mail, one turn each. The agent answers the sender itself,
+    so only a turn that failed is reported back here: lm claims the mail and does not retry it."""
+    if not rec.get("run"):
+        die("seat %s has no kept run to wake; run it first: seat run %s" % (rec["id"], rec["id"]))
+    r = subprocess.run([LM, "agent", "wake", rec["run"], "--json"], capture_output=True, text=True)
+    try:
+        reply = json.loads(r.stdout.strip().splitlines()[-1])
+        handled = reply["handled"]
+    except (ValueError, IndexError, KeyError, TypeError):
+        die("lm could not wake seat %s: %s" % (rec["id"], (r.stderr or r.stdout).strip()[-300:]))
+    for h in handled:
+        mid, sender, text = h.get("id") or "?", h.get("from") or "?", (h.get("answer") or "").strip()
+        if h.get("exit") == 0:
+            note_followup(rec, "mail %s from %s" % (mid, sender), text or "(answered over claude-ipc)")
+        else:
+            subprocess.run([IPC, "reply", mid, "--status", "error", "--from", rec["id"],
+                            "The seat could not finish this turn (%s)." % h.get("result")],
+                           capture_output=True, text=True, env=ipc_env(rec))
+        print("%s %s from %s: %s" % ("answered" if h.get("exit") == 0 else "could not answer", mid, sender,
+                                     (text or h.get("result") or "no answer")[:80].replace("\n", " ")))
+    if not handled:
+        print("no mail for %s" % rec["id"])
+    return 0 if all(h.get("exit") == 0 for h in handled) else 1
+
+
 def cmd_mail(a):
     """Answer the mail waiting for an outside-model seat, replying as the seat itself."""
     rec = load(a.id)
+    if OUTSIDE.get(rec.get("provider"), (0, ""))[1] == "agent":
+        return wake_agent_seat(rec)
     if not rec.get("ipc") and not ipc_register(rec):
         die("seat %s has no mailbox and claude-ipc would not give it one" % a.id)
     r = subprocess.run([IPC, "inbox", rec["id"], "--consume"], capture_output=True, text=True)
@@ -971,6 +1019,31 @@ def cmd_mail(a):
                                      (text or "no answer")[:80].replace("\n", " ")))
     if not asks:
         print("no mail for %s" % rec["id"])
+    return 0
+
+
+def cmd_setup(a):
+    sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+    import setup_card as card
+    try:
+        if a.cmd == "setup-answer":
+            rec = card.answer(SEATS, a.id, a.word)
+            print("%s: %s" % (rec["id"], a.word))
+            return 0
+        if a.cmd == "setup-wait":
+            print("%s: %s" % (a.id, card.wait(SEATS, a.id)))
+            return 0
+        rec = card.create(SEATS, a.goal, a.row, a.cheaper or [], a.loses or "", a.unattended, a.must_ask or "",
+                          a.default or "", a.wait, os.getcwd())
+    except card.SetupError as err:
+        die(str(err), 1)
+    print(card.card(rec))
+    if rec["mode"] == "ask":
+        print("\n[agent] Paste the card, then run in the background: seat setup-wait %s" % rec["id"])
+    elif rec["mode"] == "must":
+        print("\n[agent] Paste the card and do other work. On their yes: seat setup-answer %s go" % rec["id"])
+    else:
+        print("\n[agent] Paste the card and dispatch now.")
     return 0
 
 
@@ -1191,6 +1264,12 @@ def main(argv):
     th = sub.add_parser("thread"); th.add_argument("id")
     c.add_argument("--scope"); c.add_argument("--no-cold-read", action="store_true")
     c.add_argument("--must-read", action="append", metavar="SOURCE")
+    st = sub.add_parser("setup"); st.add_argument("goal"); st.add_argument("--row", action="append", required=True)
+    st.add_argument("--cheaper", action="append", metavar="ROW"); st.add_argument("--loses")
+    st.add_argument("--unattended", action="store_true"); st.add_argument("--must-ask", metavar="WHY")
+    st.add_argument("--default", choices=["go", "cheaper", "hold"]); st.add_argument("--wait", type=float, default=20)
+    sa = sub.add_parser("setup-answer"); sa.add_argument("id"); sa.add_argument("word", choices=["go", "cheaper", "hold"])
+    sv = sub.add_parser("setup-wait"); sv.add_argument("id")
     hd = sub.add_parser("header")
     hd.add_argument("--must-read", action="append", metavar="SOURCE")
     hd.add_argument("--role", required=True); hd.add_argument("--model", required=True)
@@ -1212,6 +1291,8 @@ def main(argv):
         return cmd_template(a.role)
     if a.cmd == "compose":
         return cmd_compose(a)
+    if a.cmd.startswith("setup"):
+        return cmd_setup(a)
     if a.cmd == "header":
         return cmd_header(a)
     if a.cmd == "pack":
