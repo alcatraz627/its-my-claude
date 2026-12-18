@@ -98,6 +98,14 @@ class HookParity(unittest.TestCase):
         self.post("Bash", "python3 app.py", {"exit_code": 0})
         self.assertIsNone(self.stop("Fixed and verified app.py after running it."))
 
+    def test_a_virtualenv_python_named_by_path_counts_as_a_run(self):
+        command = self.payload("*** Add File: app.py\n+print('hi')")["tool_input"]["command"]
+        self.post("apply_patch", command, {"isError": False})
+        self.post("Bash", "/private/tmp/mono-278ff/bin/python -m py_compile app.py", {"exit_code": 0})
+        self.assertEqual(self.stop("Completed and verified app.py.")["decision"], "block", "a static check by path is still static")
+        self.post("Bash", "/private/tmp/mono-278ff/bin/python -B /repo/verify.py test", {"exit_code": 0})
+        self.assertIsNone(self.stop("Fixed and verified app.py after running it."))
+
     def test_static_check_does_not_count_as_runtime(self):
         command = self.payload("*** Add File: app.py\n+print('hi')")["tool_input"]["command"]
         self.post("apply_patch", command, {"isError": False})

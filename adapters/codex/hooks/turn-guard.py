@@ -16,7 +16,8 @@ NEXT = re.compile(r"^\s*(?:#{1,6}\s*|\*\*|__)?\s*(?:doing now|doing next|next i 
 WAITING = re.compile(r"^\s*(?:#{1,6}\s*|\*\*|__)?\s*(?:waiting on|blocked on|blocked_on|waits on)", re.I | re.M)
 UI = re.compile(r"\.(?:tsx|jsx|css|scss|sass|less|vue|svelte|html)$|/(?:app|components|pages)/.*\.(?:ts|js)$", re.I)
 CODE = {".ts", ".tsx", ".js", ".jsx", ".py", ".go", ".rs", ".sh", ".rb", ".java", ".swift", ".vue", ".svelte", ".html", ".css", ".scss"}
-RUN = re.compile(r"(?:^|[;&|]\s*|\s)(?:pytest|vitest|jest|playwright|go\s+test|cargo\s+test|npm\s+test|pnpm\s+test|yarn\s+test|node\s+\S+|python(?:3)?\s+\S+|bash\s+\S+|curl\s+\S+|npm\s+run\s+(?:dev|start)|pnpm\s+(?:dev|start))\b", re.I)
+# A runner may be named by path (/tmp/venv/bin/python, .venv/bin/pytest), as virtualenvs do.
+RUN = re.compile(r"(?:^|[;&|]\s*|\s)(?:\S*/)?(?:pytest|vitest|jest|playwright|go\s+test|cargo\s+test|npm\s+test|pnpm\s+test|yarn\s+test|node\s+\S+|python(?:3(?:\.\d+)?)?\s+\S+|bash\s+\S+|curl\s+\S+|npm\s+run\s+(?:dev|start)|pnpm\s+(?:dev|start))\b", re.I)
 STATIC = re.compile(r"(?:--collect-only|--list-tests|(?:^|\s)(?:lint|typecheck|tsc|build|check-syntax|py_compile)(?:\s|$))", re.I)
 MARKDOWN_LINK = re.compile(r"(?<![!\\])\[([^\]\n]+)\]\((<[^>\n]+>(?:\s+\"[^\"\n]*\")?|(?:[^()\n]|\([^()\n]*\))+?)\)")
 URI_SCHEME = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
