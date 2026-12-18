@@ -158,6 +158,7 @@
 | `conventions/run-and-observe-affordance.md` | Every project exposes a one-command run-and-observe affordance so verifying is cheap | `topic:run-and-observe`, `topic:verify-affordance` |
 | `conventions/large-external-list-scan.md` | Procedure for scanning a vast external list (GH / Linear / Slack): pagination + budget | `topic:large-list-scan`, `topic:pagination` |
 | `conventions/hook-authoring-and-review.md` | Checklist for authoring + reviewing gcc hooks | `topic:hook-authoring`, `topic:hooks` |
+| `conventions/soft-rails.md` | How to build a soft rail: a gate an agent can step past only through a reasoned, logged skip per call | `topic:hook-authoring`, `phrase:"soft rail"`, `phrase:"step past"` |
 | `conventions/callout-boxes.md` | One anatomy for every inline callout: the emoji names the emitter and the rail weight carries severity; render with `box <kind>` | `topic:callout-boxes`, `topic:hook-output`, `tool:box` |
 | `conventions/env-access.md` | How gcc scripts read environment variables, and why they have no central config module | `topic:env-access`, `phrase:"env var"` |
 | `conventions/github-markdown.md` | GitHub rendering and Actions behaviours that cost real rounds: callouts in details, branch links, stacked squash merges | `topic:github-markdown`, `topic:github-actions`, `topic:pr-description` |
