@@ -63,6 +63,20 @@ true comparison page or a glossary that names a neighbour. That is why it holds 
 a skip. Owner off-switch: hook-snooze.sh add sibling-doc (expiring). A skip bypasses only
 this check; the others still judge the doc.
 
+The checks are reader-aware. A doc is judged for the reader its `reader:` line names, and
+for a developer when it names none (the default for repo docs). A developer or an agent
+reads dense reference, so file:line and shas alone do not make a ledger (it takes the agent's
+own marks too: internal ids, dated rulings, update stamps) and runs of sentences that only
+name code, paths and numbers are allowed. Those pushes apply to a reader who is not an
+engineer. Two checks fire the other way. For a developer or agent reader, a
+doc that reads as if explaining to a beginner fails: second-person narration with no
+command, number or path, reassurance lines, sentences that announce the next part,
+paragraphs that restate the table beside them (the owner, 2026-11-20: "ARE YOU WRITING LIKE
+YOU ARE CODDLING ME AS A KID"). For any reader, a doc that narrates its own draft history
+fails ("the earlier draft got wrong", "re-read at commit", "you called this too short"):
+history belongs in git or PR text. Both are numbers, judged against the doc's baseline like
+the rest, and a reasoned decline in the reply still ends the turn.
+
 Mute: touch ~/.claude/.no-doc-voice-gate · One-shot: DOC_VOICE_OFF=1
 Test: bash ~/.claude/scripts/hooks/doc-voice-gate.test.sh
 """
@@ -97,6 +111,8 @@ def engine():
 # as several kinds at once (ids plus shas, file:line or dated rulings).
 THRESHOLD = 8
 MIN_KINDS = 2
+# The ledger signals only an agent writes. Shas and file:line are the other two kinds.
+AGENT_MARKS = ("internal id", "ledger framing", "update stamp")
 # Measured on DIRECTIONS.md: the wall version had 13 table cells over 160
 # characters and 2 paragraphs over 400; its rewrite had none. A plain doc the
 # owner approved has 2 long cells, so one or two are allowed.
@@ -253,7 +269,7 @@ def reader_of(text):
     m = re.match(r"^---\n(.*?)\n---\n", text, re.DOTALL)
     if not m:
         return None
-    r = re.search(r"^reader:\s*(.+)$", m.group(1), re.MULTILINE)
+    r = re.search(r"^reader:[ \t]*(.+)$", m.group(1), re.MULTILINE)
     return r.group(1).strip().lower() if r else None
 
 
@@ -367,7 +383,12 @@ def score(text):
     return {k: v for k, v in hits.items() if v}
 
 
-def fires(hits):
+def fires(hits, text=None):
+    """The ledger check. For a developer or agent reader (judged from `text`), shas and file:line are
+    reference they read every day, so the doc is a ledger only when it also carries the agent's own
+    marks: internal ids, dated rulings or update stamps. A non-engineer reader gets every kind."""
+    if text is not None and dense_reader(text) and not any(k in AGENT_MARKS for k in hits):
+        return False
     return len(hits) >= MIN_KINDS and sum(len(v) for v in hits.values()) >= THRESHOLD
 
 
@@ -409,7 +430,9 @@ def skim(text):
     body = body_of(text)
     for kind, snip, _b in engine().core().spliced_findings(body, dashes=True, semicolons=False):
         found["spliced"].append("dash: " + snip)
-    for f in engine().lint(body, SURFACE, only=SKIM_TELLS)["findings"]:
+    # Runs of sentences that only name code, paths and numbers are the reference register a
+    # developer or agent reads; only a reader who is not an engineer is pushed off them.
+    for f in engine().lint(body, SURFACE, only=SKIM_TELLS_DENSE if dense_reader(text) else SKIM_TELLS)["findings"]:
         if f["tell"] == "dense-block":
             found["dense"].append(f["snippet"])
         elif f["tell"] == "spliced-line":
@@ -424,6 +447,165 @@ def skim_fires(found):
     return any(len(v) > limits[k] for k, v in found.items())
 
 
+# Reader classes: who the doc is for decides which pushes make sense.
+DEV_READER = re.compile(r"\b(?:dev(?:eloper)?s?|engineers?|engineering|maintainers?|contributors?|sres?|ops|"
+                        r"programmers?|agents?|reviewers?|owner)\b", re.IGNORECASE)
+LAY_READER = re.compile(r"\b(?:non-?engineers?|non-?technical|lay(?:people|person)|beginners?|newcomers?|novices?|"
+                        r"customers?|clients?|end[- ]users?|users?|stakeholders?|executives?|ceo|cfo|coo|founders?|"
+                        r"managers?|sales|marketing|support|friends?|public|students?|board)\b", re.IGNORECASE)
+SKIM_TELLS_DENSE = ("dense-block", "spliced-line")
+
+
+def reader_class(text):
+    """developer, agent or non-engineer. A doc that names no reader is a repo doc, so it is a developer's."""
+    r = reader_of(text)
+    if r is None:
+        return "developer"
+    if r.startswith("agent"):
+        return "agent"
+    if DEV_READER.search(r):
+        return "developer"
+    return "non-engineer" if LAY_READER.search(r) else "developer"
+
+
+def reader_label(text):
+    cls = reader_class(text)
+    return cls + (", the default for repo docs" if reader_of(text) is None else "")
+
+
+def dense_reader(text):
+    return reader_class(text) != "non-engineer"
+
+
+# The coddling register: a developer or agent doc that explains itself to a beginner.
+# A sentence with a command, a number, a path, a flag or a URL carries something a developer can use.
+CONCRETE = re.compile(r"`|\d|https?://|(?:^|[\s(])[\w.~-]*/[\w.-]+|\b[\w-]+\.%s\b|\s--?[a-z]|\b[A-Z][A-Z0-9_]{3,}\b" % CODE_EXT)
+NARRATION = re.compile(r"^(?:\*\*|_)?(?:you(?!\s+(?:must|should|never|always|do not|don['’]t|are|were|will not|won['’]t|cannot|can['’]t|"
+                       r"need to|have to)\b)|your|you['’](?:ll|ve|d)|let['’]s|let us|we['’](?:ll|re)|we will|now you|"
+                       r"so you|here you)\b", re.IGNORECASE)
+REASSURANCE = re.compile(
+    r"\b(?:don['’]?t|do not) (?:worry|be (?:afraid|nervous|scared|shy)|panic|hesitate)\b|\bno need to (?:worry|panic)\b"
+    r"|\bnothing to (?:worry|fear)\b|\bnot to worry\b|\brest assured\b|\bno pressure\b|\btake your time\b"
+    r"|\bit['’]?s (?:totally |perfectly |completely |all )?(?:fine|okay|ok|normal|easy|simple)\b"
+    r"|\b(?:feel free|you['’]?ve got this|you got this)\b|\b(?:easy|simple) as that\b|\bthat['’]?s (?:it|all)[!.]"
+    r"|\bhappy to help\b|\bgood news\b|\bnothing (?:scary|hard|difficult)\b|\bsounds? (?:scary|complicated|hard)\b"
+    r"|\bdon['’]?t be put off\b|\bnot as (?:scary|hard|bad) as it\b", re.IGNORECASE)
+ANNOUNCE = re.compile(
+    r"^(?:\*\*|_)?(?:let['’]s|let us|now,? let['’]s)\b|\bin this (?:section|guide|doc|document|page|part|chapter),? "
+    r"(?:we|you|i)\b|\b(?:below|here) (?:you['’]?ll |you will |we['’]?ll |is what |are the things )?(?:find|see)\b"
+    r"|\bhere['’]?s (?:what|how|a quick|the (?:short|quick) version)\b|\bas you can see\b|\bwalk(?:s|ing)? you through\b"
+    r"|\b(?:before we|before you) (?:begin|start|dive in|get started)\b|\bwithout further ado\b|\bthings to know\b"
+    r"|\bgood to know\b|\ba quick (?:note|word|heads[- ]up)\b|\bheads[- ]up\b|\bkeep (?:this|that|it) in mind\b"
+    r"|\b(?:the )?(?:next|following) (?:section|table|list|steps?|part) (?:shows?|lists?|explains?|describes?|covers?|walks)\b"
+    r"|\bthis (?:section|guide|page) (?:explains|covers|walks|shows you|will show)\b"
+    r"|\bthe next (?:section|part|page)\b|\bin this table\b|^(?:follow|see|read|go to|jump to)\b[^.]{0,40}\bbelow\b"
+    r"|\beverything below\b", re.IGNORECASE)
+MIN_CELL_CHARS, MIN_RESTATED_CELLS = 5, 4
+CODDLE_MIN = 5          # sentences of these kinds before the doc is called coddling (the bad README had 20)
+CODDLE_SENT_RATE = 0.04  # and at least this share of the doc's prose sentences, so a long guide is not caught by volume alone
+
+
+def prose_sentences(text):
+    """The running-text sentences of the body: no tables, headings or code."""
+    out = []
+    for ln in prose_lines(text):
+        plain = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", LIST_ITEM.sub("", ln, count=1)).strip()
+        out += [s.strip() for s in SENT_SPLIT.split(plain) if s.strip()]
+    return out
+
+
+def table_cells(block):
+    cells = []
+    for line in block.splitlines():
+        cells += [re.sub(r"[`*_]", "", c).strip().lower() for c in line.strip().strip("|").split("|")
+                  if not SEPARATOR_CELL.match(c.strip())]
+    return {c for c in cells if MIN_CELL_CHARS <= len(c) <= 40}
+
+
+def restated_tables(text):
+    """Paragraphs next to a table that say again what the table's cells already say."""
+    blocks = [b.strip() for b in re.split(r"\n\s*\n", body_of(text)) if b.strip()]
+    hits = []
+    for i, b in enumerate(blocks):
+        if not all(ln.strip().startswith("|") for ln in b.splitlines()):
+            continue
+        cells = table_cells(b)
+        for j in (i - 1, i + 1):
+            if not 0 <= j < len(blocks):
+                continue
+            p = blocks[j]
+            if p.startswith(("|", "#", "```", "-", "*", "+", ">")) or re.match(r"\d+[.)]\s", p):
+                continue
+            low = p.lower()
+            if sum(1 for c in cells if c in low) >= MIN_RESTATED_CELLS:
+                hits.append(p)
+    return hits
+
+
+def coddling(text):
+    """Sentences that explain to a beginner what a developer or agent would read as a command, a
+    number or a table row. Returns {kind: [snippets]}; empty for a doc that reads as reference."""
+    found = {"narration": [], "reassurance": [], "announcing": [], "restating": []}
+    sents = prose_sentences(text)
+    for s in sents:
+        if REASSURANCE.search(s):
+            found["reassurance"].append(s)
+        elif ANNOUNCE.search(s):
+            found["announcing"].append(s)
+        elif NARRATION.search(s) and not CONCRETE.search(s):
+            found["narration"].append(s)
+    found["restating"] = [p[:140] for p in restated_tables(text)]
+    found = {k: v for k, v in found.items() if v}
+    found["_sentences"] = len(sents)
+    return found
+
+
+def coddling_count(found):
+    return sum(len(v) for k, v in found.items() if k != "_sentences")
+
+
+def coddling_fires(found):
+    n = coddling_count(found)
+    return n >= CODDLE_MIN and n >= CODDLE_SENT_RATE * max(found.get("_sentences", 0), 1)
+
+
+# Draft history: a doc that tells how it got here instead of how things stand.
+# History belongs in git, in the PR text or in a review record. A phrase here names a draft, a
+# review round or a conversation, which a reader of the doc was not part of.
+HISTORY_STRONG = re.compile(
+    r"\b(?:the |an? |our )?(?:earlier|previous|prior|old) (?:draft|rewrite)s?\b"
+    r"|\bthe (?:first|original|initial) (?:draft|version) (?:proposed|said|claimed|got|had|called|made|read|listed)\b"
+    r"|\bthis (?:draft|rewrite)\b|\b(?:second|third|fourth|fifth) draft\b"
+    r"|\b(?:was|were|been|got|is now) (?:rewritten|reworded|reworked|reframed|corrected|rewrote) (?:to|so|after|from|because|following)\b"
+    r"|\b(?:replaces|supersedes|replacing|superseding) (?:the |an? |our )?(?:earlier|previous|prior|old|first|original) "
+    r"(?:draft|doc|document|plan|version|spec|page)\b"
+    r"|\bre-?read at (?:commit|HEAD|[0-9a-f]{7})|\b(?:as of|at) commit [0-9a-f]{7,}"
+    r"|\byou (?:called|said|asked|told|flagged|pointed out|rejected) (?:this|it|that|the|me)\b"
+    r"|\b(?:after|following) the (?:last|latest|second|first|third) (?:review|feedback)\b"
+    r"|\bper (?:your|the owner['’]?s?|the reviewer['’]?s?) (?:feedback|review|note)\b|\bgot (?:it |this |that )?wrong\b"
+    r"|\b(?:now|newly) (?:corrected|rewritten)\b|\bchanged (?:from|since) the (?:last|earlier|previous|first) ",
+    re.IGNORECASE)
+# Time-relative words are history too, but weaker: "today" and "now" are ordinary words in a doc.
+HISTORY_WEAK = re.compile(r"\b(?:this week|last week|yesterday|earlier today|this morning|last night|just now|"
+                          r"recently (?:changed|added|rewritten|landed))\b", re.IGNORECASE)
+HISTORY_MIN = 2
+
+
+def draft_history(text):
+    """{strong: [...], weak: [...]} phrases in the body that narrate the doc's own history."""
+    body = body_of(text)
+    strong = [m.group(0) for m in HISTORY_STRONG.finditer(body)]
+    weak = [m.group(0) for m in HISTORY_WEAK.finditer(body)]
+    return {k: v for k, v in (("strong", strong), ("weak", weak)) if v}
+
+
+def history_fires(found):
+    """Two strong phrases, or one with three time-relative words. Weak words alone never fire: a weekly
+    digest or a transcript says "this week" for good reason."""
+    strong = len(found.get("strong", []))
+    return strong >= 1 and strong + len(found.get("weak", [])) // 3 >= HISTORY_MIN
+
+
 def measure(text, path=None, sid=None):
     """The doc's faults as numbers, for telling worse from better: ledger marks
     (0 unless the ledger check fires), long cells, long paragraphs, and the
@@ -433,13 +615,19 @@ def measure(text, path=None, sid=None):
     found = skim(text)
     sh = shape(text)
     sib = bool(path and sibling_fault(path, text, sid))
-    return {"ledger": sum(len(v) for v in hits.values()) if fires(hits) else 0, "sibling": 1 if sib else 0,
+    cod = coddling(text) if dense_reader(text) else {}
+    hist = draft_history(text)
+    cod_n = coddling_count(cod) if cod and coddling_fires(cod) else 0
+    hist_n = sum(len(v) for v in hist.values()) if history_fires(hist) else 0
+    return {"ledger": sum(len(v) for v in hits.values()) if fires(hits, text) else 0, "sibling": 1 if sib else 0,
             "cells": len(cells), "blocks": len(blocks),
             "dense": len(found.get("dense", [])), "spliced": len(found.get("spliced", [])),
             "mechanism": len(found.get("mechanism", [])),
             "codes": len(sh["codes"]), "sentences": len(sh["long_sentences"]),
             "flat": 1 if sh["flat"] else 0, "tail": 1 if sh["heavy_tail"] else 0,
-            "fails": bool(fires(hits) or wall_fires(cells, blocks) or skim_fires(found) or shape_fires(sh) or sib)}
+            "coddle": cod_n, "history": hist_n,
+            "fails": bool(fires(hits, text) or wall_fires(cells, blocks) or skim_fires(found) or shape_fires(sh) or sib
+                          or cod_n or hist_n)}
 
 
 def committed_text(path):
@@ -490,7 +678,7 @@ def worse(base, now):
     if base is None or not base["fails"]:
         return True
     return any(now[k] > base.get(k, 0) for k in ("ledger", "cells", "blocks", "dense", "spliced", "mechanism",
-                                                 "codes", "sentences", "flat", "tail", "sibling"))
+                                                 "codes", "sentences", "flat", "tail", "sibling", "coddle", "history"))
 
 
 # ── The sibling-doc rail: a new doc set against another doc in its own folder ───────────────
@@ -649,6 +837,27 @@ def sibling_fault(path, text, sid):
             % (SIBLING_MARK, sib, phrase, sib, sib, os.path.abspath(__file__), path, MIN_REASON_WORDS))
 
 
+def coddle_message(text, cod):
+    """The reader comes first: the same sentence is right for a beginner and wrong for a developer."""
+    kinds = (("narration", "second-person sentences with no command, number or path"),
+             ("reassurance", "reassurance lines"), ("announcing", "sentences that announce the next part"),
+             ("restating", "paragraphs that repeat the table beside them"))
+    parts = ["%d %s (e.g. \"%s\")" % (len(cod[k]), label, cod[k][0][:90]) for k, label in kinds if cod.get(k)]
+    return ("the reader of this doc is a %s, who reads commands, numbers, paths and table rows, and it reads as if "
+            "explaining to a beginner: %s. Delete a sentence that only narrates or reassures; turn one that carries a "
+            "fact into a table row or a command with its flag. Keep plain sentences only for a reason or a step a "
+            "table cannot hold. If a non-engineer reads this doc, say so in the frontmatter (`reader: <who>`) and "
+            "this check judges it for them" % (reader_class(text), "; ".join(parts)))
+
+
+def history_message(text, hist):
+    found = hist.get("strong", []) + hist.get("weak", [])
+    return ("it tells its own draft history (%d phrases, e.g. \"%s\"), which a reader of this doc was not part of. "
+            "State the current state only: what an earlier draft got wrong, who asked for a change and when belong in "
+            "the commit or PR text. Keep the facts those sentences carry as plain present-tense statements"
+            % (len(found), found[0]))
+
+
 def findings(path, force=False, hint=True, sid=None):
     """What is wrong with the doc as it stands now, as sentences; empty when it
     reads fine. `force` judges a doc that is out of scope by location, because
@@ -664,7 +873,7 @@ def findings(path, force=False, hint=True, sid=None):
         return [sib] if sib else []
     out = [sib] if sib else []
     hits = score(text)
-    if fires(hits):
+    if fires(hits, text):
         parts = ", ".join("%d %s" % (len(v), k) for k, v in hits.items())
         examples = "; ".join(str(v[0]) if isinstance(v[0], str) else "".join(v[0]) for v in hits.values())
         out.append("it reads like an internal ledger (%s; e.g. %s). Write it in layers: what is true now and what to "
@@ -691,8 +900,15 @@ def findings(path, force=False, hint=True, sid=None):
                    "or steps, a glued line becomes separate sentences (never a different splice mark), and a run of "
                    "code names opens with what it means, then a table of what each thing is and where it lives"
                    % "; ".join(parts))
+    if dense_reader(text):
+        cod = coddling(text)
+        if coddling_fires(cod):
+            out.append(coddle_message(text, cod))
+    hist = draft_history(text)
+    if history_fires(hist):
+        out.append(history_message(text, hist))
     sh = shape(text)
-    if len(sh["codes"]) > MAX_PROSE_CODES and not fires(hits):
+    if len(sh["codes"]) > MAX_PROSE_CODES and not fires(hits, text):
         out.append("its running text leans on %d agent codes (e.g. %s). Say what each one is; keep a code only in "
                    "a table's id column or in Sources, where a reader looks it up"
                    % (len(sh["codes"]), ", ".join(list(dict.fromkeys(sh["codes"]))[:6])))
@@ -718,7 +934,8 @@ def findings(path, force=False, hint=True, sid=None):
             out.append("you pointed the owner at this file. If it is for agents, put `reader: agent` at the top; "
                        "if it is for the owner, name them (`reader: <who>`) and fix the points above")
         else:
-            out.append("name the reader in one line first (frontmatter `reader: <who>`)")
+            out.append("it was judged for a developer, the default for repo docs. If someone else reads it, name them "
+                       "first in one line (frontmatter `reader: <who>`) and it is judged for them")
     return out
 
 
@@ -727,7 +944,7 @@ def findings(path, force=False, hint=True, sid=None):
 KIND_MARKERS = (("ledger", "internal ledger"), ("wall", "wall of text"), ("dense", "dense paragraphs"),
                 ("glued", "glued with"), ("mechanism", "only name code"), ("codes", "agent codes"),
                 ("long-sentences", "run past"), ("flat", "section headings"), ("tail", "outweighs the page"),
-                ("sibling", SIBLING_MARK))
+                ("sibling", SIBLING_MARK), ("coddle", "explaining to a beginner"), ("history", "own draft history"))
 
 
 def fault_kinds(text):
@@ -879,7 +1096,8 @@ def post(data):
         if not new_kinds(data.get("session_id"), path, kinds):
             return 0
         warn_log("nudge", sid=data.get("session_id"))
-        msg = "%s does not read as a doc for a person: %s." % (os.path.basename(path), "; ".join(found))
+        msg = "%s does not read as a doc for a person (reader %s): %s." % (
+            os.path.basename(path), reader_label(read_text(path)), "; ".join(found))
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": msg}}))
         return 0
     st = load(data.get("session_id"))
@@ -899,7 +1117,8 @@ def post(data):
                 "will not end if it is worse than it was, or if you call it better while it fails.")
     else:
         tail = "This is checked again when your turn ends, and the turn will not end while it fails."
-    msg = "%s does not read as a doc for a person: %s. %s" % (os.path.basename(path), "; ".join(found), tail)
+    msg = "%s does not read as a doc for a person (reader %s): %s. %s" % (
+        os.path.basename(path), reader_label(read_text(path)), "; ".join(found), tail)
     print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": msg}}))
     return 0
 
@@ -942,7 +1161,8 @@ def stop(data):
         for p in reasoned:
             declined[p] = measure(read_text(p), p, sid)
         save_declined(sid, declined)
-    detail = " ".join("%s: %s." % (os.path.basename(p), "; ".join(f)) for p, f in failing.items())
+    detail = " ".join("%s (reader %s): %s." % (os.path.basename(p), reader_label(read_text(p)), "; ".join(f))
+                      for p, f in failing.items())
     if not failing:
         os.remove(state_path(sid)) if os.path.exists(state_path(sid)) else None
         if st["blocks"]:
@@ -993,7 +1213,7 @@ def check(path):
     if not found:
         print("%s passes the doc check." % name)
         return 0
-    print("%s does not read as a doc for a person:" % name)
+    print("%s does not read as a doc for a person (reader %s):" % (name, reader_label(read_text(path))))
     for f in found:
         print("  - %s" % f)
     return 1

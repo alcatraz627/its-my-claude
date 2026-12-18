@@ -50,9 +50,34 @@ Both audiences want meaning-first. The variable is register, not whether meaning
 leads. And "human" is not one register: a developer skimming a PR or changelog
 wants dense, code-referenced, scannable text (file:line, flags, numbers, commit
 names), while a non-engineer reading a guide wants prose. Match the register to the
-specific reader. Two overcorrections fail the same way: a warm narrative essay
-(it reads as feelings, not engineering) and telegraphic Label:fragment prose. Aim
-for plain writing at the reader's altitude.
+specific reader. Three overcorrections fail the same way: a warm narrative essay
+(it reads as feelings, not engineering), telegraphic Label:fragment prose, and the
+coddling register (below). Aim for plain writing at the reader's altitude.
+
+### The third overcorrection: the coddling register
+
+Plain sentences are right for a non-engineer reader and wrong for a developer or an
+agent. Written for them, plain turns into explaining to a beginner: second-person
+narration with no command, number or path ("You have two ways to make images"),
+reassurance ("Don't worry", "It's fine"), sentences that announce the next part
+("Things to know:", "the next section tells you"), and paragraphs that restate the
+table beside them. The owner, 2026-11-20, on an image-kit README and its agent
+guide written that way: "ARE YOU WRITING LIKE YOU ARE CODDLING ME AS A KID"
+(atone `ai-smell-prose-against-stored-voice`, its 16th recurrence; the doc check
+had pushed plain sentences at every doc, so an obedient agent wrote them for
+developers too).
+
+Before saving a doc, name its reader in one word and write that register:
+
+- **Developer or agent (the default for repo docs):** dense reference. Commands,
+  numbers, paths, file:line, ids, table rows and fragments. Cut any sentence that
+  only narrates or reassures; a fact goes in a table row or a command with its flag.
+- **Non-engineer:** plain sentences, the point first, terms explained once.
+
+Put the reader in the frontmatter (`reader: <who>`). `scripts/hooks/doc-voice-gate.py`
+reads it: a developer or agent reader gets no push toward plain prose and fails on
+the coddling register, a non-engineer reader keeps the plain-sentence pushes, and
+every message names the reader before it says to rewrite.
 
 Owner ruling, 2026-10-22: proper sentences by default; terse fragments, bullets
 or tables where a section shows a lot and the reader skims, but "if the fragments
@@ -89,6 +114,12 @@ Scan a draft for a human and cut these tells before sending:
   and looks like diligence; finishing the correction is not finishing the answer.
   Re-read the question after the correction and answer it
   (mist-20260820-191945-b3).
+- **Narrating the draft's own history.** A doc states the current state. "The
+  earlier draft got this wrong", "this replaces the first draft", "re-read at commit
+  4f2a9c1", "you called this too short", "rewritten after the second review" tell a
+  reader about a conversation they were not in. What changed and who asked belongs in
+  the commit or PR text. Keep the fact the sentence carried, as a present-tense
+  statement.
 - **Dry tech instead of value.** Say what a tool does for the reader and why they
   would want it, not its module list ("composable measure/drive/logs primitives").
 - **Flattery or unrequested agenda.** No "you're absolutely right" without evidence,
@@ -142,7 +173,10 @@ own, and blocks on two or more prose-smell tells (decoration-emoji headers, 3+
 Label:fragment rows, more than 5 bold spans, a praise opener) while policy
 `gates.prose_smell` is `enforce`, the live value. Single tells, ★ boxes and
 option-menu closers only get a note. Files, commits and GitHub text have their own
-gates. The full map, with mutes: `features/prose-and-voice.md`.
+gates. For docs, `scripts/hooks/doc-voice-gate.py` judges the reader named in the
+frontmatter (a developer when none is named): it holds a new developer or agent doc
+that coddles, and any doc that narrates its own draft history, until it is rewritten
+or the agent states why it stays. The full map, with mutes: `features/prose-and-voice.md`.
 
 ## The data half of this doctrine lives next door
 

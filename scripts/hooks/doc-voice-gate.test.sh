@@ -149,8 +149,8 @@ printf 'Intro.\n\n%s\n\n%s\n\n%s\n\nEnd.\n' "$P1" "$P1 More." "$P1 Again." > "$T
 expect "dense paragraphs in a doc are called hard to skim" "hard to skim" "$(run "$T/docs/plan/dense.md" r10)"
 printf '%s\n\n%s\n\n%s\n' "$S1" "$S1 Yes." "$S1 Always." > "$T/docs/plan/semis.md"
 expect "semicolon-spliced long lines are called out" "glued with a semicolon or dash" "$(run "$T/docs/plan/semis.md" r11)"
-printf '%s\n\n%s\n\n%s\n' "$P2" "$P2 One." "$P2 Two." > "$T/docs/plan/mech.md"
-expect "runs of internals-only sentences are called out" "only name code" "$(run "$T/docs/plan/mech.md" r13)"
+{ printf -- '---\nreader: CEO\n---\n'; printf '%s\n\n%s\n\n%s\n' "$P2" "$P2 One." "$P2 Two."; } > "$T/docs/plan/mech.md"
+expect "runs of internals-only sentences are called out for a non-engineer reader" "only name code" "$(run "$T/docs/plan/mech.md" r13)"
 printf 'Intro.\n\n%s\n\n%s\n\n%s\n' "$P1" "$S1" "$P2" > "$T/docs/plan/few.md"
 expect "one such block of each kind in a doc is allowed" silent "$(run "$T/docs/plan/few.md" r12)"
 
@@ -456,6 +456,151 @@ jq -e 'select(.action=="block" and (.target | endswith("20261015-rithum-conduit.
 touch "$SNZ_FLAG"; cp "$CONDUIT" "$SB/snoozed-conduit.md"
 expect "snooze: the owner's expiring off-switch lets the doc through" silent "$(run "$SB/snoozed-conduit.md" sb11)"; rm -f "$SNZ_FLAG"
 
+# Reader-aware checks: the reader line decides which pushes apply, a developer or agent doc that
+# explains itself to a beginner fails (the image kit README of 2026-11-20, which the owner called
+# coddling), and any doc that narrates its own draft history fails.
+RD="$T/docs/reader"; mkdir -p "$RD"
+cat > "$RD/coddle.md" <<'EOF2'
+# Imagine Kit
+
+Make images from a written prompt. It runs in your browser. Where the drawing happens depends on your computer, and the next section tells you which case is yours.
+
+## Which computer can do what
+
+Find your computer in this table first. It decides how you set up.
+
+| Your computer | Can it draw by itself? | Speed for one image |
+|---|---|---|
+| Mac, M-series chip, 24 GB memory or more | Yes | 10 to 30 seconds |
+| Linux or Windows, NVIDIA card with 12 to 19 GB | Yes, with a lighter copy of the model | 90 to 150 seconds |
+
+Three things to know when reading it:
+
+- The graphics card's own memory is what counts on Linux and Windows, not the computer's memory.
+- "Cannot draw by itself" is not the end. The app still installs and works.
+
+## If your computer cannot draw by itself
+
+You have two ways to make images. Both use the same app.
+
+At the top right of the app, pick **Gemini image** or **GPT image**. Your prompt and your source images are sent to that company to be drawn.
+
+### Windows
+
+The kit runs inside WSL, which is Windows' own way of running Linux. Everything below is typed there.
+
+You then run the installer and open the address it prints in your normal browser.
+EOF2
+cat > "$RD/dense.md" <<'EOF2'
+# Retry path
+
+Requests go through `src/net/client.ts:41`, which wraps `fetchWithRetry` (`src/net/retry.ts:12`).
+
+| Case | Where | Behaviour |
+|---|---|---|
+| 429 | `src/net/retry.ts:58` | wait `Retry-After`, max 3 tries |
+| 5xx | `src/net/retry.ts:77` | exponential, 200 ms base, cap 5 s |
+| abort | `src/net/client.ts:93` | no retry; surfaces `AbortError` |
+| DNS | `src/net/dns.ts:20` | one retry, no backoff |
+
+The backoff constant lives in `src/net/config.ts:7`. The jitter is `Math.random() * 0.25` in `src/net/retry.ts:81`. The cap is read from `RETRY_CAP_MS` in `src/net/config.ts:9`. Tests: `src/net/retry.test.ts:15`, `:44`, `:102`.
+
+Introduced in 4f2a9c1, reworked in 91b7e3d. The 429 branch was added in c0de5a2 after the 12 Nov incident. Open: whether `DNS` should share the cap (a77b3e9 left it out).
+
+- `RETRY_MAX=3` default, `0` disables.
+- Idempotency keys: `src/net/idem.ts:30`, sent only on POST.
+EOF2
+cat > "$RD/history.md" <<'EOF2'
+# Clanky next steps
+
+Clanky answers in the thread it was asked in and files issues on request.
+
+The earlier draft got the filing flow wrong: it posted a card before the issue existed. This version replaces the first draft and posts one reply with the link. The text was re-read at commit 4f2a9c1 and matches the code.
+
+You called this too short, so the Rollout section is longer than it was. The tone rules were rewritten after the second review.
+
+## Rollout
+
+Ship behind `CLANKY_FILING=1` and turn it on per channel.
+EOF2
+cat > "$RD/current.md" <<'EOF2'
+# Clanky next steps
+
+Clanky answers in the thread it was asked in and files issues on request.
+
+It posts one reply that carries the issue link. No card is posted before the issue exists. The behaviour matches `src/filing.ts`.
+
+## Rollout
+
+Ship behind `CLANKY_FILING=1` and turn it on per channel.
+
+## Tone
+
+One short reply per ask. Names are written as plain text, never as raw ids.
+EOF2
+got=$(run "$RD/coddle.md" rd1)
+expect "reader: a developer doc that explains itself to a beginner is called out" "explaining to a beginner" "$got"
+expect "reader: the note names the reader before it says what is wrong" 'reader developer.*explaining to a beginner' "$got"
+expect "reader: the unnamed reader is said to be the default" "the default for repo docs" "$got"
+expect "reader: the note says how to change the reader" 'reader: <who>' "$got"
+got=$(python3 "$H" --check "$RD/coddle.md" 2>&1)
+expect "reader: --check names the reader on its first line" "coddle.md does not read as a doc for a person (reader developer" "$got"
+run "$RD/coddle.md" rd2 >/dev/null
+got=$(stop rd2 'Wrote the setup guide.')
+expect "reader: a new coddling doc holds the turn" '"decision": "block"' "$got"
+expect "reader: and the hold names the reader first" 'coddle.md (reader developer.*explaining to a beginner' "$got"
+{ printf -- '---\nreader: agent\n---\n'; cat "$RD/coddle.md"; } > "$RD/coddle-agent.md"
+expect "reader: an agent reader gets the same check under docs/" "explaining to a beginner" "$(run "$RD/coddle-agent.md" rd3)"
+{ printf -- '---\nreader: CEO\n---\n'; cat "$RD/coddle.md"; } > "$RD/coddle-ceo.md"
+expect "reader: a non-engineer reader keeps the plain prose" silent "$(run "$RD/coddle-ceo.md" rd4)"
+printf '# Setup\n\nYou can run `make test` before you push. You will see `ok` for each of the 12 suites. You open `docs/setup.md` for the rest. Your token goes in `~/.config/x/token`. You then run `./install.sh --yes`. Your build lands in `dist/` after 40 s.\n\nYou get a report in `out/report.md`.\n' > "$RD/second-person-concrete.md"
+expect "reader: second person with a command, number or path is not coddling" silent "$(run "$RD/second-person-concrete.md" rd5)"
+printf '# Setup\n\nYou have two ways to make images. You pick one. You then wait. Your prompt is sent. Things to know:\n\nIt works.\n' > "$RD/few.md"
+expect "reader: five such sentences in a short doc are over the line" "explaining to a beginner" "$(run "$RD/few.md" rd6)"
+{ printf '# Setup\n\nYou have two ways to make images. You pick one. You then wait. Your prompt is sent.\n\n'; for i in $(seq 1 30); do printf 'The job copies row %d to the cache.\n\n' "$i"; done; } > "$RD/four.md"
+expect "reader: four such sentences stay under the line" silent "$(run "$RD/four.md" rd6b)"
+cp "$RD/dense.md" "$RD/dense-dev.md"
+expect "reader: a dense doc with file:line, shas and fragments passes by default" silent "$(run "$RD/dense.md" rd7)"
+{ printf -- '---\nreader: developer\n---\n'; cat "$RD/dense.md"; } > "$RD/dense-dev.md"
+expect "reader: and passes for reader developer" silent "$(run "$RD/dense-dev.md" rd8)"
+expect "reader: and the turn is not held for it" silent "$(stop rd8 'Wrote the retry doc.')"
+{ printf -- '---\nreader: CEO\n---\n'; cat "$RD/dense.md"; } > "$RD/dense-ceo.md"
+expect "reader: the same doc for a non-engineer reader is an internal ledger" "internal ledger" "$(run "$RD/dense-ceo.md" rd9)"
+{ printf -- '---\nreader: developer\n---\n'; cat "$T/docs/plan/stamps.md"; } > "$RD/stamps-dev.md"
+expect "reader: update stamps still make a developer doc a ledger" "internal ledger" "$(run "$RD/stamps-dev.md" rd10)"
+{ printf -- '---\nreader: developer\n---\n'; printf '%s\n\n%s\n\n%s\n' "$P2" "$P2 One." "$P2 Two."; } > "$RD/mech-dev.md"
+expect "reader: runs of code names are fine for a developer" silent "$(run "$RD/mech-dev.md" rd11)"
+got=$(run "$RD/history.md" rd12)
+expect "history: a doc that narrates its drafts is called out" "own draft history" "$got"
+expect "history: the note names the reader" "reader developer" "$got"
+expect "history: and says where history belongs" "commit or PR text" "$got"
+{ printf -- '---\nreader: CEO\n---\n'; cat "$RD/history.md"; } > "$RD/history-ceo.md"
+expect "history: it applies to a non-engineer reader too" "own draft history" "$(run "$RD/history-ceo.md" rd13)"
+expect "history: the same page stated as the current state is quiet" silent "$(run "$RD/current.md" rd14)"
+run "$RD/history.md" rd15 >/dev/null
+expect "history: a new doc that narrates its drafts holds the turn" '"decision": "block"' "$(stop rd15 'Wrote the next steps doc.')"
+printf '# Decisions\n\nThe owner asked for one reply per ask. The owner rejected the card. The user said no emails.\n\nThe scan has a first pass that lists files and a second pass that reads them. Write a first draft, then review it.\n' > "$RD/attribution.md"
+expect "history: attribution and pass-by-pass procedure are not draft history" silent "$(run "$RD/attribution.md" rd16)"
+printf '# Notes\n\nThis week the importer runs nightly. It ran twice last week.\n\nThe job copies rows.\n' > "$RD/weekly.md"
+expect "history: one relative-time phrase is not enough" silent "$(run "$RD/weekly.md" rd17)"
+
+# End to end on empty and odd input: nothing crashes, nothing is flagged by accident.
+: > "$RD/empty.md"
+printf -- '---\nreader: developer\n---\n' > "$RD/front-only.md"
+printf '| a | b\n|--|\n| x |\n|\n' > "$RD/bad-table.md"
+printf '# T\n\n| only | a | table |\n|---|---|---|\n| aaaaa | bbbbb | ccccc |\n' > "$RD/table-only.md"
+printf '# T\n\nYou have it' > "$RD/no-newline.md"
+{ printf -- '---\nreader:\n---\n'; cat "$RD/coddle.md"; } > "$RD/blank-reader.md"
+printf '\xff\xfe# T\n\nbroken \xc3\x28 bytes. You have it. Let us go.\n' > "$RD/bytes.md"
+for f in empty front-only bad-table table-only no-newline blank-reader bytes; do
+  got=$(python3 "$H" --check "$RD/$f.md" 2>&1); code=$?
+  case "$got" in *Traceback*) echo "FAIL odd input $f: traceback"; fail=1 ;; *) [ "$code" = 0 ] || [ "$code" = 1 ] && echo "ok   odd input: --check on $f does not crash" || { echo "FAIL odd input $f: exit $code"; fail=1; } ;; esac
+  got=$(run "$RD/$f.md" odd1 2>&1)
+  case "$got" in *Traceback*) echo "FAIL odd input $f: hook traceback"; fail=1 ;; *) echo "ok   odd input: the hook on $f does not crash" ;; esac
+done
+expect "odd input: an empty doc passes" "passes the doc check" "$(python3 "$H" --check "$RD/empty.md" 2>&1)"
+expect "odd input: a blank reader line is judged for a developer" "the default for repo docs" "$(python3 "$H" --check "$RD/blank-reader.md" 2>&1)"
+
 # MUTATIONS: each new rule, removed alone, turns its assertion red. The mutants sit in a
 # hooks/ folder beside a style/ link, because the gate loads its prose engine from ../style.
 mkdir -p "$T/mut/hooks"; ln -s "$(dirname "$H")/../style" "$T/mut/style"
@@ -467,6 +612,34 @@ printf '%s' "$got" | grep -q '"decision": "block"' && echo "ok   MUTATION: witho
 M2="$T/mut/hooks/mut-ledger.py"; sed 's/if skippable(path) or agent_ledger(path):/if skippable(path):/' "$H" > "$M2"
 got=$(printf '{"session_id":"mu2","tool_name":"Write","tool_input":{"file_path":"%s"}}' "$O3/review-fixes.md" | PYTHONPATH="$(dirname "$H")" python3 "$M2")
 [ -n "$got" ] && echo "ok   MUTATION: without the ledger skip the reader-named ledger is judged on write" || { echo "FAIL ledger mutant silent"; fail=1; }
+
+# Reader-aware mutations: each new rule, removed alone, turns its assertion red.
+mut() { # NAME SED-EXPR: write the mutant; a sed that changes nothing is itself a failure
+  sed "$2" "$H" > "$T/mut/hooks/mut-$1.py"
+  if cmp -s "$H" "$T/mut/hooks/mut-$1.py"; then echo "FAIL MUTATION $1: the sed changed nothing"; fail=1; fi
+}
+runmut() { printf '{"session_id":"%s","tool_name":"Write","tool_input":{"file_path":"%s"}}' "$3" "$2" | PYTHONPATH="$(dirname "$H")" python3 "$T/mut/hooks/mut-$1.py"; }
+mut nodense 's/^    return reader_class(text) != "non-engineer"/    return False/'
+got=$(runmut nodense "$RD/dense.md" mu10)
+printf '%s' "$got" | grep -q "internal ledger" && echo "ok   MUTATION: with every reader treated as a non-engineer, the dense doc is a ledger again" || { echo "FAIL nodense mutant: '${got:0:120}'"; fail=1; }
+mut noledgerrelax 's/if text is not None and dense_reader(text) and not any(/if False and not any(/'
+got=$(runmut noledgerrelax "$RD/dense.md" mu11)
+printf '%s' "$got" | grep -q "internal ledger" && echo "ok   MUTATION: without the agent-marks rule, shas and file:line alone make a developer doc a ledger" || { echo "FAIL noledgerrelax mutant: '${got:0:120}'"; fail=1; }
+mut noskimrelax 's/only=SKIM_TELLS_DENSE if dense_reader(text) else SKIM_TELLS/only=SKIM_TELLS/'
+got=$(runmut noskimrelax "$RD/mech-dev.md" mu12)
+printf '%s' "$got" | grep -q "only name code" && echo "ok   MUTATION: without the reader switch, a developer doc gets the code-names push" || { echo "FAIL noskimrelax mutant: '${got:0:120}'"; fail=1; }
+mut nocoddle 's/^        if coddling_fires(cod):/        if False:/'
+got=$(runmut nocoddle "$RD/coddle.md" mu13)
+[ -z "$got" ] && echo "ok   MUTATION: without the coddling check the beginner-register doc is quiet" || { echo "FAIL nocoddle mutant still speaks: '${got:0:120}'"; fail=1; }
+mut noconcrete 's/elif NARRATION.search(s) and not CONCRETE.search(s):/elif NARRATION.search(s):/'
+got=$(runmut noconcrete "$RD/second-person-concrete.md" mu14)
+printf '%s' "$got" | grep -q "explaining to a beginner" && echo "ok   MUTATION: without the command-number-path exemption, a second-person reference doc is called coddling" || { echo "FAIL noconcrete mutant: '${got:0:120}'"; fail=1; }
+mut nohistory 's/^    if history_fires(hist):/    if False:/'
+got=$(runmut nohistory "$RD/history.md" mu15)
+[ -z "$got" ] && echo "ok   MUTATION: without the draft-history check the narrated doc is quiet" || { echo "FAIL nohistory mutant still speaks: '${got:0:120}'"; fail=1; }
+mut nothreshold 's/^CODDLE_MIN = 5 /CODDLE_MIN = 1 /'
+got=$(runmut nothreshold "$RD/four.md" mu16)
+printf '%s' "$got" | grep -q "explaining to a beginner" && echo "ok   MUTATION: with the minimum removed, four such sentences in a long doc are called coddling" || { echo "FAIL nothreshold mutant: '${got:0:120}'"; fail=1; }
 
 trash "$T" 2>/dev/null
 exit $fail
