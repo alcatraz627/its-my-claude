@@ -17,13 +17,14 @@ related:
   - skills/ipc/SKILL.md
 tier: 2
 category: features
-updated: 2026-09-10
+updated: 2026-12-18
 stale_after_days: 120
 ---
 
 # Codex adapter
 
-Codex (OpenAI's coding agent CLI, `codex 0.153.4` at the time of writing) runs on
+Codex (OpenAI's coding agent CLI; `codex 0.153.4` when the adapter was built, flags
+re-checked against `codex-cli 0.177.4` on 2026-12-18) runs on
 the same disk as `~/.claude/`, so the gcc is never copied into its world. Where
 Codex follows a symlink, the surface is linked. Where it needs a file of its own
 shape, the file is generated from gcc sources by one script. Where its sandbox
@@ -102,8 +103,8 @@ status. Historical "verified" entries refer to the 2026-09-10 adapter run unless
 
 | # | Codex constraint | Workaround | Status |
 |---|---|---|---|
-| 1 | Hooks run only after the exact hook definition is trusted (per hash) in the TUI's `/hooks`; a headless `codex exec` has no way to answer that prompt, and an untrusted hook is skipped **silently** | `bin/codex-gcc exec` passes `--dangerously-bypass-hook-trust` (the hooks it trusts are ours). Interactive use: open `codex`, `/hooks`, trust the six gcc entries once, again after any `hooks.json` edit. Trust is stored as `[hooks.state."<path>:<event>:<i>:<j>"] trusted_hash = "sha256:..."` rows in `~/.codex/config.toml`; the owner trusted all six on 2026-09-10 | verified both ways (run2 without the flag: hook silent); trusted by the owner |
-| 2 | `-c bypass_hook_trust=true` as a config override does not do what the flag does | flag only; never in config.toml | verified (run4) |
+| 1 | Hooks run only after the exact hook definition is trusted (per hash) in the TUI's `/hooks`; a headless `codex exec` has no way to answer that prompt, and an untrusted hook is skipped **silently** | `bin/codex-gcc exec` passes `--dangerously-bypass-hook-trust` (the hooks it trusts are ours). Interactive use: open `codex`, `/hooks`, trust every gcc entry in `hooks.json` once (nine of its eleven entries; the other two are Versable's `gcloud-auth-hook.py`), again after any `hooks.json` edit. Trust is stored as `[hooks.state."<path>:<event>:<i>:<j>"] trusted_hash = "sha256:..."` rows in `~/.codex/config.toml`; the owner trusted the first six on 2026-09-10 | verified both ways (run2 without the flag: hook silent); trusted by the owner |
+| 2 | `-c bypass_hook_trust=true` as a config override does not do what the flag does. `-c` itself is now marked Deprecated in every `--help` (0.177.4) | flag only; never in config.toml. `-c model_reasoning_effort=<low\|medium\|high>` is still the only way to set effort per run, since no dedicated effort flag exists | verified (run4); help re-read 2026-12-18 |
 | 3 | Hook schema is PascalCase event → matcher group → handlers, same as Claude Code's. The Aug-14 `pre_tool_use` file parsed and never fired | `hooks.json` rewritten in the documented shape | verified |
 | 4 | A `version` top-level key makes Codex reject the whole hooks file with one warning that scrolls past | none; keep to `description` + `hooks` | documented |
 | 5 | Two config layers holding the same hook fire it twice | one layer only: the user layer symlink; never a project `.codex/hooks.json` copy | observed (canary double-fire) |
@@ -117,12 +118,12 @@ status. Historical "verified" entries refer to the 2026-09-10 adapter run unless
 | 13 | Shared skill bodies name Claude tools and `$ARGUMENTS`; some call `propose.sh` or `claude-ipc` directly | preamble instructs substitution and routes writes through `gcc`; skills with load-bearing Claude dispatch are excluded unless an adapter-owned Codex version replaces that workflow | advisory |
 | 14 | Claude's `context: fork` is unavailable; Codex has delegated agents with a different dispatch interface | `skeptical-review` and `adversarial-review` use one fresh Codex agent with an explicit model, no nested delegation, and a persisted absolute report path | adapted and installed 2026-09-23; first adversarial forward test recorded in the codex workspace |
 | 15 | AGENTS.md is truncated past `project_doc_max_bytes` (32 KiB) | generator refuses over the cap; 28,249 bytes today, so ~12 more rule rows of headroom before the preamble must shrink or the cap rises | watch |
-| 16 | `codex execpolicy check` does not split `bash -lc "a && b"`; the runtime splits only plain chains | rules are the second layer; the PreToolUse guards see the raw command string first | verified (check tool) |
+| 16 | `codex execpolicy check` does not split `bash -lc "a && b"`; the runtime splits only plain chains. Since 0.177 `execpolicy` no longer appears in `codex --help` but still runs (`codex execpolicy --help` lists `check`); `install.sh` prints codex's stderr if that ever changes | rules are the second layer; the PreToolUse guards see the raw command string first | verified (check tool) |
 | 17 | Codex writes a `trust_level = "trusted"` row into `config.toml` for every project it runs in | trash the rows for scratch dirs when done | cleaned up this session |
 | 18 | `--ephemeral` skips the rollout file | those sessions never reach the staged i-dream domain | accepted |
 | 19 | Codex's local memories feature is off; `/import` copies Claude setup rather than linking it | not used; the gcc is read live instead | by design |
 | 20 | Codex `/goal` is its own store (`goals_1.sqlite`), unrelated to `goal.sh` | not linked | open |
-| 21 | The Aug-14 ruling kept Codex out of the atone/affirm/proposal corpora because they are calibrated to Claude | reversed by the owner's 2026-09-10 ask; every event a seat files carries `src:codex` and `codex:<id8>` tags so a dream lane or a query can filter | default applied, silence means agreement |
+| 21 | The Aug-14 ruling kept Codex out of the atone/affirm/proposal corpora because they are calibrated to Claude | reversed by the owner's 2026-09-10 ask; every propose, atone and affirm `add` a seat files carries `src:codex` and `codex:<id8>` tags (added to any `--tags` the caller passes) so a dream lane or a query can filter. `pin add` has no `--tags` option; its `--session-id` is the filter | default applied, silence means agreement |
 | 22 | SessionEnd was not observed in the exec runs' stderr (it is documented for TUI close and 30-minute idle) | the outbox is also drained at Stop and at the next UserPromptSubmit, so nothing depends on it | UNCONFIRMED under exec |
 | 24 | The outbox queue lives in `/tmp`, which the seat's sandbox can write, so a seat could append arbitrary argv and have the unsandboxed drainer run it | `drain-outbox.sh` replays only the exact commands `gcc` maps (claude-ipc, propose.sh, atone.sh, affirm.sh, ledger.sh, i-dream pin, checkpoint-register.sh) and writes a refusal receipt for anything else; stale `.inflight` files are folded back onto the queue after five minutes | found by the codex adversarial review 2026-09-11; both fixes proven with a rogue line and a back-dated inflight file |
 | 23 | Nothing tells a Claude session or the owner where a Codex seat IS: the claude-ipc heartbeat fires only at turn end, `codex agents` needs the app-server daemon, and the rollout file is the only live record | `codex-gcc status` reads the four instruments at once (processes, rollouts with turn state and last command/message, cx- ipc rows, outbox) and names its basis; the owner raised this as part of the pain point on 2026-09-10 | verified on this session's three seats |
@@ -145,13 +146,17 @@ entries. Repeat after editing `adapters/codex/hooks.json` (the hash changes).
 Headless runs skip this through the launcher:
 
 ```
-bash ~/.claude/adapters/codex/bin/codex-gcc exec "<task>"
+bash ~/.claude/adapters/codex/bin/codex-gcc exec --no-brief "<task>"            # review, probe
+bash ~/.claude/adapters/codex/bin/codex-gcc exec --brief <committed file> "<task>"   # hands seat
 ```
 
-which adds `--dangerously-bypass-hook-trust --sandbox workspace-write
---skip-git-repo-check` and nothing else. Never
-`--dangerously-bypass-approvals-and-sandbox`: the sandbox is the enforcement
-layer and `gcc` exists so it can stay on.
+`exec` refuses to start without one of the two brief flags. Past that gate it
+adds `--dangerously-bypass-hook-trust --skip-git-repo-check`, and
+`--sandbox workspace-write` only when you gave no `-s/--sandbox`. It runs the
+usage gate, sets `GCC_DISPATCH=1`, and closes stdin. Everything else you type
+goes to `codex exec` unchanged and in the order given, so flags may follow the
+prompt. `--dangerously-bypass-approvals-and-sandbox` is refused: the sandbox is
+the enforcement layer and `gcc` exists so it can stay on.
 
 When to re-run `install.sh`: after editing the preamble, adding or renaming a
 rule (the index is regenerated inside), changing `skills.list`, or editing
@@ -163,12 +168,12 @@ never a wrong action.
 ## `gcc`, the write path
 
 ```
-bash ~/.claude/adapters/codex/bin/gcc <ipc|propose|atone|affirm|pin|checkpoint|ledger> <args>
+bash ~/.claude/adapters/codex/bin/gcc <ipc|propose|atone|affirm|pin|canon|checkpoint|ledger> <args>
 ```
 
 Same argv as the underlying tool, so its own help applies. `gcc` re-keys the
-env, adds `--from cx-...` to ipc sends and `--tags "src:codex codex:<id8>"`
-to `add` verbs, tries the call, and on a sandbox refusal appends
+env, adds `--from cx-...` to ipc sends and `src:codex codex:<id8>` to the
+`--tags` of propose, atone and affirm `add` (keeping any tags you pass), tries the call, and on a sandbox refusal appends
 `{n, ts, sid, cwd, verb, argv}` to `/tmp/codex-gcc/outbox/<sid>.jsonl`.
 `hooks/drain-outbox.sh` renames the file to `.inflight` (so a concurrent `gcc`
 starts a fresh queue), replays each argv in the session's cwd, and appends
@@ -241,8 +246,54 @@ you), cwd, claude-ipc alias and heartbeat, outbox counts, tool-call count, the
 last command it ran and the last thing it said. The basis line at the bottom
 says what was measured. Read this before asking a seat what it is doing.
 
+## Flag cheat sheet for `codex-gcc exec`
+
+Read from `codex exec --help` on `codex-cli 0.177.4`, 2026-12-18 (captures in
+`~/.claude/assets/reports/20261218-weekly-build/codex-captures/`). Re-read the help
+before trusting a row after a Codex update. `codex-gcc exec` passes all of these
+through unchanged; the traps are Codex's own.
+
+| You want | Flag | The trap |
+|---|---|---|
+| Read-only audit seat | `-s read-only` | Codex rejects a second `-s` ("cannot be used multiple times"). `codex-gcc` adds `workspace-write` only when you gave none, so yours is the only one. |
+| Never ask for approval | none for `exec` | `-a/--ask-for-approval` belongs to the TUI; `exec` fails with `unexpected argument '-a'`. Headless runs rely on the sandbox, or `--approve-for-me` (auto-review under workspace-write). How prompted `gcc.rules` entries (push, amend, rebase) behave headless: UNCONFIRMED. |
+| Pick the model | `-m gpt-6.2-sol` | See the Models table; `codex debug models` lists the catalogue, and the account accepts fewer. |
+| Pick the effort | `-c model_reasoning_effort=high` | `-c` is marked Deprecated in the help, but nothing else sets effort per run. `-p <name>` layers `$CODEX_HOME/<name>.config.toml` instead. |
+| Keep the answer | `-o <file>` (last message), `--json` (JSONL events on stdout), `--output-schema <file>` | `--output-schema` is not supported with `review`. Write `-o` somewhere the seat's sandbox can reach, and treat the file as the deliverable: the usage cap has cut a run off at its very end. |
+| Attach images | `-i <file>` | Greedy: `-i a.png "prompt"` makes the prompt a second image and codex answers "No prompt provided via stdin" (verified 2026-12-18). Put the prompt first. |
+| Work elsewhere | `-C <dir>`, `--add-dir <dir>`, `--worktree` | `resume` and `review` accept none of these and no `-s`: put them before the subcommand. |
+| Review a diff | `codex-gcc review --uncommitted` (or `--base <branch>`, `--commit <sha>`) | Shorthand for `exec --no-brief -s read-only review ...`. Plain `codex review` has no sandbox or hook-trust flags, so the gcc hooks stay untrusted for that run (constraint 1). |
+| Continue a seat | `exec resume --last "<prompt>"`, `exec fork <id> "<prompt>"` | Gated like any exec. A `--brief` on these is not meaningful: the brief pointer goes to stdin, which a resumed session may ignore (UNCONFIRMED). |
+| Prompt from a pipe | `-` as the prompt | Only a lone `-` argument opens stdin. A prompt that merely contains ` - ` does not. With a piped prompt and a prompt argument, codex appends stdin as a `<stdin>` block. |
+| Probe runs | `--ephemeral` | No rollout file, so `codex-gcc status` and the dream lane never see the seat (constraint 18). |
+| Skip our rules | `--ignore-rules`, `--ignore-user-config` | `--ignore-rules` drops `gcc.rules`, so `rm` and force-push are no longer forbidden. Do not use it on a hands seat. |
+
+The brief pointer reaches codex on stdin, which Codex appends to the prompt as a
+`<stdin>` block (or uses as the whole prompt when none is given). No argument is
+rewritten, so a flag or its value can sit anywhere. The pointer arrives after the
+task, so a task that says "answer in one word" can outrank it: say in the task
+that the brief comes first when that matters (seen 2026-12-18 on a one-word probe).
+
+### Budget pre-flight
+
+Before dispatching a seat: `bash ~/.claude/adapters/codex/bin/codex-gcc gate --fresh`
+prints PASS or GATED with the percent used of each window (cached ten minutes
+otherwise). The threshold is the policy value `ops.codex_gate_pct` (90 on
+2026-12-18; 75 when unset). `exec` runs the same gate and refuses a GATED seat
+with exit 75, prints `[policy WARN]` above 80% of the week, and prints
+`[usage gate WARN] UNKNOWN` when the reading failed (the seat still runs). A gate
+that crashes refuses the seat and quotes the reason. At 84% a real run is
+expensive: use `-m gpt-6.2-sol` for reviews and one-line probes.
+
+### What the seat sandbox cannot do
+
+- Write outside the workspace and `/tmp`, or reach the claude-ipc socket (use `gcc`, constraint 7).
+- Launch Chromium. The 2026-09-11 audit run found a browser-dependent step (a grader self-test) silently unable to run (`prop-20260911-225426-e4`); not re-tested on 2026-12-18. Have the parent run any headless-browser or screenshot step and hand the seat the result.
+- Answer an approval prompt: hooks cannot `ask` and `exec` has no human (constraint 6).
+
 ## Troubleshooting
 
+- **`codex-gcc exec` exits 75.** The gate refused it (percent shown) or crashed (reason shown). `codex-gcc gate --fresh` shows the live numbers.
 - **A hook does nothing and nothing warns.** It is untrusted (constraint 1) or
   the file did not parse (constraint 4). `codex exec` prints
   `hook: PreToolUse` lines on stderr when hooks run; their absence is the
@@ -272,6 +323,7 @@ comparison only.
 |---|---|---|
 | `gpt-6.2-sol` | yes | pass `--model gpt-6.2-sol` for a fast, cheaper seat: coding and everyday reviews |
 | `gpt-6.3-astra` | yes | the default in `~/.codex/config.toml`: hard reviews, complex code |
+| `gpt-6-luna` | yes (2026-12-18, one-word reply under `-s read-only`) | the cheapest listed in `codex debug models` ("fast and affordable, easier tasks"): probes and plumbing checks, not reviews |
 
 A model missing from this table is untested; run the same one-line check
 before you dispatch a seat on it.

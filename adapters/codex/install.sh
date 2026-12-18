@@ -28,10 +28,18 @@ set -uo pipefail
 ROOT="$HOME/.claude"
 ADAPTER="$ROOT/adapters/codex"
 CODEX_HOME="${CODEX_HOME:-$HOME/.codex}"
-AGENTS_SKILLS="$HOME/.agents/skills"
+AGENTS_SKILLS="${AGENTS_SKILLS:-$HOME/.agents/skills}"
 ok=0; bad=0
 pass() { printf '  ok   %s\n' "$1"; ok=$((ok+1)); }
 fail() { printf '  FAIL %s\n' "$1" >&2; bad=$((bad+1)); }
+# check <label> <command...>: pass when it exits 0; on failure print what it said.
+check() {
+  local label="$1" out; shift
+  if out=$("$@" 2>&1); then pass "$label"; else
+    fail "$label (exit $?)"
+    [ -z "$out" ] || printf '%s\n' "$out" | tail -n 15 | sed 's/^/         /' >&2
+  fi
+}
 
 [ -d "$CODEX_HOME" ] || { fail "CODEX_HOME missing: $CODEX_HOME (is codex installed?)"; exit 1; }
 command -v codex >/dev/null 2>&1 || fail "codex not on PATH; steps that call it will be skipped"
@@ -86,17 +94,26 @@ printf '== 3. rules -> %s/rules/gcc.rules\n' "$CODEX_HOME"
 mkdir -p "$CODEX_HOME/rules"
 link "$ADAPTER/rules/gcc.rules" "$CODEX_HOME/rules/gcc.rules"
 if command -v codex >/dev/null 2>&1; then
-  dec=$(codex execpolicy check --rules "$CODEX_HOME/rules/gcc.rules" -- rm -rf build 2>/dev/null | jq -r '.decision // empty')
-  [ "$dec" = forbidden ] && pass "execpolicy: rm -rf build -> forbidden" || fail "execpolicy: rm -rf build -> '${dec:-no decision}' (rules file rejected?)"
+  # `execpolicy` is absent from `codex --help` since 0.177 but still runs; keep the stderr so a
+  # real removal (unrecognized subcommand) reads differently from a rejected rules file.
+  pol_err=$(mktemp "${TMPDIR:-/tmp}/install-execpolicy.XXXXXX")
+  pol_out=$(codex execpolicy check --rules "$CODEX_HOME/rules/gcc.rules" -- rm -rf build 2>"$pol_err"); pol_rc=$?
+  if [ "$pol_rc" -ne 0 ]; then
+    fail "execpolicy check exited $pol_rc: $(tail -n 5 "$pol_err")"
+  else
+    dec=$(printf '%s' "$pol_out" | jq -r '.decision // empty' 2>&1)
+    [ "$dec" = forbidden ] && pass "execpolicy: rm -rf build -> forbidden" || fail "execpolicy: rm -rf build -> '${dec:-no decision}' (rules file rejected?): $(tail -n 5 "$pol_err")"
+  fi
+  rm -f "$pol_err"
 fi
 
 printf '== 4. AGENTS.md\n'
-bash "$ROOT/scripts/rules-index.sh" >/dev/null 2>&1 && pass "rules/00-index.md regenerated" || fail "rules-index.sh"
+check "rules/00-index.md regenerated" bash "$ROOT/scripts/rules-index.sh"
 if out=$(bash "$ROOT/scripts/export-agents-md.sh" 2>&1); then pass "$(printf '%s' "$out" | head -1)"; else fail "export-agents-md: $out"; fi
 
 printf '== 5. verify\n'
 for h in "$ADAPTER"/hooks/*.sh "$ADAPTER"/bin/gcc "$ADAPTER"/bin/codex-gcc; do
-  bash -n "$h" 2>/dev/null && pass "syntax $(basename "$h")" || fail "syntax $(basename "$h")"
+  check "syntax $(basename "$h")" bash -n "$h"
 done
 payload='{"session_id":"00000000-install-check","cwd":"/tmp","hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"rm -rf /tmp/never"}}'
 dec=$(printf '%s' "$payload" | bash "$ADAPTER/hooks/pre-tool-bash.sh" 2>/dev/null | jq -r '.decision // empty')
@@ -104,10 +121,10 @@ dec=$(printf '%s' "$payload" | bash "$ADAPTER/hooks/pre-tool-bash.sh" 2>/dev/nul
 payload='{"session_id":"00000000-install-check","cwd":"/tmp","hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"ls -la"}}'
 out=$(printf '%s' "$payload" | bash "$ADAPTER/hooks/pre-tool-bash.sh" 2>/dev/null)
 [ -z "$out" ] || [ "$(printf '%s' "$out" | jq -r '.decision // empty')" != block ] && pass "PreToolUse guard passes ls" || fail "PreToolUse guard blocked ls"
-bash "$ADAPTER/hooks/drain-outbox.sh" 00000000-install-check >/dev/null 2>&1 && pass "outbox drain (empty) exits 0" || fail "drain-outbox"
-python3 "$ADAPTER/bin/codex-status.py" --hours 1 --json >/dev/null 2>&1 && pass "codex-gcc status renders" || fail "codex-status.py"
-python3 "$ADAPTER/bin/codex-setup-map.py" --check >/dev/null 2>&1 && pass "adapter map reports current" || fail "adapter map reports drift"
-PYTHONPYCACHEPREFIX="${TMPDIR:-/tmp}/codex-gcc-pycache" python3 -m unittest discover -s "$ADAPTER/tests" -q >/dev/null 2>&1 && pass "hook parity behavior canaries" || fail "hook parity behavior canaries"
+check "outbox drain (empty) exits 0" bash "$ADAPTER/hooks/drain-outbox.sh" 00000000-install-check
+check "codex-gcc status renders" python3 "$ADAPTER/bin/codex-status.py" --hours 1 --json
+check "adapter map reports current" python3 "$ADAPTER/bin/codex-setup-map.py" --check
+check "adapter tests (hook parity, canon, transcript search, launcher)" env PYTHONPYCACHEPREFIX="${TMPDIR:-/tmp}/codex-gcc-pycache" python3 -m unittest discover -s "$ADAPTER/tests" -q
 patch_payload=$(jq -nc --arg cwd "$HOME" --arg command '*** Begin Patch
 *** Update File: .claude/rules/00-index.md
 *** End Patch' '{tool_name:"apply_patch",cwd:$cwd,tool_input:{command:$command}}')
@@ -121,5 +138,5 @@ patch_dec=$(printf '%s' "$patch_payload" | python3 "$ADAPTER/hooks/pre-tool-patc
 
 printf '\n%s ok, %s failed\n' "$ok" "$bad"
 printf 'Trust the hooks once: open `codex`, run /hooks, trust the gcc entries (repeat after editing hooks.json).\n'
-printf 'Headless runs: bash %s/bin/codex-gcc exec "<task>"  (passes --dangerously-bypass-hook-trust)\n' "$ADAPTER"
+printf 'Headless runs: bash %s/bin/codex-gcc exec --no-brief "<task>"  (or --brief <committed file>; other flags go to codex exec as given; see features/codex-adapter.md)\n' "$ADAPTER"
 [ "$bad" -eq 0 ]

@@ -1,20 +1,28 @@
 #!/usr/bin/env bash
 # codex-gcc: launch Codex with the gcc adapter fully armed.
 #
-#   codex-gcc exec [--brief <path>] [codex exec args] "<task>"
+#   codex-gcc exec [--brief <path> | --no-brief] [codex exec args...]
 #                                  non-interactive; hooks trusted for this run;
-#                                  refused when the Codex usage gate says GATED
+#                                  refused when the Codex usage gate says GATED.
+#                                  Every other argument goes to `codex exec` in
+#                                  the order given, so flags may sit before or
+#                                  after the prompt, and `resume`, `fork` and
+#                                  `review` work as they do under `codex exec`.
+#   codex-gcc review [args]        shorthand for `exec --no-brief -s read-only review`
 #   codex-gcc status [--hours N]   where every Codex seat is right now (read-only)
 #   codex-gcc gate [--fresh]       the usage gate's verdict, nothing else
 #   codex-gcc                      interactive TUI (trust the hooks once via /hooks)
 #   codex-gcc <any codex args>     passthrough
 #
-# What `exec` adds to `codex exec`:
+# What `exec` adds to `codex exec`, and nothing else:
 #   --dangerously-bypass-hook-trust   exec runs are headless; there is no /hooks
 #                                     prompt to answer, so the gcc hooks would
 #                                     silently not run without this. The hooks it
 #                                     trusts are ours (~/.claude/adapters/codex).
-#   --sandbox workspace-write         the default is read-only, which cannot edit.
+#   --sandbox workspace-write         only when the caller gave no -s/--sandbox;
+#                                     codex's own default is read-only, which
+#                                     cannot edit. A caller's -s is the only one
+#                                     codex sees.
 #   --skip-git-repo-check             codex refuses to run outside a git repo.
 #   the usage gate                    bin/codex-usage-gate.py must say PASS
 #                                     (owner ruling 2026-09-11, after 2026-08-27).
@@ -23,14 +31,29 @@
 #                                     (an untracked brief never reaches a worktree;
 #                                     review B1). Exported as GCC_BRIEF so the
 #                                     PostToolUse hook can tell the seat when the
-#                                     brief changes mid-run, and prepended to the
-#                                     prompt so the seat reads it first.
+#                                     brief changes mid-run. The pointer to it goes
+#                                     to codex on stdin, which codex appends to the
+#                                     prompt as a <stdin> block (or uses as the whole
+#                                     prompt when none is given), so no argument is
+#                                     ever rewritten.
 #   GCC_DISPATCH=1                    marks a lane-dispatched seat for the per-project
 #                                     seat cap in hooks/session-start.sh.
-# It never passes --dangerously-bypass-approvals-and-sandbox: the sandbox is the
-# enforcement layer, and `gcc` (bin/gcc) handles the writes it blocks.
+# It refuses --dangerously-bypass-approvals-and-sandbox: the sandbox is the
+# enforcement layer, and `gcc` (bin/gcc) handles the writes it blocks. Flags that
+# the installed codex does not accept (for example `-a`, which only the TUI takes)
+# reach codex untouched, so codex's own error is what the caller sees.
+# Flag cheat sheet: features/codex-adapter.md, section "Flag cheat sheet".
 set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+die() { printf 'codex-gcc: %s\n' "$1" >&2; exit "${2:-2}"; }
+
+# `review` at the top level takes none of the sandbox or hook flags, so route it
+# through the armed exec path, read-only (a review has no reason to write).
+if [ "${1:-}" = review ]; then
+  shift
+  set -- exec --no-brief -s read-only review "$@"
+fi
 
 case "${1:-}" in
   status)
@@ -44,11 +67,20 @@ case "${1:-}" in
     exec python3 "$HERE/codex-setup-map.py" "$@" ;;
   exec)
     shift
-    brief=""; nobrief=0; args=()
+    brief=""; nobrief=0; args=(); sandbox_given=0; stdin_prompt=0; after_dd=0
     while [ $# -gt 0 ]; do
+      if [ "$after_dd" -eq 1 ]; then args+=("$1"); shift; continue; fi
       case "$1" in
-        --brief) brief="$2"; shift 2 ;;
+        --brief) [ $# -ge 2 ] || die "--brief needs a path"; brief="$2"; shift 2 ;;
+        --brief=*) brief="${1#--brief=}"; shift ;;
         --no-brief) nobrief=1; shift ;;
+        --dangerously-bypass-approvals-and-sandbox)
+          die "refusing --dangerously-bypass-approvals-and-sandbox: the sandbox is the enforcement layer here; run plain \`codex exec\` if you mean it" ;;
+        -s|--sandbox) sandbox_given=1; args+=("$1"); shift
+          [ $# -gt 0 ] && { args+=("$1"); shift; } ;;
+        -s?*|--sandbox=*) sandbox_given=1; args+=("$1"); shift ;;
+        --) after_dd=1; args+=("$1"); shift ;;
+        -) stdin_prompt=1; args+=("$1"); shift ;;
         *) args+=("$1"); shift ;;
       esac
     done
@@ -56,46 +88,61 @@ case "${1:-}" in
     # dispatch is refused). --no-brief is the explicit escape for reviews and
     # probes, so the omission is never silent. Validator blocker 1, 2026-09-11.
     if [ -z "$brief" ] && [ "$nobrief" -eq 0 ]; then
-      printf 'codex-gcc: exec needs --brief <committed file> (the hands-seat contract) or --no-brief for a review/probe run\n' >&2
-      exit 2
+      die "exec needs --brief <committed file> (the hands-seat contract) or --no-brief for a review/probe run"
     fi
-    verdict=$(python3 "$HERE/codex-usage-gate.py" 2>/dev/null); rc=$?
-    if [ "$rc" -ne 0 ]; then
+    gate_err=$(mktemp "${TMPDIR:-/tmp}/codex-gcc-gate.XXXXXX") || die "cannot create a temp file for the usage gate" 70
+    verdict=$(python3 "$HERE/codex-usage-gate.py" 2>"$gate_err"); rc=$?
+    gate_msg=$(cat "$gate_err" 2>/dev/null); rm -f "$gate_err"
+    if [ "$rc" -eq 1 ] && [ "${verdict%%	*}" = GATED ]; then
       printf 'codex-gcc: seat refused by the Codex usage gate: %s\n' "${verdict#*	}" >&2
       exit 75
+    elif [ "$rc" -ne 0 ]; then
+      printf 'codex-gcc: the Codex usage gate crashed (exit %s), so the seat is refused: %s\n' "$rc" "${gate_msg:-no output}" >&2
+      exit 75
     fi
+    [ -n "$gate_msg" ] && printf '%s\n' "$gate_msg" >&2
+    case "${verdict#*	}" in UNKNOWN*) printf 'codex-gcc: [usage gate WARN] %s\n' "${verdict#*	}" >&2 ;; esac
     # Advisory above 80% of the codex week (owner D5 note, 2026-09-18): the seat
     # runs; the line asks whether this run is worth the quota.
-    pol=$(bash "$HOME/.claude/scripts/policy.sh" codex 2>/dev/null); prc=$?
-    [ "$prc" -eq 1 ] && printf 'codex-gcc: [policy WARN] %s\n' "${pol#*	}" >&2
+    pol_err=$(mktemp "${TMPDIR:-/tmp}/codex-gcc-pol.XXXXXX") || die "cannot create a temp file for policy.sh" 70
+    pol=$(bash "$HOME/.claude/scripts/policy.sh" codex 2>"$pol_err"); prc=$?
+    pol_msg=$(cat "$pol_err" 2>/dev/null); rm -f "$pol_err"
+    case "$prc" in
+      0) ;;
+      1) printf 'codex-gcc: [policy WARN] %s\n' "${pol#*	}" >&2 ;;
+      *) printf 'codex-gcc: [policy WARN] policy.sh codex exited %s, so the budget note is missing: %s\n' "$prc" "${pol_msg:-no output}" >&2 ;;
+    esac
+    pointer=""
     if [ -n "$brief" ]; then
       case "$brief" in /*) ;; *) brief="$PWD/$brief" ;; esac
-      [ -f "$brief" ] || { printf 'codex-gcc: no brief at %s\n' "$brief" >&2; exit 2; }
+      [ -f "$brief" ] || die "no brief at $brief"
       bdir=$(dirname "$brief")
       if git -C "$bdir" rev-parse --show-toplevel >/dev/null 2>&1; then
-        rel=$(git -C "$bdir" ls-files --full-name --error-unmatch "$brief" 2>/dev/null) \
-          || { printf 'codex-gcc: brief is not tracked; commit it on the work branch first: %s\n' "$brief" >&2; exit 2; }
+        git -C "$bdir" ls-files --full-name --error-unmatch "$brief" >/dev/null 2>&1 \
+          || die "brief is not tracked; commit it on the work branch first: $brief"
         git -C "$bdir" diff --quiet HEAD -- "$brief" 2>/dev/null \
-          || { printf 'codex-gcc: brief has uncommitted changes; commit it first: %s\n' "$brief" >&2; exit 2; }
+          || die "brief has uncommitted changes; commit it first: $brief"
       else
-        printf 'codex-gcc: brief is not inside a git repo, so it cannot be pinned to a commit: %s\n' "$brief" >&2
-        exit 2
+        die "brief is not inside a git repo, so it cannot be pinned to a commit: $brief"
       fi
       export GCC_BRIEF="$brief"
-      # The prompt is the last positional; prepend the brief pointer to it.
-      n=${#args[@]}
-      if [ "$n" -gt 0 ]; then
-        last=$((n-1))
-        args[$last]="Your brief is the file $brief. Read it in full before anything else; it is the contract for this run and its Handback section says how to finish. Task: ${args[$last]}"
-      else
-        args+=("Your brief is the file $brief. Read it in full and do what it says.")
-      fi
+      pointer="Your brief is the file $brief. Before you start any task given above, read the brief in full; it is the contract for this run and its Handback section says how to finish. If no task was given above, do what the brief says."
     fi
     export GCC_DISPATCH=1
+    sandbox_flag=()
+    [ "$sandbox_given" -eq 0 ] && sandbox_flag=(--sandbox workspace-write)
     # Codex also reads stdin, and from a background call that is a pipe nobody closes, so the run
-    # sits at "Reading additional input" for hours. Only a lone "-" means the task is on stdin.
-    case " ${args[*]-} " in *" - "*) ;; *) exec < /dev/null ;; esac
-    exec codex exec --dangerously-bypass-hook-trust --sandbox workspace-write --skip-git-repo-check "${args[@]}" ;;
+    # sits at "Reading additional input" for hours. Only a lone "-" argument means the task is on
+    # stdin; a brief pointer is fed through a closed pipe so it can never hang.
+    if [ "$stdin_prompt" -eq 1 ] && [ -n "$pointer" ]; then
+      exec < <(printf '%s\n\n' "$pointer"; cat)
+    elif [ -n "$pointer" ]; then
+      exec < <(printf '%s\n' "$pointer")
+    elif [ "$stdin_prompt" -eq 0 ]; then
+      exec < /dev/null
+    fi
+    exec codex exec --dangerously-bypass-hook-trust --skip-git-repo-check \
+      ${sandbox_flag[@]+"${sandbox_flag[@]}"} ${args[@]+"${args[@]}"} ;;
   *)
     exec codex "$@" ;;
 esac

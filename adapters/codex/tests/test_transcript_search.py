@@ -1,6 +1,6 @@
 """Behavioral canaries for local Codex transcript lookup."""
 
-import importlib.machinery
+import importlib.util
 import json
 import tempfile
 import unittest
@@ -8,7 +8,9 @@ from pathlib import Path
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "bin/transcript-search.py"
-search = importlib.machinery.SourceFileLoader("transcript_search", str(SCRIPT)).load_module()
+_spec = importlib.util.spec_from_file_location("transcript_search", SCRIPT)
+search = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(search)
 
 
 class CodexSearch(unittest.TestCase):

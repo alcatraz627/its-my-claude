@@ -52,6 +52,27 @@ unset CLAUDE_CODE_MESSAGING_SOCKET CLAUDE_CODE_MESSAGING_TOKEN 2>/dev/null || tr
 
 has_flag() { local f="$1"; shift; for a in "$@"; do [ "$a" = "$f" ] && return 0; done; return 1; }
 sid8=$(printf '%s' "$SID" | cut -c1-8)
+if [ -z "$SID" ]; then
+  attrib="src:codex"
+else
+  attrib="src:codex codex:$sid8"
+fi
+
+# merge_tags <args...>: sets MERGED to the args with the attribution tags added to the
+# caller's --tags value (either `--tags V` or `--tags=V`), or appended as a new --tags.
+# The tools take only the two-word form, so `--tags=V` is rewritten to it.
+merge_tags() {
+  MERGED=(); local found=0
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --tags) found=1
+        if [ $# -ge 2 ]; then MERGED+=(--tags "$2 $attrib"); shift 2; continue; fi ;;
+      --tags=*) found=1; MERGED+=(--tags "${1#--tags=} $attrib"); shift; continue ;;
+    esac
+    MERGED+=("$1"); shift
+  done
+  [ "$found" -eq 1 ] || MERGED+=(--tags "$attrib")
+}
 
 # --- map verb → argv, and stamp attribution ---------------------------------
 case "$verb" in
@@ -68,15 +89,15 @@ case "$verb" in
   propose)
     cmd=(bash "$ROOT/scripts/propose.sh" "$@")
     if [ "${1:-}" = add ]; then
-      has_flag --tags "$@" || cmd+=(--tags "src:codex codex:$sid8")
+      merge_tags "$@"; cmd=(bash "$ROOT/scripts/propose.sh" "${MERGED[@]}")
       has_flag --session "$@" || cmd+=(--session "$SID")
     fi ;;
   atone)
     cmd=(bash "$ROOT/scripts/atone.sh" "$@")
-    [ "${1:-}" = add ] && ! has_flag --tags "$@" && cmd+=(--tags "src:codex codex:$sid8") ;;
+    if [ "${1:-}" = add ]; then merge_tags "$@"; cmd=(bash "$ROOT/scripts/atone.sh" "${MERGED[@]}"); fi ;;
   affirm)
     cmd=(bash "$ROOT/scripts/affirm.sh" "$@")
-    [ "${1:-}" = add ] && ! has_flag --tags "$@" && cmd+=(--tags "src:codex codex:$sid8") ;;
+    if [ "${1:-}" = add ]; then merge_tags "$@"; cmd=(bash "$ROOT/scripts/affirm.sh" "${MERGED[@]}"); fi ;;
   pin)
     cmd=(i-dream pin "$@")
     if [ "${1:-}" = add ] && ! has_flag --from-json "$@"; then
@@ -88,6 +109,7 @@ case "$verb" in
     case "$1" in check|apply) ;; *) die "canon needs check|apply" ;; esac
     [ -f "$2" ] || die "canon manifest missing: $2"
     manifest_hash=$(shasum -a 256 "$2" | awk '{print $1}')
+    [ -n "$manifest_hash" ] || die "canon: could not hash the manifest $2 (is shasum installed?)"
     cmd=(python3 "$ROOT/adapters/codex/bin/gcc-canon.py" "$1" "$2" "$manifest_hash") ;;
   checkpoint) cmd=(bash "$ROOT/adapters/codex/checkpoint-register.sh" "$@") ;;
   ledger)     cmd=(bash "$ROOT/scripts/ledger/ledger.sh" "$@") ;;
@@ -101,6 +123,9 @@ case "$verb:${1:-}" in
   ledger:*|canon:check|propose:list|propose:search|propose:show|atone:list|atone:search|atone:show|atone:slugs|atone:stats|affirm:list|affirm:search|affirm:show|affirm:slugs|pin:list|pin:show|pin:archived|ipc:peers|ipc:inbox|ipc:owed|ipc:log|ipc:show|ipc:status|ipc:sent|ipc:who|ipc:digest|ipc:asks|ipc:count|ipc:projects|ipc:orphans)
     readonly_call=1 ;;
 esac
+if [ -z "$SID" ] && [ "$readonly_call" -eq 0 ]; then
+  printf 'gcc: no CODEX_THREAD_ID, GCC_CODEX_SID or CLAUDE_CODE_SESSION_ID is set, so this write is attributed to "cx-session" and queued under "unknown".\n' >&2
+fi
 
 # --- try direct; queue on a sandbox refusal ----------------------------------
 # GCC_FORCE_QUEUE=1 skips the direct attempt. Exists so the queue and drain path
