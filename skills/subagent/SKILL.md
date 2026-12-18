@@ -82,6 +82,12 @@ first. It probes codex, then gemini-4-neon, then falls back to a sonnet seat (ad
 `--need opus` when the work calls for opus). After the review, record what it found
 with `review-lane.py record` so `review-lane.py report` can compare the lanes.
 
+A seat on a model outside Claude is seated the same way: `seat compose BRIEF --provider
+gemini|gpt|opencode|local --model M` writes the record and a context pack (the prompt plus each
+must-read source, cut to the model's window; a secret-shaped path is refused), then
+`seat run ID` asks the model through `lm` and saves its answer as the seat's output, ready
+for `seat land`. Its findings are data until a Claude seat or you check them in the code.
+
 Lane rules that override the table: a fable main does involved work itself and
 delegates only review, verification and cheap passes; codex takes build work behind
 a written spec and is then checked by a Claude seat (`/codex-handback`); a corpus too
