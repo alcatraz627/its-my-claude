@@ -72,6 +72,19 @@ def editorial_main(a, goals):
     print("\n".join(out.lines))
 
 
+def list_order(goals):
+    return sorted(goals, key=lambda g: g["updated"], reverse=True)
+
+
+def list_main(a, goals):
+    """One numbered list across the goals, the default since 2026-12-18."""
+    st = {g["id"]: R.states_of(g) for g in goals}
+    lines = R.task_list(list_order(goals), st, a.detail)
+    armed, label = armed_state()
+    print("\n".join([scope_text(a, goals).replace("scope: ", "").strip(), ""] + lines))
+    if armed and "armed, on" not in label: print("\n/goal " + armed)
+
+
 def state_main(a, goals):
     """State-first cards (2026-09-24 evening): each goal leads with its state and its ask."""
     out = R.Out(a.detail)
@@ -133,14 +146,15 @@ def card_main(a, goals):
 
 
 def main():
-    # Cards are the default (rulings of 2026-09-24); --quiet is the 09-23 flat style,
-    # --boxed the 09-05 rail-and-ball shape.
-    style = "editorial"
-    for flag in ("--boxed", "--quiet", "--cards", "--state", "--editorial"):
+    # The list is the default; the older shapes stay behind their flags.
+    style = "list"
+    for flag in ("--list", "--boxed", "--quiet", "--cards", "--state", "--editorial"):
         if flag in sys.argv: style = flag[2:]; sys.argv.remove(flag)
     style = os.environ.get("TASKS_STYLE", style)
     a = parse(__doc__)
     goals = goals_for(a)
+    if style == "list" and goals and not a.json:
+        list_main(a, goals); return
     if style == "editorial" and goals and not a.json:
         editorial_main(a, goals); return
     if style == "state" and goals and not a.json:
@@ -151,6 +165,7 @@ def main():
         quiet_main(a, goals); return
     if a.json:
         emit_json({"scope": scope_text(a, goals), "armed": armed_text(),
+                   "rows": R.list_rows(list_order(goals), {g["id"]: R.states_of(g) for g in goals}),
                    "goals": [dict(g, effective=R.states_of(g), containment=G.containment(g)) for g in goals]})
         return
     out = R.Out(a.detail)

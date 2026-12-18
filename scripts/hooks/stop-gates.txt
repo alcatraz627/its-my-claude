@@ -16,6 +16,7 @@ python3 ~/.claude/scripts/hooks/doc-voice-gate.py stop
 ~/.claude/scripts/hooks/queue-stop.sh
 ~/.claude/scripts/hooks/goal-proposal-stop.sh
 python3 ~/.claude/scripts/hooks/owner-ask-content-stop.py
+python3 ~/.claude/scripts/hooks/list-shape-stop.py
 python3 ~/.claude/scripts/hooks/creation-box-stop.py
 ~/.claude/scripts/hooks/named-next-work-stop.sh
 ~/.claude/scripts/hooks/bare-id-cluster-stop.sh

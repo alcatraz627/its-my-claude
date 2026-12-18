@@ -37,7 +37,7 @@ note), `met` while a row is open or an acceptance row is unproven.
 
 ```bash
 V=~/.claude/scripts/goals/views
-python3 $V/path.py           # convergence: header, CLEAR NOW, one box per goal   (the default table)
+python3 $V/path.py           # every open row as one numbered list   (the default)
 python3 $V/now.py            # what waits on the owner, with the do-line for each
 python3 $V/left.py [--goal G]  # one goal: acceptance rows with evidence, open rows, unread notes (consumed)
 python3 $V/doing.py          # running, delegated, in review, with lane and session liveness
@@ -100,36 +100,43 @@ visual, technical and behavior → functional, literary → other); a retired
 callout with a pass recheck arrives proven. `gs prove` names the instrument.
 `left` shows every row with its evidence state before it shows any task.
 
-## The shape: cards (ruled 2026-09-24, two decision pages)
+## The shape: one numbered list (owner, 2026-12-18)
 
-**A frame per goal**, the goal holding an owner gate first, no separate band.
-Inside, in this order:
+The owner's words for the framed cards before it: "drowning in a gutter". So:
 
-1. `to finish: N rows, M milestones, K acceptance rows · first stop: <who> at #id`
-2. Each milestone wears an emoji (`gs milestone … --emoji`, else derived from its name); the "next" one rides the to-finish line, and a stage strip appears when a goal has three or
-   more milestones with open rows.
-3. The open rows, split **burst** (the agent takes these without stopping),
-   **stop** (someone else is needed), **after** (behind a stop). Colour appears
-   only on stops: 🏓 you, 🐱 a seat, 🤝 a peer, 🧷 **closure pain**. Every other
-   row is one ASCII glyph (▶ running, ○ ready, ~ after a task, 🗑️ deferred). A
-   holder column appears only when a goal has more than one holder; a goal with
-   six or more open rows draws them as a ledger table. A row gets a second
-   `↳` line when it stops for someone or when it would clip.
-4. The acceptance checklist, ◻ unproven, ✓ proven with what proved it.
-5. Unread handoff notes, as a count.
+```
+NEEDS YOU (2)
+    The gcc work ruled on the weekly page is built:
+ 1  Say it is finished: every row and check is done
+    → gs met 301e4d
+ 2  Pick the dictation hotkey
+    → Run lm hear key press and press the key you want
+AGENT CAN TAKE (1)
+ 3  Fold the older goal rows into the inventory
+STALE (1)
+ 4  Ops alerts reach Slack as proper cards: quiet 14 days, 7 open
 
-**Closure pain** is the owner's word for the known finalization hassle between
-rows done and goal met: a deploy, a migration, a review round, a smoke check.
-`gs closure <g> <id> "<why>"` marks it; the card shows it as a 🧷 stop; the
-agent makes space for it and never skips it. The owner's purpose for the
-screen, verbatim: "gauge what all the agent can do in an uninterrupted burst
-and when an owner gate or an explicit other-agent input OR making space for
-some known finalization hassle-dealing to ensure goal is met instead of tasks
-are checked, is needed".
+11 for later · 4 parked goals
+```
 
-Width free, **height within 44 lines**; a card that cannot show every row
-names the count inside the frame. `--quiet` is the 09-23 flat style,
-`--boxed` the 09-05 rail-and-ball shape (rulings in `skills/tasks/REDESIGN.md`).
+1. What waits on the owner comes first, and its second line is the thing to do.
+2. One task per row, and one run of numbers through every group. The owner answers
+   "1 yes, 3 later"; `--json` maps a row back to its goal and id.
+3. No frames, no emoji, no meters. A goal's name heads its rows when there are several goals.
+4. A long group shows its first rows and the count it left out; `--detail` shows all.
+5. Later and parked work is a count.
+
+**Any list you type by hand follows the same shape**, with parked work as a count and
+a file link. `scripts/hooks/list-shape-stop.py` sends back a list of 8 or more rows with
+two or more of these faults: no numbers, several tasks in a row, wrapped rows, the
+owner's rows not first, over 20 rows at once.
+
+**Closure pain** is the owner's word for the known hassle between rows done and goal
+met: a deploy, a migration, a review round, a smoke check. `gs closure <g> <id> "<why>"`
+marks it, the row's second line names it, and the agent makes space for it.
+
+The older shapes stay behind flags: `--editorial`, `--state`, `--cards`, `--quiet`,
+`--boxed`. `TASKS_STYLE=editorial` brings the framed cards back as the default.
 
 ## Hooks around this
 

@@ -151,8 +151,17 @@ rg -q "^│ waiting on you for [0-9]+m: 1 acceptance row to accept" "$SB/state-b
 rg -q "🏓 a1 try it and say it works: a stranger completes a job unaided" "$SB/state-built.txt" && ok "an unproven acceptance row is the ask, in the reader's verb" || bad "acceptance ask missing"
 rg -q "built: 2 of 2 rows done" "$SB/state-built.txt" && ok "what happened is folded to one line" || bad "built line missing"
 
-echo "── editorial (the default since the 09-24 night pick) ──"
-python3 "$V/path.py" > "$SB/ed.txt" 2>&1 || bad "editorial exited: $(head -2 "$SB/ed.txt")"
+echo "── list (the default) ──"
+python3 "$V/path.py" > "$SB/list.txt" 2>&1 || bad "list exited: $(head -2 "$SB/list.txt")"
+[ "$(rg -m1 -o '^[A-Z][A-Z ]+\(' "$SB/list.txt")" = "NEEDS YOU (" ] && ok "list: what waits on the owner comes first" || bad "list order: $(rg '^[A-Z][A-Z ]+\(' "$SB/list.txt" | tr '\n' ' ')"
+rg -q "^ [0-9]  Rule on the notes-and-asks redesign" "$SB/list.txt" && rg -q "→ open the decision page and rule" "$SB/list.txt" && ok "list: a gate is a numbered row with the thing to do" || bad "list gate missing"
+rg -o '^ ?[0-9]+  ' "$SB/list.txt" | tr -d ' ' > "$SB/nums.txt"
+seq 1 "$(wc -l < "$SB/nums.txt" | tr -d ' ')" | diff -q - "$SB/nums.txt" >/dev/null && ok "list: one run of numbers through every group" || bad "list numbers: $(tr '\n' ' ' < "$SB/nums.txt")"
+rg -q "and [0-9]+ more: --detail" "$SB/list.txt" && ok "list: a long group says how many it left out" || bad "list: no count for the rows left out"
+rg -q "[│┌└]" "$SB/list.txt" && bad "list: a frame is back" || ok "list: no frames"
+n=$(wc -l < "$SB/list.txt" | tr -d ' '); [ "$n" -le 44 ] && ok "list on 3 goals is $n lines, within 44" || bad "list too tall: $n"
+echo "── editorial ──"
+python3 "$V/path.py" --editorial > "$SB/ed.txt" 2>&1 || bad "editorial exited: $(head -2 "$SB/ed.txt")"
 rg -q "^Three goals\. [A-Z][a-z]+ (is|are) waiting on you\." "$SB/ed.txt" && ok "editorial header is a sentence" || bad "header: $(head -1 "$SB/ed.txt")"
 rg -q "^│ 🏓 Rule on the notes-and-asks redesign: open the decision page and rule\." "$SB/ed.txt" && ok "a gate is a second-person ask" || bad "gate ask missing"
 rg -q "rows the agent can take without stopping" "$SB/ed.txt" && ok "the burst is one sentence" || bad "burst sentence missing"
@@ -160,6 +169,25 @@ rg -q "#[0-9]" "$SB/ed.txt" && bad "editorial: a row id leaked" || ok "editorial
 python3 "$SRC/tests/framewidth.py" "$SB/ed.txt" > "$SB/widths.txt"
 [ "$(wc -l < "$SB/widths.txt" | tr -d ' ')" = 1 ] && ok "editorial frames are square" || bad "ragged: $(tr '\n' ' ' < "$SB/widths.txt")"
 n=$(wc -l < "$SB/ed.txt" | tr -d ' '); [ "$n" -le 44 ] && ok "editorial on 3 goals is $n lines, within 44" || bad "height law broken: $n"
+echo "── list: empty, parked and finished goals ──"
+"$GS" new "The mail digest reaches every reader on time" --accept "other: checked" >/dev/null 2>&1
+G4=$(python3 -c "import sys;sys.path.insert(0,'$SRC');import goalstore as G;print(G.goal_id('The mail digest reaches every reader on time'))")
+python3 "$V/path.py" --goal "$G4" > "$SB/list-new.txt" 2>&1
+rg -q "NEEDS YOU|Check it and say so" "$SB/list-new.txt" && bad "list: a goal with no rows asks the owner to accept it" || ok "list: a goal with no rows asks the owner nothing"
+rg -q "Write the rows for this goal" "$SB/list-new.txt" && ok "list: a goal with no rows is the agent's to fill" || bad "list: the empty goal vanished"
+python3 "$V/path.py" --json > "$SB/rows.json" 2>&1
+python3 -c "
+import json,sys
+r=json.load(open('$SB/rows.json'))['rows']
+hit=[x for x in r if x['text']=='Rule on the notes-and-asks redesign']
+sys.exit(0 if [x['n'] for x in r]==list(range(1,len(r)+1)) and hit and hit[0]['goal']=='$G1' and hit[0]['row']=='1' and ' %d  Rule on'%hit[0]['n'] in open('$SB/list.txt').read()+' ' else 1)" && ok "list: --json maps a printed number to its goal and row" || bad "list: --json does not map the numbers"
+"$GS" park "$G3" >/dev/null 2>&1
+python3 "$V/path.py" --goal "$G3" > "$SB/list-parked.txt" 2>&1
+rg -q "^ 1  " "$SB/list-parked.txt" && ok "list: a parked goal asked for by name shows its rows" || bad "list: parked rows hidden: $(tr '\n' ' ' < "$SB/list-parked.txt")"
+"$GS" revive "$G3" >/dev/null 2>&1
+"$GS" prove "$G2" a1 --by true >/dev/null 2>&1
+python3 "$V/path.py" --goal "$G2" > "$SB/list-met.txt" 2>&1
+rg -q 'gs met [0-9a-f]+ --by ' "$SB/list-met.txt" && ok "list: the line that closes a goal runs as printed" || bad "list: gs met printed without --by"
 echo "── mutation control ──"
 "$GS" ungate "$G1" 1 >/dev/null 2>&1
 python3 "$V/path.py" --boxed --goal "$G1" > "$SB/mut.txt" 2>&1

@@ -67,6 +67,7 @@ Instructions say what good writing is. Hooks catch the tells that kept slipping 
 | Bare-id clusters | Stop hook, blocks | `#123`, `VER-12`, hashes with no words saying what they are | `scripts/hooks/bare-id-cluster-stop.sh` |
 | Named next work | Stop hook, blocks | "Next I will..." with the work undone | `scripts/hooks/named-next-work-stop.sh` |
 | Unanswerable ask | Stop hook, blocks | An ask the owner can't answer without opening something | `scripts/hooks/owner-ask-content-stop.py` |
+| Hard-to-read pending lists | Stop hook, blocks once | 8 or more rows with two of: no numbers, several tasks in a row, wrapped rows, the owner's rows not first, over 20 rows | `scripts/hooks/list-shape-stop.py` |
 | Hand-drawn task lists | Stop hook, warns | Task table painted by hand instead of `/tasks` | `scripts/hooks/hand-rendered-tasks-stop.sh` |
 | Context claims | Stop hook, warns | "Running low on context" with no measurement | `scripts/hooks/ctx-claim-stop.sh` |
 | Credential asks | Stop hook, blocks | Asking the owner to mint a token without checking first | `scripts/hooks/credential-ask-stop.sh` |

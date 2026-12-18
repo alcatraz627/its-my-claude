@@ -763,7 +763,7 @@ def editorial_card(out, rec, states, share=None):
         para(" ".join(bits), glyph="▶" if burst else "~")
     # the close
     tail = []
-    if state == "met": tail.append(f"Say the word: gs met {rec['id'][:6]}.")
+    if state == "met": tail.append(f"Say the word: gs met {rec['id'][:6]} --by \"owner said so\".")
     elif state == "waiting on you" and not rows: tail.append(f"{plural(len(unproven), 'read').capitalize()} from met. Nothing else is in the way.")
     un = G.unconsumed_notes(rec)
     if un: tail.append(f"{plural(len(un), 'unread note').capitalize()}: gs notes {rec['id'][:6]}.")
@@ -771,3 +771,88 @@ def editorial_card(out, rec, states, share=None):
         blank(); para(" ".join(tail))
     out.w("└" + "─" * (W - 2) + "┘")
     return state
+
+
+# One numbered list, no frames (owner, 2026-12-18: the output was "drowning in a gutter").
+# The owner answers by number, so a number runs through every group and what waits on
+# them comes first. scripts/hooks/list-shape-stop.py holds hand-typed lists to the same shape.
+LIST_W = 100
+GROUP_CAP = {"NEEDS YOU": 8, "AGENT CAN TAKE": 8, "WAITING ON OTHERS": 5, "STALE": 5}
+
+
+def list_groups(goals, st):
+    """Every open row across the goals, as {group: [(goal, text, what to do, row id), ...]} plus what is left out.
+
+    A parked goal is only counted, unless it is the one goal asked about."""
+    out = {name: [] for name in GROUP_CAP}
+    later, parked = [], []
+    for g in goals:
+        states = st[g["id"]]
+        rows = open_rows(g, states)
+        state = goal_state(g, states)
+        unproven = [a for a in g["accept"] if a["status"] != "proven"]
+        if state == "parked" and len(goals) > 1:
+            parked.append((g, len(rows))); continue
+        if state == "not started":
+            out["AGENT CAN TAKE"].append((g, "Write the rows for this goal; it has none yet", "", "")); continue
+        if state == "drifting":
+            asks = [t for t in rows if G.stop_of(t, g) == "you"]
+            left = f"{len(rows)} open" if rows else f"{len(unproven)} left to accept"
+            out["STALE"].append((g, f"{short_name(g['outcome'], 70)}: quiet {int(G.drift(g)[0])} days, {left}" + (f", {len(asks)} on you" if asks else ""), "", ""))
+            continue
+        if state == "met":
+            out["NEEDS YOU"].append((g, "Say it is finished: every row and check is done", f'gs met {g["id"][:6]} --by "owner said so"', ""))
+            continue
+        seg = G.burst_split(g)
+        for t in rows:
+            stop = G.stop_of(t, g)
+            if stop == "you": out["NEEDS YOU"].append((g, t["subject"], t["gate"]["do"], t["id"]))
+            elif states[t["id"]] == "deferred": later.append(t)
+            elif stop in ("seat", "peer"): out["WAITING ON OTHERS"].append((g, t["subject"], stop_reason(t, g), t["id"]))
+            elif seg[t["id"]] == "after": later.append(t)
+            else: out["AGENT CAN TAKE"].append((g, t["subject"], t.get("closure") or "", t["id"]))
+        if not [t for t in rows if G.stop_of(t, g) != "you"]:
+            for a in unproven:
+                ask = ACCEPT_ASK.get(a["kind"], "check it and say so").capitalize()
+                out["NEEDS YOU"].append((g, f"{ask}: {a['text'].split(': ', 1)[-1] if (a.get('source') or '').startswith('callout:') else a['text']}", "", a["id"]))
+    return out, later, parked
+
+
+def list_rows(goals, st):
+    """What each printed number stands for, so an answer like "1 yes, 3 later" finds its goal and row."""
+    numbered, n = [], 0
+    for name, rows in list_groups(goals, st)[0].items():
+        for g, text, do, row in rows[:GROUP_CAP[name]]:
+            n += 1
+            numbered.append({"n": n, "group": name, "goal": g["id"], "row": row, "text": text, "do": do})
+    return numbered
+
+
+def task_list(goals, st, detail=False):
+    """The list as lines of plain text."""
+    groups, later, parked = list_groups(goals, st)
+    lines, n = [], 0
+    for name, rows in groups.items():
+        if not rows: continue
+        if lines: lines.append("")
+        lines.append(f"{name} ({len(rows)})")
+        cap = len(rows) if detail else GROUP_CAP[name]
+        last = None
+        for g, text, do, _row in rows[:cap]:
+            n += 1
+            if len(goals) > 1 and g["id"] != last and name != "STALE":
+                lines.append("    " + short_name(g["outcome"], LIST_W - 5) + ":")
+            last = g["id"]
+            body = wrap(text, LIST_W - 4)
+            if not detail and len(body) > 2: body = [body[0], ellip(body[1] + " " + body[2], LIST_W - 4)]
+            for i, ln in enumerate(body): lines.append(f"{n:>2}  {ln}" if i == 0 else "    " + ln)
+            if do: lines.append("    → " + (do if detail else ellip(do, LIST_W - 6)))
+        if len(rows) > cap: lines.append(f"    and {len(rows) - cap} more: --detail")
+    tail = [f"{len(later)} for later"] if later else []
+    if parked:
+        held = sum(k for _, k in parked)
+        tail.append(f"{len(parked)} parked goal{'s' if len(parked) != 1 else ''}" + (f" with {held} open" if held else ""))
+    unread = sum(len(G.unconsumed_notes(g)) for g in goals)
+    if unread: tail.append(f"{unread} unread note{'s' if unread != 1 else ''}")
+    if tail: lines += ["", " · ".join(tail)]
+    return lines or ["Nothing open."]
