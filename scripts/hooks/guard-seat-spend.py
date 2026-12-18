@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
-"""Asks the owner before one session's sub-agent spend passes a dollar line.
+"""Tells the owner when one session's sub-agent spend passes a dollar line.
 
 Agents add seats one at a time, and each stays under the "over 20 USD, ask" rule, so
 the rule never fires. This hook does the counting: it keeps a running estimate of the
-session's seat spend and holds the dispatch that would pass the line until the owner
-types "approve spend <nonce>". A speed ask or the agent's own price line never counts.
+session's seat spend. Policy `seats.spend_gate` picks what happens at the line. At
+`nudge` (the default) the dispatch goes through and the agent is told to state the
+total to the owner, then the line moves up by one more line. At `block` the dispatch is
+held until the owner types "approve spend <nonce>". At `off` it only counts. A failed
+policy read means nudge, so a gate never leaves a session waiting on an absent owner.
 
 Events, all handled here: PreToolUse on Agent, PreToolUse on Bash (codex-gcc or
-`review-lane.py review`), and UserPromptSubmit (the owner's typed approval). The block is
+`review-lane.py review`), and UserPromptSubmit (the owner's typed approval). A block is
 {"decision":"block","reason":...} like guard-git-push.sh. Any error lets the call through.
 
 Total = an estimate per dispatch (UNIT_USD, by model and effort), replaced by real token
