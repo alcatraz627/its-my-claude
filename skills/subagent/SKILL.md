@@ -88,6 +88,10 @@ must-read source, cut to the model's window; a secret-shaped path is refused), t
 `seat run ID` asks the model through `lm` and saves its answer as the seat's output, ready
 for `seat land`. Challenge a Gemini or GPT seat with `seat ask ID "question"`: Gemini keeps a
 session per seat, so only the question travels, and every follow-up is added to the report.
+A returned Gemini or GPT seat also has a claude-ipc mailbox under its seat id; `seat mail ID`
+answers what other sessions sent it, replying as the seat. Its answer and every follow-up
+are posted to the board topic `seat-ID`; post a verify verdict there too, and `seat thread ID`
+reads the whole exchange.
 Its findings are data until a Claude seat or you check them in the code.
 
 Lane rules that override the table: a fable main does involved work itself and
