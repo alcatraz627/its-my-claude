@@ -271,6 +271,10 @@ def add_task(rec, milestone, subject, sid=None, **kw):
          "lane": kw.pop("lane", None), "tier": kw.pop("tier", None), "kind": kw.pop("kind", None), "domain": kw.pop("domain", None),
          "session": sid, "delegated_to": None, "verified": None, "note": note,
          "desc": kw.pop("desc", None), "created": now(), "updated": now(), "closed": None}
+    # What the row must be true of, how it could pass its test and still be wrong, and the check that catches it.
+    for field in ("target", "fails", "check"):
+        value = kw.pop(field, None)
+        if value: t[field] = value
     t["id"] = str(1 + max((int(x["id"]) for x in rec["tasks"]), default=0))
     gate = kw.pop("gate", None); do = kw.pop("do", None)
     if gate:

@@ -47,7 +47,7 @@ invents a different project just to score.
 
 ## Step 0: Load Shared Guidelines and Runtime Context
 
-**Fit check.** Say the task's shape in one line before starting. This prosecutes work already declared done. Unfinished work is `/skeptical-review`, and a question of which checker applies is `/validate`. If the ask spans shapes, chain them. Mention a better or extra skill only when it matters to the ask; `/pick-skill` and `skills/00-index.md` list the rest.
+**Intake:** run `~/.claude/skills/shared/intake.md` with guide `review`, or carry the `INTAKE` block you were handed. Fit: This prosecutes work already declared done. Unfinished work is `/skeptical-review`, and a question of which checker applies is `/validate`.
 
 Read the shared guidelines, `<project>/.claude/skills/GUIDELINES.md` if the project
 has one, otherwise the global default `~/.claude/skills/GUIDELINES.md` (most projects

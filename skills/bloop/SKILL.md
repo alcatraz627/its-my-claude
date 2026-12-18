@@ -40,12 +40,7 @@ protocol: for the entire duration of this skill run.
 Also read `~/.claude/skills/bloop/runtime-notes.md` for past run history relevant to this
 skill. If it does not exist yet, continue without it.
 
-**Fit check.** Say the task's shape in one line before starting. A one-off fix is done
-inline, a queue of goal rows is `/blitz`, a plan still to be written is `/plan` or
-`/build-change` first, and a review of finished work is `/skeptical-review`. If the ask
-spans shapes, chain them (plan, then this loop, then `/validate`). Mention a better or
-extra skill only when it matters to the ask; `/pick-skill` and `skills/00-index.md`
-list the rest.
+**Intake:** run `~/.claude/skills/shared/intake.md` with guide `change`, or carry the `INTAKE` block you were handed. Fit: A one-off fix is done inline, a queue of goal rows is `/blitz`, a plan still to be written is `/plan` or `/build-change` first, and a review of finished work is `/skeptical-review`.
 
 > Lock reminder: acquire a lock via `lock-file.sh acquire` before every Edit/Write to a
 > shared file, and release it immediately after. Never write to `runtime-notes.md` or any

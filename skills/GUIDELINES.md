@@ -362,6 +362,21 @@ Required sections: project description, tech stack, directory conventions, key g
 
 ---
 
+## Intake: how skills fit together
+
+Before its first real step, every skill runs the five checks in
+`~/.claude/skills/shared/intake.md`: right skill, what they meant, whether the premise
+holds, whether a cheap look would change the plan, ask or assume. They apply even when
+a SKILL.md does not mention them. A one-step ask skips them.
+
+- A skill that takes work from the owner names its guide and its neighbours in Step 0:
+  ``**Intake:** run `~/.claude/skills/shared/intake.md` with guide `<name>`, or carry the
+  `INTAKE` block you were handed. Fit: <when another skill is the better one>.``
+- A skill that hands work on passes the `INTAKE` block with it, so nothing is asked twice.
+- A new kind of work adds a guide to that file, not a page of advice to one skill.
+
+---
+
 ## Preamble Template
 
 Every SKILL.md workflow must begin with this section:
@@ -494,9 +509,10 @@ applies them; `scripts/skill-lint.sh` checks them on every SKILL.md write):
 4. **Frontmatter uses the real field names** (§8) with `user-invocable`, a capped description, and `Agent` not `Task` in `allowed-tools`.
 5. **Absolute paths only.** Global skills write to `~/.claude/skills/<name>/`; a relative `.claude/skills/...` resolves one level too deep when CWD is the gcc and `block-nested-claude.sh` refuses it.
 6. **Carry a `## Validation` rubric**: what to check and how, suited to what this skill's efficacy actually is (context retention, prose and structure, useful ratio, ...). A rubric, not worked examples: the agent over-indexes on examples (owner, 2026-08-19).
-7. **End with the two ledger steps**: a runtime note (§7) and `bash ~/.claude/scripts/skill-log.sh record <name> ...`, so the skill has an efficacy trail.
-8. **Regenerate the index** after writing: `bash ~/.claude/scripts/skills-index.sh`.
-9. **Run Prettier** on every file written or modified during the run: `npx prettier --write <filepath>`.
+7. **Name the intake guide** in Step 0 when the skill takes work from the owner (see Intake above); `scripts/tests/skill-refs.test.sh` checks that the guide exists.
+8. **End with the two ledger steps**: a runtime note (§7) and `bash ~/.claude/scripts/skill-log.sh record <name> ...`, so the skill has an efficacy trail.
+9. **Regenerate the index** after writing: `bash ~/.claude/scripts/skills-index.sh`.
+10. **Run Prettier** on every file written or modified during the run: `npx prettier --write <filepath>`.
 
 A USAGE.md is optional; nothing routes on it. Do not write one unless the skill has a
 real quick-reference need.

@@ -1,9 +1,9 @@
 ---
 name: blitz
-description: Works a goal's rows one after another until none is agent-ready. Specs each row's test while building it, sends build-shaped rows through /bloop, parks a stuck row after 2 tries or 30 min, then tests the whole run and asks the owner once. Not for one change (/bloop).
+description: Turns a messy ask or several checkpoints into rows, or takes a goal's rows, and works them until none is agent-ready. Names each row's target and how it could fail, parks a stuck row, tests the whole run, asks the owner once. Not for one change (/bloop).
 allowed-tools: Read, Write, Edit, Bash, Glob, Grep, Agent, Skill
 user-invocable: true
-argument-hint: "[goal id] | off | status"
+argument-hint: "[goal id | rough ask | checkpoint files] | off | status"
 ---
 
 ## Brief
@@ -40,6 +40,7 @@ the owner arms; arm it beside a blitz that will run unattended.
 ```
 /blitz              # drive this session's linked goal
 /blitz <goal id>    # drive the goal the owner named
+/blitz <ask>        # a rough ask, a paste or checkpoint files: make the rows, then drive them
 /blitz status       # where the run stands
 /blitz off          # pause: the Stop hook stands down, rows stay as they are
 ```
@@ -51,18 +52,35 @@ the owner arms; arm it beside a blitz that will run unattended.
 Read `~/.claude/skills/GUIDELINES.md` and apply it for this run. Read
 `~/.claude/skills/blitz/runtime-notes.md` if it exists.
 
-**Fit check.** Say the task's shape in one line before starting. One change is `/bloop`,
-an unplanned or unclear goal needs `/plan` first, and a goal with no rows is not a queue.
-If the ask spans shapes, chain them (plan, then this queue, then `/validate`). Mention a
-better or extra skill only when it matters to the ask; `/pick-skill` and
-`skills/00-index.md` list the rest.
+**Intake:** run `~/.claude/skills/shared/intake.md` with guide `queue`, or carry the `INTAKE` block you were handed. Fit: One change is `/bloop`, and a goal nobody can picture yet needs `/plan` first.
+
+## Make the rows
+
+Only when the input is an ask and not a goal with rows. Under three asks, skip this
+and do the work.
+
+1. Run the shared intake with guide `queue`. It gives each ask the owner's words, what
+   already exists, the target, how it could fail, its size, and what is the owner's.
+2. File the goal: `gs new "<what is true when all of it is done>" --accept "…"`.
+3. File each row in the order they depend on each other:
+
+   ```bash
+   gs task <goal> <mN> "<the ask, plain>" --target "<what you would look at>" \
+     --fails "<how it could pass its test and still be wrong>" --check "<what catches it>" \
+     [--blocked-by <id>] [--gate "USER: <only they can say>" --do "<your drafted answer>"]
+   ```
+
+   `--fails` repeats. Leave it out when nothing beyond the test comes to mind: a padded
+   line is worse than none, because `gs close` asks for an answer to each.
+4. Show the list once, as `/tasks` prints it, and turn the drive on in the same turn. It
+   is not an approval step.
 
 ## Phase 1: Turn on
 
-1. Name the goal. It is the session's linked goal, or the one the owner named.
-   Filing a goal is fine (`gs new`), arming one is the owner's move: never
-   `gs link` in their name. If there is no goal and the owner named none, offer
-   one paste line and stop there; there is no queue to drive.
+1. Name the goal: the one you just filed, the session's linked goal, or the one the
+   owner named. Filing a goal is fine (`gs new`), arming one is the owner's move: never
+   `gs link` in their name; `queue-run.sh on --goal <id>` drives it without that. With
+   no goal and no ask, offer one paste line and stop there; there is no queue to drive.
 2. Make the session notes and Task list current, then run
    `bash ~/.claude/scripts/goals/queue-run.sh on [--goal <id>]`. It records the
    drive, which arms the Stop hook for this session, and opts the session into
@@ -96,7 +114,9 @@ Repeat until `queue-run.sh next` exits 1.
      --do "<your drafted answer>"` and take the next row. Nothing is asked
      mid-run.
 4. **Close with the proof.** `gs close <goal> <id> --by "<the test that ran and
-   what it printed>"`. A row whose check did not run stays open.
+   what it printed>"`, with one `--covered "<what ruled it out>"` for each way the row
+   said it could fail. Look at the row's target itself before closing it. A row whose
+   check did not run stays open.
 5. **No speed trade.** Testing and review are never skipped to move faster.
    When the budget is short, the row is parked untested, never closed untested.
 6. **Park when the budget is spent.** Two attempts or 30 minutes, whichever

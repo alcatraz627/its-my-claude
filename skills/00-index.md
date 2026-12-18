@@ -10,7 +10,7 @@ related:
   - rules/00-index.md
 tier: 2
 category: skills
-updated: 2026-12-16
+updated: 2026-12-19
 stale_after_days: 365
 ---
 
@@ -25,7 +25,7 @@ The **Invoke** column: `yes` = user `/name` and model auto-invoke both allowed �
 `user-only` = `disable-model-invocation: true`, the user must type it ·
 `bg` = `user-invocable: false`, background knowledge, not in the `/` menu.
 
-Regenerated 2026-12-16 11:46.
+Regenerated 2026-12-19 00:42.
 
 | Skill | Invoke | Gist |
 |-------|--------|------|
@@ -38,7 +38,7 @@ Regenerated 2026-12-16 11:46.
 | `backlog-triage` | yes | Review the triaged gcc improvement backlog (PROMOTE, WATCH, DROP-REVIEW from backlog-consolidate.py) and decide it on one decision page, then apply the promote and … |
 | `banner` | yes | A custom terminal banner is wanted. Prompts for title, sections and theme and renders aligned output. Not for the daily banner (use banner-fun). |
 | `banner-fun` | yes | Render a daily fun terminal banner with weather, quote, moon phase, and code riddle. Use for the daily fun banner, not dev metrics, which live in the statusline. |
-| `blitz` | yes | Works a goal's rows one after another until none is agent-ready. Specs each row's test while building it, sends build-shaped rows through /bloop, parks a stuck row after … |
+| `blitz` | yes | Turns a messy ask or several checkpoints into rows, or takes a goal's rows, and works them until none is agent-ready. Names each row's target and how it could fail, … |
 | `bloop` | yes | Drives a build through plan, build, self-review, an adversarial validation gate, fix and docs. Produces the change, a persisted validator report and updated docs. Use … |
 | `build-change` | yes | Plans a non-UI change and produces an execution plan whose every clause has a command, a file:line, or a named artifact behind it. Classifies the change, states problems … |
 | `build-ui` | yes | Plans a page-level UI build or renovation and produces an execution plan whose every clause has a command, a file:line, or a named artifact behind it. Classifies the … |
@@ -86,6 +86,7 @@ Regenerated 2026-12-16 11:46.
 | `plan` | yes | Routes a planning request to the instrument that fits it, by naming which of six needs the request actually has, and refuses to plan a change to something that already … |
 | `plugs` | yes | User asks what is plugged in, injected or muted at session start, per turn, compact or end. Renders live plug status. Not for editing hooks. |
 | `pr-description` | yes | Writing a PR description or body. Builds the behavioral inventory from the actual diff, then drafts a file to paste. Never runs gh pr create. Not for commit messages. |
+| `pr-scour` | yes | A pull request too big for the bot review (past about 40 files or 3,000 lines) gets a fuller check before review. Prices the run first, then reads its screens, copy and … |
 | `preference-graduation` | user-only | Harvesting recurring preferences from atone, affirm, notes and checkpoints. Dedupes and files each signal to a glossary term, memory or rule after confirmation. Not for … |
 | `probe` | yes | A fix did not work or a cause is still a guess. Isolates the mechanism with a runnable probe before any fix. Not for defects whose cause is already confirmed. |
 | `pyramid-sweep` | yes | Runs a pyramid-of-intelligence corpus sweep that mines a large transcript corpus for candidate items with cheap mechanical passes, then refines through progressively … |
@@ -100,7 +101,7 @@ Regenerated 2026-12-16 11:46.
 | `session-stats` | yes | Asked for session cost, tokens, tools, rate limits or context usage. Renders a full analytics report. Not for project or code metrics. |
 | `skeptical-review` | yes | Skeptically reviews the code changed this session by forking a fresh adversarial reviewer that grounds every finding in the actual tree, surrounding context, sibling … |
 | `ste-writing` | yes | Rewrites docs, READMEs, PR descriptions, error messages, release notes, runbooks and hook text into plain Simplified Technical English, strict for procedures and errors, … |
-| `subagent` | yes | Takes one sub-agent dispatch from decision to verified return: inline vs one seat vs fleet, a price line, lane and model, a seated brief, then waiting, landing and … |
+| `subagent` | yes | Takes one sub-agent dispatch from decision to verified return: inline vs one seat vs fleet, a priced setup card shown to or approved by the owner, lane and model, a … |
 | `summarize-changes` | yes | A changelog of recent work is wanted by time, topic or source. Reads git, WAL, checkpoints, notes and the code itself. Not for PR bodies (use pr-description). |
 | `svg` | yes | Vector graphic wanted (icon, logo, diagram, favicon) or an SVG to clean up. Writes the SVG, render-checks it, runs svgo. Not for raster images (use generate-image). |
 | `tag` | user-only | Something worth keeping (rule, convention, term, note) must be filed in ~/.claude at its right home. Updates indices, promotes to CLAUDE.md only when tiers justify. Not … |

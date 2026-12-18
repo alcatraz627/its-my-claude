@@ -19,7 +19,7 @@ It emits one plan. When the owner asked for the change itself, the build follows
 
 ## Step 0: Load shared guidelines and runtime context
 
-**Fit check.** Say the task's shape in one line before starting. A page or screen is `/build-ui`, a one-line fix is done inline, and an unsettled approach is `/plan` first. If the ask spans shapes, chain them. Mention a better or extra skill only when it matters to the ask; `/pick-skill` and `skills/00-index.md` list the rest.
+**Intake:** run `~/.claude/skills/shared/intake.md` with guide `change`, or carry the `INTAKE` block you were handed. Fit: A page or screen is `/build-ui`, a one-line fix is done inline, and an unsettled approach is `/plan` first.
 
 Read `~/.claude/skills/GUIDELINES.md` and apply it for the run. Read
 `~/.claude/skills/build-change/runtime-notes.md` if it exists.

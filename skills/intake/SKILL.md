@@ -10,41 +10,26 @@ metadata:
 
 ## Brief
 
-The account's largest mistake cluster is acting on the words instead of the goal
-(literal-request-over-intent, 17x; dense-briefing, 11x). This skill is the pause
-that prevents it: four questions answered in a fixed order before the first tool
-call of real work. It generalizes the intent seat that /create-skill runs on drafts
-to any request. It is a checklist, not a conversation; most runs end in six lines
-and no question to the owner.
+The pause before work that stops the right work landing on the wrong target. The
+checks live in `~/.claude/skills/shared/intake.md`, which every skill reads, so this
+door and the skills never disagree. Use it when no skill is running yet, or when the
+last answer missed. Most runs end in six lines and no question.
 
 ## Step 0
 
-Read `~/.claude/skills/GUIDELINES.md` and the `## intake:` entries in
-`~/.claude/skills/runtime-notes.md`. The seven literal-request shapes live in
-`~/.claude/rules/literal-request-over-intent.md`; scan the tells, not the essays.
+Read `~/.claude/skills/GUIDELINES.md`, `~/.claude/skills/shared/intake.md`, and the
+`## intake:` entries in `~/.claude/skills/runtime-notes.md`. The shapes a misread
+takes are in `~/.claude/rules/literal-request-over-intent.md`; scan the tells.
 
-## The four questions, in order
+## Run it
 
-1. **Goal.** One sentence: what changes in the world when this is done, in the
-   owner's terms, not the artifact's. If the request is a complaint, the goal is a
-   diagnosis and fix, never a menu of options.
-2. **Sample or spec.** For each named string, instance, or example: does it stand
-   for a class? Name the class you will serve. The escape hatch is theirs, not
-   yours: "exactly this" or a repeat after pushback makes the literal binding.
-3. **Scope ceiling.** What the request does NOT authorize: adjacent improvements,
-   infra, rebuilds of things that work. One line. The ceiling holds even when the
-   goal reading is wide.
-4. **Register.** What shape the answer should take: a one-line answer, a table, a
-   built thing, a document. A two-line question gets a two-line answer; a briefing
-   is a choice the owner makes, not a default. Check the ask for tokens a stranger
-   could not resolve and gloss them.
+1. Pick the guide for the kind of work: `queue`, `change`, `screen`, `review`,
+   `question` or `writing`. None fits: the five default checks alone are enough.
+2. Run the checks in order and write the `INTAKE` block.
+3. If check 1 named a better skill, start it with the block. Otherwise start the work,
+   in the same turn.
 
-Then, exactly one of:
-
-- **Readings converge**: state the four answers in at most six lines and start.
-- **Readings diverge materially** (different work products, not different
-  phrasings): one line naming both readings and the one you will take unless
-  redirected. Keep working on everything the divergence does not touch.
+When the last answer missed, say first which line of the block it got wrong.
 
 ## When a seat is worth it
 

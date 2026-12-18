@@ -8,12 +8,13 @@
   gs prove <g> <aN> --by "<instrument>" mark an acceptance row proven, naming what proved it
   gs milestone <g> "<state>"            a STATE, true or false after "Right now,"; at least three letters
   gs task <g> <mN> "<subject>" [--gate "USER: …" --do "…"] [--lane L] [--tier T] [--kind K] [--blocked-by 3,4] [--note "…"] [--desc "…"]
+          [--target "…"] [--fails "…"]… [--check "…"]   what you would look at to call it done; how it could pass and still be wrong; the check that catches it
   gs start|review|defer|ready <g> <id>  move a row (active · review · deferred · ready)
   gs delegate <g> <id> --to <agent>     hand a row to a seat; `gs ready` takes it back
   gs gate <g> <id> "USER: …" --do "…"   put a row on the owner; `gs ungate <g> <id>` clears it
   gs closure <g> <id> "<why>" [--clear] mark closure pain: the known finalization hassle (deploy, migration,
                                         review round, smoke check) the agent must make space for, never skip
-  gs close <g> <id> --by "<instrument>" done, naming the proof (true = ran it, prod = seen live, false = nothing did)
+  gs close <g> <id> --by "<instrument>" [--covered "…"]… done, naming the proof, and what covered each --fails line (true = ran it, prod = seen live, false = nothing did)
   gs met <g> --by "<instrument>"        refuses while rows are open or acceptance is unproven; archives
   gs fold <g> <src> into <dst>          move a milestone's rows (mN) or one row (#N) under another milestone; the empty milestone goes
   gs drop <g> [<mN>|<id>] --why "…"     drop a goal, a milestone (and its rows), or a row
@@ -95,7 +96,8 @@ def cmd_task(a):
     bb = [x.strip() for x in a.blocked_by.split(",")] if a.blocked_by else []
     try:
         t = G.add_task(rec, a.milestone, a.subject, SID or None, gate=a.gate, do=a.do, lane=a.lane,
-                       tier=a.tier, kind=a.kind, domain=a.domain, blocked_by=bb, note=a.note, desc=a.desc)
+                       tier=a.tier, kind=a.kind, domain=a.domain, blocked_by=bb, note=a.note, desc=a.desc,
+                       target=a.target, fails=a.fails, check=a.check)
         G.save(rec)
     except G.GoalError as e: die(str(e))
     say(rec, f"#{t['id']} under {t['milestone']}: {t['subject']}  [{G.effective_state(t, rec)}]")
@@ -115,7 +117,13 @@ def _move(a, state, by=None, to=None):
 
 def cmd_close(a):
     if not a.by.strip(): die("--by names the instrument (true = ran it, prod = seen live, false = nothing did, plus why)")
-    _move(a, "done", by=a.by)
+    try: t = G._find(g_of(a.goal)["tasks"], a.id, "task")
+    except G.GoalError as e: die(str(e))
+    fails, covered = t.get("fails") or [], [c.strip() for c in a.covered or [] if c.strip()]
+    if len(covered) < len(fails):
+        die(f"#{t['id']} names {len(fails)} way(s) it could pass its test and still be wrong; say what covered each, "
+            "one --covered per line, in this order:\n  " + "\n  ".join(fails))
+    _move(a, "done", by=" · ".join([a.by] + covered[:len(fails)]))
 
 
 def cmd_gate(a):
@@ -305,6 +313,10 @@ def cmd_show(a):
             st = G.effective_state(t, rec)
             extra = f"  » {t['gate']['do']}" if t.get("gate") else ""
             print(f"      #{t['id']:<3} {st:<10} {t['subject']}{extra}")
+            if t["state"] == "done": continue
+            if t.get("target"): print(f"           target   {t['target']}")
+            for f in t.get("fails") or []: print(f"           fails if {f}")
+            if t.get("check"): print(f"           check    {t['check']}")
     for n in G.unconsumed_notes(rec): print(f"  📝 {n['on']}: {n['text']}")
     c = G.containment(rec)
     print("  " + ("MAY CLOSE: nothing stands between here and met" if not c else "to met: " + " · ".join(c)))
@@ -327,14 +339,15 @@ def main():
     s = sub.add_parser("prove"); s.add_argument("goal"); s.add_argument("aid"); s.add_argument("--by", required=True)
     s = sub.add_parser("milestone"); s.add_argument("goal"); s.add_argument("name"); s.add_argument("--emoji")
     s = sub.add_parser("task"); s.add_argument("goal"); s.add_argument("milestone"); s.add_argument("subject")
-    for f in ("--gate", "--do", "--lane", "--tier", "--kind", "--domain", "--blocked-by", "--note", "--desc"): s.add_argument(f)
+    for f in ("--gate", "--do", "--lane", "--tier", "--kind", "--domain", "--blocked-by", "--note", "--desc", "--target", "--check"): s.add_argument(f)
+    s.add_argument("--fails", action="append")
     for name in ("start", "review", "defer", "ready"):
         s = sub.add_parser(name); s.add_argument("goal"); s.add_argument("id")
     s = sub.add_parser("delegate"); s.add_argument("goal"); s.add_argument("id"); s.add_argument("--to", required=True)
     s = sub.add_parser("gate"); s.add_argument("goal"); s.add_argument("id"); s.add_argument("text"); s.add_argument("--do", required=True)
     s = sub.add_parser("ungate"); s.add_argument("goal"); s.add_argument("id")
     s = sub.add_parser("closure"); s.add_argument("goal"); s.add_argument("id"); s.add_argument("why", nargs="?"); s.add_argument("--clear", action="store_true")
-    s = sub.add_parser("close"); s.add_argument("goal"); s.add_argument("id"); s.add_argument("--by", required=True)
+    s = sub.add_parser("close"); s.add_argument("goal"); s.add_argument("id"); s.add_argument("--by", required=True); s.add_argument("--covered", action="append")
     s = sub.add_parser("met"); s.add_argument("goal"); s.add_argument("--by", required=True)
     s = sub.add_parser("fold"); s.add_argument("goal"); s.add_argument("src"); s.add_argument("into_"); s.add_argument("dst")
     s = sub.add_parser("drop"); s.add_argument("goal"); s.add_argument("target", nargs="?"); s.add_argument("--why", required=True)

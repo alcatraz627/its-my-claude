@@ -227,6 +227,9 @@ def cmd_next(a):
     tail = "   · second pass after a park" if ev_kind == "retry" else ""
     print(line(t, f"{tail}   · attempt 1 of {BUDGET_ATTEMPTS}, {BUDGET_MINUTES} min"))
     if t.get("desc"): print(f"   {t['desc']}")
+    if t.get("target"): print(f"   target   {t['target']}")
+    for f in t.get("fails") or []: print(f"   fails if {f}")
+    if t.get("check"): print(f"   check    {t['check']}")
     if t.get("note"): print(f"   note: {t['note']}")
 
 

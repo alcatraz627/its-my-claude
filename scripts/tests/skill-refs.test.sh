@@ -77,5 +77,15 @@ must_absent "deadline arms wake" '\*\*Arm `/wake`\*\*' "$R/skills/deadline/SKILL
 must_present "bloop validator one-command clause" 'run one command per Bash call' "$R/skills/bloop/SKILL.md"
 if rg -U -q 'Before anything else here, `test -f` the validator file from Phase 4\.4[\s\S]{0,200}Close the loop legibly' "$R/skills/bloop/SKILL.md"; then ok; else bad "bloop Phase 6 lacks the validator-file self-check before Close the loop"; fi
 
+# The shared intake: a skill that names a guide names one that exists, and nobody keeps the old wording.
+while IFS=: read -r f _ guide; do
+  guide=$(printf '%s' "$guide" | sed -E 's/.*guide `([a-z]+)`.*/\1/')
+  if rg -q "^### $guide\$" "$R/skills/shared/intake.md"; then ok; else bad "intake guide '$guide' named in $f does not exist"; fi
+done < <(rg -n '^\*\*Intake:\*\*' "$R"/skills/*/SKILL.md)
+for s in blitz bloop plan build-change build-ui skeptical-review adversarial-review; do
+  must_present "intake line in $s" '^\*\*Intake:\*\*.*shared/intake\.md.*guide `[a-z]+`' "$R/skills/$s/SKILL.md"
+done
+must_absent "old fit-check wording" '^\*\*Fit check\.\*\*' "$R"/skills/*/SKILL.md
+
 echo "skill-refs: pass=$pass fail=$fail"
 [ "$fail" -eq 0 ]

@@ -157,5 +157,23 @@ if "$GS" met "$G3" --by x >/dev/null 2>&1; then ok "MUTATION: with the acceptanc
 else bad "MUTATION: met still refused with the guard removed; the test above is not testing the guard"; fi
 cp -f "$SB/gs.bak" "$HOME/.claude/scripts/goals/goalstore.py"
 
+echo "── what a row must be true of ──"
+"$GS" new "Intake rows say how they could fail" --accept "other: x" >/dev/null 2>&1
+g=$(python3 -c "import json,glob;print([json.load(open(f))['id'] for f in glob.glob('$HOME/.claude/goals/by-id/*.json') if 'could fail' in json.load(open(f))['outcome']][0])")
+"$GS" milestone "$g" "The rows carry their own checks" >/dev/null 2>&1
+"$GS" task "$g" m1 "Send dear setups to the owner" --target "a setup over 20 dollars shows a card" \
+  --fails "the card never times out" --fails "the default is the dear one" --check "seat.test.py" >/dev/null 2>&1
+"$GS" show "$g" > "$SB/out" 2>&1
+rg -q "a setup over 20 dollars" "$SB/out" && rg -q "never times out" "$SB/out" && ok "a row shows its target and how it could fail" || bad "target or failure lines missing: $(cat "$SB/out")"
+if "$GS" close "$g" 1 --by "tests pass" >/dev/null 2>"$SB/err"; then bad "closed with its failure lines unanswered"
+else rg -q "never times out" "$SB/err" && ok "refuses to close until each way it could fail is answered" || bad "wrong refusal: $(cat "$SB/err")"; fi
+if "$GS" close "$g" 1 --by "tests pass" --covered "card: row 4" >/dev/null 2>&1; then bad "closed with one of two failure lines answered"
+else ok "one answer for two failure lines is not enough"; fi
+"$GS" close "$g" 1 --by "tests pass" --covered "ends after 20 min, seat.test.py row 4" --covered "past 50 the default is cheaper, row 7" >/dev/null 2>&1 \
+  && ok "closes once each failure line has an answer" || bad "refused a complete close"
+"$GS" task "$g" m1 "A row with no failure lines" >/dev/null 2>&1
+"$GS" close "$g" 2 --by "ran it" >/dev/null 2>&1 && ok "a row with no failure lines closes as before" || bad "a plain row was refused"
+"$GS" drop "$g" --why "test goal" >/dev/null 2>&1
+
 echo "---- pass=$pass fail=$fail"
 [ "$fail" -eq 0 ]
