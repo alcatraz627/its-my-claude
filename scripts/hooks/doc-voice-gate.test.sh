@@ -59,6 +59,11 @@ expect "but a page moved wholesale into Sources is called out" "outweighs the pa
 # The wall of text: DIRECTIONS.md as the owner called it a wall, and as rewritten.
 cp "$WALL/directions-wall.md" "$T/docs/plan/DIRECTIONS.md"
 expect "the wall version is called a wall of text" "wall of text" "$(run "$T/docs/plan/DIRECTIONS.md" s9)"
+# A paragraph that opens with an autolink or an inline tag is prose; a one-line comment hides only itself.
+awk 'BEGIN{b=1} /^$/{b=1; print; next} {if(b) printf "<https://example.com/x> <kbd>K</kbd> "; b=0; print}' "$WALL/directions-wall.md" > "$T/docs/plan/autolink.md"
+expect "a paragraph opening with an autolink or inline tag is still prose" "wall of text" "$(run "$T/docs/plan/autolink.md" s9a)"
+awk 'BEGIN{b=1} /^$/{b=1; print; next} {if(b) print "<!-- note -->"; b=0; print}' "$WALL/directions-wall.md" > "$T/docs/plan/comment.md"
+expect "a one-line comment above a paragraph does not hide the paragraph" "wall of text" "$(run "$T/docs/plan/comment.md" s9b)"
 cp "$WALL/directions-plain.md" "$T/docs/plan/plain-directions.md"
 expect "its rewrite is quiet" silent "$(run "$T/docs/plan/plain-directions.md" s8)"
 
@@ -208,6 +213,9 @@ expect "agent codes in running text are called out on their own" "agent codes" "
 expect "and a new doc failing only on shape holds the turn" '"decision": "block"' "$(stop q10 'Wrote the status page.')"
 printf '| id | what |\n|---|---|\n| A1 | x |\n| A2 | y |\n| A3 | z |\n| A4 | w |\n| A5 | v |\n| A6 | u |\n| A7 | t |\n| A8 | s |\n| A9 | r |\n| A10 | q |\n| A11 | p |\n' > "$T/docs/plan/idcol.md"
 expect "codes in a table's id column are fine" silent "$(run "$T/docs/plan/idcol.md" q11)"
+# Version labels are names a reader knows, not agent codes (logger-crab's README, 2026-12-18).
+{ printf 'Roadmap.\n\n'; for i in 1 2 3 4; do printf 'V1 ships first, V1.5 adds alerts, V2 adds search and V3 adds billing.\n\n'; done; } > "$T/docs/plan/versions.md"
+expect "version labels like V1 and V1.5 are not agent codes" silent "$(run "$T/docs/plan/versions.md" q11v)"
 L='When a seller uploads a file the importer reads every column and maps it to a field and then checks the values against the catalog and then writes the rows it trusts and holds back the rest for review by a person.'
 printf 'Intro.\n\n%s\n\n%s\n\n%s\n\n%s\n' "$L" "$L" "$L" "$L" > "$T/docs/plan/longs.md"
 expect "a run of very long sentences is called out" "run past 40 words" "$(run "$T/docs/plan/longs.md" q12)"

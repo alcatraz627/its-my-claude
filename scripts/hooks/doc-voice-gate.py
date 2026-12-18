@@ -154,13 +154,15 @@ KNOWN_TOKENS = {"S3", "EC2", "P50", "P90", "P95", "P99", "UTF-8", "UTF-16", "SHA
 CODE_EXT = (r"(?:py|pyi|ts|tsx|js|jsx|mjs|cjs|go|rs|rb|java|kt|swift|c|h|cc|cpp|hpp|cs|php|sh|bash|zsh|sql|"
             r"ya?ml|json|toml|md|mdx|html|css|scss|vue|svelte|tf|lua|ex|exs)")
 _ID = re.compile(r"\b[A-Z]{2,5}-\d{1,4}\b|\b[A-Z]\d{1,2}[a-z]?\b(?=[\s,.;:)\]|])")
+# A version label (V1, V2, and V1 of V1.5) names a release, which every reader knows.
+_VERSION = re.compile(r"V\d{1,2}$")
 
 
 class _Ids:
-    """The internal-id pattern, minus tokens a reader already knows (S3, P95, UTF-8)."""
+    """The internal-id pattern, minus tokens a reader already knows (S3, P95, UTF-8, V1)."""
 
     def findall(self, text):
-        return [t for t in _ID.findall(text) if t.upper() not in KNOWN_TOKENS]
+        return [t for t in _ID.findall(text) if t.upper() not in KNOWN_TOKENS and not _VERSION.match(t)]
 
 
 SIGNALS = {
@@ -188,8 +190,13 @@ TAIL = re.compile(r"^#{1,6}\s*(sources|references|appendix|evidence)\b", re.IGNO
 # A fence may be indented under a list item and may use tildes, as in readability_core.
 FENCE = re.compile(r"^[ \t]*(```|~~~).*?^[ \t]*\1", re.DOTALL | re.MULTILINE)
 # A raw HTML block (badges, a centred logo, an inline SVG) runs from a line that opens
-# with a tag or comment to the next blank line. It is markup, not prose.
-HTML_BLOCK = re.compile(r"^[ \t]*<(?:[A-Za-z/]|!--)[^\n]*(?:\n(?![ \t]*\n)[^\n]*)*", re.MULTILINE)
+# with a tag to the next blank line, and a comment ends where it closes. Both are markup.
+# A line that opens with an autolink (<https://…>) or an inline tag (<kbd>, <strong>) is prose.
+INLINE_TAGS = r"abbr|b|code|del|em|i|ins|kbd|mark|q|s|samp|small|span|strong|sub|sup|u|var"
+HTML_COMMENT = re.compile(r"^[ \t]*<!--.*?-->[^\n]*", re.DOTALL | re.MULTILINE)
+HTML_BLOCK = re.compile(
+    r"^[ \t]*<(?!(?:%s)\b)(?:[A-Za-z][\w-]*[\s/>]|/[A-Za-z])[^\n]*(?:\n(?![ \t]*\n)[^\n]*)*" % INLINE_TAGS,
+    re.MULTILINE)
 SEPARATOR_CELL = re.compile(r"^:?-+:?$")
 SKIP_NAME = re.compile(r"changelog|(^|[-_/])rca([-_./]|$)|(^|[-_/])adr([-_./]|$)", re.IGNORECASE)
 LIST_ITEM = re.compile(r"[-*+]\s|\d+[.)]\s|>\s?")
@@ -362,6 +369,7 @@ def body_of(text, keep_tail=False):
     Sources section, which is the right home for ids and file:line (keep_tail=True keeps it)."""
     text = FRONT.sub("", text, count=1)
     text = FENCE.sub("", text)
+    text = HTML_COMMENT.sub("", text)
     text = HTML_BLOCK.sub("", text)
     if keep_tail:
         return text
