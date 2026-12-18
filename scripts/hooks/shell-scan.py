@@ -10,6 +10,7 @@ hook can fall back to its own matching):
     shell-scan.py push    one line per `cd DIR` and per `git [-C DIR] push ARGS`
     shell-scan.py rm      one line naming each deletion found (rm, unlink, find -delete)
     shell-scan.py gh      one line per `gh ARGS` command
+    shell-scan.py empty-pr   `yes` when all it posts is a pull request with no description
 
 As a library: `scan_commands(cmd)` returns argv lists, `exec_texts(cmd)` the
 text that a wrapper (bash -c, eval, ssh, a heredoc fed to a shell) would run.
@@ -70,12 +71,39 @@ def gh_lines(cmd):
     return [" ".join(a) for a in scan_commands(cmd) if a[0] == "gh"]
 
 
+def empty_pr(cmd):
+    """True when the only thing this command posts to GitHub is a pull request with no description."""
+    opened = 0
+    for argv in scan_commands(cmd):
+        if argv[0] != "gh" or argv[1:2] == ["api"]:
+            if argv[0] == "gh":
+                return False
+            continue
+        if argv[1:3] != ["pr", "create"]:
+            if argv[2:3] and argv[2] in ("comment", "create", "edit", "review"):
+                return False
+            continue
+        bodies = []
+        for i, a in enumerate(argv):
+            if a in ("--body", "-b"):
+                bodies.append(argv[i + 1] if i + 1 < len(argv) else "?")
+            elif a.startswith("--body="):
+                bodies.append(a[len("--body="):])
+            elif a.startswith(("--body-file", "-F", "-b", "--fill", "--template", "-T")):
+                return False
+        if not bodies or any(b.strip() for b in bodies):
+            return False
+        opened += 1
+    return opened > 0
+
+
 def main():
     mode = sys.argv[1] if len(sys.argv) > 1 else ""
     cmd = sys.stdin.read()
-    fn = {"push": push_lines, "rm": rm_hits, "gh": gh_lines}.get(mode)
+    fn = {"push": push_lines, "rm": rm_hits, "gh": gh_lines,
+          "empty-pr": lambda c: ["yes"] if empty_pr(c) else []}.get(mode)
     if fn is None:
-        print("usage: shell-scan.py push|rm|gh < command", file=sys.stderr)
+        print("usage: shell-scan.py push|rm|gh|empty-pr < command", file=sys.stderr)
         return 2
     for line in fn(cmd):
         print(line)

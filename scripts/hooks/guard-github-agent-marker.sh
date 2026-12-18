@@ -18,7 +18,7 @@
 # banned by guard-commit-signature.sh.
 #
 # NO BYPASS BY DESIGN. The owner asked for no mute file, so this guard has
-# none; nothing is posted without the marker.
+# none; no text is posted without the marker.
 set -u
 
 MARKER_HEAD="Generated via a 🤖 on @"
@@ -64,6 +64,8 @@ if printf '%s' "$gh_cmd" | grep -qE 'gh api' \
    && printf '%s' "$gh_cmd" | grep -qE '(comments|reviews)' \
    && printf '%s' "$gh_cmd" | grep -qE '(-X|--method) *(POST|PATCH|PUT)|-F +body|-f +body|--field +body|--raw-field +body'; then posts=1; fi
 [ "$posts" = "1" ] || exit 0
+# A pull request opened with no description has no agent-written text to attribute (owner, 2026-12-19).
+case "$tool" in mcp__*) ;; *) [ "$(printf '%s' "$cmd" | python3 "$SHELL_SCAN" empty-pr 2>/dev/null)" = yes ] && exit 0 ;; esac
 
 # Body text = the inline command plus every readable file it names as a body source.
 body="$cmd"

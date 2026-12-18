@@ -33,6 +33,17 @@ text\""
 blocked "gh pr comment 12 --body \"$OLD_MARKER
 text\""
 
+# A pull request opened with no description has no text to attribute
+allowed 'gh pr create --title t --body ""'
+allowed "gh pr create --title t --body=''"
+allowed 'gh pr create --title t -b ""'
+blocked 'gh pr create --title t --body "" && gh pr comment 1 --body hi'
+blocked 'gh pr create --title t --body "" --body "text"'
+blocked 'gh pr create --title t --body "$(cat notes.md)"'
+blocked 'gh pr create --title t --body "$BODY"'
+blocked 'gh pr create --title t --body "" --body-file notes.md'
+blocked 'gh pr comment 12 --body ""'
+
 # Reads and non-comment gh commands pass
 allowed 'gh pr view 12'
 allowed 'gh api repos/o/r/pulls/1'
