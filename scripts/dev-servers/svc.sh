@@ -371,6 +371,8 @@ svc: stop pm2 services nobody is using
   svc need <name>            a database an agent is about to use (redis, postgresql@17):
                              start it if down; it stops after svc.brew_idle_hours unused
   svc brew [--json]          those databases: running, connections, time unused, hold
+  svc pi route|status|up|down|need [name]   the same on the Pi: by its tailnet name,
+                             else csync's ssh; runs svc there, or PM2 if svc is absent
   svc down <name>            stop now
   svc hold <name> <len> <why>   keep it up for dedicated work: 30m, 4h, up to 7d
   svc release <name>         end a hold
@@ -402,6 +404,7 @@ case "${1:-}" in
   up)     shift; if is_brew "${1:-}"; then python3 "$BREWER" need "$1"; else cmd_up "$@"; fi ;;
   need)   shift; python3 "$BREWER" need "$@" ;;
   brew)   shift; python3 "$BREWER" status "$@" ;;
+  pi)     shift; python3 "$(dirname "$0")/svc-pi.py" "$@" ;;
   down)   shift; cmd_down "$@" ;;
   hold)   shift; cmd_hold "$@" ;;
   release) shift; cmd_release "$@" ;;

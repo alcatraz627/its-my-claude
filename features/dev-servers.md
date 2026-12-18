@@ -191,6 +191,12 @@ svc hold redis 2d "why" # keep it up past the limit
 svc down redis          # stop now; the data stays on disk
 ```
 
+The Pi runs its services under PM2. `svc pi <verb> [name]` (`route`, `status`, `up`,
+`down`, `need`) runs the same verb there: by the Pi's tailnet name first, and by csync's
+ssh route (`csync-rpi`) when the tailnet is down (owner, 2026-12-18). On the Pi it runs
+svc when the gcc is there and PM2 otherwise. `svc pi route` says which way got through,
+or why neither did.
+
 Here any open connection counts as use, an agent's included, because a database with
 no connection is idle whoever left it. After `svc.brew_idle_hours` with no connection
 (12 by default, set in Switchboard's policy list), the 5-minute reap stops it and
