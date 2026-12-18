@@ -83,9 +83,21 @@ skipped=0
 failed=0
 failed_list=()
 
+# Old projects whose ecosystem files should never be started again: one folder per line,
+# absolute or ~/-relative, # for comments. The files stay in their repos.
+SKIP_FILE="${PM2_RESURRECT_SKIP:-$HOME/.claude/dev-servers/pm2-resurrect-skip}"
+SKIP_DIRS=""
+[[ -f "$SKIP_FILE" ]] && SKIP_DIRS=$(sed -e 's/#.*//' -e 's/[[:space:]]*$//' -e "s|^~/|$HOME/|" -e '/^$/d' "$SKIP_FILE")
+
 for eco in "${ECOSYSTEM_FILES[@]}"; do
   dir=$(dirname "$eco")
   rel="${dir#"$HOME/"}"
+
+  if [[ -n "$SKIP_DIRS" ]] && printf '%s\n' "$SKIP_DIRS" | grep -qxF "$dir"; then
+    skip "~/$rel  (on the skip list: $SKIP_FILE)"
+    (( skipped++ )) || true
+    continue
+  fi
 
   # Extract process names from the ecosystem file
   names=$(python3 - "$eco" <<'PYEOF' 2>/dev/null || true
@@ -143,9 +155,9 @@ echo ""
 hr
 
 if $DRY_RUN; then
-  echo "Dry run summary: $started would start, $skipped already running, $failed errors"
+  echo "Dry run summary: $started would start, $skipped skipped (running or on the skip list), $failed errors"
 else
-  echo "Summary: $started started, $skipped already running, $failed errors"
+  echo "Summary: $started started, $skipped skipped (running or on the skip list), $failed errors"
   if [[ $started -gt 0 ]]; then
     echo ""
     echo "Saving process list..."
