@@ -203,8 +203,10 @@ def next_step(ref, word, head=""):
         # Pinned to the head that was judged, so a push that lands in between is not merged unread.
         return f"gh pr merge {url}" + (f" --match-head-commit {head}" if head else "")
     return {
-        "NO_REVIEW": f"{NAME} watch {k}   (in the background; or start a review: {NAME} review {k} start --go)",
-        "STALE_HEAD": f"{NAME} watch {k}   (in the background; or start a review: {NAME} review {k} start --go)",
+        "NO_REVIEW": f"{NAME} watch {k}   (in the background; a bot that reviews on push starts within 10 min. "
+                     f"After that none is coming: {NAME} review {k} start --go, if it needs one)",
+        "STALE_HEAD": f"{NAME} watch {k}   (in the background; a bot that reviews on push starts within 10 min. "
+                      f"After that none is coming: {NAME} review {k} start --go, if it needs one)",
         "NO_VERDICT": f"{NAME} review {k} start --go",
         "REVIEW_PAUSED": f"{NAME} review {k} start --go",
         "REVIEW_HELD": f"wait for the reset, then: {NAME} status {k}   (if no review has started by then: {NAME} review {k} start --go)",
@@ -290,7 +292,12 @@ def cmd_status(o):
 WATCH_EVERY_S = float(os.environ.get("GCC_GH_WATCH_EVERY_S", 60))
 WATCH_LIMIT_S = float(os.environ.get("GCC_GH_WATCH_LIMIT_S", 2700))
 # Words that move on with nobody doing anything: a review or a check is running, or is about to start.
-MOVING = {"REVIEW_RUNNING", "CHECKS_RUNNING", "MERGE_UNKNOWN", "STALE_HEAD", "NO_REVIEW"}
+MOVING = {"REVIEW_RUNNING", "CHECKS_RUNNING", "MERGE_UNKNOWN"}
+# No review, or one of an older commit: a bot that reviews on push starts within minutes, so these
+# count as moving only that long. After it, nobody started a review and waiting longer only costs time
+# (two weeks of watches: 15 ran their full 45 minutes, 11.3 h).
+AUTO_START = {"NO_REVIEW", "STALE_HEAD"}
+AUTO_GRACE_S = float(os.environ.get("GCC_GH_AUTO_GRACE_S", 600))
 # A review started with `review start --go` takes a while to post anything; until then the PR reads as if
 # nobody looked. Words that a started review will replace by itself, and how long to give it.
 AWAITED = {"NO_VERDICT", "NO_REVIEW", "STALE_HEAD"}
@@ -310,10 +317,15 @@ def review_on_its_way(key):
         return False
 
 
-def still_moving(st):
-    """A PR is still moving while any part of it runs, not only its headline word, or while a review is due."""
-    return (st["word"] in MOVING or any(p["word"] in MOVING for p in st["parts"].values())
-            or (st["word"] in AWAITED and review_on_its_way(st["pr"])))
+def still_moving(st, waited=0.0):
+    """A PR is still moving while any part of it runs, not only its headline word, or while a review is due.
+
+    `waited` is how long this watch has seen the PR's head with no review; a review that a bot starts on
+    push gets AUTO_GRACE_S of it.
+    """
+    words = {st["word"], *(p["word"] for p in st["parts"].values())}
+    return bool(words & MOVING) or (st["word"] in AWAITED and review_on_its_way(st["pr"])) \
+        or (bool(words & AUTO_START) and waited < AUTO_GRACE_S)
 
 
 def cmd_watch(o):
@@ -325,7 +337,7 @@ def cmd_watch(o):
     refs = [pr_ref("watch", a) for a in (o.pos or [None])]
     every = o.number("--every", None) or WATCH_EVERY_S
     limit = (o.number("--limit", None) or 0) * 60 or WATCH_LIMIT_S
-    deadline, seen, stands, misses, held = time.time() + limit, {}, {}, 0, {}
+    deadline, seen, stands, misses, held, since = time.time() + limit, {}, {}, 0, {}, {}
     while True:
         for ref in refs:
             # The first read must work, so a wrong PR fails at once. Later, GitHub may miss a beat.
@@ -340,6 +352,7 @@ def cmd_watch(o):
             # moment, and a PR read in that gap looks finished.
             held[st["pr"]] = st["pr"] in stands and (stands[st["pr"]]["word"], stands[st["pr"]]["head"]) == (st["word"], st["head"])
             stands[st["pr"]] = st
+            since.setdefault((st["pr"], st["head"]), time.time())
             if seen.get(st["pr"]) != (st["word"], st["head"]):
                 seen[st["pr"]] = (st["word"], st["head"])
                 why = next((p["why"] for p in st["parts"].values() if p["word"] == st["word"]), "")
@@ -347,7 +360,8 @@ def cmd_watch(o):
                     print(json.dumps({k: st[k] for k in ("pr", "head", "word", "next")} | {"why": why}), flush=True)
                 else:
                     print(f"{time.strftime('%H:%M')} {st['pr']} @{st['head']} {st['word']}: {why}", flush=True)
-        moving = [st["pr"] for st in stands.values() if still_moving(st) or not held.get(st["pr"])]
+        moving = [st["pr"] for st in stands.values()
+                  if still_moving(st, time.time() - since[(st["pr"], st["head"])]) or not held.get(st["pr"])]
         if not moving or time.time() >= deadline:
             break
         time.sleep(every)
@@ -895,6 +909,51 @@ def cmd_tidy(o):
     return 0
 
 
+def cmd_preflight(o):
+    """Run the repo's pull-request CI checks on this Mac, in order, stopping at the first that fails."""
+    cwd = o.pos[0] if o.pos else os.getcwd()
+    top = slow(["git", "-C", cwd, "rev-parse", "--show-toplevel"], 8)
+    if not top:
+        raise Fail(f"{cwd} is not inside a git repo. Name a folder that is: {NAME} preflight <dir>")
+    top = top.strip()
+    pf = load_file(os.path.join(HERE, "preflight.py"), "gcc_preflight")
+    plan, broken = pf.steps(top)
+    runnable = [p for p in plan if not p["skip"]]
+    if o.flag("--list") or not runnable:
+        if o.json:
+            print(json.dumps({"repo": top, "steps": plan, "unreadable": broken}))
+        else:
+            for p in plan:
+                head = f"{p['cmd'].splitlines()[0]}   ({p['from']})"
+                print(o.ui.style("note", f"skip  {head}: {p['skip']}") if p["skip"] else f"{o.ui.style('good', 'run ')}  {head}")
+            if not plan:
+                print(f"{top}: no workflow here runs on a pull request or a push; nothing to run")
+            elif not runnable:
+                print(f"{top}: no step is a check this Mac can run as it is")
+        for b in broken:
+            note(f".github/workflows/{b} could not be read; its steps are not listed")
+        return 0
+    log = os.path.join(STATE, "preflight.log")
+    os.makedirs(STATE, exist_ok=True)
+    open(log, "w").close()
+    results = pf.run(top, plan, log)
+    failed = next((r for r in results if r["code"] != 0), None)
+    if o.json:
+        print(json.dumps({"repo": top, "ok": failed is None, "results": results, "log": log}))
+    else:
+        for r in results:
+            word = o.ui.style("good", "pass") if r["code"] == 0 else o.ui.style("bad", "FAIL")
+            print(f"{word}  {r['secs']:>4}s  {r['cmd']}   ({r['from']})")
+        if failed:
+            print("\n" + "\n".join(f"    {l}" for l in failed["tail"]))
+            print(f"\nstopped at the first failure; full output: {log}")
+        else:
+            print(f"\n{len(results)} check(s) pass here; {len(plan) - len(runnable)} skipped ({NAME} preflight --list says why)")
+    for b in broken:
+        note(f".github/workflows/{b} could not be read; its steps were not run")
+    return 1 if failed else 0
+
+
 def cmd_check(o):
     """Run one check on a command without running the command, for a script or a CI step."""
     if len(o.pos) != 1 or not o.after:
@@ -977,6 +1036,7 @@ VERBS = {
         "more": ["Start it in the background or under a monitor, never in the foreground of a turn.",
                  "It prints a line when a PR's word or head changes, and ends with each PR's status.",
                  "It exits when no PR is still moving (a review or check running, or about to start), or at the limit.",
+                 "A PR with no review of its head counts as moving for 10 minutes, for a bot that reviews on push.",
                  "Exit as status. With --json every change is one JSON line: .pr, .head, .word, .why, .next."],
         "examples": [("watch 114", "this repo's PR 114, until it is CLEAR or needs a fix"),
                      ("watch vg#42 slack-automation#572", "two PRs at once"),
@@ -1002,6 +1062,17 @@ VERBS = {
                  "--json: .live is DEPLOYED, NOT_YET, UNKNOWN or NOT_MERGED, and .served has each environment."],
         "examples": [("deploy winhere-pim#113", "is this merged PR's commit in a deployment"),
                      ("deploy speedway", "the latest deployment of each environment of a repo")]},
+    "preflight": {
+        "run": cmd_preflight, "args": "[dir]", "listing": True,
+        "flags": {"--list": "show each step and whether it runs here, without running any"},
+        "what": "run the repo's pull-request CI checks on this Mac before pushing",
+        "more": ["It reads .github/workflows that run on a pull request or a push and runs the steps that are checks",
+                 "(tests, type checks, lint, builds) from the repo, stopping at the first failure.",
+                 "Installs, audits, deploys and steps that need CI's variables are skipped, with the reason.",
+                 "Exit 0 every check passes or none applies, 1 a check failed."],
+        "examples": [("preflight", "this repo's checks, before git push"),
+                     ("preflight --list", "what would run and what is skipped, and why"),
+                     ("preflight ~/Code/Versable/winhere-pim --json", "another repo, as JSON")]},
     "tidy": {
         "run": cmd_tidy, "args": "[dir]", "listing": True,
         "what": "worktrees and stale branches that could be cleaned up (read only)",
@@ -1040,10 +1111,9 @@ VERBS = {
         "examples": [("hook < call.json", "what the hook says for a saved tool call")]},
 }
 TOP_EXAMPLES = [("status", "this branch's PR: one word, why, and the next command"),
-                ("status winhere-pim#114 --json", "a named PR, for jq"),
-                ("watch 114", "in the background: a line per change, until the PR needs someone"),
+                ("preflight", "this repo's CI checks on the Mac, before git push"),
+                ("watch 114","in the background: a line per change, until the PR needs someone"),
                 ("review 114", "each finding and its answer"),
-                ("review 114 answer \"1=fixed:guarded it\"", "record an answer to finding 1"),
                 ("deploy winhere-pim#113", "is the merged commit deployed")]
 
 
@@ -1123,7 +1193,7 @@ def help_top(ui):
              ("(no word)", "4   GitHub could not be asked;  2   the command was typed wrong", "")])
     print()
     ui.section("OPTIONS")
-    ui.rows([("--json, --plain", "on status, ci, review, deploy, tidy and checks", ""),
+    ui.rows([("--json, --plain", "on every command that lists", ""),
              ("-h, --help, -V", "this page, or a command's page after its name; the version", "")])
     print(f"\nGuide: {GUIDE}")
 

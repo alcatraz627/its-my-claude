@@ -338,7 +338,7 @@ quiet "other gh calls get nothing" "$(rule reach "$V" 'gh pr view 7 --json title
 quiet "nor a call that already goes through gcc-gh" "$(rule reach "$V" 'gcc-gh ci 7; gh api repos/a/b/deployments' GCC_GH_STATE="$T/gstate")"
 
 # The command line itself: help, flags, pipes and errors, as conventions/cli-tui-standard.md asks.
-VERBS="status ci review deploy tidy checks check allow registry hook"
+VERBS="status ci review deploy preflight tidy checks check allow registry hook"
 h1=$("$BIN" -h); c1=$?; h2=$("$BIN" --help); c2=$?; h3=$("$BIN" help); c3=$?
 if [[ "$c1$c2$c3" == 000 && "$h1" == "$h2" && "$h2" == "$h3" && "$h1" == "gcc-gh: "* && $(printf '%s\n' "$h1" | wc -l) -le 40 ]]; then ok "-h, --help and help print one page: name and purpose first, 40 lines at most"; else no "help" "$c1$c2$c3, $(printf '%s\n' "$h1" | wc -l) lines"; fi
 listed=""; for v in $VERBS examples; do [[ "$h1" == *$'\n'"  $v"* ]] || listed="$listed $v"; done
@@ -410,6 +410,41 @@ out=$(watch "$NOBODY" acme/app#3); code=$?
 if [[ "$code" -eq 1 && "$out" != *"stopped watching"* && "$out" == *NO_VERDICT* ]]; then ok "with no review started, no verdict settles"; else no "watch no start" "exit $code: $out"; fi
 out=$(env FX_DOWN=1 FX="$CLEAN" PR_REVIEW_GATE_GH="$T/gh" "$BIN" watch acme/app#3 2>&1); code=$?
 if [[ "$code" -eq 4 ]]; then ok "watch on a PR that cannot be read fails at once, exit 4"; else no "watch unreadable" "exit $code: $out"; fi
+out=$(watch "$BARE" winhere-pim#7); code=$?
+if [[ "$code" -eq 1 && "$out" == *"stopped watching"* ]]; then ok "no review yet is a bot review on its way for the first minutes"; else no "watch auto grace" "exit $code: $out"; fi
+out=$(env GCC_GH_AUTO_GRACE_S=0 FX="$BARE" PR_REVIEW_GATE_GH="$T/gh" PR_REVIEW_GATE_STATE="$T/state" GCC_GH_STATE="$T/gstate" GCC_GH_WATCH_EVERY_S=0.2 GCC_GH_WATCH_LIMIT_S=8 "$BIN" watch winhere-pim#7 2>&1); code=$?
+if [[ "$code" -eq 1 && "$out" != *"stopped watching"* && "$out" == *NO_REVIEW* ]]; then ok "once the grace is over, a review nobody started settles the watch"; else no "watch no review settles" "exit $code: $out"; fi
+
+# preflight: a repo's pull-request steps, the checks run on this Mac, the rest skipped with a reason.
+R="$T/pfrepo"; mkdir -p "$R/.github/workflows"; git -C "$R" init -q
+printf 'echo pass-one\n' > "$R/ok.sh"; printf 'echo broke-here; exit 3\n' > "$R/fail.sh"; printf 'touch ran-after\n' > "$R/after.sh"
+cat > "$R/.github/workflows/ci.yml" <<'YML'
+on: [pull_request]
+jobs:
+  verify:
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
+      - run: echo ${{ github.sha }}
+      - run: gh api repos/x
+      - run: bash ok.sh
+        env: {TOKEN: "${{ secrets.T }}"}
+      - run: bash ok.sh
+      - run: bash fail.sh
+      - run: bash after.sh
+YML
+printf 'on: workflow_dispatch\njobs:\n  x:\n    steps:\n      - run: bash fail.sh\n' > "$R/.github/workflows/manual.yml"
+out=$("$BIN" preflight "$R" --list --json)
+got=$(jq -r '[.steps[] | (.skip // "run")] | join("|")' <<< "$out")
+if [[ "$got" == "an install; this Mac keeps its own|needs CI's own variables|reaches outside the repo|needs CI's secrets|run|run|run" ]]; then ok "preflight --list runs only the local checks of pull-request workflows, each skip with its reason"; else no "preflight list" "$got"; fi
+out=$(env GCC_GH_STATE="$T/gstate" "$BIN" preflight "$R" --plain); code=$?
+if [[ "$code" -eq 1 && "$out" == *"pass"*"bash ok.sh"* && "$out" == *"FAIL"*"bash fail.sh"* && "$out" == *broke-here* && ! -e "$R/ran-after" ]]; then ok "preflight stops at the first failing check and shows the end of its output"; else no "preflight run" "exit $code: $out"; fi
+printf 'echo fine\n' > "$R/fail.sh"
+out=$(env GCC_GH_STATE="$T/gstate" "$BIN" preflight "$R" --plain); code=$?
+if [[ "$code" -eq 0 && -e "$R/ran-after" && "$out" == *"3 check(s) pass"* ]]; then ok "preflight with every check green exits 0"; else no "preflight green" "exit $code: $out"; fi
+mkdir -p "$T/noci"; git -C "$T/noci" init -q
+out=$("$BIN" preflight "$T/noci"); code=$?
+if [[ "$code" -eq 0 && "$out" == *"nothing to run"* ]]; then ok "preflight in a repo with no pull-request workflow says so and exits 0"; else no "preflight none" "exit $code: $out"; fi
 echo '{broken' > "$T/broken.json"
 out=$(env GCC_GH_TABLE="$T/broken.json" "$BIN" checks 2>&1); code=$?
 out2=$(env GCC_GH_GATE="$T/absent.py" FX="$CLEAN" "$BIN" status acme/app#3 2>&1); code2=$?

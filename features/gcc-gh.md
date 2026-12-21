@@ -79,6 +79,10 @@ gcc-gh watch vg#42 slack-automation#572        # Bash with run_in_background, or
 gcc-gh watch 114 --json --limit 20             # one JSON line per change, for a monitor
 ```
 
+A PR with no review of its head (`NO_REVIEW`, `STALE_HEAD`) counts as moving for the watch's first 10 minutes, the time a bot that reviews on push takes to start. After that the watch exits: nobody started a review, and waiting on it only cost time.
+
+Before pushing, run the checks CI would run, on the Mac: `gcc-gh preflight` (or `--list` to see what runs and what is skipped, and why). A red check found here costs a minute; found in CI it costs a push, a CI run and a watch.
+
 The harness wakes the session when the watch exits. A Fable or Opus main never waits in the foreground, and hands review rounds that are small fixes to a Sonnet seat (`rules/contain-subagent-token-sprawl.md`). The check `wait.foreground` refuses a foreground `review wait`, `ci --wait`, `gh pr checks --watch` or `gh run watch` from such a session; the same call with `run_in_background` passes.
 
 ## The other verbs
@@ -87,6 +91,7 @@ The harness wakes the session when the watch exits. A Fable or Opus main never w
 |---|---|---|
 | `gcc-gh ci <pr>` | Which checks failed, with the last lines of each failed job's log, and what is still running. In versable-git it adds the Actions budget left | 0 green, 1 red, 3 running |
 | `gcc-gh watch <pr> ...` | Follows one or more PRs from the background. Prints a line each time a word changes and exits when each PR needs someone, or after 45 minutes. This is how an agent waits | as `status` |
+| `gcc-gh preflight [dir]` | Runs the repo's pull-request CI checks on this Mac, in order, stopping at the first failure. Installs, audits, deploys and steps that need CI's variables or secrets are skipped, with the reason | 0 pass or none, 1 failed |
 | `gcc-gh ci <pr> --wait` | The same as `ci`, after waiting up to 8 minutes for running checks. It holds the turn, so it is for a person at a terminal | as above |
 | `gcc-gh review <pr>` | The review word and each finding with its answer | as `status` |
 | `gcc-gh review <pr> answer "1=fixed:why"` | Records an answer to a finding | 0 |
