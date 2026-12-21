@@ -56,6 +56,7 @@ Check: idle CPU with the graph window open and still meets the open budget.
 - One chart per question. Title it with the question it answers.
 - Colour by role from the tokens (`design.md`), never per-chart literals.
 - Hover shows the value and its time; keyboard ← → steps points.
+- A legend stays dim and lights its entry while the pointer is on that mark.
 
 ## For i-dream specifically
 

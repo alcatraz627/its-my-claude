@@ -49,6 +49,22 @@ Read each PNG in dark and light before calling a UI change done. A headless
 render reports its own process's state (a power assertion it does not hold),
 so check live-only state against the running app.
 
+## Suspects to check in an audit
+
+Each of these hid a real fault in Switchboard's December 2026 audits
+(`~/.claude/assets/reports/20261217-sb-feedback/`, `20261216-sb-smoothness/`).
+
+| Suspect | Why it misleads |
+|---|---|
+| A still of the top of a page | It cannot show scrolling, stuck headers or a list that jumps; record the scroll |
+| An object every row watches | One change wakes every row; 300 rows meant 300 comparisons per clock tick |
+| A size measured twice | The window and its contents finish at different times, so the page looks ready and then resizes |
+| A window resized with its content | Its size animates with the list; Notes took longest to reach its final size |
+| A status word that covers several faults | One word for different causes sends the fix to whichever cause was looked at first |
+
+When you show the owner versions of a change, show crops of only what changes, side by
+side, each with the one thing to check in it.
+
 ## What a headless render proves
 
 From the 2026-12-11 comparison of headless renders against real captures

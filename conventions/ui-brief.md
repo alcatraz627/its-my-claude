@@ -84,6 +84,10 @@ Each rule was missed on a page that passed every check, and each check is one yo
 | One choice has one control, and it sits with what it changes, never mixed into unrelated settings | For each decision on the page, count its controls: one, in its own group |
 | A summary stays joined to its detail. No divider between a line and the thing it sums up | Cover the divider: the summary still reads as the start of its section |
 | A search field is one field. This page's matches come first under the page's name, then a short Go to group of places, records and actions from elsewhere, each with its kind (Tab, Note, Action) and an arrow. The placeholder says it covers both; Go to is drawn only while there is a query; an action shows what it does before it runs (owner pick, 2026-12-17) | Type a word that matches here and elsewhere: this page's rows come first, every Go to row names its kind, and a filter-only box and a find-anything box never sit side by side |
+| A picture above a list stays put; only the list scrolls | Scroll to the end: the picture never moves |
+| Group headers stop at the top and stack, three at most; older groups fold into one Earlier row that keeps their worst warning | Scroll a list with many groups down and back: at most three headers stack, and a hidden red group still shows red |
+| A row keeps one background shape in every state (rest, hover, selected, failed); no text moves between states | Hover, select and fail one row: corner, inset and text position stay the same |
+| A box marks only what needs attention, never every row | Count the boxed rows: each is one the owner must act on |
 | Nothing gets harder than the version it replaces | Do the commonest task in the old version and the new one, counting clicks: the new count is not higher |
 | Loading, empty, error, busy and recovered each have their own surface | See the next section |
 

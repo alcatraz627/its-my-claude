@@ -93,6 +93,25 @@ a window nobody can see.
 
 Check: close everything, measure idle; it meets the budget.
 
+## Long lists: where the freezes were
+
+Measured on Switchboard, December 2026, by paired runs of two builds on the same data
+(`~/.claude/assets/reports/20261217-sb-feedback/PERF.md` and `BRIEF-PERF.md`; sample-data
+figures except the first row). Most freeze time was the view framework building and
+re-laying-out rows nobody could see.
+
+| Rule | Measured |
+|---|---|
+| Measure on the owner's real lists, not sample data | Tab switches held the main thread 130 to 890 ms on 1,746 real rows, 40 to 110 ms on made-up rows: 3 to 8 times longer |
+| Build only the rows on screen (a native table reusing the app's own row views) | 300 rows: 1,005 ms to mount, 56 ms reused |
+| ...but make rows that arrive later outside the scrolling list's own update | A new row built inside it cost 12 to 21 ms a step |
+| One keyboard focus and one highlight for the whole list, never one per row | Focus: 292 ms to 6 ms on 300 rows |
+| A list that lands does not redraw the pages nobody is looking at | UNCONFIRMED: named in the audit, no figure of its own |
+| Give each tab a narrow snapshot of what it shows and compare rows by stable identity, so an unrelated update compares nothing | A 300-row clock tick ran 300 comparisons; graph and diff were 52% of the profile |
+| Never animate a width. Fades and moves are free | A width change re-laid 300 key frames, 37 ms a frame; a fade or move cost under 0.1 ms |
+| Compare two builds in turns, on the same data, several rounds, order reversed each round | A 1.3 ms saving had a spread crossing zero: one run cannot tell it from noise |
+| Label every hold in the app's log with the action it belongs to | 66% of 327 s of holds (1,833 holds of 50 ms or more) had no label |
+
 ## Rules
 
 - A hidden surface (closed panel, closed window, hidden hover card) stops
