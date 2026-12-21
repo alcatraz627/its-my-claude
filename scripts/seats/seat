@@ -60,15 +60,20 @@ Q = os.path.join(HOME, "Code", "local-models", "bin", "q")
 
 SECTIONS = ["Goal", "Background", "Inputs", "Constraints", "Scope", "Method", "Deliverable", "Done when", "Return"]
 HINTS = {
-    "Goal": "The outcome in the owner's terms and why it matters now. Two sentences or more; name a result, not an activity.",
-    "Background": "What you already know, decisions already made, dead ends already tried. Three facts or more, one per line.",
+    "Goal": ("The outcome in the owner's terms and why it matters now; quote the owner's own words as the spec where "
+             "there are any. Two sentences or more; name a result, not an activity."),
+    "Background": ("What you already know, decisions already made, dead ends already tried. Mark each number as a "
+                   "measured fact or a suspect, and say whether it came from real use or sample data. Three facts or "
+                   "more, one per line."),
     "Inputs": "One per line: a path (optionally path:START-END) and why it matters. Paths must exist.",
     "Constraints": "The owner's standing rules for this work, copied verbatim with their source. Or 'none: <why>'.",
     "Scope": "One line starting 'Do:' and one starting 'Do not:'.",
     "Method": "How to work: what to read first, what to run, what evidence counts. Two steps or more.",
     "Deliverable": "Format, sections, and the absolute output path.",
     "Done when": "Checkable acceptance criteria a third party could verify. Two or more, one per line.",
-    "Return": "What goes in the reply versus the file, and how to state uncertainty.",
+    "Return": ("What goes in the reply versus the file, and how to state uncertainty: the seat may disagree with the "
+               "brief, marks what it could not prove, and names any check only the parent can run (a real app, the "
+               "owner's own data)."),
 }
 ROLES = {
     "reviewer": ("Write nothing in the tree. Produce a report with a findings ledger (severity, file:line, the defect, "

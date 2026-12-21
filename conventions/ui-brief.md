@@ -83,6 +83,7 @@ Each rule was missed on a page that passed every check, and each check is one yo
 | Open and close are eased, never a snap, and the heading above stays the same while they move | Record the toggle; the heading text is the same in every frame |
 | One choice has one control, and it sits with what it changes, never mixed into unrelated settings | For each decision on the page, count its controls: one, in its own group |
 | A summary stays joined to its detail. No divider between a line and the thing it sums up | Cover the divider: the summary still reads as the start of its section |
+| A search field is one field. This page's matches come first under the page's name, then a short Go to group of places, records and actions from elsewhere, each with its kind (Tab, Note, Action) and an arrow. The placeholder says it covers both; Go to is drawn only while there is a query; an action shows what it does before it runs (owner pick, 2026-12-17) | Type a word that matches here and elsewhere: this page's rows come first, every Go to row names its kind, and a filter-only box and a find-anything box never sit side by side |
 | Nothing gets harder than the version it replaces | Do the commonest task in the old version and the new one, counting clicks: the new count is not higher |
 | Loading, empty, error, busy and recovered each have their own surface | See the next section |
 
