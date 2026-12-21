@@ -144,6 +144,9 @@
   .mothballed a{color:var(--text-2)}
   .surf.surflinks{cursor:pointer;align-items:flex-start;min-height:46px}
   .surf .sn{display:flex;align-items:baseline;gap:8px;min-width:0;flex:1 1 auto}
+  /* .sn is a flex row, so long text needs its own block to end in an ellipsis */
+  .surf .snt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  @media (max-width:560px){ .surf:not(.wrow){flex-wrap:wrap;row-gap:2px} .surf:not(.wrow) .sn{flex-basis:100%} }
   .surf .mname{flex:none;color:var(--text);font-weight:620}
   .surf .mgoal{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
                color:var(--text-3);font-size:12px}
@@ -675,7 +678,10 @@ async function loadSurfaces(which) {
       a.className = "surf" + (whole ? "" : " surflinks") + (r.pending ? " pending" : "") + (unseen ? " unseen" : "");
       if (whole) a.href = r.href;
       const nm = document.createElement("span");
-      nm.className = "sn"; nm.textContent = r.name ?? r.title ?? "(untitled)";
+      nm.className = "sn";
+      const nt = document.createElement("span");
+      nt.className = "snt"; nt.textContent = nt.title = r.name ?? r.title ?? "(untitled)";
+      nm.append(nt);
       if (unseen) {
         const dot = document.createElement("span");
         dot.className = "udot"; dot.dataset.tip = "You have not opened this one yet";

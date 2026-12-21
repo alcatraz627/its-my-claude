@@ -46,6 +46,25 @@ test("a pick the config does not offer falls back to the recommendation", () => 
   expect(compose(cfg, { d: { D1: "q" } } as any)).toBe("t:\nD1a\nall items: agree as drafted");
 });
 
+const boxed = {
+  title: "t", decisions: [{ id: "D1", options: [{ code: "a", rec: true }] }], sections: [{ id: "S1" }],
+  captures: [{ id: "lines" }, { id: "talk" }, { id: "spare" }],
+};
+
+test("filled boxes come after the items and before the notes, in the page's order", () => {
+  const given = { talk: { takes: 0, files: 0, text: " Tea at four.\nOr five. " }, lines: { takes: 5, files: 1, text: "" }, spare: { takes: 0, files: 0, text: " " } };
+  const state = { screens: { S1: { agree: false, note: "too long" } }, endnotes: "bye", captures: given };
+  const said = "t:\nD1a\nS1: DISAGREE: too long\nlines: 5 takes, 1 file\ntalk: text\ntalk text: Tea at four.\nOr five.\nnotes:\nbye";
+  expect(compose(boxed, state)).toBe(said);
+  // None of the box lines may join the note above them.
+  expect(parse(said, boxed)).toMatchObject({ screens: { S1: { agree: false, note: "too long" } }, endnotes: "bye" });
+});
+
+test("only boxes filled still reads as agreed, except on a page of boxes alone", () => {
+  expect(compose(boxed, { captures: { lines: { takes: 1 } } })).toBe("t:\nD1a\nlines: 1 take\nall items: agree as drafted");
+  expect(compose({ title: "t", captures: [{ id: "lines" }] }, null)).toBe("t:");
+});
+
 test("fresh state picks every recommendation and keeps seeds", () => {
   const cfg = { decisions: [{ id: "D1", note: "seed", options: [{ code: "b", rec: true }] }], sections: [{ id: "S1" }] };
   expect(freshState(cfg)).toEqual({ d: { D1: "b" }, dnotes: { D1: "seed" }, screens: { S1: { agree: true, note: "" } }, endnotes: "" });

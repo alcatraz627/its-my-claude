@@ -115,6 +115,26 @@ has "check: a light and dark pair it cannot match is noted" "$(pair list-light.p
 case "$(pair list-light.png list-dark.png)" in *twin*) no "check: a matching pair gets no note" "noted" ;; *READY*) ok "check: a matching pair gets no note" ;; *) no "check: a matching pair gets no note" "not ready" ;; esac
 cp "$PAGE/config.keep" "$PAGE/config.json"
 
+# captures: what a person records or types in a page's boxes, kept in the page's own folder
+python3 -c 'import json,sys;c=json.load(open(sys.argv[1]));c["captures"]=[{"id":"lines"},{"id":"talk"}];json.dump(c,open(sys.argv[1],"w"))' "$PAGE/config.json"
+cap() { curl -s -X POST "$S/api/dp-captures/$SLUG" -H "Origin: ${2-$S}" -H "Host: ${3-127.0.0.1:5106}" -d "$1"; }
+capcode() { curl -s -o /dev/null -w '%{http_code}' -X POST "$S/api/dp-captures/$SLUG" -H "Origin: ${2-$S}" -H "Host: ${3-127.0.0.1:5106}" -d "$1"; }
+has "captures: a page with nothing recorded lists nothing" "$(cap '{"do":"list"}')" '"takes":[]'
+has "captures: a take is kept" "$(cap '{"do":"add","id":"lines","kind":"audio","mime":"audio/webm","base64":"dm9pY2U=","root":"/tmp"}')" '"file":"captures/lines/1.webm"'
+eq "captures: the take is in the page's folder, whatever root was sent" "$(cat "$PAGE/captures/lines/1.webm")" "voice"
+eq "captures: the take plays as audio" "$(curl -s -o /dev/null -w '%{http_code} %{content_type}' "$S/dp/$SLUG/captures/lines/1.webm")" "200 audio/webm"
+eq "captures: a take asked for under another name is refused" "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: evil.example:5106' "$S/dp/$SLUG/captures/lines/1.webm")" "403"
+cap '{"do":"add","id":"talk","kind":"file","name":"x.html","mime":"text/html","base64":"PGI+"}' >/dev/null
+eq "captures: an attached web page is a download, never a page" "$(curl -s -o /dev/null -w '%{content_type}' "$S/dp/$SLUG/captures/talk/1.html")" "application/octet-stream"
+has "captures: typed words are kept" "$(cap '{"do":"text","id":"talk","text":"Tea at four."}')" '"talk":"Tea at four."'
+eq "captures: a box the page does not have is 400" "$(capcode '{"do":"text","id":"nope","text":"x"}')" "400"
+eq "captures: another site's page is refused" "$(capcode '{"do":"list"}' http://evil.example)" "403"
+eq "captures: another name for this Mac is refused" "$(capcode '{"do":"list"}' http://evil.example:5106 evil.example:5106)" "403"
+eq "captures: a body that is not JSON is 400" "$(capcode 'nope')" "400"
+eq "captures: a deleted take leaves the list" "$(cap '{"do":"drop","id":"lines","n":1}' | python3 -c 'import json,sys;print([t["id"] for t in json.load(sys.stdin)["takes"]])')" "['talk']"
+has "compose: filled boxes reach the answer" "$(printf '%s' '{"captures":{"lines":{"takes":2,"files":1,"text":""}}}' | bash "$DP" compose "$SLUG")" "lines: 2 takes, 1 file"
+cp "$PAGE/config.keep" "$PAGE/config.json"
+
 printf '%s' "x" | bash "$DP" submit zz-no-such-page >/dev/null 2>&1; rc=$?
 eq "submit to an unknown page: exit 1" "$rc" "1"
 

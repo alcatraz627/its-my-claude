@@ -155,6 +155,11 @@ automatically if the server has no submit endpoint.
     { "id": "wm-01", "group": "Walmart", "title": "Dashboard", "prio": "MUST",
       "read": "my read…", "images": ["wm-01.png"], "note": "…",   // note OPTIONAL
       "slots": { "KEEP": "…", "CHANGE": "…", "VISUAL": "…" } }
+  ],
+  "captures": [                          // OPTIONAL boxes to record, attach or type in, answered as id: 5 takes, 1 file
+    { "id": "lines", "group": "Your input", "title": "Three lines", "context": "One take a line.",
+      "accept": ["audio", "image", "file", "text"],   // left out means all four
+      "prompts": ["First line.", "Second line."], "optional": true }
   ]
 }
 ```
@@ -180,6 +185,19 @@ Any `images` entry can be an object instead of a filename, to say what the pictu
 
 `check` refuses a mark that is not a fraction or runs off the picture, and a caption that is not text. The owner can pin a comment on any spot of a picture (the Pin button, or ⌥-click); each pin reaches the answer string as `pin on <card>:<file> at <x>%,<y>%: <note>`, and counts as flagged.
 
+### Boxes: recordings, files, typed words
+
+bfb draws the boxes and owns the store; its reference is "Recordings and files" in
+`~/Code/better-file-browser/docs/doc-views.md`
+
+| | |
+|---|---|
+| Read what was given | `<page>/captures/index.json`: `takes` (id, n, file, kind, mime, seconds, line, prompt), `texts` by box id |
+| The files | `<page>/captures/<id>/<n>.<ext>`, served at `/dp/<slug>/captures/<id>/<n>.<ext>` |
+| Over http | `POST /api/dp-captures/<slug>` with `{"do": "list\|add\|drop\|text", "id", …}` runs bfb's `native/dp_captures.py`; same-origin pages only, 45 MB a file, never logged |
+| In the answer | filled boxes only, after the section lines. An empty box is nothing given, never agreement |
+| Private | a person's voice. The folder ignores itself in git; never copy a take into a report or send it to an outside model without the owner's word |
+
 Answer string shape (what the human pastes back; parse it leniently):
 
 ```
@@ -188,6 +206,9 @@ D1a D2a D3c D4a
 D2 note: a free-text aside on a decision (only when the human wrote one)
 wm-01: agree: exception note…
 sw-03: DISAGREE
+lines: 5 takes, 1 file
+talk: text
+talk text: Tea at four.
 notes:
 end-of-form notes for Claude, when the human filled that field
 ```

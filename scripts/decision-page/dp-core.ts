@@ -17,11 +17,15 @@ export type Cfg = {
   title?: string; copyHeader?: string; notes?: boolean;
   decisions?: { id: string; note?: string; none?: boolean; noneCode?: string; options?: { code: string; rec?: boolean }[] }[];
   sections?: { id: string; note?: string }[];
+  captures?: { id: string }[];
   origin?: { session?: string };
 };
+// What one box holds: recordings, attached files, typed words.
+export type Given = { takes?: number; files?: number; text?: string };
 export type State = {
   d: Record<string, string>; dnotes: Record<string, string>;
   screens: Record<string, { agree: boolean; note: string }>; endnotes: string;
+  captures?: Record<string, Given>;
 };
 
 const codesOf = (d: NonNullable<Cfg["decisions"]>[number]) =>
@@ -40,6 +44,18 @@ export function freshState(cfg: Cfg): State {
   for (const s of cfg.sections || []) st.screens[s.id] = { agree: true, note: notes ? s.note || "" : "" };
   return st;
 }
+
+// The lines for the boxes that hold something: a count of what is in the page's
+// captures folder, then any typed words. An empty box says nothing.
+function captureLines(cfg: Cfg, given: State["captures"]): string[] {
+  const some = (n: unknown, one: string) => (typeof n === "number" && n > 0 ? [`${n} ${one}${n === 1 ? "" : "s"}`] : []);
+  return (cfg.captures || []).flatMap(({ id }) => {
+    const g = given?.[id], text = typeof g?.text === "string" ? g.text.trim() : "";
+    const holds = [...some(g?.takes, "take"), ...some(g?.files, "file"), ...(text ? ["text"] : [])];
+    return holds.length ? [`${id}: ${holds.join(", ")}`, ...(text ? [`${id} text: ${text}`] : [])] : [];
+  });
+}
+const HOLDS = /^(?:\d+ takes?|\d+ files?|text)(?:, (?:\d+ files?|text))*$/;
 
 // Turn the owner's picks into the answer string. A missing state means the
 // page as first drawn. Picks the config does not offer fall back to the
@@ -74,15 +90,19 @@ export function compose(cfg: Cfg, state: Partial<State> | null): string {
       flagged = true;
     }
   }
+  lines.push(...captureLines(cfg, state?.captures));
   if (s.endnotes) { lines.push("notes:", s.endnotes); flagged = true; }
-  if (!flagged) lines.push("all items: agree as drafted");
+  // A page of boxes alone has nothing to agree to, and an empty box is not a yes.
+  const onlyBoxes = !!cfg.captures?.length && !decisions.length && !cfg.sections?.length;
+  if (!flagged && !onlyBoxes) lines.push("all items: agree as drafted");
   return lines.join("\n");
 }
 
 // The inverse of compose: the picks and notes behind a stored answer. Lenient
 // on purpose. An answer posted without the header line (some agents posted bare
 // "D1a D2a") still parses, and multi-line notes continue until the next line
-// that starts a known item.
+// that starts a known item. What a box holds is read from the page's captures
+// folder, not from here, so its lines are passed over.
 export function parse(answer: string, cfg: Cfg): State {
   const decisions = cfg.decisions || [], sections = cfg.sections || [];
   const st: State = { d: {}, dnotes: {}, screens: {}, endnotes: "" };
@@ -120,6 +140,8 @@ export function parse(answer: string, cfg: Cfg): State {
       cur = (m) => { st.screens[sid].note += "\n" + m; };
       continue;
     }
+    if ((cfg.captures || []).some(({ id }) => ln.startsWith(`${id} text: `) ||
+      (ln.startsWith(`${id}: `) && HOLDS.test(ln.slice(id.length + 2))))) { cur = null; continue; }
     if (cur) cur(ln);
   }
   return st;
