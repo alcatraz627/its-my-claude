@@ -32,7 +32,8 @@
 #
 # A turn that ends idle while the agent's own background job runs blocks once
 # (replay case C7, owner ruling 2026-11-29), unless the reply asks the owner
-# something or names its "If no reply:" default.
+# something or names its "If no reply:" default. When one of the session's own
+# tasks is pending and unblocked, neither excuses it: the block names the task.
 # Loop-safe: stop_hook_active steps aside, one block per message hash.
 # Mute: touch ~/.claude/.no-named-next-work-gate  (machine-wide until removed)
 # Advice for a person reading the reply: see hook_should_run.
@@ -66,7 +67,28 @@ asks=0
 # to the owner as surely as a question mark does.
 printf '%s' "$text" | tail -c 900 | rg -qi '\?(\s|$)|say go|your call|your go|do you want|would you like|\bsay (if|whether|which|when|the word)\b|\btell me (if|whether|which|what)\b|\blet me know\b|\bpick (one|which|a|an)\b|\bconfirm (if|whether|which)\b' && asks=1
 shape=""
-if [ "$decl_kind" = hold ]; then
+# A session idle behind its own job while one of its own tasks sits untouched
+# (deep work D1, owner 2026-12-21): two weeks showed 115.5 h idle behind own jobs,
+# and in 52.1 h of it a pending task could have started. "If no reply:" and a
+# question to the owner do not excuse it, because the task needs neither. A task
+# that truly waits is marked blocked (blockedBy, or metadata.blocked), and passes.
+idle_jobs=$(printf '%s' "$input" | jq -r '[.background_tasks[]? | select(.status == "running")
+  | select((.command // "") != "") | select((.command | test("watch-inbox|/scripts/watch\\b")) | not)
+  | .command | .[0:60]] | join("; ")' 2>/dev/null)
+open_task=""
+if [ -n "$idle_jobs" ]; then
+  store=$(timeout 3 bash "$(dirname "$0")/../task-table/resolve-store.sh" --as-session "$sid" 2>/dev/null)
+  [ -n "$store" ] && [ -d "$store" ] && open_task=$(jq -rs '
+    (map({key: .id, value: .status}) | from_entries) as $st
+    | map(select(.status == "pending")
+        | select((.metadata.blocked // false) | not)
+        | select(all(.blockedBy[]?; ($st[.] // "completed") == "completed")))
+    | sort_by(.id | tonumber? // 0) | .[0] // empty | "#\(.id) \(.subject)"' "$store"/*.json 2>/dev/null)
+fi
+[ -n "$open_task" ] && shape="idletask"
+if [ -n "$shape" ]; then
+  :
+elif [ "$decl_kind" = hold ]; then
   # "hold, the budget split is yours" names the missing input; a bare "hold" does not.
   set -- ${decl#*$'\t'}
   [ $# -ge 3 ] && exit 0
@@ -131,9 +153,6 @@ fi
 # Only a shell job counts: the harness also lists inbox watchers and sub-agents
 # from before a /clear as running for days (a live fire on 2026-11-29 named one
 # watcher and about 95 finished audit seats, none carrying a command).
-idle_jobs=$(printf '%s' "$input" | jq -r '[.background_tasks[]? | select(.status == "running")
-  | select((.command // "") != "") | select((.command | test("watch-inbox|/scripts/watch\\b")) | not)
-  | .command | .[0:60]] | join("; ")' 2>/dev/null)
 if [ -n "$idle_jobs" ]; then
   case "$shape" in
     ""|offer|nothingwaits)
@@ -163,6 +182,8 @@ case "$shape" in
                 r=' Name any work of yours that does not depend on what you are waiting on, and do it now.'"$declare_hint" ;;
   idlewait)     lead="This reply ends the turn while your own background job is still running (${idle_jobs}), and says nothing of what you do meanwhile or if no reply comes."
                 r=' Do any work of yours that does not need the job, now. If there is none, end with "If no reply: <what you will do when it returns>"; its task notification will wake you.' ;;
+  idletask)     lead="Your own background job is still running (${idle_jobs}) and task ${open_task} is pending, untouched and not blocked."
+                r=' Start it now; the job'"'"'s notification will wake you. If it truly waits on something, mark it blocked (TaskUpdate addBlockedBy, or metadata {"blocked": "<what>"}).' ;;
   barehold)     lead='This reply ends with "If no reply: hold" and gives no reason.'
                 r=' A hold is for what only the owner can give: name it after the comma ("If no reply: hold, the budget split is yours"). If nothing is missing, do the work now.' ;;
   declared)     lead='This reply declares what you will do if no reply comes, but it asks the owner nothing, so nothing waits on them.'

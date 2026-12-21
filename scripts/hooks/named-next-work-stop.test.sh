@@ -124,6 +124,33 @@ out=$(runb "$T/t3.jsonl" t3)
 tx "$T/t4.jsonl" $'The build is running. Should the rail check use the staging data?'
 out=$(runb "$T/t4.jsonl" t4)
 [ -z "$out" ] && ok "a reply that asks the owner something while a job runs passes" || bad "a question over a running job blocked: $out"
+# Deep work D1 (2026-12-21): idle behind its own job while a task of its own is
+# pending. A declared default or a question does not excuse it; a blocked task does.
+store() { # store <sid> <task json>...
+  local d="$T/.claude/tasks/session-${1:0:8}"; rm -rf "$d"; mkdir -p "$d"; shift
+  for j in "$@"; do printf '%s' "$j" > "$d/$(printf '%s' "$j" | jq -r .id).json"; done
+}
+tx "$T/i.jsonl" $'The build is running.\n\nIf no reply: verify motion when the build lands.'
+store sess-i1 '{"id":"1","subject":"wire the rail","status":"completed","blockedBy":[]}' '{"id":"2","subject":"write the docs","status":"pending","blockedBy":[]}'
+out=$(runb "$T/i.jsonl" i1)
+printf '%s' "$out" | rg -q 'task #2 write the docs is pending' && ok "a declared wait over a pending task of its own blocks, naming the task" || bad "idle over a pending task passed: $out"
+tx "$T/i2.jsonl" $'The build is running. Should the rail check use staging?'
+store sess-i2 '{"id":"3","subject":"write the docs","status":"pending","blockedBy":[]}'
+out=$(runb "$T/i2.jsonl" i2)
+printf '%s' "$out" | rg -q 'task #3' && ok "a question to the owner does not excuse an idle pending task" || bad "question excused the idle task: $out"
+store sess-i3 '{"id":"1","subject":"build","status":"in_progress","blockedBy":[]}' '{"id":"2","subject":"verify","status":"pending","blockedBy":["1"]}'
+out=$(runb "$T/i.jsonl" i3)
+[ -z "$out" ] && ok "a pending task blocked by an open one passes" || bad "blocked task fired: $out"
+store sess-i4 '{"id":"2","subject":"ask the owner","status":"pending","blockedBy":[],"metadata":{"blocked":"owner answer"}}'
+out=$(runb "$T/i.jsonl" i4)
+[ -z "$out" ] && ok "a task marked blocked in metadata passes" || bad "metadata-blocked task fired: $out"
+store sess-i5 '{"id":"1","subject":"build","status":"completed","blockedBy":[]}' '{"id":"2","subject":"verify","status":"pending","blockedBy":["1"]}'
+out=$(runb "$T/i.jsonl" i5)
+printf '%s' "$out" | rg -q 'task #2 verify' && ok "a task whose blocker is done counts as open" || bad "done blocker still held the task: $out"
+store sess-i6 '{"id":"2","subject":"write the docs","status":"pending","blockedBy":[]}'
+out=$(run "$T/r.jsonl" i6)
+[ -z "$out" ] && ok "a pending task with no running job is not an idle wait" || bad "fired with no job: $out"
+
 # The live false fire (2026-11-29): the harness listed an inbox watcher and finished
 # sub-agents from before /clear as running. None is the agent's own shell job.
 runs() { jq -cn --arg tp "$1" --arg s "sess-$2" '{transcript_path:$tp, session_id:$s, background_tasks:[
