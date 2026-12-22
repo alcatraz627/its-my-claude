@@ -57,11 +57,12 @@ expect("an every-minute job starts once on each wake, and once after a night asl
        [len(gc.due_jobs(always, T(2026, 10, 14, 1, 0, 5), t)) for t in (T(2026, 10, 14, 1, 1, 5), T(2026, 10, 14, 9, 0, 5))] == [1, 1])
 
 # Adopted jobs: the registry holds only the interpreter, the plist holds the command.
-real = gc.load_json(gc.REGISTRY, {}).get("log-retention")
-if real:
-    argv = gc.job_argv(real)
-    expect("an adopted job runs its plist's full command, not a bare /bin/bash",
-           len(argv) > 1 and argv[0] == "/bin/bash")
+import plistlib, tempfile  # noqa: E402,E401
+adopted = os.path.join(tempfile.mkdtemp(), "job.plist")
+with open(adopted, "wb") as f:
+    plistlib.dump({"ProgramArguments": ["/bin/bash", "/x/run.sh"], "EnvironmentVariables": {"PATH": "/opt/homebrew/bin:/usr/bin"}}, f)
+real = {"adopted": True, "script": "/bin/bash", "plist": adopted}
+expect("an adopted job runs its plist's full command, not a bare /bin/bash", gc.job_argv(real) == ["/bin/bash", "/x/run.sh"])
 expect("a generated job runs its own script",
        gc.job_argv({"script": "/x/script.sh"}) == ["/x/script.sh"])
 
@@ -69,9 +70,7 @@ expect("a generated job runs its own script",
 reg2 = {"adopt": {"kind": "one-shot", "fire_at": "adopted-one-shot@10-14 09:30"}}
 expect("an adopted one-shot fires on its month and day",
        [n for n, _ in gc.due_jobs(reg2, T(2026, 10, 14, 9, 29), T(2026, 10, 14, 9, 31))] == ["adopt"])
-if real:
-    env = gc.job_env(real)
-    expect("a moved job keeps its plist PATH", env.get("PATH", "").startswith("/opt/homebrew/bin"))
+expect("a moved job keeps its plist PATH", gc.job_env(real)["PATH"] == "/opt/homebrew/bin:/usr/bin")
 expect("registry env_vars reach the job",
        gc.job_env({"env_vars": ["FOO=bar=baz"]}).get("FOO") == "bar=baz")
 

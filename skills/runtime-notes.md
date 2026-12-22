@@ -16,6 +16,57 @@
 
 ---
 
+## session: Frontdesk on the phone, agent mail with the Pi [gcc-work]: 2026-12-22
+**Purpose:** Put the phone version of Frontdesk live and carry claude-ipc mail between the Mac and the Pi.
+
+**Insights:**
+1. A board post outlives its author's mailbox. Telling copies from originals by "is the mailbox still registered" made every departed author's post bounce between machines, one prefix longer each round. Tell copies by name or id, not by live state. The echo test passed because its authors never left.
+2. Page checks and the unit suite at once pushed 23 CLI tests past their 5 s limit. Alone, 273 of 273 pass. Rerun alone before reading a timeout as a defect.
+3. gcc-schedule has `--every-minute` now. History keeps only a change of outcome; `carry --for 1s` keeps the log quiet.
+4. `tests/phone-live.py` needs `uv run --with playwright`. Look at its pictures too: they showed a notice over the Done button that 21 passing rows did not.
+
+---
+
+## session: Frontdesk search and places, shared keys, PR links, z-tool router [gcc-work]: 2026-12-22
+
+Purpose: fix what the owner found confusing in Frontdesk, then clear three queued cards.
+
+- One key list for every app is `conventions/shared-keys.md`. Three partial lists had drifted apart (bfb, the Mac guide, the hub). Check for an existing partial list before writing a standard.
+- Pull request links are added by `scripts/pr-links/pr_links.py` when a reply is drawn and when a checkpoint is saved. Links agents had already written were the answer key: strip them, relink, compare. That took it from 14% wrong to under 1%.
+- `~/.claude` is public. Tests and comments built from real transcripts carry private repo and customer names, so swap in made-up ones before committing.
+- A command the owner is told to run must report the state after it settles. `zrecover daemon restart` looked 1.2 s in, during macOS's 30 s wait, and called a healthy daemon dead.
+- Read a card's earlier plan before building it. FD-62 had one in `assets/reports/20261219-z-tools/`, found only after most of the work.
+- Frontdesk's CLI tests have a 5 s limit and fail when the Mac is busy. Run them alone or with `--timeout 60000` before believing a failure.
+
+---
+
+---
+
+## session: overnight-22dec page carried out [gcc-work]: 2026-12-22
+**Purpose:** Every item on the answered cleanup page: retire dead parts, owner messages, leftover dates, file links, Frontdesk archive, /tasks redo.
+
+**Insights:**
+1. `claude -p` with no `--effort` runs a small model at the machine's default effort. The same Haiku read took 81 seconds, and 14 to 21 at `--effort low` with the same quality.
+2. A small-model summary needs code around it. Each line must name a real task or message, the task list beats the model, and a task marked "owner only" is moved by code, because the model filed it differently on two runs.
+3. A gcc-mods pane can be checked for real: `tmux new-session` with `claude`, then `/hub on`, `/hub side <tab>` and `tmux capture-pane`. Env overrides passed with `-e` reach the scripts the mod runs.
+4. A mod atom needs its key in `types/index.d.ts`, and `sidePane` has no `$`: read the atom where the pane is mounted and pass it in `PaneExtra`.
+5. Switchboard screens can be pictured from the installed app on sample data: `POL_ROOT=<copy of policy/> Switchboard --snapshot out.png --tab house`.
+
+---
+
+## session: Switchboard overnight list swbd-hand-c9: 2026-12-22
+**Purpose:** Build the owner's seven-line list for Switchboard overnight, with an Opus adversarial review and a seat for old findings.
+
+**Insights:**
+1. `-wmo -num-threads 8` cuts a Switchboard build to about 264 s of CPU. Build from a copy of `Sources`, because an edit during a build stops it.
+2. The speed test counts main-thread instructions, not seconds: the Mac's load at night runs from 40 to 270, and only instruction counts stay steady.
+3. A snapshot draws Recent only with `--recent --whole-header`. Without the second flag it is missing, which looks like a regression.
+4. `tests/ui_words.py --device-controls` matches source text, so a renamed control fails it while the control is still there. Look before changing either side.
+5. Docs drifted from the code twice in one night ("one clock on every setting", section names). Check each claim against the row code before shipping words.
+6. `gcc-daily` marks a step failed when it had nothing to do and wrote no file. A red row in Schedules can be a false alarm from the runner.
+
+---
+
 ## session: export page tabs renovation [winhere-pim-41536abd]: 2026-12-21
 Purpose: split /export into Export templates and Download history tabs, one-click zipped load sheet download, PR #180.
 - Kit Button with a tooltip wraps in div.w-fit, so a `> .btn` CSS selector misses it; target `> :first-child` or the wrapper.
