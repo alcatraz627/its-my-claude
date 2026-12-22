@@ -979,7 +979,7 @@ registerHelp(helpModal({
   id: "help", title: "The hub, explained", sub: "the words, the keys and what we agreed",
   tabs: [
     { id: "keys", label: "Keyboard", sub: "Shortcuts",
-      build: (pane) => fillKeys(pane, SHARED_KEYS.concat([{ group: "Here", rows: [["enter", "open the board under the cursor"]] }])) },
+      build: (pane) => fillKeys(pane, SHARED_KEYS) },
     termsTab(HUB_TERMS),
     charterTab(),
   ],
