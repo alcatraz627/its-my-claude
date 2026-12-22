@@ -44,7 +44,18 @@ def replay():
         for at, used in sorted(rows.items()):
             high = max(high, used)
             samples.append((at, high))
-        yield dict(reset=end, rows=samples)
+        yield dict(reset=end, rows=thin(samples))
+
+
+def thin(rows, every=60):
+    """The same week with about a row a minute. The meter is read every second, and what the chart reads is kept: each
+    change, both sides of a gap, and the ends."""
+    kept = []
+    for i, (at, used) in enumerate(rows):
+        after = rows[i+1] if i+1 < len(rows) else None
+        if not kept or after is None or used != kept[-1][1] or after[1] != used or after[0]-at > every or at-kept[-1][0] >= every:
+            kept.append((at, used))
+    return kept
 
 
 def boundaries(bank, reset):

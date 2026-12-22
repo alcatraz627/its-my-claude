@@ -435,6 +435,10 @@ check("share left and fallback",point()["aim"] == 70 and point(None)["aim"] == 4
 r["aim"] = dict(shape="line",op="set",basis="week",start=6,rate_per_hour=.25,step_minutes=1440)
 s["aim_range"] = [1,40]
 check("daily step rate and final ceiling", [rules.evaluate(bank,end-wp.WEEK_S+86400*d,end)["aim"] for d in range(7)] == [6,12,18,24,30,36,40])
+every_second = [(t, 10 + (t > 200) + (t > 5000)) for t in range(600)] + [(t, 11 + (t > 5000)) for t in range(4000, 5100)]
+fewer = pace_preview.thin(every_second)
+check("a past week is sent about a row a minute, with its ends, changes and gaps",
+      len(fewer) < 45 and {(0, 10), (200, 10), (201, 11), (599, 11), (4000, 11), (5000, 11), (5001, 12), (5099, 12)} <= set(fewer), fewer)
 for count in (12, 64):
     s["rules"] = [dict(r, id=str(i), aim=dict(shape="fixed", op="add", value=1), when={}) for i in range(count)]
     speeds = []
