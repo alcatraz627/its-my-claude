@@ -90,6 +90,10 @@ python3 "$V/left.py" --goal "$G2" > "$SB/left2.txt" 2>&1
 rg -q "📝" "$SB/left2.txt" && bad "left: note printed twice (not consumed)" || ok "left: note consumed on first read"
 python3 "$V/left.py" > "$SB/left3.txt" 2>&1
 rg -q "The owner sees every decision" "$SB/left3.txt" && ok "left with no --goal takes this session's goal" || bad "left: session goal not taken"
+mkdir -p "$SB/store" "$SB/.claude/scripts"; ln -s "$SRC/../keepwarm" "$SB/.claude/scripts/keepwarm"; ln -s "$SRC/../hooks" "$SB/.claude/scripts/hooks"
+echo '{"id":"1","subject":"Ship it","status":"completed"}' > "$SB/store/1.json"; echo '{"id":"2","subject":"Write the note","status":"pending"}' > "$SB/store/2.json"
+KEEPWARM_TASK_STORE="$SB/store" CLAUDE_CODE_SESSION_ID="cccccccc-1111-2222-3333-444444444444" python3 "$V/left.py" > "$SB/left4.txt" 2>&1
+rg -q "^ 1  Write the note" "$SB/left4.txt" && rg -q "^1 done" "$SB/left4.txt" && ok "left in a session with no goal shows its own tasks" || bad "left: no-goal session got: $(head -3 "$SB/left4.txt")"
 export CLAUDE_CODE_SESSION_ID="cccccccc-0000-0000-0000-000000000000"
 if python3 "$V/left.py" > "$SB/left4.txt" 2>&1; then bad "left: a stranger session with no goal got an answer"; else rg -q "Name one" "$SB/left4.txt" && ok "left: stranger session refuses and lists goals" || bad "left: wrong refusal"; fi
 export CLAUDE_CODE_SESSION_ID="aaaaaaaa-1111-2222-3333-444444444444"

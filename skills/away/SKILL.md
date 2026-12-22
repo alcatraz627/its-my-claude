@@ -11,6 +11,11 @@ argument-hint: "[3h | 90m | 21:30 | tonight | done | soon | hibernate | free tex
 **Do not stop what you are doing.** Record it in one command and carry on with your work
 exactly as before. If the session was idle, reply in one line.
 
+**Before they go, one short list of what only they can do.** Look for: a login the work needs that ends
+before they are back (`vg auth` prints when, for Google Cloud work), an approval or sign-in the next steps
+will hit, a pull request waiting on their merge. Print at most three rows, each with its exact command, as
+the first lines of the reply. With nothing to do, say nothing about it.
+
 What happens next is fixed (owner, 2026-12-06):
 
 1. You finish your own unblocked work.

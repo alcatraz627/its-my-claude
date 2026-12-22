@@ -24,25 +24,30 @@ def run(args, text="", sid=""):
     return subprocess.run([sys.executable, ENGINE] + args, input=text, capture_output=True, text=True, env=env).stdout.strip()
 
 
-def fires(text):
-    return run(["check", text]) == "concern-to-callout"
+def heard(text):
+    return run(["check", text]).split()
 
 
-# The owner's words from the winhere-pim incident (callouts.jsonl, 4 Dec) and the night before.
-for words in ("The load sheet configuration screen is so messy and overwhelimg wow",
-              "you really ignored my callout last night on this UI needing improvement",
-              "The new load sheet page is so lacking, why don't rotors and pads have a standard icon",
-              "this setup UI needs improvement",
-              "the dashboard feels unfinished"):
-    expect("fires on the owner's concern: %s" % words[:40], fires(words))
-
-# Ordinary asks that must stay quiet.
-for words in ("improve the performance of the export query",
-              "what is lacking in the docs index?",
-              "the logs are messy to grep, use rg",
-              "/callouts add the setup screen is messy",
-              "fix it"):
-    expect("quiet on: %s" % words[:40], not fires(words))
+# The owner's own words, 8 to 22 December, and ordinary prompts that share their words.
+FOUR = "Some feedback:\n- the chips are cramped\n- the header jumps\n- wrong icon on Send\n- no tooltip on the date"
+for want, words in (("feedback-list", FOUR),
+                    ("feedback-list", "1. done\n2. yes\n3. the picker is still slow\n4. go on"),
+                    ("feedback-list", "[Image #1] [Image #2] [Image #3] these are all off"),
+                    ("feedback-list", "you really ignored my callout last night on this UI needing improvement"),
+                    ("status-ask", "What all is done and left, give me meaningful updates instead of numbers"),
+                    ("status-ask", "Status update please"),
+                    ("status-ask", "Show me your full task list from here on as a table"),
+                    ("status-ask", "tell me what do you need from me when you are done"),
+                    ("away-said", "I gotta go to sleep, don't get blocked on cloudflare grant if I'm not here"),
+                    ("away-said", "going to bed now, check with others and get started :D"),
+                    ("on-phone", "TUI wizard for all questions please, I'm on my phone"),
+                    ("on-phone", "/catchup at x.md, I am gonna go away and only have access via claude mobile")):
+    expect("%s hears: %s" % (want, words[:44].replace("\n", " ")), want in heard(words))
+for words in ("fix it", "- one\n- two\n- three", "improve the performance of the export query", "what is lacking in the docs index?",
+              "the process went to sleep and never woke", "The app on my phone crashed", "/away done", "check the http status in the report",
+              "<pasted_content id=1>\n- a\n- b\n- c\n- d\n</pasted_content id=1> what is this?",
+              "```\n1. a\n2. b\n3. c\n4. d\n```\nwhy does this print twice?"):
+    expect("quiet on: %s" % words[:44].replace("\n", " "), heard(words) == ["none"])
 
 # Saving something in the gcc: say where it goes and which index lists it. A question about the gcc is not a save.
 for words in ("note this in gcc", "rule for this project + rule in gcc", "put it in the gcc animation guide as well",
@@ -58,26 +63,26 @@ expect("and is said once a session", run(["match"], "note that in gcc too", sid=
 expect("the table lints clean", run(["lint"]) .startswith("ok"))
 
 # Firing: a hint, a log row, a per-session cap, and nothing without a session.
-hint = run(["match"], "this page is so cluttered", sid="sess-a")
-expect("a match prints the hint naming /callouts", "/callouts" in hint and hint.startswith("[owner-signal]"))
+hint = run(["match"], FOUR, sid="sess-a")
+expect("a match prints the hint naming its record", "own task" in hint and hint.startswith("[owner-signal]"))
 rows = [json.loads(l) for l in open(ENV["OWNER_SIGNALS_LOG"])]
-expect("and logs which signal fired", rows[-1]["signal"] == "concern-to-callout" and rows[-1]["sid"] == "sess-a")
-for _ in range(2):
-    run(["match"], "still so cluttered", sid="sess-a")
-expect("it stops at the per-session cap", run(["match"], "so cluttered again", sid="sess-a") == "")
-expect("another session starts its own count", run(["match"], "so cluttered", sid="sess-b") != "")
+expect("and logs which signal fired", rows[-1]["signal"] == "feedback-list" and rows[-1]["sid"] == "sess-a")
+for _ in range(5):
+    run(["match"], FOUR, sid="sess-a")
+expect("it stops at the per-session cap", run(["match"], FOUR, sid="sess-a") == "")
+expect("another session starts its own count", run(["match"], FOUR, sid="sess-b") != "")
 expect("a quiet prompt prints nothing", run(["match"], "ship it", sid="sess-c") == "")
 
 # A broken table never breaks the owner's prompt.
 bad = os.path.join(T, "bad.json")
 open(bad, "w").write("{ not json")
-out = subprocess.run([sys.executable, ENGINE, "match"], input="so messy", capture_output=True, text=True,
+out = subprocess.run([sys.executable, ENGINE, "match"], input=FOUR, capture_output=True, text=True,
                      env=dict(ENV, OWNER_SIGNALS_FILE=bad, CLAUDE_HINT_SID="s"))
 expect("a broken table prints nothing and exits 0", out.returncode == 0 and out.stdout == "")
 
 # The hinter is wired into the pipeline: executable, and it hands the prompt over.
 expect("the hinter is executable", os.access(HINTER, os.X_OK))
-via = subprocess.run(["bash", HINTER], input="this screen is so overwhelming", capture_output=True, text=True,
+via = subprocess.run(["bash", HINTER], input=FOUR, capture_output=True, text=True,
                      env=dict(ENV, CLAUDE_HINT_SID="sess-hinter")).stdout
 expect("the hinter passes the prompt to the engine", "[owner-signal]" in via)
 finish()

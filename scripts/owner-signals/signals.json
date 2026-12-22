@@ -2,24 +2,81 @@
   "_doc": "Owner signals: words in the owner's prompt that mean something should be captured right now. One entry per signal. Guide: ~/.claude/features/owner-signals.md",
   "signals": [
     {
-      "id": "concern-to-callout",
-      "why": "w49 reader finding 4: on 3 Dec the owner said the winhere-pim load-sheet setup needed improvement; nothing recorded it, the release was called ready, and the owner wrote 'you really ignored my callout last night' (callouts recorded only on 4 Dec).",
-      "owner_ruling": "6 Dec: canary for a week, reviewed at the next weekly review",
-      "review_by": "2026-12-14",
+      "id": "feedback-list",
+      "why": "From 8 to 22 Dec, 115 owner messages carried four or more points or three or more pictures. In 35 the agent recorded none of them, and points came back a second time: \"How many times do I repeat this\". It replaces concern-to-callout, which listened for mood words and was heeded 3 times in 10.",
+      "owner_ruling": "22 Dec: build the ideas that need no ruling",
+      "review_by": "2027-01-05",
+      "points": {
+        "lines": 4,
+        "pictures": 3
+      },
       "match": [
-        "\\b(so|too|really|very|still|kinda|pretty) (messy|cluttered|overwhelming|lacking|confusing|clunky|ugly|cramped|busy|noisy)\\b",
-        "\\b(looks?|feels?) (messy|cluttered|overwhelming|lacking|clunky|half-?baked|unfinished|off|wrong|bare)\\b",
-        "\\bneeds? (improvement|work|a redesign|more work|polish)\\b",
-        "\\b(not good enough|not what i (asked|wanted)|doesn'?t (look|feel) right)\\b",
-        "\\b(ignored|missed|dropped|skipped) my (callout|concern|feedback|point|ask)\\b"
+        "\\b(ignored|missed|dropped|skipped|forgot) my (callout|concern|feedback|point|ask)s?\\b"
       ],
       "skip": [
-        "^/",
-        "^\\s*(fix|resolve|address) (it|them|that)\\s*$"
+        "^/(?!goal)"
       ],
-      "per_session": 3,
-      "hint": "[owner-signal] This reads as a concern about something being built. Before going on, record it with /callouts (the owner's words, the surface, a check that proves it is resolved), so a done-claim on that surface is held until it passes. Skip it if this concern is already a callout row. Mute: touch ~/.claude/.no-owner-signals",
-      "heed": { "check": "skill-invoked", "arg": "callouts" }
+      "per_session": 6,
+      "hint": "[owner-signal] This message holds several points. Record each as its own task before editing, and end with every point marked done, not done or disagreed. On a screen already in review, use /callouts instead. Mute: touch ~/.claude/.no-owner-signals",
+      "heed": {
+        "check": "task-store-nonempty"
+      }
+    },
+    {
+      "id": "status-ask",
+      "why": "From 8 to 22 Dec the owner asked what is done or left in 93 messages on 11 days, and 30 of 90 answers had a table: \"What all is done and left, give me meaningful updates instead of numbers\".",
+      "owner_ruling": "22 Dec: build the ideas that need no ruling",
+      "review_by": "2027-01-05",
+      "match": [
+        "\\bwhat(?:'?s| is| all is| all| else is| all'?s)? (?:all )?(?:is )?(?:done|left|pending|remaining)\\b",
+        "\\bwhat (?:all |else )?(?:do you )?needs? (?:from )?me\\b",
+        "\\bstatus (?:update|report|check)\\b",
+        "\\b(?:full|entire|current) task ?list\\b",
+        "\\bwhere (?:are we|do we stand)\\b"
+      ],
+      "skip": [
+        "^/"
+      ],
+      "per_session": 4,
+      "hint": "[owner-signal] Answer with one short table: done, left for you to do, needs the owner. Plain words, no id standing alone, each owner row with its exact command, an empty group left out. Read the state now, not from memory (~/.claude/scripts/goals/views/left.py). Mute: touch ~/.claude/.no-owner-signals"
+    },
+    {
+      "id": "away-said",
+      "why": "The owner said they were going to sleep or away on 8 days, and work then stalled on something only they could do: \"don't get blocked on cloudflare grant if I'm not here\", \"Buddy we need the sign-in\".",
+      "owner_ruling": "22 Dec: build the ideas that need no ruling",
+      "review_by": "2027-01-05",
+      "match": [
+        "\\b(?:going|gonna go|gotta go|go|off|heading) to (?:sleep|bed)\\b",
+        "\\bi(?:'ll| will|'m gonna| am gonna| am going to|'m going to) (?:be )?(?:gone|away|asleep|afk|stepping (?:out|away))\\b",
+        "\\bgood ?night\\b",
+        "\\bwhile i(?:'m| am) (?:asleep|sleeping|away|gone)\\b"
+      ],
+      "skip": [
+        "^/away"
+      ],
+      "per_session": 1,
+      "hint": "[owner-signal] The owner is leaving. Before anything else, reply with what only they can do now, at most three commands (a login about to end, an approval the work will hit), or nothing if there is none. Then run /away. Mute: touch ~/.claude/.no-owner-signals",
+      "heed": {
+        "check": "skill-invoked",
+        "arg": "away"
+      }
+    },
+    {
+      "id": "on-phone",
+      "why": "On 4 days the owner was on the phone and got links that only open on the Mac, or questions as prose: \"TUI wizard for all questions please, I'm on my phone\", \"I am gonna go away and only have access via claude mobile\".",
+      "owner_ruling": "22 Dec: build the ideas that need no ruling",
+      "review_by": "2027-01-05",
+      "match": [
+        "\\b(?:i'?m|i am|i'll be|i will be) on (?:my |the )?(?:phone|mobile)\\b",
+        "\\baccess (?:only )?via (?:claude )?mobile\\b",
+        "\\bfrom my phone (?:now|for now|today|tonight)\\b",
+        "\\bgive me the tailscale (?:url|link)\\b"
+      ],
+      "skip": [
+        "^/(?!catchup)"
+      ],
+      "per_session": 1,
+      "hint": "[owner-signal] The owner is on the phone. Until they say they are back: ask with the built-in question tool, and give links that open there (tailnet address with the IP as well, opened once before you send it), never file:// links. Mute: touch ~/.claude/.no-owner-signals"
     },
     {
       "id": "save-in-gcc",

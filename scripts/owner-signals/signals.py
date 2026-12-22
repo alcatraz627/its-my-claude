@@ -38,12 +38,23 @@ def load():
         return json.load(f).get("signals", [])
 
 
+# Text the owner did not type: a paste, a harness note, another agent's message.
+NOT_TYPED = re.compile(r"<(system-reminder|pasted_content|task-notification|local-command-[a-z]+|command-[a-z]+|agent-message)[^>]*>.*?</\1[^>]*>|```.*?```", re.S)
+POINT = re.compile(r"^[ \t]*(?:[-*•+]|\(?\d{1,2}[.):]|[a-z][.)]) *\S", re.M)
+PICTURE = re.compile(r"\[image[ #:]")
+
+
+def holds_points(want, low):
+    """Is this message a list of points, by its shape: enough list lines, or enough pictures?"""
+    return len(POINT.findall(low)) >= want.get("lines", 99) or len(PICTURE.findall(low)) >= want.get("pictures", 99)
+
+
 def matches(sig, text):
     """Does this signal fire on this text? A skip pattern wins over any match."""
-    low = text.lower()
+    low = NOT_TYPED.sub(" ", text).lower()
     if any(re.search(p, low, re.M) for p in sig.get("skip", [])):
         return False
-    return any(re.search(p, low) for p in sig["match"])
+    return holds_points(sig.get("points") or {}, low) or any(re.search(p, low) for p in sig["match"])
 
 
 def fired_count(sid, sig_id):
