@@ -75,6 +75,14 @@ live data source running.
 - Where the time goes: `sample <pid> 8 -file out.txt`, then look for
   `layoutIfNeeded` and CoreGraphics under the main thread.
 
+Three readings that mislead (sys-monitor, 2026-12-22):
+
+- An average hides what wakes the app. Read `proc_pid_rusage` once a second for a minute:
+  that showed one NetworkStatistics subscription costing half of an idle app's CPU.
+- `host_statistics` can return a copy up to a second old, so two calls close together
+  may report no change.
+- IOReport's CPU energy channels read zero on macOS 27.2 with an M5.
+
 Planned: `mac-perf-check.sh <app>` will run 60 s of `top` and powermetrics and
 print one line per state. It does not exist yet; until it does, run the
 commands above.

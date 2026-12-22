@@ -38,6 +38,15 @@ Rules, each with its check:
 | Every main window shows the app icon beside its title: `DockPresence.decorate(window)` | Screenshot the real, active window |
 | Settings offers appearance (System, Light, Dark) and size at the foot of its sidebar, an About page, a live header card and previews: `settings.md` | Flip each and screenshot |
 
+Two click faults that no picture shows:
+
+- A click on the app's own menu bar icon also reaches a global mouse monitor on newer systems.
+  A panel that closes on outside clicks then closes on the press and opens again on the release.
+  Ignore a click whose `NSEvent.mouseLocation` is on the icon (sys-monitor
+  `Shell/PanelController.swift`, `pointerIsOnIcon`).
+- A tap gesture can miss the first click after the panel opens. Put
+  `.allowsWindowActivationEvents(true)` on the panel's root view (macOS 15 and later).
+
 `NavigationSplitView` or `.navigationTitle` moves the title into a toolbar and
 the icon disappears. Build the sidebar as an `HStack` instead (sys-monitor,
 xenon-doctor `SettingsWindow.swift`).

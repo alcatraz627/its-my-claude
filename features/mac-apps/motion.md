@@ -66,7 +66,7 @@ values from the token file.
 |---|---|---|
 | `.animation(_, value: ids)` on a `LazyVStack` | low | rows sliding to a new rank |
 | `.transition(.opacity)` on a section | low | a section opening |
-| `.contentTransition(.numericText())` | a blurred redraw per figure | a handful of header figures, never a list |
+| `.contentTransition(.numericText())` | an image kept for every digit drawn: 200 changes held 85 MB and took 96 ms of CPU each, against 2 ms for plain text (sys-monitor, 2026-12-22) | never on a live figure; use plain text with `.monospacedDigit()` |
 | `repeatForever` or `TimelineView` | continuous redraw | only while visible, and only for a live readout |
 
 Check idle CPU after any change that adds motion (`perf.md`).

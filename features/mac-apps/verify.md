@@ -209,3 +209,19 @@ Every app meets every row. The audit behind it, with a file:line per verdict:
 | Repo files | README, CHANGELOG, LICENSE, AGENTS.md, docs, VERSION | `setup.md` |
 | Releases | Version bump, changelog, tag, GitHub release | `setup.md` |
 | Done means used | Real screen, live data, screenshot read | above |
+
+## Use it without taking the keyboard
+
+Pictures of states miss faults that need a sequence: a key pressed before a box is ready, a
+row that moves between two presses, Esc doing two things. sys-monitor drives its own panel
+and Settings with key presses and clicks, in a window behind the desktop picture:
+
+```bash
+sys-monitor --rehearse <folder> "key cmd f; type chrome; key return; shot found; key esc"
+```
+
+Code: `~/Code/Claude/sys-monitor/Sources/sys-monitor/Preview/Rehearsal.swift`, about 150 lines.
+The window reports itself as key and never is, settings go to a scratch store, and the
+readings are live. It found eight faults in a release that had passed every picture check.
+Repeat a run while the Mac is busy: two of the eight showed only then. It cannot test the menu
+bar icon, a hover, the global shortcut or an outside click.

@@ -41,7 +41,7 @@ with its kind, and a screenshot shows each one.
 | Identity | Menu bar icon that changes with state (template image per state) | none, drawn on change |
 | Identity | Illustrated empty states (an SF Symbol composition or a small drawing) | none |
 | Living data | Sparkline beside a figure | low; redraw only on new data |
-| Living data | Number roll on header figures (`.numericText()`) | medium per figure; a handful only |
+| Living data | Number roll (`.numericText()`) on a figure that changes a few times a day | high: it keeps every digit it draws (`motion.md`). Never on a live reading |
 | Living data | A one-shot pulse when a value changes | low; once, never looping |
 | Living data | Heat tint on a row or cell by value | none |
 | Motion | Press response (scale 0.97 on press) | low |
