@@ -1,5 +1,5 @@
 ---
-brief: ClaudeMacKit, the shared Swift package for Claude-made Mac apps. Built so far are AppMenu with DockPresence, VisualEffect, ResizeEdge, SettingsKit with BannerView, and OutsideClick; every other module is a target not built yet. How an app takes the kit, and which files to copy for the modules still missing.
+brief: ClaudeMacKit, the shared Swift package for Claude-made Mac apps. Built so far are AppMenu with DockPresence, VisualEffect, ResizeEdge, SettingsKit with BannerView and TopBar, OutsideClick, WidgetHost and AppCost; every other module is a target not built yet. How an app takes the kit, and which files to copy for the modules still missing.
 triggers:
   - tool:ClaudeMacKit
   - topic:swift-app
@@ -10,7 +10,7 @@ related:
   - features/mac-apps/setup.md
 tier: 3
 category: features
-updated: 2026-12-22
+updated: 2026-12-23
 stale_after_days: 60
 ---
 
@@ -31,7 +31,11 @@ approved proposal
 | `ResizeEdge` | The resize edge of a floating window with no title bar: a 14 pt band (10 outside the content, 4 inside), 26 pt corners, a glow in the app's colour. Use: `windows.md` |
 | `SettingsKit` | The Settings window's contents: `Shell`, `Header`, `About`, `Foot`, the changelog reader, the update check, what the app costs. Use: `settings.md` |
 | `SettingsKit.BannerView` (in `Banner.swift`) | The base for an app's own moving banner: when to move, when to hold still, where the pointer is. Use: `settings.md` |
-| `OutsideClick` | Closes a panel on a click elsewhere, and leaves a click on the app's own icon to the icon. Use: `windows.md` |
+| `OutsideClick` | Closes a panel on a click elsewhere, the app's own window included, and leaves a click on the app's own icon to the icon. Use: `windows.md` |
+| `SettingsKit.TopBar` | Banner, tabs and Settings pages along the top, for an app with one window of its own. `CostChip` and `FirstFocus` come with it. Use: `windows.md` |
+| `WidgetHost` | The app's side of its desktop widgets: publish, redraw within a budget, hear a button, survive an update. Use: `widgets.md` |
+| `AppCost` | What an app costs, as sys-monitor measured it. Use: `perf.md` |
+| `Widget/` (synced to `Vendor/ClaudeMacWidget`) | `build.sh` builds the extension without Xcode, `WidgetParts.swift` is what widgets are drawn with |
 
 Before writing code against any other name below, check it exists in
 `Sources/ClaudeMacKit/`. If it does not, it is not built yet: copy the source

@@ -12,7 +12,7 @@ related:
   - features/mac-apps/perf.md
 tier: 3
 category: features
-updated: 2026-12-11
+updated: 2026-12-23
 stale_after_days: 120
 ---
 
@@ -51,6 +51,9 @@ with its kind, and a screenshot shows each one.
 | Material | Layered translucency (`design.md`) | low; GPU composited |
 | Material | A subtle gradient or grain on the header card | low if static |
 | Living data | A banner behind the app's name that follows a reading and answers the pointer. One picture per app, never shared (`settings.md`) | none for the app; the window server's share is not known |
+| Living data | Things that belong together light together: point at a device, and its line in the route, its apps and its moments in the timeline light up | none at rest |
+| Living data | The state as a drawing of the real chain, lit while each link holds, open where one is broken, with the fix at the break | none at rest |
+| Living data | A figure read out at the point under the pointer, on any graph, meter or strip | none at rest |
 | Voice | One line of personal copy at rest ("enjoy the game") | none |
 
 High cost, needs a reason and a measured idle check: anything looping
@@ -60,15 +63,22 @@ High cost, needs a reason and a measured idle check: anything looping
 
 | App | Flair |
 |---|---|
-| Xenon Doctor | 3D controller in the button tester; breathing "enjoy the game" row; the button shapes floating behind its name |
+| Xenon Doctor | 3D controller in the button tester whose parts sink, swing and lean as pressed; the map that lights a control, its line and its label together; the cable on Status; breathing "enjoy the game" row; the button shapes floating behind its name |
 | i-dream | The flow chart |
 | Switchboard | Hover card launcher with need-you badges; scrolling over the icon pages through limits, approvals, bulbs, pinned notes; hold-⌘ key hints |
-| Audio Doctor | The rings of sound behind its name, with ripples under the pointer |
-| NTFSUtil | The block map behind its name, with a read head passing over it |
+| Audio Doctor | The rings of sound behind its name, with ripples under the pointer; the route that lights everything a box is joined to; the timeline and the list of events lighting each other |
+| NTFSUtil | The block map behind its name, with a read head passing over it; each drive's space as a row of blocks |
 | sys-monitor | Configurable live readout in the menu bar icon; the Settings icon drawn from live readings over drifting waves; one pointer shared by every graph |
 
 Bringing an app up to standard never removes or flattens one of these
 (`README.md`, floor not ceiling).
+
+## Where to look for more
+
+Ask what the app's subject looks like when it works and when it breaks, and draw that: sound as a route with a
+level, a controller chain as a cable, a disk as blocks. A list of rows with icons is the fallback. When asked to
+improve an app's look, take every page, the empty and the broken state too; "it already has a 3D
+view" is not a reason to leave it (owner, 2026-12-23: "do jot leave lousy excuses for not improving things").
 
 ## Blandness pass
 

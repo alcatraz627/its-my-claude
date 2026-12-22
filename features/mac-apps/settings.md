@@ -13,7 +13,7 @@ related:
 tier: 3
 category: features
 reader: agent
-updated: 2026-12-22
+updated: 2026-12-23
 stale_after_days: 180
 ---
 
@@ -23,6 +23,9 @@ Owner, 2026-12-22: every Settings window has "an about page with nice viusals an
 and release notes and paths and all that info", a top graphic that "can be more animated
 and give a flair", "the size / dark-light theme controls" at the bottom of the sidebar, and
 "preview windows for things being controlled" where possible.
+
+**Which shape:** an app that has a window of its own puts all of this in it as tabs
+(`SettingsKit.TopBar`), and never opens a second one. `windows.md`, "One window, two shapes".
 
 `windows.md` has the window itself (activation, Dock, title bar). This page is what goes in
 it. The parts are in the kit, so start there: `SettingsKit.Shell` is the whole window and an app
@@ -76,7 +79,8 @@ Sidebar rows are coloured tiles with white symbols, one colour a page (`PageRow`
   limit and its own words for checking, up to date, newer and no answer. Compare versions by
   number: "1.10" is newer than "1.9". A private repo answers 404 to this, so there the app
   needs another source or no button.
-- What the app costs goes here: CPU since it started, memory, how long it has run.
+- What the app costs goes here: the past day by hour and memory from sys-monitor's `AppCost`, or CPU since it
+  started when sys-monitor is not there (`perf.md`). The chip in the banner leads here.
 
 ## Live header
 

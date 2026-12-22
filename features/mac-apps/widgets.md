@@ -1,5 +1,5 @@
 ---
-brief: How to build a macOS desktop widget (WidgetKit) with only the command line tools, what it may cost, how to feed it, sign it, draw it and prove it. Read before adding a widget to Switchboard, Audio Doctor or a gcc surface. Not for a menu bar panel or a live desk panel.
+brief: How to build macOS desktop widgets (WidgetKit) with only the command line tools and the shared kit. Feeding, buttons and links, cost and the redraw budget, signing, drawing, and proof on the real desktop. Read before adding or changing a widget in any app. Not for a menu bar panel or a live desk panel.
 triggers:
   - topic:macos-widgets
   - phrase:"desktop widget"
@@ -13,23 +13,29 @@ related:
 tier: 3
 category: features
 reader: agent
-updated: 2026-12-22
+updated: 2026-12-23
 stale_after_days: 180
 ---
 
 # Desktop widgets
 
-Reader: an agent adding a WidgetKit widget to one of the owner's Mac apps.
-Working example: `~/Code/Claude/sys-monitor/Widget/`, on the owner's desktop
-since 2026-12-22 (macOS 27.2, ad-hoc signature, no Xcode). Every figure below
-was measured on it unless the line names another source.
+Reader: an agent adding a WidgetKit widget to one of the owner's Mac apps. Eleven
+widgets in six apps are built this way, with ad-hoc signatures and no Xcode
+(macOS 27.2). Figures are measured unless a line names another source.
+
+| Start from | For |
+|---|---|
+| `~/Code/Claude/audio-doctor/Widget/` | One widget, two sizes, three buttons: 3 short files |
+| `~/Code/Claude/sys-monitor/Widget/` | Six widgets in one extension, links to a place in the app |
+| Kit `Widget/build.sh`, `Widget/WidgetParts.swift` | The build, and the parts every widget is drawn with |
+| Kit `Sources/ClaudeMacKit/WidgetHost.swift` | The app's side: publish, redraw, hear a button |
 
 ## Widget or desk panel
 
 | Need | Use |
 |---|---|
-| A figure still true 15 to 60 minutes later, a click that opens the app | A widget |
-| Live values, sliders, scrolling, buttons that act in place | A desk panel: Switchboard's `Sources/DeskPanels.swift` |
+| A figure still true 15 to 60 minutes later, a click that opens the app, a button for one harmless action | A widget |
+| Live values, sliders, scrolling, typing | A desk panel: Switchboard's `Sources/DeskPanels.swift` |
 | News the owner must see now | A notification. A widget redraws when macOS likes |
 
 ## How it runs
@@ -64,31 +70,45 @@ Source: https://developer.apple.com/documentation/widgetkit/keeping-a-widget-up-
 With two full days of history a redraw should cost about 0.12 s. At 96 a day, the most
 a 15 minute policy can ask for, that is about 12 s of CPU a day.
 
+**The app's own limit.** `WidgetHost` redraws only when the headline changes (the one line a
+person would act on), at most once in 30 seconds and 40 times a day, counted across restarts. The
+figures under the headline ride along with the next redraw. Apps with a widget placed cost the
+same as before within the noise: Xenon Doctor 0.05% of a core closed, Audio Doctor 0.17%.
+
 What would turn one into a drain:
 
-- The app calling `WidgetCenter.shared.reloadTimelines(ofKind:)` on a timer. Call
-  it only when the shown value changed, and never more often than every 5 minutes.
+- Calling `WidgetCenter` yourself, which skips that limit.
+- A headline that holds a number. "3 heavy apps" changes all day; "Busy" does not.
 - Starting a process, or reading a large file, inside `getTimeline`.
-- An app that samples only so the widget has something to show.
-- `.after(date)` closer than 15 minutes. Use `.never` plus a reload from the app
-  when the app knows about every change.
+- An app that samples only so the widget has something to show. Ask `WidgetHost.placed` first,
+  and do no work for a widget nobody added.
+- `.after(date)` closer than 15 minutes. When the app knows about every change, 30 minutes is
+  only for the cost line.
 
 For a countdown, use `Text(date, style: .timer)` or `.relative`. macOS keeps it
 moving with no redraw.
 
 ## Feeding it
 
-The extension must be sandboxed, so it cannot list processes, run a script or
-read an arbitrary path. Three ways in, best first:
+The extension must be sandboxed, so it cannot list processes, run a script or read an arbitrary
+path.
 
-1. **A file, through a read-only exception.** Proven here, ad-hoc signed:
-   `com.apple.security.temporary-exception.files.home-relative-path.read-only`
-   with the narrowest folder that works, slashes at both ends
-   (`/Library/Application Support/<app>/history/`).
-2. **Compile the app's own readers into the extension** for what the sandbox does
-   allow (memory, disk space and battery work), so both show one figure.
-3. **App groups or the network.** UNCONFIRMED here. An app group normally wants a
-   developer team. Prefer a file.
+```swift
+// The app, once at launch and then at each change:
+widgets = WidgetHost(folder: "Audio Doctor"); widgets.start()
+widgets.publish(state, headline: state.word)          // writes only when something changed
+// The widget:
+WidgetFiles.state("Audio Doctor", as: SoundState.self, while: "dev.audio-doctor.menubar")
+```
+
+- `state` is one small `Codable`, in a file both targets compile. It lands in
+  `~/Library/Application Support/<app>/widget/state.json`, which the extension may read
+  (`W_READS` in the build script, slashes at both ends).
+- `while:` names the app when the state is only true while it runs. With the app gone the widget
+  says "not running" instead of an hour-old state.
+- What the sandbox does allow (memory, disk space, battery) can be read by the app's own reader,
+  compiled into the extension.
+- App groups and the network: UNCONFIRMED here. Prefer the file.
 
 Traps:
 
@@ -96,6 +116,10 @@ Traps:
   from `getpwuid(getuid())`.
 - The writer replaces the file whole (write beside it, then rename), or appends
   whole lines, so a redraw never reads half.
+- **An all-clear must come from a reading that can say otherwise.** sys-monitor's Left behind
+  widget said "Nothing left behind" for a day while 20 things were: the cheap reading it used
+  leaves out who started a process, so nothing could ever match. Test the bad state through the
+  widget's own source, not only in a preview.
 - Store the time of the reading in the data. Show it, and show a plain state when
   it is old: sys-monitor says "Not recording" after 10 minutes.
 - What the widget shows is on the desktop for anyone passing. No message text,
@@ -103,22 +127,18 @@ Traps:
 
 ## Building it without Xcode
 
-Copy `Widget/` from sys-monitor and change the names.
+An app adds three files and one line in its build script:
 
 | File | Holds |
 |---|---|
-| `Widget/<Name>.swift` | Entry, provider, views, `Widget`, `@main WidgetBundle` |
-| `Widget/Info.plist` | `CFBundlePackageType` `XPC!`, `NSExtensionPointIdentifier` `com.apple.widgetkit-extension`, `LSMinimumSystemVersion` 14.0 |
-| `Widget/Widget.entitlements` | `app-sandbox` plus the read-only exception |
-| `Widget/Preview.swift` | Draws every size and state to PNG |
-| `Widget/build-widget.sh` | Compiles, signs, places it in `App.app/Contents/PlugIns/` |
+| `Widget/<Name>.swift` | Entry, provider, views, intents, `Widget`, `@main WidgetBundle` inside `#if !WIDGET_PREVIEW` |
+| `Widget/Preview.swift` | Every state, drawn by `WidgetShots.draw` |
+| `Widget/build-widget.sh` | Names, sources, readable folders and buttons, then `source …/Vendor/ClaudeMacWidget/build.sh` |
 
-- Compile: `swiftc -parse-as-library -application-extension -Xlinker -e -Xlinker _NSExtensionMain`.
-- The extension's bundle id is the app's id plus a suffix: `<app id>.widget`.
-- Its version equals the app's. Stamp both from one `VERSION`.
-- One extension can hold many widgets: list them all in the one `WidgetBundle`.
-- `.containerBackground(_:for: .widget)` is required, and needs macOS 14.
-- `source tools/sdk.sh` first when `@State` fails to compile.
+- The kit's script writes the Info.plist, the entitlements and the button metadata, compiles and signs.
+- The extension's id is the app's id plus `.widget`, its version the app's.
+- One extension holds all of an app's widgets, listed in the one `WidgetBundle`.
+- `.containerBackground(_:for: .widget)` is required (macOS 14).
 
 ### Signing order
 
@@ -127,24 +147,37 @@ Copy `Widget/` from sys-monitor and change the names.
 
 `codesign --force --deep` signs the extension again with no entitlements. Checked
 2026-12-22 on a throwaway bundle: sandbox entitlement present after a plain sign,
-gone after a `--deep` sign, and macOS loads only a sandboxed widget.
-**Switchboard's `scripts/build.sh` signs with `--deep` today**, so that line
-changes before it can carry a widget. Keep its `-r=` requirement.
+gone after a `--deep` sign, and macOS loads only a sandboxed widget. An app whose
+build script signs with `--deep` drops it before it carries a widget.
+
+### Blank after an update
+
+macOS keeps the widget's program running while the app is replaced under it, sees two versions,
+throws the drawings away and leaves the widget blank until someone removes it. `WidgetHost.start()`
+ends the old program and asks for a redraw. Three updates in a row kept their widgets (2026-12-23).
+A widget app that does not call `start()` at launch has this fault.
 
 ### One copy only
 
 Put the extension in the installed copy, never in the repo or dev bundle too. Two
 bundles with one widget id both register and macOS picks either.
 
-## Clicking
+## Clicks and buttons
 
-- A click opens the app that contains the widget. Set `.widgetURL(...)` for the
-  whole widget, or `Link` per row on medium and large, to land on one thing. The
-  app needs the URL scheme in its Info.plist and `application(_:open:)`.
-  UNCONFIRMED here: sys-monitor sets neither.
-- Buttons and toggles inside a widget need App Intents, whose build step
-  (`appintentsmetadataprocessor`) ships only with Xcode. It is not on this Mac.
-  Design for a click that opens, not one that acts.
+**A click opens a place.** `WidgetLink(to:)` for each row on medium and large, `.widgetURL` for a
+small one. The app names a URL scheme in its Info.plist and answers in `application(_:open:)`. Used
+for real: a click on sys-monitor's Memory widget opens its panel at MEM, on the screen the widget is
+on. A link only ever opens something, because any page or program can send the same link.
+
+**A button acts.** `WidgetButton(intent:)` with an `AppIntent` whose `perform` sends one word:
+`await WidgetWord.send("NextOutput", to: app)`; the app hears it with `widgets.on("NextOutput") { … }`.
+Xcode normally writes the metadata these need; the kit's build writes it from `W_INTENTS`. Pressed on
+the real desktop: 4 of 4 presses reached two apps.
+
+- The word carries nothing, and any program on the Mac can send it. So a button does only what is
+  harmless and easily undone: check again, next device, pause. Never quit, delete, unmount or send.
+- The widget is drawn again about a second after the press. Say the new state then; do not promise
+  one before.
 
 ## Drawing it
 
@@ -156,45 +189,47 @@ bundles with one widget id both register and macOS picks either.
 - One question per widget, answered in the first line, the largest text on it.
 - Small: one state and one figure. Medium: add a short list. Large: a list of up
   to eight rows. Give each size its own layout, never one layout scaled.
-- Show the reading's time in a corner.
+- Show the reading's time in a corner (`WidgetHead`).
+- **The last line is what the app costs**, on every size that has room (`WidgetFoot`): the share of
+  one core over the past day and the memory now, from sys-monitor. It turns to a warning mark when the app
+  is heavy, and is absent without sys-monitor.
+- Fill the size. A state with little to say (one device, no button) still needs its own layout: the
+  small Sound widget cut a name in half above an empty third.
 - No scrolling, no animation, no "loading" state. `placeholder(in:)` draws the
   shape with no data.
 - Tokens, type and colour otherwise follow `design.md`.
 
 ## Proving it
 
-1. **Pictures, before installing.** `bash Widget/build-widget.sh --preview <dir>`
-   draws each size, dark and light, with live data, a full day, nothing, and old
-   data. Read them. They do not show the grey desktop mode.
-2. **Registered.** `pluginkit -m -v -i <extension id>` prints the installed path
-   and the version just built.
-3. **In the gallery.** The owner right-clicks the desktop, Edit Widgets, and looks
-   for the app. An agent cannot add it for them.
-4. **On the desktop.** Find the window owned by Notification Centre that carries
-   the widget's display name (`CGWindowListCopyWindowInfo`), then
-   `screencapture -x -o -l <window id> out.png`. This takes no focus.
-5. **Not a drain.** `ps -o etime,time,rss -p <pid of the .appex>` twice, 60 s
-   apart: TIME must not move between redraws. Then the app's own idle figure
-   against its baseline (`perf.md`).
-6. **How often it redraws.**
-   `/usr/bin/log show --last 2h --style compact --info --predicate 'process == "<Name>" AND eventMessage CONTAINS "Request began"'`.
-   macOS may drop these lines within hours, so read them the same day.
+1. **Pictures, before installing.** `bash Widget/build-widget.sh --preview <dir>` draws each size and
+   state, dark and light. Put them on one sheet and read it. Include the bad state, nothing to show,
+   the app not running, and the longest real names. They do not show the grey desktop mode.
+2. **Registered.** `pluginkit -m -v -p com.apple.widgetkit-extension` prints the installed path and
+   the version just built.
+3. **On the real desktop**, with a turn on the screen (`features/s4s.md`). An agent can place one:
+   right-click the desktop, Edit Widgets, search for the app, drag it out. Press each button, click a
+   row, then install the app again and see that the widget is not blank. Remove your own test widgets
+   after: right-click, Remove Widget.
+4. **A picture without the screen.** Find the window owned by Notification Centre
+   (`CGWindowListCopyWindowInfo`), then `screencapture -x -o -l <window id> out.png`. Works while the
+   owner is using the Mac, and takes no focus.
+5. **Not a drain.** `ps -o etime,time,rss -p <pid of the .appex>` twice, 60 s apart: TIME must not
+   move between redraws. Then the app's idle figure against its baseline (`perf.md`).
 
-chronod logging "purging instead because we shouldn't cache it" after an install
-does not mean failure. sys-monitor logged it and the widget worked.
+"Show the desktop" from a script is `open -a "Mission Control" --args 1`. Right-clicking a widget that
+is behind a window opens that window's menu, so check what is in front first.
 
-## Next widgets, with where the data is
+## What is built, and what could be
 
-Paths checked 2026-12-22. Order is a recommendation, not a ruling. Each one shows a
-single surface: the owner ruled on 2026-12-11 that decision pages, bfb comments,
-Switchboard and frontdesk stay separate (`features/mac-app-switchboard.md`), so no
-widget merges them into one inbox.
+| App | Widgets |
+|---|---|
+| sys-monitor | Past day, The week, Memory, Storage, Your apps (what each costs), Left behind |
+| Audio Doctor | Sound: where it goes and why, next device, pause healing |
+| NTFSUtil | Drives: writable or not, how full, safe to unplug |
+| Xenon Doctor | Controllers: battery, the chain, check again |
+| Dictation, i-dream | One each, built here and wired by their own sessions |
 
-| # | Widget | Answers | Data | Lives in | Before it can ship |
-|---|---|---|---|---|---|
-| 1 | Decisions waiting | "Is anything waiting on me?" Count, titles, age | `~/.claude/assets/decision-pages/.pending.txt` (one id a line) and `pages.json` beside it (titles, times) | Switchboard | Signing fix above. A click opens the page |
-| 2 | Limits | "How much Claude is left this week?" | `~/.claude/widgets/.limits.json` holds the week's percent and reset time | Switchboard | A read exception for a folder of its own: this file sits among unrelated ones |
-| 3 | To read | "What was written for me?" | No single list found. bfb threads sit in `<file>.md.bfb.json` beside each document | Switchboard or bfb | Something must write one list first |
-| 4 | Sound | "Which device is in use, and why?" | Audio Doctor keeps settings in UserDefaults and writes no state file | Audio Doctor | The app writes a small state file on each switch, then reloads the widget. Changes are rare, so `.never` fits |
-
-Ship 1 and 2 as two widgets in one Switchboard extension.
+Switchboard's are its own session's to build. The ideas sent to it: decisions waiting on the owner
+(`~/.claude/assets/decision-pages/.pending.txt`) and the week's Claude limit. The owner ruled on
+2026-12-11 that decision pages, comments, Switchboard and frontdesk stay separate, so no widget merges
+them into one inbox.

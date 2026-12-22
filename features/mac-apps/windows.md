@@ -11,11 +11,39 @@ related:
   - features/mac-apps/settings.md
 tier: 3
 category: features
-updated: 2026-12-22
+updated: 2026-12-23
 stale_after_days: 120
 ---
 
 # Windows, menus and the Dock
+
+## One window, two shapes
+
+Owner, 2026-12-23, on Settings opening as a second window beside an app's own: "I want you to combine
+them both … single window for these ones too". An app has one window. Settings is a part of it.
+
+| The app | Its window | Kit |
+|---|---|---|
+| Has nothing but a panel and preferences | Settings, with a sidebar | `SettingsKit.Shell` |
+| Has pages of its own (status, devices, drives) | Those pages as tabs under the banner, then Settings and About as two more tabs. Settings shows its pages as chips under the tabs | `SettingsKit.TopBar` |
+
+Both have the live banner, theme, size and what the app costs, so nothing is lost by choosing one.
+`TopBar` is a view apart from the content, so AppKit tabs can sit under it (Xenon Doctor
+`UI/DoctorWindow.swift`); in SwiftUI see Audio Doctor. ⌘, goes to Settings on the page that was open
+last, ⌘ and a digit picks a tab, Control-Tab moves along.
+
+When melding two windows, write down first where every page, switch, preview and key goes, and check the
+list against the result.
+
+Faults this found:
+
+- **A gap over the banner.** `TopBar` leaves room for the title bar itself. A hosting view adds the same
+  room again: `host.safeAreaRegions = []`, or `.ignoresSafeArea(edges: .top)`.
+- **The tab says one page, the content shows another.** A view made in answer to a `@Published` change is
+  made before the new value lands, and is never told. Send `objectWillChange` on the next turn of the
+  main queue.
+- **A thick ring round the first control on opening**, on a Mac set to move the keyboard between
+  controls. Put `SettingsKit.FirstFocus()` in the background of a window or a panel.
 
 ## Window kinds
 
@@ -39,13 +67,15 @@ Rules, each with its check:
 | A floating window with no title bar (a desk window) resizes by `ResizeEdge`, never by `.resizable` alone | Move the pointer to an edge on the real screen: the edge glows before the press |
 | Settings offers appearance (System, Light, Dark) and size at the foot of its sidebar, an About page, a live header card and previews: `settings.md` | Flip each and screenshot |
 
-Three click faults that no picture shows:
+Four click faults that no picture shows:
 
 - A click on the app's own menu bar icon also reaches a global mouse monitor on newer systems.
   A panel that closes on outside clicks then closes on the press and opens again on the release.
   Use the kit's `OutsideClick`: `start()` when the panel opens, `stop()` when it closes, and ask
   `justClosed` before opening. The last one is for the icon on a second display, which cannot be
   recognised by its place.
+- A click in the app's own window does not reach that global monitor, so the panel stays open over it.
+  `OutsideClick` listens for both since 2026-12-23.
 - A tap gesture can miss the first click after the panel opens. Put
   `.allowsWindowActivationEvents(true)` on the panel's root view (macOS 15 and later).
 - With a second window open for typing, the panel no longer has the keyboard, and macOS spends
@@ -254,6 +284,15 @@ Set `.accessory` in `main.swift` before `app.run()`, and leave `LSUIElement`
 out of `Info.plist`. NTFSUtil dropped the plist flag so app switchers that read
 it treat the app like any other while its window is open. UNCONFIRMED:
 AltTab's own behaviour.
+
+## More than one screen
+
+- A panel opens on the screen the pointer is on. `NSScreen.main` is the one with the keyboard, which is
+  another one when the click was on a desktop widget.
+- It never outgrows that screen. Set the ceiling from `visibleFrame`, and decide what gives way: the list
+  first, then the sections scroll. Give a scrolling part its natural height as a maximum, or it takes all the
+  room there is and leaves a gap (sys-monitor `PanelRootView.panelBody`).
+- Read both on a 13 inch screen and a tall one, with every section open and the largest text.
 
 ## One copy, and quitting
 

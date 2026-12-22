@@ -18,7 +18,7 @@ related:
   - conventions/ui-variant-ideation.md
 tier: 2
 category: features
-updated: 2026-12-22
+updated: 2026-12-23
 stale_after_days: 120
 ---
 
@@ -56,7 +56,7 @@ each row a quote or a NOT OPENED line.
 | Words on screen, tooltips, waits, errors | `copy.md` |
 | CPU, wakeups, memory | `perf.md` |
 | An audit or review | `verify.md` (the floor checklist), plus every file its rows link |
-| A Settings window | `settings.md`, `windows.md`, `motion.md` |
+| A Settings window, or merging one in | `windows.md` "One window, two shapes", `settings.md`, `motion.md` |
 | A desktop widget | `widgets.md`, `design.md`, `perf.md` |
 | A specific AppKit problem | `recipes.md` |
 | "Update gcc::mac" | `backlog.md`: drain its open rows from the top |
@@ -77,7 +77,7 @@ The files:
 | `copy.md` | State lines, tooltips, errors, the loading ladder |
 | `verify.md` | Headless against live, the floor checklist, tests, the read-receipt check |
 | `settings.md` | What goes in a Settings window: About page, live header, size and appearance, previews |
-| `widgets.md` | Desktop widgets: cost, feeding, signing, drawing, proof, and the next ones to build |
+| `widgets.md` | Desktop widgets: feeding, buttons, cost, signing, drawing, proof, and what each app has |
 | `recipes.md` | Numbered AppKit recipes: badge, hover card, menu rows, process reading |
 | `backlog.md` | What is still to build in this standard and its kit, and what is done. Add a row whenever one app learns something every app should have |
 
@@ -112,7 +112,7 @@ What to borrow from each:
 | Switchboard | Design kit, packaging, headless flags, key routing and the palette (`docs/dev/architecture.md`, `docs/dev/design-kit.md`) |
 | Audio Doctor | The panel hanging from the icon, the hover card, one Theme file |
 | NTFSUtil | Translucent panel and window, root work behind one sudoers line, a snapshot per state |
-| sys-monitor | Near-zero idle cost, process reading, a WidgetKit widget, the Settings window, one pointer shared by every graph, three real sizes |
+| sys-monitor | Near-zero idle cost, process reading, six desktop widgets, what every app costs, the Settings window, one pointer shared by every graph, three real sizes |
 | Xenon Doctor | Repair-then-recheck rows, self-update from GitHub releases |
 | i-dream | A glance widget whose every row opens its source |
 | Dictation | A panel that types into the app in front without taking its place, the cursor in a box there, tooltips there, edits listed with undo |
@@ -121,6 +121,9 @@ What to borrow from each:
 
 | Date | Ruling | Where it lives |
 |---|---|---|
+| 2026-12-23 | One window an app: Settings is tabs in it, never a second window | `windows.md` |
+| 2026-12-23 | Every app but Switchboard has a desktop widget; Switchboard's are its own session's | `widgets.md` |
+| 2026-12-23 | sys-monitor measures what each app costs; the app shows it in its window and its widget's last line | `perf.md` |
 | 2026-12-22 | A floating window's resize edge is thick enough to catch and glows a bit, in every app | `windows.md` |
 | 2026-12-22 | Each app's banner is its own; never repeat one across apps | `settings.md` |
 | 2026-12-22 | One running backlog, drained on "update gcc::mac" | `backlog.md` |

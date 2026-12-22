@@ -12,7 +12,7 @@ related:
   - rules/ui-visual-verification.md
 tier: 3
 category: features
-updated: 2026-12-22
+updated: 2026-12-23
 stale_after_days: 120
 ---
 
@@ -156,6 +156,13 @@ it with live data. A menu or Dock check proves the wiring, not the app.
 
 A turn on the screen comes from `s4s` (`features/s4s.md`). What went wrong with one in hand:
 
+- **A press must outlive its own release.** A helper that exits right after posting mouse-up loses it on
+  a busy Mac, and the button stays down or nothing happens. Move, rest 120 ms, press 90 ms, release, stay alive
+  250 ms. `cliclick c:` misses SwiftUI buttons for this reason.
+- **Type only into the app you opened.** Before each key, check that it is in front. A ⌘W meant for an app that
+  had frozen closed a tab in the owner's browser (2026-12-23).
+- **Never start a copy that is unsigned or lives elsewhere** if it has the app's bundle id. macOS asks for
+  permissions again in the real app's name.
 - **Look before each click.** Ask which window is in front at that point (`CGWindowListCopyWindowInfo`,
   front to back) and skip the click if it is not the app's. Four page clicks meant for Audio Doctor
   changed nothing, another app's window was in front by the end, and the script reported no error.
@@ -204,6 +211,11 @@ Every app meets every row. The audit behind it, with a file:line per verdict:
 | Panel | Flush under the icon, closes on Esc and outside click | `windows.md` |
 | Main window | One window, tabs or sidebar, opens under the pointer | `windows.md` |
 | Floating window | Its edge is `ResizeEdge`: caught 10 pt outside the card, glows before the press | `windows.md` |
+| One window | Settings is part of the app's one window, never a second one beside it | `windows.md` |
+| What it costs | In the banner, on About and in the widget's last line, read from sys-monitor | `perf.md` |
+| Permissions | With the question on screen and unanswered, the app still answers clicks | `perf.md` |
+| Opened and closed at once | Idle cost is back to the baseline | `perf.md` |
+| Desktop widget | Every state read from pictures; placed on the real desktop, pressed, and still drawn after an update | `widgets.md` |
 | Settings window | System Settings layout, appearance options, update row | `windows.md`, `setup.md` |
 | Settings contents | About page last in the sidebar (release notes, links, places, update check), five text sizes and light or dark at the foot, with a drawing for each theme variant if there are any, a preview on each page that changes something visible | `settings.md` |
 | Banner | Its own picture, used by no other app, that follows a reading and answers the pointer | `settings.md` |

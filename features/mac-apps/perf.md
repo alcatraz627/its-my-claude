@@ -11,7 +11,7 @@ related:
   - features/mac-apps/motion.md
 tier: 3
 category: features
-updated: 2026-12-11
+updated: 2026-12-23
 stale_after_days: 120
 ---
 
@@ -100,6 +100,36 @@ a window nobody can see.
 - After the fix the same app idled at 0.4%.
 
 Check: close everything, measure idle; it meets the budget.
+
+**A SwiftUI loop runs on in a window nobody can see.** `repeatForever`, `TimelineView(.animation)` and a
+`Canvas` driven by either keep drawing after the window is closed or covered. Found three times on
+2026-12-23, and each time every other check had passed:
+
+| Where | Cost while closed | Fix |
+|---|---|---|
+| sys-monitor, grey waiting rows, panel closed before the first reading | 7 to 14% of a core, until the next opening | Drawn only while `PanelState.seen`; 0.03% |
+| Audio Doctor, meters and pulse | 14 to 17% | Stopped with the window; 0.2% |
+| Xenon Doctor, tester with no controller on | 8.5% | Core Animation layers that stop with the window; 0.4% |
+
+So measure closed three ways: never opened, opened and closed, and **opened and closed at once**, before
+anything has loaded. A `Canvas` also keeps about 80 MB for a full window; layers do not.
+
+## Nothing that can wait on macOS runs on the main thread
+
+Asking for the microphone, system audio, Bluetooth or another app's data can stop until the person answers
+the permission question. Called from a view or a click, the whole app hangs with it, and the question
+may be on another screen. Audio Doctor froze this way twice (`Bluetooth.pairedNames`, the sound tap). Do it
+on a queue of its own, show the page at once, and drop the answer if the page has gone. An app signed
+ad hoc is asked again after every build, so its author meets this most.
+
+## What each app costs, in one place
+
+Owner, 2026-12-23: "allow sys-monitor to work as tjhe interfacte for all the apps to get a reading of
+their own perf cost". sys-monitor measures every app in `~/Applications` once a minute, its widget and
+helpers counted in, and leaves
+`~/Library/Application Support/sys-monitor/shared/cost.json`. An app reads its own line with `AppCost`
+and shows it in the banner (`CostChip`), on About and in the widget's last line. Do not measure it again
+in the app. Past-day figures include your own test runs, so read them a day later.
 
 ## Long lists: where the freezes were
 
