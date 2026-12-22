@@ -50,6 +50,9 @@ most damage). Name the goal in one line first; route the goal.
    skills are in neither index; check the session skill roster for those before
    declaring absence.
 
+   **When the ask is for a command, not a skill** (find a file, free a port, convert a table),
+   run `zcmd how "THE JOB"`: it names which of the owner's own commands does it.
+
    **Sources beyond the index, when the index alone is thin.** The subsystems
    already carry routing signal. Three more surfaces, in order, stopping when
    the shortlist is full:

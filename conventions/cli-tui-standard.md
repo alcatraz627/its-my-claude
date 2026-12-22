@@ -62,6 +62,9 @@ The tools stay separate, and `zcmd how` is the one way in. It takes plain words
 ("who owns this port") and names the command, or the closest ones. `--json` for
 scripts.
 
+A question is not a build order. "Can X do this, or do we need a new tool?" gets an
+answer and what the tool would cover, and nothing is built until the owner says so.
+
 Before writing a script for the owner, or a third throwaway script for the same job:
 
 1. Run `zcmd how "THE JOB"`. If a command does it, use it, and say its name in the
