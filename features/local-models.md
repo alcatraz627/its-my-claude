@@ -1,5 +1,5 @@
 ---
-brief: Local-model CLI suite on this Mac. q (quick LLM) · see (vision: --ui/--ocr/--crop; **see diff A B** = the $0 fabrication-proof imitation-fidelity lane behind /vis-compare) · ui-verify (UI claim gate) · review (code) + findings-gate (fail-closed trust layer) · fleet (judged fan-out) · index (repo symbols) · gemini (huge-context lane) · imagine (image gen; seed-locked refine drives the convergence loop) · asset-verify (derived icon rungs) · warm (leases); local tools offline; Gemini and web lanes connected
+brief: Local-model CLI suite on this Mac. q (quick LLM) · see (vision: --ui/--ocr/--crop; **see diff A B** = the $0 fabrication-proof imitation-fidelity lane behind /vis-compare) · ui-verify (UI claim gate) · review (code) + findings-gate (fail-closed trust layer) · fleet (judged fan-out) · index (repo symbols) · gemini (huge-context lane) · imagine (image gen; seed-locked refine drives the convergence loop) · asset-verify (derived icon rungs) · hear (speech to text, dictation by key, forms and Frontdesk by voice) · studio (image kit) · warm (leases); local tools offline; Gemini, GPT and web lanes connected
 triggers:
   - tool:lm
   - tool:q
@@ -17,13 +17,16 @@ triggers:
   - topic:accessibility-tree
   - topic:visual-regression
   - topic:image-comparison
+  - topic:speech-to-text
+  - topic:transcription
+  - topic:dictation
   - phrase:"does it match"
   - phrase:"compare these images"
   - phrase:"recreate this UI"
 related: [features/model-tier-harness.md]
 tier: 2
 category: features
-updated: 2026-12-14
+updated: 2026-12-23
 stale_after_days: 90
 ---
 
@@ -55,15 +58,22 @@ menu with examples.
 | `lm index [find X]` | repo symbol map | "where is X" without a model call; live staleness check |
 | `lm gemini` | connected broad-context sweep lane (run `lm gemini -h` for the current default) | `ingest <files>` / `ingest-repo [dir]` (repomix-packed, artifact-ignoring) / `ask "q"` per-project sessions · read-only posture · structured `gemini_unavailable` fallback: FLAG it, fall back to claude/lm · sessions self-heal when gemini's chat store is cleaned |
 | `see diff A B` | **"does B faithfully imitate A?"**, the compare lane | `$0` deterministic evidence pack (text/colour/hash/shape) that **cannot fabricate** a difference · `--no-read` = evidence only, ~1s (the loop default) · `--only E5 --grid 32` = slice rerun · feeds the `/vis-compare` judge |
-| `imagine "..."` | local image gen (mflux) | `redo/vary/refine N` · `--enhance` · `critique IMG` · TTY-gated auto-open · **`refine N` is SEED-LOCKED**, the only way to converge on a reference (see the loop below) · **`qwen` = default/finisher (~3min), `schnell` = loop scratch model (~46s)** · refuses to run on a half-downloaded model (fail-fast preflight, since a partial cache silently re-enters a 22GB fetch and looks like a slow render) |
+| `imagine "..."` | local image gen (mflux) | `redo/vary/refine N` · `--enhance` · `critique IMG` · TTY-gated auto-open · **`refine N` is SEED-LOCKED**, the only way to converge on a reference (see the loop below) · **`flux2` (FLUX.2 klein) = default, 10 to 20 s**; `qwen` and `schnell` are named but not on disk · refuses to run on a half-downloaded model (fail-fast preflight, since a partial cache silently re-enters a 22GB fetch and looks like a slow render) |
 | `lib/asset-verify.py` | are the derived asset rungs as good as their size allows? | `<source> <rung...>` judges each rung against a best-achievable resample AT ITS OWN SIZE (not the source), so "a 30px icon can't hold every edge" is not counted against it. Exit 1 on any flagged rung |
 | `lib/findings-gate.py` | the $0 review pre-gate's trust layer | `review --findings --json -m small \| … \| findings-gate.py --root <repo>` drops any finding whose file:line does not exist. **Fail-CLOSED** (absolute paths and `..` escapes are rejected). Survivors are OPINIONS to triage, never verdicts |
 | `lib/e8-dom.py` | exact CSS on a live web surface | run `lib/e8-extract.js` in any browser driver (Playwright/CDP MCP) and feed both captures in. The judge reads exact hexes and padding instead of estimating from pixels |
 | `warm on\|off [tier] [ttl]` | residency: forever-pin (small) or bounded lease (big tiers) | leases self-heal; `warm off all` sweeps; agents don't toggle unasked, but fleet and opencode lease automatically |
 | `lm guard` | what the open models did, and where they may not go | every open model lm starts runs in a macOS sandbox whose only way out is a logging proxy with a blocklist · `lm guard` = what is worth a look, `show RUN`, `scan` for older opencode sessions, `block`/`allow HOST` · a guarded session cannot open links, drive other apps or start a browser, so test pages from a cloud session · start opencode as `lm opencode`, since a bare `opencode` is not covered · guide `docs/guard.md` |
-| `lm cache` / `lm download` / `lm browse` | model files on disk, downloads, finding models online | all take `--json` · `cache clear` and `download stop` delete for good and need `--yes` with no terminal |
-| `lm hear` | speech to text on this Mac | `warm on hear` keeps the model loaded |
-| `lm` / `status` / `doctor` / `timeline` | front door, health, merged history | `~/Code/local-models/scripts/verify.sh` = the smoke battery (75 checks, about 9 minutes); run after any change · adding or changing a tool: `docs/test-guide.md` |
+| `lm cache` / `lm download` / `lm browse` | model files on disk, downloads, finding models online | all take `--json` · `cache clear` and `download stop` delete for good and need `--yes` with no terminal; `cache keep NAME` protects a model from a bare `clear` |
+| `lm hear <recording>` | speech to text on this Mac | words in seconds; `--speakers` for who said what · `--context "A, B"` spells names · `call` = transcript and a digest that cites times · `check` = two unrelated models and where they differ, so use it before quoting anyone · `meeting build` = a Meet recording with names on the speakers, read by `/meeting` · `--json` · `warm on hear` keeps the model loaded |
+| `lm hear key` · `desk` · `form` · `names` | dictation, and what it feeds | `key` = the owner's dictation app (hold fn, talk, words are typed) · `desk` = Frontdesk drafts from speech · `form --fields F` = values for a form's fields, never passwords, never submits · `names` = names it listens for · changing the app: read `~/Code/local-models/dictation/AGENTS.md` and `features/mac-app-dictation.md` first · recordings of the owner stay on this Mac |
+| `see page URL` · `see video FILE` | faults in a rendered page, and stalls or jumps in a recording | no model, so exact and free · run `see page` on any page you built; it says nothing about taste |
+| `lm studio` | the image kit: make, rework and check images | checks each picture against its request · guide `imagine-kit/AGENTS.md` |
+| `lm research "q"` · `lm gpt "..."` | cited answers from named sources · a second opinion through Codex, read-only | both leave the Mac |
+| `lm opencode` · `lm agent` · `lm eval` | an open model that edits files · a read-only one with limits and a check · a coding exam for a local model | `lm eval` takes hours, so say so first · `docs/opencode.md` |
+| `lm net` | other devices using this Mac's models, and this Mac using theirs | Tailscale only; each device needs the owner's approval |
+| `lm settings` | the owner's standing choices for every tool | read a value before assuming a default; change one only when asked |
+| `lm` / `status` / `doctor` / `timeline` | front door, health, merged history | `~/Code/local-models/scripts/verify.sh` = the smoke battery (83 checks, 10 to 20 minutes); run after any change · adding or changing a tool: `docs/test-guide.md` |
 
 ## The imitation-fidelity stack (2026-07-13): reach for this when B is a REBUILD of A
 
@@ -83,7 +93,7 @@ composition moves. A live round fixed 3 of 5 divergences while grid-delta *rose*
 100%. A loop that stops on "the scores plateaued" quits exactly when it is working.
 `lib/vis-ledger.py` states progress in-band so you cannot misread it.
 
-**Imagegen convergence:** `imagine` (schnell, ~46s) → `see diff --no-read` → judge at nudged
+**Imagegen convergence:** `imagine` (10 to 20 s) → `see diff --no-read` → judge at nudged
 moments → `lm imagine refine N "<the verdict's fix_hints>"` (**seed-locked**; a fresh roll
 makes every divergence read as new and destroys the ledger's meaning) → repeat. Proven live:
 one refine fixed 3 of 5 divergences. Design: `~/Code/local-models/docs/10-visual-compare-design.md` §11.

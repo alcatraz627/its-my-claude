@@ -103,6 +103,13 @@
       "check": [{"say": "an off-lane run has its row in model-notes.md"}]
     },
     {
+      "id": "lm", "also": ["local-models", "dictation", "speech"],
+      "hears": ["\\blm (hear|see|imagine|studio|opencode|net|guidance|suite)\\b", "\\blocal[- ]models?\\b", "\\b(dictation|transcri(be|ption))\\b"],
+      "read": [{"path": "features/local-models.md"}, {"path": "~/Code/local-models/docs/STATE.md"}],
+      "reuse": [{"say": "lm how \"what I want\" (names the command, runs nothing)"}],
+      "check": [{"say": "bash ~/Code/local-models/scripts/verify.sh after changing a tool"}]
+    },
+    {
       "id": "s4s", "also": ["screen-slots"],
       "hears": ["\\bs4s\\b", "\\bscreen[- ]share slots?\\b", "\\bafk time\\b"],
       "read": [{"path": "features/s4s.md"}, {"path": "features/desktop-automation.md"}],
