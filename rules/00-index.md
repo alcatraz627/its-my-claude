@@ -8,7 +8,7 @@ related:
   - rules/README.md
 tier: 0
 category: rules
-updated: 2026-12-18
+updated: 2026-12-22
 stale_after_days: 365
 ---
 
@@ -16,7 +16,7 @@ stale_after_days: 365
 
 65 rules in `rules/`: 36 scoped, 29 always-on.
 DERIVED from each rule's frontmatter; regenerate with `bash ~/.claude/scripts/rules-index.sh`.
-Regenerated 2026-12-18 21:56.
+Regenerated 2026-12-22 15:57.
 
 ## Scoped rules: not in your context
 
@@ -81,7 +81,7 @@ rule also loads by itself when you touch a matching file; the rest never load un
 | `invariant-graduation` | "X stays / X unaffected / only threading needed" claims in plans, design docs, and reports must immediately become a verification task + a Standing-constraints checkpoint |
 | `literal-request-over-intent` | A request names a goal; the wording is a sample of it, not its boundary. Eight shapes with distinct tells, one precheck, one escape hatch |
 | `model-tier-routing` | Smallest adequate lane, a Model Plan for sub-agent plans, no model switch without confirmation |
-| `never-halt-on-authority-you-hold` | Never halt on authority you already hold. Six atone slugs, 14 events in 21 days: a go already given, naming the next work |
+| `never-halt-on-authority-you-hold` | Never halt on authority you already hold (a go already given, the next work named, a small undoable change) |
 | `never-modify-anthropic-credentials` | NEVER set/modify/rotate/unset the Anthropic API key or any global-blast-radius credential. A bad value crashes EVERY Claude instance at once |
 | `no-opaque-login-items` | Every LaunchAgent the gcc adds must show in macOS Login Items under a name that says what |
 | `no-silent-ui-surface-deletion` | Never delete, remove, or replace a component, page, or route silently: if the surface appeared in any owner-reviewed round |

@@ -87,6 +87,9 @@ agent. To put something in front of the next review, queue a note (`features/wee
 The results and the full review are in `~/.claude/state/daily-run/review/<date>/`. The reviewer's
 instructions are `~/.claude/scripts/daily-run/tuesday-review-brief.md`.
 
+The page also lists the small changes agents made to the owner's things without asking that week, each with
+its undo, from `scripts/own-steps/own-steps.py`. A remark on that card becomes a task for the next session.
+
 ## How it decides
 
 - **Done** means the proof was found for the current day. Anything else is tried again at the next slot.

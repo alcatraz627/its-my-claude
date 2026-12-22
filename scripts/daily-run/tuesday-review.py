@@ -32,6 +32,7 @@ BRIEF = os.path.join(os.path.dirname(os.path.realpath(__file__)), "tuesday-revie
 MODEL, SPEND_CAP, TIME_CAP = "opus", "8", 5400
 MOST_CARDS, MOST_CLOSED = 15, 10
 ACTS = ("file", "close", "reject", "agent", "nothing")
+OWN = "own-steps"      # the card listing what agents changed without asking
 
 SCHEMA = {
     "type": "object", "required": ["summary", "cards", "corrections", "shipped", "notes"],
@@ -150,7 +151,8 @@ def gather(at):
     for name, src, key in (("daily-run-results.jsonl", "state/daily-run/history.jsonl", "started"),
                            ("keepwarm-defects.jsonl", "keepwarm/defects.jsonl", "at"),
                            ("session-triage.jsonl", "sessions-domain/triage.jsonl", "date"),
-                           ("friction.jsonl", "style/friction-ledger.jsonl", "ts")):
+                           ("friction.jsonl", "style/friction-ledger.jsonl", "ts"),
+                           ("own-steps.jsonl", "logs/own-steps.jsonl", "ts")):
         rows = week_rows(os.path.join(G, src), key, since)
         write(os.path.join(out, name), "".join(rows)) if rows else missing.append("%s: no rows this week" % name)
     slug, cfg = idream_page()
@@ -261,7 +263,22 @@ def sift(answer, still_open, page):
 
 # The page
 
-def build_page(good, at, slug, cfg):
+def own_steps(folder):
+    """The small changes agents made on their own this week, as one card that needs no model to write."""
+    lines = []
+    try:
+        with open(os.path.join(folder, "own-steps.jsonl")) as f:
+            for row in map(json.loads, f):
+                lines.append("- %s (%s, %s). Undo: %s" % (row["what"].rstrip("."), row.get("project") or "no project", row["ts"][:10], row["undo"]))
+    except (OSError, ValueError, KeyError):
+        pass
+    if not lines:
+        return None
+    return {"id": OWN, "title": "%d small change%s made without asking you" % (len(lines), "" if len(lines) == 1 else "s"),
+            "read": "Each one is undone in one step. Name any you would rather be asked about.\n" + "\n".join(lines)}
+
+
+def build_page(good, at, slug, cfg, own=None):
     """Add the review's questions to i-dream's page, or to a page of their own. Returns (slug, config)."""
     if not cfg:
         slug = "tuesday-review-" + at.strftime("%Y%m%d")
@@ -283,6 +300,7 @@ def build_page(good, at, slug, cfg):
                      "context": "%s\nEvidence: %s" % (c["context"], " , ".join(c["evidence"])),
                      "options": [{"code": "abcd"[n], "label": o["label"], **({"rec": True} if o["recommended"] else {})} for n, o in enumerate(c["options"])]})
     cfg["decisions"] = ours + [d for d in cfg["decisions"] if not str(d["id"]).startswith("W")]
+    cfg["sections"] = [s for s in cfg["sections"] if s["id"] != OWN] + ([own] if own else [])
     write_up = os.path.join(STATE, at.date().isoformat(), "review.md")
     start = "%s Untouched means the drafted answer. W questions come from the Tuesday review. The full review: file://%s ." % (good["summary"], write_up)
     cfg["intro"] = start + (" " + cfg["intro"] if cfg.get("intro") and "The full review:" not in cfg["intro"] else "")
@@ -347,7 +365,7 @@ def cmd_run(dry=False, model=ask_model):
             closed.append(s)
         else:
             dropped.append("closing %s (%s)" % (s["id"], (r.stderr or r.stdout).strip()[:120]))
-    slug, cfg = build_page(good, at, slug, cfg)
+    slug, cfg = build_page(good, at, slug, cfg, own_steps(folder))
     write(os.path.join(folder, "review.md"), write_up(good, dropped, missing, spent, closed))
     write(os.path.join(PAGES, slug, "config.json"), json.dumps(cfg, indent=1, ensure_ascii=False))
     check = call("bash", PAGE_TOOL, "check", slug)
@@ -419,6 +437,11 @@ def cmd_apply():
             results[key] = "%s: %s" % (option["label"], act(option, card, notes.get(key)))
             write(path, json.dumps(rev, indent=1, ensure_ascii=False))     # after each, so a cut-off run never files one twice
             acted += 1
+        said_own = re.search(r"^%s: (?:agree: )?((?!agree$).+(?:\n- .+)*)" % OWN, text, re.M)
+        if said_own and OWN not in results:
+            results[OWN] = act({"act": "agent", "title": "Owner on the small changes agents make", "body":
+                                "Turn this into the rule in rules/never-halt-on-authority-you-hold.md, and undo any change it names."}, {}, said_own.group(1))
+            write(path, json.dumps(rev, indent=1, ensure_ascii=False))
         for n in rev["notes"]:
             if os.path.exists(n["file"]):
                 call("bash", HANDOFF, "close-tag", n["file"], n["finding"])

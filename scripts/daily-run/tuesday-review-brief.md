@@ -14,6 +14,9 @@ Not available this week:
 - `models.txt` (first Tuesday of the month): a newer version of a model we use, or a new family. Each line is a
   switch to offer the owner; "could not ask" is a broken check, not a quiet month.
 - `daily-run-results.jsonl`, `keepwarm-defects.jsonl`, `session-triage.jsonl`: what failed or went wrong this week.
+- `own-steps.jsonl`: small changes agents made to the owner's own things without asking, which is allowed when one
+  step undoes them and no money, message, lost data, password, security setting or other person's device is involved.
+  The page already lists them all. Add a card only for one that broke those limits or looks wrong.
 - `owner-notes.md`: one-off things the owner or an agent asked this review to look at. Work through every one.
 - `repos.txt`: work that is not committed or pushed.
 

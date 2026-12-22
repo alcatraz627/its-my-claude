@@ -128,6 +128,31 @@ class Review(unittest.TestCase):
         self.answered("all items: agree as drafted")
         self.assertTrue(self.said("propose reject prop-open"))
 
+    def test_small_changes_agents_made_are_listed_and_a_remark_on_them_becomes_a_task(self):
+        os.makedirs(self.g + "/logs")
+        with open(self.g + "/logs/own-steps.jsonl", "w") as f:
+            for ts, what in (("2026-12-21T10:00:00", "Restarted lm net"), ("2026-12-01T10:00:00", "Too old")):
+                f.write(json.dumps({"ts": ts, "what": what, "undo": "start it again", "project": "csync"}) + "\n")
+        self.run_it()
+        card = self.config()["sections"][-1]
+        self.assertEqual((card["id"], card["title"]), ("own-steps", "1 small change made without asking you"))
+        self.assertIn("Restarted lm net (csync, 2026-12-21). Undo: start it again", card["read"])
+        self.assertNotIn("Too old", card["read"])
+        self.answered("W1a\nown-steps: agree: ask me before restarts at night")
+        self.m.cmd_apply()
+        self.assertEqual(len([x for x in self.said("handoff tag") if "restarts at night" in x]), 1)
+
+    def test_disagreeing_with_the_small_changes_becomes_a_task_even_without_a_word(self):
+        self.run_it()
+        self.answered("W1a\nown-steps: DISAGREE")
+        self.assertEqual(len(self.said("handoff tag")), 1)
+
+    def test_a_week_with_no_small_changes_adds_no_card_and_plain_agreement_adds_no_task(self):
+        self.run_it()
+        self.assertEqual([s["id"] for s in self.config()["sections"]], ["1"])
+        self.answered("W1a\nown-steps: agree")
+        self.assertEqual(self.said("handoff"), [])
+
     def test_a_note_for_this_week_is_closed_only_after_the_owner_answers(self):
         tag = self.g + "/handoffs/tags/a.md"
         with open(tag, "w") as f:

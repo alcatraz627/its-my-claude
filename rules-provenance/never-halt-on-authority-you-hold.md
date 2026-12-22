@@ -39,8 +39,7 @@ blocker, step aside and complete the rest." So, none of these earns a halt:
 - **Being the supervisor.** A supervisory seat that starts implementing has drifted;
   dispatch instead (`supervisory-role-drift-into-implementation`).
 
-The mechanical half of this clause is the warden's revive layer (a dead lane with an
-agent-ready row gets a turn); this text is the doctrinal half. When the owner's own
+When the owner's own
 absence-run checklist (`conventions/absence-run-checklist.md`) is in force, its
 authority line is the ruling to check before any halt.
 
@@ -78,3 +77,11 @@ The test, in full. Act and report afterwards with the undo line when all four ho
 4. The cause is proven, not guessed, and the step serves the owner's existing rulings.
 
 Still pause for anything irreversible (deletes, migrations, credentials), anything others see, real spend, taste calls on an owner-reviewed UI, or anything that contradicts a ruling. Things noticed next to the bug stay out of scope; "while I'm here" is still banned. The communication.md scope line now points here, so the two rules no longer disagree.
+
+## 2026-12-22: small changes to the owner's own things (overnight-22dec page, D1a)
+
+Three questions got an instant yes: downloading a file the owner had linked (8 December, `prop-20261208-121931-ef`), restarting a service on the owner's Mac, and reserving the Pi's address on the owner's router (21 December, `prop-20261221-224514-3b`). The owner asked for the fix both days, and answered the page: "Yes absolutely, and add this to weekly i-dream for me to bulk review if needed or confirm/push back if the reviewer thinks so".
+
+The limits, as the owner agreed them: their own devices and accounts, one step undoes it, and the report gives that step. Still ask for money, messages, lost data, passwords, security settings, or other people's devices.
+
+The Tuesday page lists the week's noted steps in one card. The reviewer adds a question only for one that broke the limits. A remark the owner leaves on the card becomes a task to change this rule.
