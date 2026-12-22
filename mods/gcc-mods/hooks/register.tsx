@@ -380,6 +380,21 @@ async function linkify($: $T, text: string, cwd: string): Promise<string> {
   return out.join('')
 }
 
+// A pull request a reply names becomes a link, placed by the script that also does checkpoints. A block is drawn many
+// times, so each text is asked about once; on any failure the reply stays as it was written.
+const PR_NAMED = /#\d|\bPR \d/
+const prLinked = new Map<string, Promise<string>>()
+function linkPrs($: $T, text: string, cwd: string): Promise<string> {
+  if (!PR_NAMED.test(text)) return Promise.resolve(text)
+  const key = cwd + '\n' + text
+  const had = prLinked.get(key)
+  if (had) return had
+  const made = run($, ['python3', GCC + '/scripts/pr-links/pr_links.py', '--cwd', cwd], { stdin: text, timeoutMs: 3000 }).then(r => (r.ok && r.out ? r.out : text))
+  prLinked.set(key, made)
+  if (prLinked.size > 300) prLinked.delete(prLinked.keys().next().value as string)
+  return made
+}
+
 // Fenced code stays as written; inline code that is one bare path becomes a
 // link, and a link the reply wrote to a plain path gets its file:// address, since the
 // engine draws any other target as text; everything else is linkified in place.
@@ -1937,7 +1952,7 @@ export const register: Register = (on, options) => {
     on('ui.render', { component: 'AssistantMessage' }, async ($, e, next) => {
       fire('ui.render.AssistantMessage')
       const text = e.props.text
-      if (!text || !/[~/]/.test(text)) return next(e)
+      if (!text || !(/[~/]/.test(text) || PR_NAMED.test(text))) return next(e)
       // File links are ours whether the mod is on or off (owner, 2026-12-22): left to the
       // engine, a click on one opens the raw text in its own viewer.
       if (await isOn($)) {
@@ -1948,7 +1963,8 @@ export const register: Register = (on, options) => {
           // The files tab never gets in the way of a reply.
         }
       }
-      const rewritten = await rewritePaths($, text, await cwdOf($))
+      const cwd = await cwdOf($)
+      const rewritten = await rewritePaths($, await linkPrs($, text, cwd), cwd)
       const hrefs = fileHrefsIn(rewritten)
       if (!hrefs.length) return rewritten === text ? next(e) : next({ ...e, props: { ...e.props, text: rewritten } })
       // A reply with file links is drawn here so a plain click on one is ours: the

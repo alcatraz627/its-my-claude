@@ -32,6 +32,9 @@ import ckutil as ck  # noqa: E402
 import resume_lines  # noqa: E402
 
 SCRIPTS = os.path.dirname(HERE)
+sys.path.insert(0, os.path.join(SCRIPTS, "pr-links"))
+import pr_links  # noqa: E402
+
 VALIDATE = os.path.join(HERE, "validate-checkpoint.sh")
 WRITE = os.path.join(HERE, "write.sh")
 TRACE = os.environ.get("CK_TRACE") or os.path.join(SCRIPTS, "render", "trace.sh")
@@ -319,6 +322,19 @@ def build_render(text, path, root, scan, seal_only, sid):
     return data
 
 
+def link_prs(path, text, root, report):
+    """Make each pull request in the saved checkpoint a link, so the agent writing it need not. The Resume Contract is
+    left alone: its lines are compared word for word with the transcript and with the next dump."""
+    parts = re.split(r"(?ms)(^## Resume Contract$.*?(?=^## |\Z))", text)
+    try:
+        linked = "".join(p if p.startswith("## Resume Contract") else pr_links.link(p, root, keep_quotes=True) for p in parts)
+        if linked != text:
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(linked)
+    except Exception as e:  # a checkpoint without links is still a good checkpoint
+        report.append("WARN: pull requests were not linked: %s" % clip(str(e), 80))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("checkpoint")
@@ -397,6 +413,8 @@ def main():
     check_consistency(text, report)
     if tpath:
         check_live_jobs(tpath, uuid, report)
+
+    link_prs(path, text, root, report)
 
     link = os.path.join(os.path.dirname(path), "_checkpoint.claude.md")
     if os.path.basename(path) != "_checkpoint.claude.md":

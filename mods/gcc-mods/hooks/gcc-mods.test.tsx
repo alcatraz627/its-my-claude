@@ -67,6 +67,8 @@ type World = {
   // What scripts/goals/session_status.py answers; empty is a read that failed.
   picture: (isCached: boolean) => string
   mcp: string
+  // What scripts/pr-links/pr_links.py answers for the text it is given.
+  prLinks: (text: string) => string
   ledger: string
   plugins: Record<string, boolean>
   hooks: Record<string, unknown>
@@ -102,7 +104,7 @@ function world(on: On) {
     resolve: () => miss,
     inbox: () => '{"messages":[]}',
     store: {}, storeSets: [], storeDeletes: [], dirs: {}, opens: [], listed: [], closes: [],
-    taskStore: null, picture: () => '', mcp: '', ledger: '', plugins: {}, hooks: {}, usage: undefined, usageAsks: [], focuses: [],
+    taskStore: null, picture: () => '', mcp: '', prLinks: text => text, ledger: '', plugins: {}, hooks: {}, usage: undefined, usageAsks: [], focuses: [],
     deskBody: () => deskBody(), deskFail: null, deskAsks: [], writes: {},
     env: {}, sizes: {}, statFail: null, envFail: false, agents: 0,
     recentBody: () => JSON.stringify({ recent: [] }), projectsBody: () => JSON.stringify({ projects: [] }),
@@ -231,6 +233,7 @@ function world(on: On) {
       return ok('')
     }
     if (argv.includes('resolve.sh')) return w.resolve()
+    if (argv.includes('pr_links.py')) return ok(w.prLinks(String(e.init?.stdin ?? '')))
     if (argv.includes('claude-ipc peers')) return ok('{"peers":[]}')
     if (argv.includes('claude-ipc inbox')) return ok(w.inbox())
     if (argv.includes('decision-page.sh band')) {
@@ -545,6 +548,19 @@ describe('paths', () => {
     await $.classic.SessionStart({ source: 'startup' })
     const m = await $.ui.mount({ plugin: 'gcc-mods', surface: 'terminal', component: 'AssistantMessage', props: { text: 'Wrote ~/.claude/notes/x.md.' } as any })
     expect((await m.find({ type: 'Markdown' }))?.props.text).toBe('Wrote [~/.claude/notes/x.md](file:///Users/alcatraz627/.claude/notes/x.md).')
+  })
+
+  test('a pull request in a reply becomes a link, asked about once however often the reply is drawn', ON, async ($, on) => {
+    const w = world(on)
+    w.prLinks = text => text.replace('hub #71', '[hub #71](https://github.com/acme/hub/pull/71)')
+    await $.classic.SessionStart({ source: 'startup' })
+    const draw = async (text: string) => (await (await $.ui.mount({ plugin: 'gcc-mods', surface: 'terminal', component: 'AssistantMessage', props: { text } as any })).find({ type: 'Markdown' }))?.props.text
+    const text = 'Merged hub #71, notes in ~/.claude/notes/x.md'
+    expect(await draw(text)).toBe('Merged [hub #71](https://github.com/acme/hub/pull/71), notes in [~/.claude/notes/x.md](file:///Users/alcatraz627/.claude/notes/x.md)')
+    await draw(text)
+    expect(w.runs.filter(a => a.join(' ').includes('pr_links.py')).length).toBe(1)
+    await draw('Nothing to link here.')
+    expect(w.runs.filter(a => a.join(' ').includes('pr_links.py')).length).toBe(1)
   })
 
   test('a markdown or text path opens natively as a file, like any other file', ON, async ($, on) => {

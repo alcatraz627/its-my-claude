@@ -156,6 +156,16 @@ RESUME_AT=$(printf '%s\n' "$OUT" | rg -n '/catchup at' | tail -1 | cut -d: -f1)
   || bad "order wrong: report ends $REPORT_LAST, render starts $RENDER_AT, resume at $RESUME_AT"
 check "render carries the pending item" "$OUT" "Run the importer dry run"
 
+echo "== pull requests become links in the file, and the contract keeps its words =="
+mkdir -p "$PROJ/.git"
+printf '[remote "origin"]\n\turl = https://github.com/acme/site.git\n' > "$PROJ/.git/config"
+reset; setauth '"go ahead and push to the branch for PR 12"'; mk PENDING="- Merge PR #12 after the review"
+OUT=$(F)
+check "a pending pull request is a link" "$(cat "$CP")" "Merge [PR #12](https://github.com/acme/site/pull/12) after"
+check "the owner's quoted words are untouched" "$(cat "$CP")" '"go ahead and push to the branch for PR 12"'
+check "the box shows the words, not the address" "$OUT" "Merge PR #12 after the review"
+trash "$PROJ/.git"; setauth none
+
 echo "== a broken file is refused before anything is indexed =="
 reset; mk
 sed -i '' 's/^## Pending Items$/## Todo list/' "$CP"
