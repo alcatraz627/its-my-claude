@@ -25,7 +25,7 @@ The **Invoke** column: `yes` = user `/name` and model auto-invoke both allowed �
 `user-only` = `disable-model-invocation: true`, the user must type it ·
 `bg` = `user-invocable: false`, background knowledge, not in the `/` menu.
 
-Regenerated 2026-12-23 02:48.
+Regenerated 2026-12-23 04:24.
 
 | Skill | Invoke | Gist |
 |-------|--------|------|
@@ -112,6 +112,7 @@ Regenerated 2026-12-23 02:48.
 | `ui-direction` | yes | Finds and rules on a visual direction before anyone plans or builds. Grounds the work in a cited research sheet that reads the owner's rejection record FIRST, runs the … |
 | `ui-gripe` | yes | Diagnoses WHY a UI feels stupid, confusing, or frustrating. Runs the local see --ui structural inventory as $0 ground truth, then a native-vision judgment pass to name … |
 | `ui-loop` | yes | Iterating UI fixes against a live page or reference pair. Scripts measure, Claude judges, the ledger tracks, see reshoot recaptures. Not for one-shot critique (use … |
+| `ui-showcase` | yes | Shows a product or one feature on a single HTML page of real pictures (screens, flows, design system, themes, variants, practices, gaps). Use when the owner wants to see … |
 | `validate` | yes | A change is about to be called done. Names each validation question it raises and routes to the checker that covers it. Not a checker itself, not for trivial edits. |
 | `vis-compare` | yes | Image B is a rebuild of reference A and you need what changed and whether it matters. Runs see diff, then a vision judgment. Not for one screenshot (use ui-gripe). |
 | `wake` | user-only | Before long unattended work. Arms a monitor that revives this session if an outage leaves it idle. Session-only. Not for scheduled jobs. |
