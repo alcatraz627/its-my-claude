@@ -16,6 +16,46 @@
 
 ---
 
+## session: export page tabs renovation [winhere-pim-41536abd]: 2026-12-21
+Purpose: split /export into Export templates and Download history tabs, one-click zipped load sheet download, PR #180.
+- Kit Button with a tooltip wraps in div.w-fit, so a `> .btn` CSS selector misses it; target `> :first-child` or the wrapper.
+- Load sheet download-all spools each filled file to a tmp dir and zips with archiver streaming; only LoadSheetEmpty becomes a skip, every other error fails the run.
+- History scope for zip rows reads selected_columns.recipientIds because recipient_id is NULL on multi-recipient rows.
+- Local NAPA load sheet's stored file pointed at another worktree; restore from Customer Provided into .tmp-storage before testing Download locally.
+- The Edit and Write tools trigger a formatter that reflows TSX here; large code edits went through python patch scripts.
+---
+
+---
+
+## session: Night finish, docs and merges [auth-revive-5f]: 2026-12-19
+
+Purpose: finish the 18 Dec feedback, document and merge it in every app, and report in the morning.
+
+- Merging to `main` in versable-git/internal releases its production. Treat that merge as a release.
+- Speedway releases are `development` to `main` with a merge commit, never a squash.
+- A timing test that compares medians against a fixed limit fails on a busy runner and can miss a real leak. Compare the fastest attempts as a ratio, and break the code once to prove it.
+- `vg sec audit --draft` already writes `issue` and `other_half` lines. Replace them, never add a second one: TOML refuses a repeated key.
+- Playwright `waitForURL` fails when a redirect cancels the page load. `expect(page).toHaveURL` polls the address instead.
+- Two pushes to versable-auth `development` close together queue their staging releases, so the second takes about twice as long.
+
+---
+
+---
+
+## session: portal feedback, audit page, Auth Portal link auth-revive-5f: 2026-12-19
+
+Purpose: build the 18 December portal and mail feedback, the Audit page, and the Auth Portal link in every app.
+
+- A new `vg` plugin verb must keep `SHORT` empty and fit 100 columns in `vg more`. `tests/test_cli.py` (3 minutes) checks it; the plugin's own tests do not.
+- Walmart deploys run as regional Cloud Build jobs in `us-central1`. `gcloud builds list` without `--region us-central1` shows none after October and makes the build account look idle.
+- Ingest's `deploy.sh` ends with `gcloud storage buckets update`, which crashes under Homebrew's newest Python. The services are already live by then. Set `CLOUDSDK_PYTHON` to a 3.12 or 3.13 Python.
+- The pull request title hook finds a repo by folder name. `internal` lives in `internal-dashboard`, so the worktree has to be called `_wt/internal` while opening a pull request.
+- Agents read the kit's source and component docs, and almost never its gallery. Put a rule in the prop's type comment first.
+
+---
+
+---
+
 ## session: weekly pace, keep-warm tuning and Switchboard controls [polcy-dream-8e]: 2026-12-15
 
 Purpose: build the overnight weekly usage pace and keep-warm tuning with Switchboard controls, and turn the gcc and frontdesk backlog into designed work.

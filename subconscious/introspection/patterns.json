@@ -1,30 +1,30 @@
 {
-  "last_updated": "2026-12-12T07:26:53.986140Z",
-  "average_depth": 3.2,
-  "average_breadth": 4.7,
-  "fixation_rate": 0.18,
-  "assumption_rate": 0.62,
-  "overconfidence_rate": 0.31,
+  "last_updated": "2026-12-20T05:31:36.655143Z",
+  "average_depth": 21.3,
+  "average_breadth": 2.0,
+  "fixation_rate": 0.0,
+  "assumption_rate": 0.33,
+  "overconfidence_rate": 0.1,
   "common_assumptions": [
-    "File paths and prior state match what was last written without re-reading",
-    "SSH/network connectivity is stable across the full chain",
-    "Build success implies correct runtime behavior before deploying",
-    "Tool output format is stable across invocations",
-    "A single thinking step at chain start is sufficient before extended tool sequences"
+    "Build and test success implies the feature works on the device without checking it visually",
+    "Remote state (VM, IAM scopes, deployed services) matches what earlier commands showed",
+    "A scripted file edit (string replace with an assert) landed correctly and did not break neighboring code",
+    "Emulator results stand in for real hardware (no Pi, no real conversations)",
+    "Credential and key cleanup will not break dependent services unless a probe is run afterwards"
   ],
   "strength_patterns": [
-    "Systematic build-deploy-screenshot verify loops with explicit visual confirmation at each UI milestone",
-    "Persistent session-state documents updated mid-chain to preserve context across context-window boundaries",
-    "Parallel independent tool calls (gcloud queries, adb grants, file reads) minimizing round-trip latency"
+    "Verifies work end-to-end: builds, installs, drives the emulator and screenshots each change before moving on",
+    "Guards edits with assertions (count==1 before replace) and probes services after changes such as key deletion and redeploys",
+    "Keeps session handoff docs and plans updated incrementally so work can resume"
   ],
   "weakness_patterns": [
-    "Reasoning depth is front-loaded into one thinking step then absent for 50-270 subsequent tool calls, leaving mid-chain pivots unexamined",
-    "High assumption rate on existing file and system state leads to assert-then-fail patterns requiring backtrack repairs",
-    "Breadth expands opportunistically rather than by plan, causing scope creep within a single chain (e.g. chain 2 adding camera strip, note delete, and RichList migration in one pass)"
+    "Very little explicit reasoning is captured; chains are mostly long runs of tool calls with a single thinking step, so assumptions and alternatives are hard to audit",
+    "Irreversible or outward-facing actions (key deletions, redeploys, pushes to main) come in long unbroken sequences with little recorded checkpointing",
+    "Some features are only verified partway (empty states or missing hardware) and the gap is recorded in docs instead of being closed"
   ],
   "trend": {
-    "calibration_improving": false,
-    "depth_trend": "stable",
-    "breadth_trend": "increasing"
+    "calibration_improving": true,
+    "depth_trend": "increasing",
+    "breadth_trend": "stable"
   }
 }

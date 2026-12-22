@@ -120,95 +120,21 @@
     "last_seen": "2026-07-20T11:33:27.621372+00:00"
   },
   {
-    "id": "aa2961a6cd578ece",
-    "text": "Placing a file path immediately before a sentence-ending period in a reply breaks Ghostty terminal auto-linking; every file path must be followed by a space, a word, or a comma rather than a period.",
+    "id": "f6b15a1750c37cdb",
+    "text": "When citing a document or file in any response, always include the full path: a basename alone forces the user to hunt for the file and is treated as a mistake worth atoning for.",
     "category": "user-preference",
     "valence": "negative",
-    "confidence": 0.98,
-    "occurrences": 39,
-    "member_count": 39,
-    "rep_pattern_id": "26287c1d-7182-4229-83c8-fd003cfe2429",
+    "confidence": 0.92,
+    "occurrences": 2,
+    "member_count": 2,
+    "rep_pattern_id": "85ad7652-14a2-491e-849d-890369621fec",
     "member_ids": [
       "334c10f8-0ac6-460f-b733-c1ce7c0587a0",
-      "85ad7652-14a2-491e-849d-890369621fec",
-      "6eaebd9e-e597-4c75-896b-74300410b970",
-      "40af39ab-bb3a-46ad-9cf5-2e835c0b92a6",
-      "26287c1d-7182-4229-83c8-fd003cfe2429",
-      "74033c80-3d13-40d4-99d3-351f804cdbb5",
-      "ee679a88-0582-44d8-893a-410bbae61168",
-      "c0fe2eb5-e1a1-413d-bbd3-2c767c2c5a52",
-      "3759473e-7e84-4dc9-9b4a-1555c1710acf",
-      "ff616ddb-6da7-46e4-80ba-28fd411e3e27",
-      "66db63d4-fc14-4bfe-b062-137791f4c3f7",
-      "d6c42fd0-8c1b-426b-b42f-6ee0db1bcc41",
-      "12260ad3-ebe0-497c-b462-d7da8023c3a2",
-      "c30368b3-903e-4e76-80ec-5a405d9bb931",
-      "6aca1705-3c06-497e-beee-52fe51156f57",
-      "8ebc1596-c05b-49a1-aaa8-7918a3febeb5",
-      "f259b1d7-495a-4f84-8df9-b9b3821e220d",
-      "e5ef454a-d555-4914-aabb-166462bcf172",
-      "74a4fb6c-fe88-4f8d-9bd6-6644c4ef12d0",
-      "e407471e-e242-4b43-8e25-7d73d8e58dd2",
-      "7735ce58-954f-4c59-92fb-5be9b4de75ce",
-      "8768664d-348f-40a8-9595-92335410258f",
-      "cf65e920-c146-43dc-a871-9bf61a97f91b",
-      "0f12d6a2-2c08-4797-a75c-9deeaa8e5a0c",
-      "cd80cd14-29e9-4d30-a3dc-1fc2368ccf18",
-      "bbfd81a9-5cf4-4089-9292-fc7a0465bfc2",
-      "eaa51559-f162-4f04-b802-7abd11a95127",
-      "1d90f354-34e5-420f-8471-7723c693606f",
-      "ddfc9152-4d5e-43a6-8975-21da0a538687",
-      "8c5ba3ad-26c4-4ee5-a948-039a558770b8",
-      "1a69e4b1-0d0f-424c-b8bc-e4e6765299a1",
-      "6ce9f1e0-bc6f-4f26-b439-a57b44251af8",
-      "61605b47-6560-4b98-b9bf-78a329fe4089",
-      "c6703008-0c50-4c8a-8196-db1262f98053",
-      "c914ad17-34ca-4075-8e62-95c302f8958c",
-      "03e0065e-b675-4188-8fba-5a6c9e346bdc",
-      "e5811040-b99e-4d25-ab8f-5e8a31c332d2",
-      "e1fac070-4916-46df-b6a0-758c4874c1e1",
-      "aec2c6b4-ac00-4c43-8414-60f12a00b343"
+      "85ad7652-14a2-491e-849d-890369621fec"
     ],
     "member_texts": [
       "When referencing a file in any output or report, always use the full relative or absolute path: a basename alone is not clickable and forces the user to hunt for the file.",
-      "When citing a document or file in any response, always include the full path: a basename alone forces the user to hunt for the file and is treated as a mistake worth atoning for.",
-      "When printing file paths in terminal output, never place a period immediately after the path: Ghostty auto-links paths and a trailing period is consumed into the link, breaking clickability. This fires across multiple projects and is not caught by linting.",
-      "A file path in terminal output immediately followed by a period is swallowed into Ghostty's auto-link, making the path unclickable; always follow a path with a space, word, or comma before any sentence-ending punctuation.",
-      "Placing a file path immediately before a sentence-ending period in a reply breaks Ghostty terminal auto-linking; every file path must be followed by a space, a word, or a comma rather than a period.",
-      "When a file path appears in a reply and a sentence ends immediately after it, the agent must restructure so the path is not the last token before a period: trailing periods are swallowed into terminal auto-links and break click-navigation.",
-      "A file path immediately followed by a period in terminal output breaks terminal auto-linking; always follow a path with a space, comma, or restructure the sentence so the path is not the last token before a period.",
-      "A file path written in a reply must not be immediately followed by a period; the trailing period is swallowed into the terminal hyperlink and makes the path non-clickable",
-      "When a file path appears at the end of a sentence in a reply, placing a period immediately after the path breaks terminal hyperlinking; always follow a path with a space, comma, or restructure so the path is not sentence-terminal.",
-      "A file path in terminal output must never be immediately followed by a period; the trailing period is absorbed into the auto-link and breaks clickability.",
-      "When a file path appears at the end of a sentence, a trailing period is absorbed into the terminal's auto-linked path, making it unclickable; file paths must always be followed by a comma, space, or newline: never a period.",
-      "When writing file paths in terminal output, always follow the path with a word or comma, never a period, because terminal emulators auto-link paths and a trailing period gets absorbed into the link, breaking clickability.",
-      "Always write the full absolute (or home-relative) path when referencing files in output; bare filenames or relative paths are not sufficient.",
-      "When a file path ends a sentence, the agent must place a word or comma after the path before the period: never let a bare path be the last token before punctuation.",
-      "File paths referenced in prose must be written as full or home-relative paths (~/…), not bare filenames.",
-      "File paths in output must be written in full (expanded form) exactly once, followed by a word or comma: never terminated with a period or left as a bare filename.",
-      "The user's format-gate hook rejects replies that end a file path with a period; a word or comma must follow any inline path reference.",
-      "The user's format-gate hook requires full expanded paths (e.g. ~/Code/project/docs/FILE.md) rather than relative paths when referencing files in output.",
-      "When outputting file paths in prose, the agent must follow each path with a word, comma, or other continuation: ending a sentence with a bare path (a 'filename-dot') is a format violation that triggers automated rejection.",
-      "File paths in output must be written as full absolute or home-relative paths (e.g. ~/Code/project/file.py), not bare filenames or shortened relative paths.",
-      "When a path appears in output prose, it must be followed by a word or comma, not a period directly after the path, to satisfy format-gate filename-dot rules.",
-      "Relative file paths in output should be expanded to full paths at least once per document to satisfy format-gate relpath rules.",
-      "File paths mentioned inline in prose must be written as full paths followed by a word or comma, never terminated with a period directly after the path.",
-      "Relative or short filenames in prose must be expanded to full paths on first mention.",
-      "When referencing a file path at the end of a sentence, the agent must follow the path with a word or comma rather than ending with a period directly after the path.",
-      "Short filenames in output (e.g. app.py) must be expanded to their full path on first use rather than left as bare basenames.",
-      "When listing file paths in prose output, the path must be followed by a word or comma, not a period, to satisfy format rules.",
-      "When referencing a relative or short file path, write the full absolute path at least once so the reader can locate it without lookup.",
-      "When a file path appears at the end of a sentence it must be followed by a word or comma, never a period.",
-      "File paths written in replies should use full or home-relative paths (e.g. ~/.claude/LOOKUP.md) rather than bare filenames, so the reader can locate them without lookup.",
-      "When referencing a file path in prose, the agent must follow it with a word or comma, never a period, to satisfy format conventions.",
-      "File paths mentioned in output must be written as full or home-relative paths, not bare filenames.",
-      "When a reply includes a file path at the end of a sentence, the agent must place a word or comma after the path rather than ending with a period directly after it.",
-      "File paths mentioned in replies should be written out in full (e.g., ~/Code/project/path/file.ext) rather than as bare filenames or relative paths.",
-      "File paths in responses must be written as full absolute paths; relative or partial paths trigger a format-gate correction requiring a re-emit.",
-      "A path at the end of a sentence must be followed by a word or comma, not a period; ending a sentence with a bare path triggers a filename-dot format violation.",
-      "A file path in prose must be followed by a word or comma, not a period; placing a period directly after a path triggers format-gate failures.",
-      "File paths cited inline in prose should be followed by a word or comma, not a period, to satisfy document format gates.",
-      "File paths in replies should be written as full or relative-from-home paths on first mention; bare filenames are ambiguous and trigger format corrections."
+      "When citing a document or file in any response, always include the full path: a basename alone forces the user to hunt for the file and is treated as a mistake worth atoning for."
     ],
     "source_projects": [
       "-Users-alcatraz627-Code-Versable-versable-builder",
@@ -218,59 +144,10 @@
       "-Users-alcatraz627--claude-widgets-claude-instances",
       "-Users-alcatraz627--claude",
       "versable-builder",
-      ".claude",
-      "-Users-alcatraz627-Code-local-models",
-      "-Users-alcatraz627-Code-Versable-versable-builder-apps-playground",
-      "-Users-alcatraz627-Code-Versable-enhancement-product-frontend",
-      "enhancement-product",
-      "-Users-alcatraz627-Code-Versable-gcp",
-      "-Users-alcatraz627-Code-Personal-controlelr",
-      "-Users-alcatraz627-Code-Versable-staging-enhancement-product",
-      "-Users-alcatraz627-Code-Versable-sor",
-      "-Users-alcatraz627-Code-Versable-slack-automation--claude-worktrees-push-debounce",
-      "-Users-alcatraz627-Code-Versable-slack-automation--claude-worktrees-parity-findings",
-      "-Users-alcatraz627-Code-Versable-slack-automation--claude-worktrees-d3-voice",
-      "-Users-alcatraz627-Code-Versable-slack-automation--claude-worktrees-cloudrun",
-      "-Users-alcatraz627-Code-Versable-slack-automation--claude-worktrees-budget-tripwire",
-      "-Users-alcatraz627-Code-Versable-slack-automation--claude-worktrees-audit-fixes-2",
-      "-Users-alcatraz627-Code-Versable-slack-automation--claude-worktrees-agent-a6ce3f65159bd30ea",
-      "-Users-alcatraz627-Code-Versable-slack-automation--claude-worktrees-agent-a51662844c29f0434",
-      "-Users-alcatraz627-Code-Versable-slack-automation--claude-worktrees-agent-a270273a1a585b42e",
-      "csync",
-      "claude-instances",
-      "slack-automation",
-      "switchboard-mac",
-      "sor",
-      "gcp",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Claude-switchboard-mac",
-      "-Users-alcatraz627-Code-Claude-audio-doctor",
-      "-Users-alcatraz627-Code-better-file-browser",
-      "-Users-alcatraz627-Code-Versable-landing-app",
-      "-Users-alcatraz627-Code-Claude-Affinity",
-      "-Users-alcatraz627-AffinityWork",
-      "Affinity",
-      "landing-app",
-      "better-file-browser",
-      "i-dream",
-      "-Users-alcatraz627-Code-Versable-versable-foundry",
-      "local-models",
-      "versable-foundry",
-      "-Users-alcatraz627-Code-Versable-vg",
-      "vg",
-      "-Users-alcatraz627-Movies",
-      "-Users-alcatraz627-Code-Versable-winhere-pim",
-      "-Users-alcatraz627-Code-Claude",
-      "Movies",
-      "h26",
-      "kw-live-xwwuwukm",
-      "cronprobe-k0m3g51q",
-      "h30",
-      "kw-live-o9rrd85m",
-      "kw-live-s1x5gerg"
+      ".claude"
     ],
     "first_seen": "2026-07-21T17:48:48.066578+00:00",
-    "last_seen": "2026-11-03T23:00:36.530611+00:00"
+    "last_seen": "2026-07-22T11:26:36.005664+00:00"
   },
   {
     "id": "d504070195b631fa",
@@ -851,15 +728,12 @@
     "category": "tool-use",
     "valence": "negative",
     "confidence": 0.87,
-    "occurrences": 10,
-    "member_count": 10,
+    "occurrences": 7,
+    "member_count": 7,
     "rep_pattern_id": "64b242ba-6942-4c9b-8792-98a25649d6ea",
     "member_ids": [
       "2744965f-c80c-4367-9c85-720e002054c7",
-      "4a799539-2a53-4682-a07e-84855061fdd6",
-      "d2c9b72b-7cc5-41d2-b5ca-4b1436a48bdb",
       "64b242ba-6942-4c9b-8792-98a25649d6ea",
-      "a875c6f6-94a7-4865-afed-e3b587d1ff3a",
       "40051fb5-0009-4a90-942a-d29ff8094afe",
       "83e5242e-203d-4b85-83ad-d6204bff695e",
       "bd9c0caf-2020-4d0f-96ec-28548d81e1f7",
@@ -868,10 +742,7 @@
     ],
     "member_texts": [
       "An IPC message from a peer agent that requests a reply must be answered before the turn ends; leaving it unacknowledged causes a Stop-hook reminder on the next turn.",
-      "IPC push-gate approval messages must be answered in the same turn they arrive; leaving them unanswered triggers a stop-hook reminder on the next turn.",
-      "When a switchboard-panel IPC push-gate message arrives, the agent must reply via the IPC channel (claude-ipc reply) in the same turn rather than deferring it.",
       "IPC/switchboard-panel messages must be answered in the same turn they arrive or before the turn ends; leaving them unanswered triggers a repeated hook reminder on every subsequent turn.",
-      "When an IPC or switchboard panel sends a push-gate approval message, the agent must reply to that specific message ID using the prescribed reply command before proceeding with the push.",
       "When an IPC or inter-process message arrives requiring a reply, the agent must respond to it in the same turn rather than deferring it.",
       "When an inter-agent IPC message arrives that requires a reply, the agent may silently skip responding until a hook reminder fires; IPC requests should be acknowledged and replied to in the same turn they are received.",
       "When an IPC message from a coordinator requires a reply, the agent must explicitly reply via the IPC channel before ending the turn; un-replied messages trigger a stop-hook reminder.",
@@ -888,28 +759,21 @@
       "-Users-alcatraz627--claude-scripts-kanban",
       "-Users-alcatraz627--claude",
       "-Users-alcatraz627",
-      "-Users-alcatraz627-Code-local-models",
       "-Users-alcatraz627-Code-better-file-browser",
       "-Users-alcatraz627-Code-Versable-versable-foundry",
-      "-Users-alcatraz627-Code-Versable-landing-app",
-      "-Users-alcatraz627-Code-Claude-Affinity",
-      "enhancement-product",
-      "landing-app",
-      "slack-automation",
-      ".claude",
-      "better-file-browser",
-      "Affinity",
-      "i-dream",
-      "local-models",
       "-Users-alcatraz627-Code-Versable-versable-builder",
       "-Users-alcatraz627-Code-Versable-gcp",
       "versable-foundry",
-      "gcp",
-      "versable-builder",
+      "better-file-browser",
+      "slack-automation",
+      ".claude",
+      "local-models",
+      "enhancement-product",
       "-Users-alcatraz627-Code-Versable-vg",
       "vg",
       "-Users-alcatraz627-Movies",
       "-Users-alcatraz627-Code-Versable-aep-scrape",
+      "i-dream",
       "aep-scrape"
     ],
     "first_seen": "2026-09-11T08:17:55.345526+00:00",
@@ -944,6 +808,145 @@
     ],
     "first_seen": "2026-09-11T11:25:28.810136+00:00",
     "last_seen": "2026-09-11T11:25:28.810136+00:00"
+  },
+  {
+    "id": "aa2961a6cd578ece",
+    "text": "Placing a file path immediately before a sentence-ending period in a reply breaks Ghostty terminal auto-linking; every file path must be followed by a space, a word, or a comma rather than a period.",
+    "category": "user-preference",
+    "valence": "negative",
+    "confidence": 0.98,
+    "occurrences": 33,
+    "member_count": 33,
+    "rep_pattern_id": "26287c1d-7182-4229-83c8-fd003cfe2429",
+    "member_ids": [
+      "6eaebd9e-e597-4c75-896b-74300410b970",
+      "40af39ab-bb3a-46ad-9cf5-2e835c0b92a6",
+      "26287c1d-7182-4229-83c8-fd003cfe2429",
+      "74033c80-3d13-40d4-99d3-351f804cdbb5",
+      "ee679a88-0582-44d8-893a-410bbae61168",
+      "c0fe2eb5-e1a1-413d-bbd3-2c767c2c5a52",
+      "3759473e-7e84-4dc9-9b4a-1555c1710acf",
+      "ff616ddb-6da7-46e4-80ba-28fd411e3e27",
+      "66db63d4-fc14-4bfe-b062-137791f4c3f7",
+      "c30368b3-903e-4e76-80ec-5a405d9bb931",
+      "f259b1d7-495a-4f84-8df9-b9b3821e220d",
+      "e5ef454a-d555-4914-aabb-166462bcf172",
+      "74a4fb6c-fe88-4f8d-9bd6-6644c4ef12d0",
+      "e407471e-e242-4b43-8e25-7d73d8e58dd2",
+      "7735ce58-954f-4c59-92fb-5be9b4de75ce",
+      "8768664d-348f-40a8-9595-92335410258f",
+      "cf65e920-c146-43dc-a871-9bf61a97f91b",
+      "0f12d6a2-2c08-4797-a75c-9deeaa8e5a0c",
+      "cd80cd14-29e9-4d30-a3dc-1fc2368ccf18",
+      "bbfd81a9-5cf4-4089-9292-fc7a0465bfc2",
+      "eaa51559-f162-4f04-b802-7abd11a95127",
+      "1d90f354-34e5-420f-8471-7723c693606f",
+      "ddfc9152-4d5e-43a6-8975-21da0a538687",
+      "8c5ba3ad-26c4-4ee5-a948-039a558770b8",
+      "1a69e4b1-0d0f-424c-b8bc-e4e6765299a1",
+      "6ce9f1e0-bc6f-4f26-b439-a57b44251af8",
+      "61605b47-6560-4b98-b9bf-78a329fe4089",
+      "c6703008-0c50-4c8a-8196-db1262f98053",
+      "c914ad17-34ca-4075-8e62-95c302f8958c",
+      "03e0065e-b675-4188-8fba-5a6c9e346bdc",
+      "e5811040-b99e-4d25-ab8f-5e8a31c332d2",
+      "e1fac070-4916-46df-b6a0-758c4874c1e1",
+      "aec2c6b4-ac00-4c43-8414-60f12a00b343"
+    ],
+    "member_texts": [
+      "When printing file paths in terminal output, never place a period immediately after the path: Ghostty auto-links paths and a trailing period is consumed into the link, breaking clickability. This fires across multiple projects and is not caught by linting.",
+      "A file path in terminal output immediately followed by a period is swallowed into Ghostty's auto-link, making the path unclickable; always follow a path with a space, word, or comma before any sentence-ending punctuation.",
+      "Placing a file path immediately before a sentence-ending period in a reply breaks Ghostty terminal auto-linking; every file path must be followed by a space, a word, or a comma rather than a period.",
+      "When a file path appears in a reply and a sentence ends immediately after it, the agent must restructure so the path is not the last token before a period: trailing periods are swallowed into terminal auto-links and break click-navigation.",
+      "A file path immediately followed by a period in terminal output breaks terminal auto-linking; always follow a path with a space, comma, or restructure the sentence so the path is not the last token before a period.",
+      "A file path written in a reply must not be immediately followed by a period; the trailing period is swallowed into the terminal hyperlink and makes the path non-clickable",
+      "When a file path appears at the end of a sentence in a reply, placing a period immediately after the path breaks terminal hyperlinking; always follow a path with a space, comma, or restructure so the path is not sentence-terminal.",
+      "A file path in terminal output must never be immediately followed by a period; the trailing period is absorbed into the auto-link and breaks clickability.",
+      "When a file path appears at the end of a sentence, a trailing period is absorbed into the terminal's auto-linked path, making it unclickable; file paths must always be followed by a comma, space, or newline: never a period.",
+      "When a file path ends a sentence, the agent must place a word or comma after the path before the period: never let a bare path be the last token before punctuation.",
+      "The user's format-gate hook rejects replies that end a file path with a period; a word or comma must follow any inline path reference.",
+      "The user's format-gate hook requires full expanded paths (e.g. ~/Code/project/docs/FILE.md) rather than relative paths when referencing files in output.",
+      "When outputting file paths in prose, the agent must follow each path with a word, comma, or other continuation: ending a sentence with a bare path (a 'filename-dot') is a format violation that triggers automated rejection.",
+      "File paths in output must be written as full absolute or home-relative paths (e.g. ~/Code/project/file.py), not bare filenames or shortened relative paths.",
+      "When a path appears in output prose, it must be followed by a word or comma, not a period directly after the path, to satisfy format-gate filename-dot rules.",
+      "Relative file paths in output should be expanded to full paths at least once per document to satisfy format-gate relpath rules.",
+      "File paths mentioned inline in prose must be written as full paths followed by a word or comma, never terminated with a period directly after the path.",
+      "Relative or short filenames in prose must be expanded to full paths on first mention.",
+      "When referencing a file path at the end of a sentence, the agent must follow the path with a word or comma rather than ending with a period directly after the path.",
+      "Short filenames in output (e.g. app.py) must be expanded to their full path on first use rather than left as bare basenames.",
+      "When listing file paths in prose output, the path must be followed by a word or comma, not a period, to satisfy format rules.",
+      "When referencing a relative or short file path, write the full absolute path at least once so the reader can locate it without lookup.",
+      "When a file path appears at the end of a sentence it must be followed by a word or comma, never a period.",
+      "File paths written in replies should use full or home-relative paths (e.g. ~/.claude/LOOKUP.md) rather than bare filenames, so the reader can locate them without lookup.",
+      "When referencing a file path in prose, the agent must follow it with a word or comma, never a period, to satisfy format conventions.",
+      "File paths mentioned in output must be written as full or home-relative paths, not bare filenames.",
+      "When a reply includes a file path at the end of a sentence, the agent must place a word or comma after the path rather than ending with a period directly after it.",
+      "File paths mentioned in replies should be written out in full (e.g., ~/Code/project/path/file.ext) rather than as bare filenames or relative paths.",
+      "File paths in responses must be written as full absolute paths; relative or partial paths trigger a format-gate correction requiring a re-emit.",
+      "A path at the end of a sentence must be followed by a word or comma, not a period; ending a sentence with a bare path triggers a filename-dot format violation.",
+      "A file path in prose must be followed by a word or comma, not a period; placing a period directly after a path triggers format-gate failures.",
+      "File paths cited inline in prose should be followed by a word or comma, not a period, to satisfy document format gates.",
+      "File paths in replies should be written as full or relative-from-home paths on first mention; bare filenames are ambiguous and trigger format corrections."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-Versable-versable-builder-apps-playground",
+      "-Users-alcatraz627-Code-Versable-versable-builder",
+      "-Users-alcatraz627-Code-Versable-enhancement-product-frontend",
+      "-Users-alcatraz627-Code-Versable-enhancement-product",
+      "enhancement-product",
+      "-Users-alcatraz627-Code-Versable-gcp",
+      "-Users-alcatraz627-Code-Personal-controlelr",
+      "-Users-alcatraz627-Code-Versable-staging-enhancement-product",
+      "-Users-alcatraz627-Code-Versable-sor",
+      "-Users-alcatraz627-Code-Versable-slack-automation--claude-worktrees-push-debounce",
+      "-Users-alcatraz627-Code-Versable-slack-automation--claude-worktrees-parity-findings",
+      "-Users-alcatraz627-Code-Versable-slack-automation--claude-worktrees-d3-voice",
+      "-Users-alcatraz627-Code-Versable-slack-automation--claude-worktrees-cloudrun",
+      "-Users-alcatraz627-Code-Versable-slack-automation--claude-worktrees-budget-tripwire",
+      "-Users-alcatraz627-Code-Versable-slack-automation--claude-worktrees-audit-fixes-2",
+      "-Users-alcatraz627-Code-Versable-slack-automation--claude-worktrees-agent-a6ce3f65159bd30ea",
+      "-Users-alcatraz627-Code-Versable-slack-automation--claude-worktrees-agent-a51662844c29f0434",
+      "-Users-alcatraz627-Code-Versable-slack-automation--claude-worktrees-agent-a270273a1a585b42e",
+      "csync",
+      "claude-instances",
+      "slack-automation",
+      "switchboard-mac",
+      "sor",
+      "versable-builder",
+      "gcp",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Claude-switchboard-mac",
+      "-Users-alcatraz627-Code-Claude-i-dream",
+      "-Users-alcatraz627--claude",
+      ".claude",
+      "-Users-alcatraz627-Code-Claude-audio-doctor",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-landing-app",
+      "-Users-alcatraz627-Code-Claude-Affinity",
+      "-Users-alcatraz627-AffinityWork",
+      "landing-app",
+      "Affinity",
+      "better-file-browser",
+      "i-dream",
+      "-Users-alcatraz627-Code-Versable-versable-foundry",
+      "local-models",
+      "versable-foundry",
+      "-Users-alcatraz627-Code-Versable-vg",
+      "vg",
+      "-Users-alcatraz627-Movies",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Claude",
+      "Movies",
+      "h26",
+      "kw-live-xwwuwukm",
+      "cronprobe-k0m3g51q",
+      "h30",
+      "kw-live-o9rrd85m",
+      "kw-live-s1x5gerg"
+    ],
+    "first_seen": "2026-09-12T19:41:55.813232+00:00",
+    "last_seen": "2026-11-03T23:00:36.530611+00:00"
   },
   {
     "id": "cb87931cb48361d8",
@@ -1102,16 +1105,12 @@
     "category": "approach",
     "valence": "negative",
     "confidence": 0.95,
-    "occurrences": 17,
-    "member_count": 16,
+    "occurrences": 13,
+    "member_count": 12,
     "rep_pattern_id": "6414f0ef-cac0-41fb-82f4-843fd5a85a8d",
     "member_ids": [
       "6fd4c584-f5c7-4201-b12c-5c42ceb2e5ef",
-      "1cddd7b8-a068-42f0-ab68-1c553b59c63b",
-      "ada74b85-f05f-488d-b178-c0635cc6805f",
       "22d28d47-c9cd-4037-b0d1-4f7c91b408a2",
-      "0e7b66ce-5e5f-4e00-8629-1f8eed1f43dd",
-      "1a65b714-14f1-4124-9258-40e0517538b7",
       "a05102a7-23b8-4f8d-99bc-517b525953bc",
       "031df585-df28-49b4-afee-3fd30f3c7ff8",
       "6809f20d-6a45-43d9-9f7f-c6a0ac3b56c8",
@@ -1125,11 +1124,7 @@
     ],
     "member_texts": [
       "Printing a /goal paste line and ending the turn without making any further tool call is a rule violation; a proposed goal is not a stop condition: continue working toward it unless the next step is genuinely blocked on the owner.",
-      "Stating a goal or plan at the start of a turn and then stopping counts as a blocked reply only if something genuinely requires the user; if work can proceed, the agent must make the next tool call in the same turn rather than treating the goal statement as a complete response.",
-      "After proposing a goal or plan, the agent must immediately make a tool call toward that goal rather than ending the turn on the proposal text alone.",
       "After stating a goal or proposal, the agent must immediately make a tool call toward that goal rather than ending the turn; a proposal is not a stopping point.",
-      "After proposing a goal statement, the agent must immediately make a tool call toward that goal rather than stopping; a proposal is not a valid turn-end.",
-      "Stating a goal or proposal and then stopping without making a tool call is a rule violation; the agent must immediately begin working toward the goal unless it is genuinely blocked on the user.",
       "When the agent ends a turn with a /goal proposal line but no follow-up tool call, the user's system flags it as a violation; a goal statement must be immediately followed by work toward that goal, not used as a stopping point.",
       "Stating a goal or proposal without immediately following it with a tool call toward that goal is treated as a rule violation; a proposal must be accompanied by the first concrete action, not left as a standalone statement.",
       "A /goal or proposal line must be followed immediately by a tool call toward that goal; ending a turn after printing a proposal without acting on it violates the workflow contract.",
@@ -1144,30 +1139,28 @@
     "source_projects": [
       "-Users-alcatraz627-Code-Versable-sor",
       "-Users-alcatraz627--claude",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "enhancement-product",
-      "slack-automation",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      ".claude",
-      "audio-doctor",
-      "sor",
-      "landing-app",
       "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
       "-Users-alcatraz627-Code-Versable-landing-app",
+      "-Users-alcatraz627-Code-Versable-enhancement-product",
       "-Users-alcatraz627-Code-Claude-i-dream",
       "-Users-alcatraz627-Code-Claude-Affinity",
       "-Users-alcatraz627-AffinityWork",
+      "slack-automation",
+      ".claude",
+      "enhancement-product",
       "Affinity",
-      "better-file-browser",
-      "i-dream",
       "-Users-alcatraz627-Code-local-models",
       "-Users-alcatraz627-Code-Versable-versable-foundry",
+      "i-dream",
       "local-models",
+      "better-file-browser",
       "-Users-alcatraz627-Code-Versable-versable-builder",
       "-Users-alcatraz627-Code-Versable-gcp",
       "versable-foundry",
       "gcp",
       "versable-builder",
+      "landing-app",
       "-Users-alcatraz627-Code-Versable-jegs-pim",
       "-Users-alcatraz627-Code-Versable-aep-scrape",
       "-Users-alcatraz627-Code-Claude-sys-monitor",
@@ -1608,8 +1601,8 @@
     "category": "approach",
     "valence": "negative",
     "confidence": 0.95,
-    "occurrences": 17,
-    "member_count": 17,
+    "occurrences": 19,
+    "member_count": 19,
     "rep_pattern_id": "deb2807b-986f-4cc7-a8fa-18525e3a6273",
     "member_ids": [
       "deb2807b-986f-4cc7-a8fa-18525e3a6273",
@@ -1628,7 +1621,9 @@
       "b2b2c260-ba62-420b-a723-f1c21ec6d9e0",
       "d60455da-62b7-4cb9-b320-5f2eb667eda7",
       "4daa67ca-dd46-4203-8c2d-2fa6a90b8e5c",
-      "5c2a8ff1-55ad-405a-9466-f70b363f3c09"
+      "5c2a8ff1-55ad-405a-9466-f70b363f3c09",
+      "4c8ab451-f9c0-4a66-b8be-c5fc43cb07c5",
+      "7968f4c7-1843-4466-82e1-84258d78b15f"
     ],
     "member_texts": [
       "When a stop condition requires all background tasks to complete, the agent must wait for every in-flight workflow and sub-agent to finish before declaring the condition met: ending a turn with background work still running does not satisfy the condition.",
@@ -1647,7 +1642,9 @@
       "While a background job is running, the agent should identify and execute any non-blocking work in parallel rather than idling and reporting only after the job completes.",
       "When a background job is still running and the agent ends its turn without stating what it will do while waiting, the user expects the agent to either do parallel unblocked work now or explicitly declare 'If no reply: <action>' to signal the next step.",
       "When a background job is still running at turn end, the agent should either do parallel work or explicitly state what it will do when the job returns, rather than silently ending the turn.",
-      "When ending a turn while a background job is still running, the agent should first do any independent work and then state what it is waiting for and what it will do when the job returns."
+      "When ending a turn while a background job is still running, the agent should first do any independent work and then state what it is waiting for and what it will do when the job returns.",
+      "Ending a turn while the agent's own background job is still running, without saying what happens meanwhile, gets blocked. Do any work that doesn't need the job first. Otherwise end with an explicit 'If no reply: <what I'll do when it returns>' line.",
+      "The agent ends a turn while its own background job is still running without saying what it will do meanwhile or on no reply, and a stop hook has to force it to state a fallback plan or do independent work first."
     ],
     "source_projects": [
       "-Users-alcatraz627-Code-Versable-slack-automation",
@@ -1700,10 +1697,12 @@
       "versable-auth",
       "kw-live-0aidc27t",
       "better-file-browser",
-      "kw-live-5e6bc882"
+      "kw-live-5e6bc882",
+      "-Users-alcatraz627-Code-csync",
+      "-Users-alcatraz627-Code-Claude-sys-monitor"
     ],
     "first_seen": "2026-10-13T23:01:01.984227+00:00",
-    "last_seen": "2026-12-18T05:31:23.689815+00:00"
+    "last_seen": "2026-12-22T00:36:40.689739+00:00"
   },
   {
     "id": "65ce513978d96fdc",
@@ -1790,16 +1789,12 @@
     "category": "user-preference",
     "valence": "negative",
     "confidence": 0.93,
-    "occurrences": 27,
-    "member_count": 27,
+    "occurrences": 24,
+    "member_count": 24,
     "rep_pattern_id": "dca6219e-7312-4fd0-829c-f1dc49f52c99",
     "member_ids": [
       "5a09a72d-8b03-4839-92d2-0b75cfb927cf",
-      "490f50aa-6cfb-4ee9-95e8-b4192eae66f2",
-      "61c22c80-44db-438f-9865-e951d30ad3d4",
       "66fc2680-4e53-485e-afeb-34f136efa677",
-      "6a8eea4f-985c-4f90-b524-70a8f14a386b",
-      "c99ef3d2-3479-48a7-a12d-9364ddbd9359",
       "bc2b9624-836c-4140-b3ef-9bca1451d19f",
       "dca6219e-7312-4fd0-829c-f1dc49f52c99",
       "a7504113-f450-4759-be06-915b7c89e1d7",
@@ -1820,15 +1815,12 @@
       "4c27e240-8d92-4375-8ef2-940dda56058e",
       "a4aef39c-fbc5-4762-bd68-c736d37d4210",
       "5cc2ac1a-e3ef-4f92-b3e2-49c14730d4c9",
-      "0dd70216-4a67-49bb-9b2d-958c7479ce92"
+      "0dd70216-4a67-49bb-9b2d-958c7479ce92",
+      "d5f2ff68-5363-4bd1-a4cd-20451511ccd5"
     ],
     "member_texts": [
       "Replies that exceed ~1500 chars of prose should lead with the single most important point and defer detail to a linked file; long inline summaries are a recurring hook violation.",
-      "When a reply exceeds roughly 1500–2600 characters of prose, the user expects the detail to be written to a file and referenced with a brief summary in the reply: not inlined in full.",
-      "Prose responses must stay under a hard character cap; when over the limit, lead with the single most actionable point and move detail to a file.",
       "Prose replies must stay under ~2600 characters; when detail is needed, write it to a file and reference the path rather than expanding inline.",
-      "When prose output exceeds a hook-enforced character cap, the agent must cut content to fit rather than re-emit at the same length.",
-      "The user's format-gate hook enforces a prose cap around 2600 characters; when a reply exceeds it, the agent should cut to the single most important action item and move detail to a file.",
       "Prose replies must stay under a hard character cap (~2600 chars); when over the limit, lead with the single most actionable point and move detail to a file rather than trimming evenly.",
       "Prose replies must stay under approximately 2600 characters; when content exceeds this, the agent should lead with the single most actionable item and move detail into a file.",
       "Prose responses that exceed a character cap (approximately 2600 chars) are flagged by a format gate; the agent should lead with the single most important point and move detail into a file.",
@@ -1849,32 +1841,30 @@
       "Prose replies must stay under a character cap (roughly 2600 chars); content that exceeds it should be trimmed or moved to a file, with the reply leading with the single most important action or fact.",
       "Prose responses exceeding approximately 2600 characters should be cut down; lead with the single most important thing and move supporting detail to a file.",
       "When a reply exceeds the user's prose length cap (enforced by a hook), the agent must cut to the single most important action or fact and move detail to a file.",
-      "Prose replies that exceed the user's configured character cap are rejected by a format gate hook and must be rewritten shorter; leading with the single most important thing and moving detail to a file is the correct pattern."
+      "Prose replies that exceed the user's configured character cap are rejected by a format gate hook and must be rewritten shorter; leading with the single most important thing and moving detail to a file is the correct pattern.",
+      "Replies are capped at a prose length limit by a format gate. Lead with the one thing to do or know, and move detail into a file rather than the chat reply."
     ],
     "source_projects": [
       "-Users-alcatraz627-Code-Versable-slack-automation",
       "slack-automation",
       "enhancement-product",
-      "-Users-alcatraz627--claude",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      ".claude",
-      "audio-doctor",
-      "sor",
-      "landing-app",
       "-Users-alcatraz627-Code-better-file-browser",
       "-Users-alcatraz627-Code-Versable-landing-app",
+      "-Users-alcatraz627-Code-Versable-enhancement-product",
       "-Users-alcatraz627-Code-Claude-i-dream",
       "-Users-alcatraz627-Code-Claude-Affinity",
       "-Users-alcatraz627-AffinityWork",
+      "-Users-alcatraz627--claude",
+      "landing-app",
       "Affinity",
       "better-file-browser",
       "i-dream",
-      "-Users-alcatraz627-Code-local-models",
+      ".claude",
       "-Users-alcatraz627-Code-Versable-versable-foundry",
-      "local-models",
       "-Users-alcatraz627-Code-Versable-versable-builder",
       "-Users-alcatraz627-Code-Versable-gcp",
       "versable-foundry",
+      "local-models",
       "versable-builder",
       "-Users-alcatraz627-Code-Versable-vg",
       "-Users-alcatraz627-Code-Versable-winhere-pim",
@@ -1893,6 +1883,7 @@
       "csync",
       "-Users-alcatraz627-Code-Versable-aep-scrape",
       "aep-scrape",
+      "-Users-alcatraz627-Code-local-models",
       "-Users-alcatraz627-Code-Versable-jegs-pim",
       "-Users-alcatraz627-Code-Claude-sys-monitor",
       "sys-monitor",
@@ -1904,10 +1895,12 @@
       "-Users-alcatraz627",
       "kw-live-sfy9hst0",
       "kw-live-yt0g_w0m",
-      "-Users-alcatraz627-Code-Claude-frontdesk"
+      "-Users-alcatraz627-Code-Claude-frontdesk",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "versable-auth"
     ],
     "first_seen": "2026-10-17T23:00:39.001437+00:00",
-    "last_seen": "2026-12-07T23:01:16.072486+00:00"
+    "last_seen": "2026-12-20T05:30:41.206428+00:00"
   },
   {
     "id": "3b2279b668c6c9bc",
@@ -1957,136 +1950,19 @@
     "last_seen": "2026-10-19T08:04:29.197660+00:00"
   },
   {
-    "id": "51a1c739e8263792",
-    "text": "When asked to investigate a system the user built and actively uses, defaulting to decommissioning or removal options signals the agent failed to look for a working fix first; the repair path should always be offered before retirement.",
-    "category": "approach",
-    "valence": "negative",
-    "confidence": 0.88,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "9af62ded-edea-495a-b288-670a46b673c9",
-    "member_ids": [
-      "9af62ded-edea-495a-b288-670a46b673c9"
-    ],
-    "member_texts": [
-      "When asked to investigate a system the user built and actively uses, defaulting to decommissioning or removal options signals the agent failed to look for a working fix first; the repair path should always be offered before retirement."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627--claude",
-      "enhancement-product",
-      "slack-automation"
-    ],
-    "first_seen": "2026-10-19T08:04:29.197660+00:00",
-    "last_seen": "2026-10-19T08:04:29.197660+00:00"
-  },
-  {
-    "id": "d7453f9b5b398fac",
-    "text": "Documentation written in response to a stakeholder challenge should use neutral, affirmative language covering what the system does: not a rebuttal or point-by-point addressal framing.",
-    "category": "user-preference",
-    "valence": "negative",
-    "confidence": 0.88,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "20f764e2-2240-487e-b015-acb8e26884fc",
-    "member_ids": [
-      "20f764e2-2240-487e-b015-acb8e26884fc"
-    ],
-    "member_texts": [
-      "Documentation written in response to a stakeholder challenge should use neutral, affirmative language covering what the system does: not a rebuttal or point-by-point addressal framing."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627--claude",
-      "enhancement-product",
-      "slack-automation"
-    ],
-    "first_seen": "2026-10-19T08:04:29.197660+00:00",
-    "last_seen": "2026-10-19T08:04:29.197660+00:00"
-  },
-  {
     "id": "65f5ecd2ab0c571b",
     "text": "The user prefers the agent to proceed with sensible defaults autonomously and only halt for genuinely make-or-break decisions, not routine judgment calls.",
     "category": "user-preference",
     "valence": "positive",
     "confidence": 0.85,
-    "occurrences": 2,
-    "member_count": 2,
+    "occurrences": 1,
+    "member_count": 1,
     "rep_pattern_id": "b49a05d7-0680-4af4-b8b2-49cac0952dd8",
     "member_ids": [
-      "d0789999-4016-4567-9d7d-8163725f6406",
       "b49a05d7-0680-4af4-b8b2-49cac0952dd8"
     ],
     "member_texts": [
-      "The user prefers that the agent make sensible autonomous defaults and report the choice, rather than halting to ask; only block on decisions that are truly make-or-break.",
       "The user prefers the agent to proceed with sensible defaults autonomously and only halt for genuinely make-or-break decisions, not routine judgment calls."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-better-file-browser",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-landing-app",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627-Code-Claude-i-dream",
-      "-Users-alcatraz627-Code-Claude-Affinity",
-      "-Users-alcatraz627-AffinityWork",
-      "-Users-alcatraz627--claude",
-      "slack-automation",
-      ".claude",
-      "enhancement-product",
-      "Affinity",
-      "landing-app",
-      "better-file-browser",
-      "i-dream"
-    ],
-    "first_seen": "2026-10-20T07:49:02.619011+00:00",
-    "last_seen": "2026-10-20T23:01:15.521429+00:00"
-  },
-  {
-    "id": "f6743174c0cafd6b",
-    "text": "When the user explicitly requests a neutral, plain, direct document style, the agent must apply that style strictly and not revert to jargon-heavy or structured language on a rewrite.",
-    "category": "user-preference",
-    "valence": "negative",
-    "confidence": 0.88,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "bdd3da43-49a5-41d5-ba0c-46d116ecfc0b",
-    "member_ids": [
-      "bdd3da43-49a5-41d5-ba0c-46d116ecfc0b"
-    ],
-    "member_texts": [
-      "When the user explicitly requests a neutral, plain, direct document style, the agent must apply that style strictly and not revert to jargon-heavy or structured language on a rewrite."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-better-file-browser",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-landing-app",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627-Code-Claude-i-dream",
-      "-Users-alcatraz627-Code-Claude-Affinity",
-      "-Users-alcatraz627-AffinityWork",
-      "-Users-alcatraz627--claude",
-      "slack-automation",
-      ".claude",
-      "enhancement-product",
-      "Affinity"
-    ],
-    "first_seen": "2026-10-20T07:49:02.619011+00:00",
-    "last_seen": "2026-10-20T07:49:02.619011+00:00"
-  },
-  {
-    "id": "b7239cac00d6c4bc",
-    "text": "IPC messages from other sessions (push-gate approvals, teammate idle notifications) must be acknowledged with a reply in the same turn they are received, not deferred.",
-    "category": "approach",
-    "valence": "negative",
-    "confidence": 0.82,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "ec311672-727e-4931-ac9d-799cc73af6c7",
-    "member_ids": [
-      "ec311672-727e-4931-ac9d-799cc73af6c7"
-    ],
-    "member_texts": [
-      "IPC messages from other sessions (push-gate approvals, teammate idle notifications) must be acknowledged with a reply in the same turn they are received, not deferred."
     ],
     "source_projects": [
       "-Users-alcatraz627-Code-better-file-browser",
@@ -2107,156 +1983,6 @@
     ],
     "first_seen": "2026-10-20T23:01:15.521429+00:00",
     "last_seen": "2026-10-20T23:01:15.521429+00:00"
-  },
-  {
-    "id": "4e76e8775a3a795d",
-    "text": "When delegating code review to peer agents, the user prefers instructions that focus on substantive backend defects and feature ideas, explicitly excluding lint and minor style findings.",
-    "category": "user-preference",
-    "valence": "positive",
-    "confidence": 0.75,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "5f5ac85f-8d64-4285-872f-393639107ce2",
-    "member_ids": [
-      "5f5ac85f-8d64-4285-872f-393639107ce2"
-    ],
-    "member_texts": [
-      "When delegating code review to peer agents, the user prefers instructions that focus on substantive backend defects and feature ideas, explicitly excluding lint and minor style findings."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-local-models",
-      "-Users-alcatraz627-Code-better-file-browser",
-      "-Users-alcatraz627-Code-Versable-versable-foundry",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-landing-app",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627-Code-Claude-i-dream",
-      "-Users-alcatraz627-Code-Claude-Affinity",
-      "-Users-alcatraz627--claude",
-      "enhancement-product",
-      "landing-app",
-      "slack-automation",
-      ".claude",
-      "better-file-browser",
-      "Affinity"
-    ],
-    "first_seen": "2026-10-22T04:59:19.176089+00:00",
-    "last_seen": "2026-10-22T04:59:19.176089+00:00"
-  },
-  {
-    "id": "55a6264b8ebb7918",
-    "text": "When a tool or capability used for a specific purpose (e.g. vision inspection) is being considered for replacement, the user requires that efficacy be preserved or exceeded before the swap is accepted.",
-    "category": "user-preference",
-    "valence": "positive",
-    "confidence": 0.78,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "bc487643-5012-4508-8416-571f22e1d4e5",
-    "member_ids": [
-      "bc487643-5012-4508-8416-571f22e1d4e5"
-    ],
-    "member_texts": [
-      "When a tool or capability used for a specific purpose (e.g. vision inspection) is being considered for replacement, the user requires that efficacy be preserved or exceeded before the swap is accepted."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-local-models",
-      "-Users-alcatraz627-Code-better-file-browser",
-      "-Users-alcatraz627-Code-Versable-versable-foundry",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-landing-app",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627-Code-Claude-i-dream",
-      "-Users-alcatraz627-Code-Claude-Affinity",
-      "-Users-alcatraz627--claude",
-      "enhancement-product",
-      "landing-app",
-      "slack-automation",
-      ".claude",
-      "better-file-browser",
-      "Affinity"
-    ],
-    "first_seen": "2026-10-22T04:59:19.176089+00:00",
-    "last_seen": "2026-10-22T04:59:19.176089+00:00"
-  },
-  {
-    "id": "94bcf59043be737c",
-    "text": "Parallel background tasks (downloads, sub-agent runs, test sweeps) should be launched concurrently and their completions reported incrementally as notifications arrive.",
-    "category": "approach",
-    "valence": "positive",
-    "confidence": 0.8,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "382f12cb-5444-4bf7-b921-16b958c67230",
-    "member_ids": [
-      "382f12cb-5444-4bf7-b921-16b958c67230"
-    ],
-    "member_texts": [
-      "Parallel background tasks (downloads, sub-agent runs, test sweeps) should be launched concurrently and their completions reported incrementally as notifications arrive."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-local-models",
-      "-Users-alcatraz627-Code-better-file-browser",
-      "-Users-alcatraz627-Code-Versable-versable-foundry",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-landing-app",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627-Code-Claude-i-dream",
-      "-Users-alcatraz627-Code-Claude-Affinity",
-      "-Users-alcatraz627--claude",
-      "enhancement-product",
-      "landing-app",
-      "slack-automation",
-      ".claude",
-      "better-file-browser",
-      "Affinity"
-    ],
-    "first_seen": "2026-10-22T04:59:19.176089+00:00",
-    "last_seen": "2026-10-22T04:59:19.176089+00:00"
-  },
-  {
-    "id": "6896319d897729c3",
-    "text": "Multi-round adversarial review by sub-agents is an accepted and effective pattern for catching defects in the user's projects.",
-    "category": "approach",
-    "valence": "positive",
-    "confidence": 0.73,
-    "occurrences": 2,
-    "member_count": 2,
-    "rep_pattern_id": "cdce8b1d-085a-4b47-8406-c6f338ddbd77",
-    "member_ids": [
-      "cdce8b1d-085a-4b47-8406-c6f338ddbd77",
-      "540298d1-e6a9-492f-a926-f57ead3baccf"
-    ],
-    "member_texts": [
-      "Multi-round adversarial review by sub-agents is an accepted and effective pattern for catching defects in the user's projects.",
-      "Running adversarial or multi-model reviews (e.g. Gemini neon/carbon) in parallel with the primary Clanky review is an accepted and valued pattern for catching additional UI defects."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-local-models",
-      "-Users-alcatraz627-Code-better-file-browser",
-      "-Users-alcatraz627-Code-Versable-versable-foundry",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-landing-app",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627-Code-Claude-i-dream",
-      "-Users-alcatraz627-Code-Claude-Affinity",
-      "-Users-alcatraz627--claude",
-      "enhancement-product",
-      "landing-app",
-      "slack-automation",
-      ".claude",
-      "better-file-browser",
-      "Affinity",
-      "-Users-alcatraz627-Code-Versable-winhere-pim",
-      "-Users-alcatraz627-Code-Versable",
-      "-Users-alcatraz627-Code-Claude-frontdesk",
-      "-Users-alcatraz627-Code-Claude-csync",
-      "-Users-alcatraz627",
-      "csync",
-      "Versable",
-      "winhere-pim"
-    ],
-    "first_seen": "2026-10-22T04:59:19.176089+00:00",
-    "last_seen": "2026-12-07T23:01:16.072486+00:00"
   },
   {
     "id": "df2a6001eba23b42",
@@ -2294,243 +2020,6 @@
     ],
     "first_seen": "2026-10-22T23:00:51.295215+00:00",
     "last_seen": "2026-10-23T23:01:06.896912+00:00"
-  },
-  {
-    "id": "6c4e6536543e6709",
-    "text": "Documentation written as an internal ledger (bare IDs, file:line refs, rulings) fails the doc check; docs must be written in layers: current state and actions first, then how it works, then a Sources section with IDs and coordinates.",
-    "category": "user-preference",
-    "valence": "negative",
-    "confidence": 0.95,
-    "occurrences": 16,
-    "member_count": 16,
-    "rep_pattern_id": "907bb0a3-dbea-4c9e-be1b-8b5a671198ac",
-    "member_ids": [
-      "e3e81f61-9481-4f3b-8fcc-1974f0a8d183",
-      "f9c9c634-dcbd-46ef-a629-d58c239a0742",
-      "0a8756bc-a51f-451d-954d-56cad897784c",
-      "47f4ad22-b407-4585-a91f-97f58faa53c7",
-      "cd0a4be4-bfda-4fe0-91c0-fd003d09f468",
-      "9b10379f-3401-4a1c-9394-da4383cc4cab",
-      "0f0eb036-2aa5-4518-ab63-8067d81cbb2f",
-      "6982a876-7d4d-4e2a-88a9-a7cbefa725a1",
-      "60ae7737-6e44-4bdb-8ead-ae31c9280ab4",
-      "183bea58-d21f-445a-8a57-88b8df2ff8e9",
-      "fc895bbb-ed3e-4b11-a82a-b508ef01cbbf",
-      "d20f236c-8c8f-4568-8e61-7ad142ddb0ea",
-      "907bb0a3-dbea-4c9e-be1b-8b5a671198ac",
-      "889427c1-e684-418d-9156-446a1c5ea0e4",
-      "d0fa7fdc-c20c-43e2-b7b2-12f199319d61",
-      "7db3eb6e-fea6-4054-ba97-353206f106ae"
-    ],
-    "member_texts": [
-      "Documentation intended for human readers should be written in plain present-tense sentences; internal identifiers, SHAs, and file:line references belong in a separate Sources section rather than inline in the body.",
-      "When a doc check gate rejects a document for containing internal IDs, file:line references, or ledger framing, the agent must rewrite it in plain sentences and move those references to a Sources section, not defer or skip the fix.",
-      "Documentation files written by the agent are rejected when they use internal ledger framing (item IDs, commit SHAs, file:line references in body prose) instead of plain declarative sentences; those references must be moved to a Sources section.",
-      "Documentation written for human readers must use plain present-tense sentences; internal IDs, commit SHAs, and file:line references belong in a dedicated Sources section, not inline.",
-      "Documentation written as an internal ledger of IDs and SHAs should instead be structured in layers: current state and actions first, then mechanics, then a Sources section that explains each identifier rather than just listing it.",
-      "Documents written as dense internal ledgers (file:line references, ruling-style entries, commit SHAs inline) fail format checks; docs should be layered: current state and actions first, then implementation detail, then a Sources section that holds all ids, shas, and file:line references.",
-      "Planning documents should be structured in reader-facing layers (current state and actions first, then implementation detail, then a sources section with file:line references) rather than as internal ledgers of references.",
-      "Documentation files must be written in reader-facing layers (current state → how it works → sources), not as internal ledgers full of raw IDs, commit SHAs, and file:line references in the main body.",
-      "Documents written by the agent should be structured in reader-first layers (current state and action first, then mechanics, then technical references/IDs in a final Sources section) rather than as internal ledgers with raw IDs and commit SHAs as primary content.",
-      "Documents written for the user should be layered (current state and action first, then mechanics, then a Sources section with ids and shas), not structured as internal ledgers with raw identifiers exposed in body text.",
-      "Documentation written as an internal ledger (IDs, timestamps, update stamps as primary content) is rejected; the user wants layered docs: current state and actions first, then mechanics, then a sources section with the raw IDs.",
-      "Documentation written in an internal-ledger format (terse IDs mapped to rulings) fails review; docs should be layered: current truth and action first, mechanics second, then a sources section with IDs and provenance.",
-      "Documentation written as an internal ledger (bare IDs, file:line refs, rulings) fails the doc check; docs must be written in layers: current state and actions first, then how it works, then a Sources section with IDs and coordinates.",
-      "When the agent writes documentation, structuring it as ledger-style IDs with brief rulings fails repeated doc-gate checks; docs must be written in readable layers (what is true now, how it works, then a sources section with IDs).",
-      "Documentation written with inline internal identifiers, commit SHAs, and file:line references scattered throughout prose fails the user's doc check; docs must be layered (current state → how it works → a final Sources section) with each code or reference explained rather than bare.",
-      "Documentation written by the agent should be layered (current state → how it works → sources), not structured as an internal ledger of IDs and file:line references without explanation."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-local-models",
-      "-Users-alcatraz627-Code-better-file-browser",
-      "-Users-alcatraz627-Code-Versable-versable-foundry",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627--claude",
-      "i-dream",
-      "local-models",
-      "better-file-browser",
-      "enhancement-product",
-      "-Users-alcatraz627-Code-Versable-versable-builder",
-      "versable-foundry",
-      "gcp",
-      "slack-automation",
-      "versable-builder",
-      "-Users-alcatraz627-Code-Claude-i-dream",
-      "landing-app",
-      ".claude",
-      "-Users-alcatraz627-Code-Versable-vg",
-      "vg",
-      "-Users-alcatraz627-Movies",
-      "-Users-alcatraz627-Code-Versable-aep-scrape",
-      "aep-scrape",
-      "-Users-alcatraz627-Code-Versable-jegs-pim",
-      "-Users-alcatraz627-Code-Claude-sys-monitor",
-      "sys-monitor",
-      "jegs-pim",
-      "-Users-alcatraz627-Code-Claude-frontdesk",
-      "-Users-alcatraz627-Code-Claude-csync",
-      "csync",
-      "winhere-pim",
-      "Versable",
-      "ztmux",
-      "-Users-alcatraz627-Code-Versable-winhere-pim",
-      "-Users-alcatraz627-Code-Versable",
-      "-Users-alcatraz627",
-      "daydream"
-    ],
-    "first_seen": "2026-10-22T23:00:51.295215+00:00",
-    "last_seen": "2026-12-08T23:01:14.127719+00:00"
-  },
-  {
-    "id": "2bfea5478f8ef4b7",
-    "text": "Telling the user a document is improved while it still fails an automated doc check is a trust-eroding pattern; the agent should verify checks pass before claiming success.",
-    "category": "approach",
-    "valence": "negative",
-    "confidence": 0.85,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "2e32960c-3c4a-460e-981b-1525c4a9ae2c",
-    "member_ids": [
-      "2e32960c-3c4a-460e-981b-1525c4a9ae2c"
-    ],
-    "member_texts": [
-      "Telling the user a document is improved while it still fails an automated doc check is a trust-eroding pattern; the agent should verify checks pass before claiming success."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-local-models",
-      "-Users-alcatraz627-Code-better-file-browser",
-      "-Users-alcatraz627-Code-Versable-versable-foundry",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627--claude",
-      "i-dream",
-      "local-models",
-      "better-file-browser",
-      "enhancement-product"
-    ],
-    "first_seen": "2026-10-22T23:00:51.295215+00:00",
-    "last_seen": "2026-10-22T23:00:51.295215+00:00"
-  },
-  {
-    "id": "a25bf0942817d1b3",
-    "text": "The user favors running adversarial subagents to validate work before reporting it complete, and treats their findings as mandatory fix targets rather than optional feedback.",
-    "category": "user-preference",
-    "valence": "positive",
-    "confidence": 0.8,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "037ef676-4b3b-4033-8349-01773e36aab3",
-    "member_ids": [
-      "037ef676-4b3b-4033-8349-01773e36aab3"
-    ],
-    "member_texts": [
-      "The user favors running adversarial subagents to validate work before reporting it complete, and treats their findings as mandatory fix targets rather than optional feedback."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-local-models",
-      "-Users-alcatraz627-Code-better-file-browser",
-      "-Users-alcatraz627-Code-Versable-versable-foundry",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627--claude",
-      "i-dream",
-      "local-models",
-      "better-file-browser",
-      "enhancement-product"
-    ],
-    "first_seen": "2026-10-22T23:00:51.295215+00:00",
-    "last_seen": "2026-10-22T23:00:51.295215+00:00"
-  },
-  {
-    "id": "daf34ad439bc1055",
-    "text": "For UI work, the user expects mock alternatives to be clickable and visually faithful to the real product before a design decision is made, not just described or diagrammed.",
-    "category": "user-preference",
-    "valence": "positive",
-    "confidence": 0.75,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "9d1bdee9-ae82-4441-b0ba-4169ebb4f076",
-    "member_ids": [
-      "9d1bdee9-ae82-4441-b0ba-4169ebb4f076"
-    ],
-    "member_texts": [
-      "For UI work, the user expects mock alternatives to be clickable and visually faithful to the real product before a design decision is made, not just described or diagrammed."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-local-models",
-      "-Users-alcatraz627-Code-better-file-browser",
-      "-Users-alcatraz627-Code-Versable-versable-foundry",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627--claude",
-      "i-dream",
-      "local-models",
-      "better-file-browser",
-      "enhancement-product"
-    ],
-    "first_seen": "2026-10-22T23:00:51.295215+00:00",
-    "last_seen": "2026-10-22T23:00:51.295215+00:00"
-  },
-  {
-    "id": "430f53ad86fef2b6",
-    "text": "The user distinguishes clearly between pre-existing bugs and regressions introduced by a release, and considers conflating the two a significant analytical error.",
-    "category": "user-preference",
-    "valence": "negative",
-    "confidence": 0.82,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "3f7a2232-eba8-4925-b9fe-7f816f552eb6",
-    "member_ids": [
-      "3f7a2232-eba8-4925-b9fe-7f816f552eb6"
-    ],
-    "member_texts": [
-      "The user distinguishes clearly between pre-existing bugs and regressions introduced by a release, and considers conflating the two a significant analytical error."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-local-models",
-      "-Users-alcatraz627-Code-better-file-browser",
-      "-Users-alcatraz627-Code-Versable-versable-foundry",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627--claude",
-      "i-dream",
-      "local-models",
-      "better-file-browser",
-      "enhancement-product"
-    ],
-    "first_seen": "2026-10-22T23:00:51.295215+00:00",
-    "last_seen": "2026-10-22T23:00:51.295215+00:00"
-  },
-  {
-    "id": "827d60ed07720111",
-    "text": "The user expects the agent to keep working through context compaction rather than pausing or handing off; the session continuation mechanism is the agent's responsibility to resume autonomously.",
-    "category": "user-preference",
-    "valence": "positive",
-    "confidence": 0.78,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "d2c6a46a-b752-4fa9-ba12-3aa0aaa96750",
-    "member_ids": [
-      "d2c6a46a-b752-4fa9-ba12-3aa0aaa96750"
-    ],
-    "member_texts": [
-      "The user expects the agent to keep working through context compaction rather than pausing or handing off; the session continuation mechanism is the agent's responsibility to resume autonomously."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-local-models",
-      "-Users-alcatraz627-Code-better-file-browser",
-      "-Users-alcatraz627-Code-Versable-versable-foundry",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627--claude",
-      "i-dream",
-      "local-models",
-      "better-file-browser",
-      "enhancement-product"
-    ],
-    "first_seen": "2026-10-22T23:00:51.295215+00:00",
-    "last_seen": "2026-10-22T23:00:51.295215+00:00"
   },
   {
     "id": "54ab07e0949d6005",
@@ -2708,70 +2197,93 @@
     "last_seen": "2026-11-03T05:40:23.955844+00:00"
   },
   {
-    "id": "42ac5f91535080c6",
-    "text": "A guard or enforcement test must be verified to fail when the guard is removed; a test that passes even without its guard provides no protection and must be made deterministic (e.g. with a test-only hold for races).",
-    "category": "domain",
+    "id": "6c4e6536543e6709",
+    "text": "Documentation written as an internal ledger (bare IDs, file:line refs, rulings) fails the doc check; docs must be written in layers: current state and actions first, then how it works, then a Sources section with IDs and coordinates.",
+    "category": "user-preference",
     "valence": "negative",
-    "confidence": 0.82,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "72872959-b867-4228-a396-41acb72f004b",
+    "confidence": 0.95,
+    "occurrences": 16,
+    "member_count": 16,
+    "rep_pattern_id": "907bb0a3-dbea-4c9e-be1b-8b5a671198ac",
     "member_ids": [
-      "72872959-b867-4228-a396-41acb72f004b"
+      "f9c9c634-dcbd-46ef-a629-d58c239a0742",
+      "0a8756bc-a51f-451d-954d-56cad897784c",
+      "47f4ad22-b407-4585-a91f-97f58faa53c7",
+      "cd0a4be4-bfda-4fe0-91c0-fd003d09f468",
+      "9b10379f-3401-4a1c-9394-da4383cc4cab",
+      "0f0eb036-2aa5-4518-ab63-8067d81cbb2f",
+      "6982a876-7d4d-4e2a-88a9-a7cbefa725a1",
+      "60ae7737-6e44-4bdb-8ead-ae31c9280ab4",
+      "183bea58-d21f-445a-8a57-88b8df2ff8e9",
+      "fc895bbb-ed3e-4b11-a82a-b508ef01cbbf",
+      "d20f236c-8c8f-4568-8e61-7ad142ddb0ea",
+      "907bb0a3-dbea-4c9e-be1b-8b5a671198ac",
+      "889427c1-e684-418d-9156-446a1c5ea0e4",
+      "d0fa7fdc-c20c-43e2-b7b2-12f199319d61",
+      "7db3eb6e-fea6-4054-ba97-353206f106ae",
+      "bb159e01-8aa2-4a3f-86d1-1b4cc1fc5389"
     ],
     "member_texts": [
-      "A guard or enforcement test must be verified to fail when the guard is removed; a test that passes even without its guard provides no protection and must be made deterministic (e.g. with a test-only hold for races)."
+      "When a doc check gate rejects a document for containing internal IDs, file:line references, or ledger framing, the agent must rewrite it in plain sentences and move those references to a Sources section, not defer or skip the fix.",
+      "Documentation files written by the agent are rejected when they use internal ledger framing (item IDs, commit SHAs, file:line references in body prose) instead of plain declarative sentences; those references must be moved to a Sources section.",
+      "Documentation written for human readers must use plain present-tense sentences; internal IDs, commit SHAs, and file:line references belong in a dedicated Sources section, not inline.",
+      "Documentation written as an internal ledger of IDs and SHAs should instead be structured in layers: current state and actions first, then mechanics, then a Sources section that explains each identifier rather than just listing it.",
+      "Documents written as dense internal ledgers (file:line references, ruling-style entries, commit SHAs inline) fail format checks; docs should be layered: current state and actions first, then implementation detail, then a Sources section that holds all ids, shas, and file:line references.",
+      "Planning documents should be structured in reader-facing layers (current state and actions first, then implementation detail, then a sources section with file:line references) rather than as internal ledgers of references.",
+      "Documentation files must be written in reader-facing layers (current state → how it works → sources), not as internal ledgers full of raw IDs, commit SHAs, and file:line references in the main body.",
+      "Documents written by the agent should be structured in reader-first layers (current state and action first, then mechanics, then technical references/IDs in a final Sources section) rather than as internal ledgers with raw IDs and commit SHAs as primary content.",
+      "Documents written for the user should be layered (current state and action first, then mechanics, then a Sources section with ids and shas), not structured as internal ledgers with raw identifiers exposed in body text.",
+      "Documentation written as an internal ledger (IDs, timestamps, update stamps as primary content) is rejected; the user wants layered docs: current state and actions first, then mechanics, then a sources section with the raw IDs.",
+      "Documentation written in an internal-ledger format (terse IDs mapped to rulings) fails review; docs should be layered: current truth and action first, mechanics second, then a sources section with IDs and provenance.",
+      "Documentation written as an internal ledger (bare IDs, file:line refs, rulings) fails the doc check; docs must be written in layers: current state and actions first, then how it works, then a Sources section with IDs and coordinates.",
+      "When the agent writes documentation, structuring it as ledger-style IDs with brief rulings fails repeated doc-gate checks; docs must be written in readable layers (what is true now, how it works, then a sources section with IDs).",
+      "Documentation written with inline internal identifiers, commit SHAs, and file:line references scattered throughout prose fails the user's doc check; docs must be layered (current state → how it works → a final Sources section) with each code or reference explained rather than bare.",
+      "Documentation written by the agent should be layered (current state → how it works → sources), not structured as an internal ledger of IDs and file:line references without explanation.",
+      "When a doc reads like an internal ledger (ids, commit shas, file:line references throughout), the user's doc check rejects it. Write in layers instead: what is true now and what to do, then how it works, then a final Sources section holding the ids, shas, file:line references and dates."
     ],
     "source_projects": [
       "-Users-alcatraz627-Code-better-file-browser",
-      "-Users-alcatraz627-Code-Versable-versable-foundry",
       "-Users-alcatraz627-Code-Versable-versable-builder",
       "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-gcp",
       "-Users-alcatraz627-Code-Versable-enhancement-product",
-      "-Users-alcatraz627--claude",
+      "enhancement-product",
       "versable-foundry",
       "better-file-browser",
+      "gcp",
       "slack-automation",
+      "versable-builder",
+      "-Users-alcatraz627-Code-Claude-i-dream",
+      "landing-app",
       ".claude",
-      "local-models",
-      "enhancement-product"
-    ],
-    "first_seen": "2026-10-23T23:01:06.896912+00:00",
-    "last_seen": "2026-10-23T23:01:06.896912+00:00"
-  },
-  {
-    "id": "1a9c97fa8d67b4a5",
-    "text": "Enforcement gates that only nudge or suggest are ineffective because they can be argued away; enforcement must be applied at turn-end, on the file as it stands, and scoped to what the agent itself made worse.",
-    "category": "approach",
-    "valence": "neutral",
-    "confidence": 0.8,
-    "occurrences": 1,
-    "member_count": 1,
-    "rep_pattern_id": "25a8d414-655c-4c5f-b586-ad9ded1f92c2",
-    "member_ids": [
-      "25a8d414-655c-4c5f-b586-ad9ded1f92c2"
-    ],
-    "member_texts": [
-      "Enforcement gates that only nudge or suggest are ineffective because they can be argued away; enforcement must be applied at turn-end, on the file as it stands, and scoped to what the agent itself made worse."
-    ],
-    "source_projects": [
-      "-Users-alcatraz627-Code-better-file-browser",
+      "i-dream",
       "-Users-alcatraz627-Code-Versable-versable-foundry",
-      "-Users-alcatraz627-Code-Versable-versable-builder",
-      "-Users-alcatraz627-Code-Versable-slack-automation",
-      "-Users-alcatraz627-Code-Versable-gcp",
-      "-Users-alcatraz627-Code-Versable-enhancement-product",
+      "-Users-alcatraz627-Code-Versable-vg",
       "-Users-alcatraz627--claude",
-      "versable-foundry",
-      "better-file-browser",
-      "slack-automation",
-      ".claude",
+      "vg",
+      "-Users-alcatraz627-Movies",
+      "-Users-alcatraz627-Code-Versable-aep-scrape",
+      "aep-scrape",
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-Versable-jegs-pim",
+      "-Users-alcatraz627-Code-Claude-sys-monitor",
       "local-models",
-      "enhancement-product"
+      "sys-monitor",
+      "jegs-pim",
+      "-Users-alcatraz627-Code-Claude-frontdesk",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "csync",
+      "winhere-pim",
+      "Versable",
+      "ztmux",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable",
+      "-Users-alcatraz627",
+      "daydream",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "versable-auth"
     ],
-    "first_seen": "2026-10-23T23:01:06.896912+00:00",
-    "last_seen": "2026-10-23T23:01:06.896912+00:00"
+    "first_seen": "2026-10-24T23:00:50.397633+00:00",
+    "last_seen": "2026-12-20T05:30:41.206428+00:00"
   },
   {
     "id": "1fd645bf1ccfe744",
@@ -2809,6 +2321,36 @@
     ],
     "first_seen": "2026-10-24T23:00:50.397633+00:00",
     "last_seen": "2026-10-28T06:50:45.847647+00:00"
+  },
+  {
+    "id": "5d068b86f7efac68",
+    "text": "When an IPC or switchboard panel sends a push-gate approval message, the agent must reply to that specific message ID using the prescribed reply command before proceeding with the push.",
+    "category": "tool-use",
+    "valence": "negative",
+    "confidence": 0.85,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "a875c6f6-94a7-4865-afed-e3b587d1ff3a",
+    "member_ids": [
+      "a875c6f6-94a7-4865-afed-e3b587d1ff3a"
+    ],
+    "member_texts": [
+      "When an IPC or switchboard panel sends a push-gate approval message, the agent must reply to that specific message ID using the prescribed reply command before proceeding with the push."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-versable-builder",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Versable-enhancement-product",
+      "enhancement-product",
+      "versable-foundry",
+      "better-file-browser",
+      "gcp",
+      "slack-automation",
+      "versable-builder"
+    ],
+    "first_seen": "2026-10-24T23:00:50.397633+00:00",
+    "last_seen": "2026-10-24T23:00:50.397633+00:00"
   },
   {
     "id": "8582c2fc59cc2979",
@@ -3150,8 +2692,8 @@
     "category": "user-preference",
     "valence": "negative",
     "confidence": 0.9,
-    "occurrences": 13,
-    "member_count": 13,
+    "occurrences": 14,
+    "member_count": 14,
     "rep_pattern_id": "8d9e1b0e-672b-4340-9322-c5848fd8f775",
     "member_ids": [
       "8ef894ee-a03c-4fdc-9551-3ed53f3cf871",
@@ -3166,7 +2708,8 @@
       "f0f2ccb7-acd0-4199-a603-4e721bd0785a",
       "de2d7da9-e024-41f3-b3c5-26c1a08a0e3b",
       "62be4a15-3d2b-48cd-84ea-89df5b24f214",
-      "8d9e1b0e-672b-4340-9322-c5848fd8f775"
+      "8d9e1b0e-672b-4340-9322-c5848fd8f775",
+      "836e40b2-4c0e-42b8-bb32-29dc7c3c6549"
     ],
     "member_texts": [
       "Every task ID, issue number, or commit hash mentioned in a message must be accompanied by a plain-words gloss of what it refers to; bare IDs alone are rejected.",
@@ -3181,7 +2724,8 @@
       "Every commit hash, task ID, or issue number referenced in a reply must be accompanied by a plain-language description of what it is; bare IDs alone are not acceptable to the user.",
       "Listing bare IDs in a summary without explaining what each ID refers to is flagged as unhelpful; every ID must be accompanied by a human-readable description of what it represents.",
       "When asking the user to take action, each required item must include the reason it is needed, what led to it, and what happens if it is skipped, so the user can decide efficiently.",
-      "When presenting action items that require user approval or action, each item must include the reason it is needed, what led to it, and what happens if it is skipped, so the user can decide quickly and correctly refuse items that don't apply."
+      "When presenting action items that require user approval or action, each item must include the reason it is needed, what led to it, and what happens if it is skipped, so the user can decide quickly and correctly refuse items that don't apply.",
+      "The agent's final messages list bare task, issue or commit ids without a plain-words gloss, and the owner's rule requires every id to carry a short description of what it is and what is being asked about it."
     ],
     "source_projects": [
       "-Users-alcatraz627-Code-better-file-browser",
@@ -3232,10 +2776,13 @@
       "-Users-alcatraz627-Code",
       "versable-builder",
       "versable-auth",
-      "kw-live-0aidc27t"
+      "kw-live-0aidc27t",
+      "-Users-alcatraz627-Code-csync",
+      "-Users-alcatraz627-Code-Claude-sys-monitor",
+      "-Users-alcatraz627-Code-Claude-switchboard-mac"
     ],
     "first_seen": "2026-10-28T06:50:45.847647+00:00",
-    "last_seen": "2026-12-16T04:24:50.549473+00:00"
+    "last_seen": "2026-12-22T00:36:40.689739+00:00"
   },
   {
     "id": "510591f3b9b72b64",
@@ -7476,16 +7023,18 @@
     "category": "approach",
     "valence": "positive",
     "confidence": 0.8,
-    "occurrences": 2,
-    "member_count": 2,
+    "occurrences": 3,
+    "member_count": 3,
     "rep_pattern_id": "eaee1ded-6db7-4daa-9174-b15671e2767c",
     "member_ids": [
       "ba9b4395-e002-40a9-bc57-b4b1540a2e9a",
-      "eaee1ded-6db7-4daa-9174-b15671e2767c"
+      "eaee1ded-6db7-4daa-9174-b15671e2767c",
+      "da27aa7e-cc06-49fa-b370-8be3afac9e44"
     ],
     "member_texts": [
       "When the user is away and a keep-warm wake fires, the agent must name in one line what only the owner can provide before proceeding, rather than producing a full work summary.",
-      "Keep-warm wakes require the agent to identify, in one line, what only the owner can provide, then immediately execute any pending work that requires no owner input."
+      "Keep-warm wakes require the agent to identify, in one line, what only the owner can provide, then immediately execute any pending work that requires no owner input.",
+      "During keep-warm wakes while the owner is away, the agent should do any work it can within its existing authority that doesn't need the owner, and otherwise reply minimally. It should name only what the owner must supply."
     ],
     "source_projects": [
       "-Users-alcatraz627-Code-local-models",
@@ -7508,10 +7057,14 @@
       "alcatraz627",
       "frontend",
       "local-models",
-      "frontdesk"
+      "frontdesk",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627--claude",
+      "better-file-browser",
+      "versable-auth"
     ],
     "first_seen": "2026-12-07T23:01:16.072486+00:00",
-    "last_seen": "2026-12-12T23:00:51.148494+00:00"
+    "last_seen": "2026-12-20T05:30:41.206428+00:00"
   },
   {
     "id": "180274a752d4a551",
@@ -7527,6 +7080,38 @@
     ],
     "member_texts": [
       "Closing stale PRs should include a human-readable comment explaining the reason; AI-generated boilerplate copy is explicitly unwanted."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable",
+      "-Users-alcatraz627-Code-Claude-i-dream",
+      "-Users-alcatraz627-Code-Claude-frontdesk",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "-Users-alcatraz627",
+      "slack-automation",
+      "csync",
+      "Versable",
+      "winhere-pim",
+      ".claude"
+    ],
+    "first_seen": "2026-12-07T23:01:16.072486+00:00",
+    "last_seen": "2026-12-07T23:01:16.072486+00:00"
+  },
+  {
+    "id": "ca41c63a3bada218",
+    "text": "Running adversarial or multi-model reviews (e.g. Gemini neon/carbon) in parallel with the primary Clanky review is an accepted and valued pattern for catching additional UI defects.",
+    "category": "approach",
+    "valence": "positive",
+    "confidence": 0.72,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "540298d1-e6a9-492f-a926-f57ead3baccf",
+    "member_ids": [
+      "540298d1-e6a9-492f-a926-f57ead3baccf"
+    ],
+    "member_texts": [
+      "Running adversarial or multi-model reviews (e.g. Gemini neon/carbon) in parallel with the primary Clanky review is an accepted and valued pattern for catching additional UI defects."
     ],
     "source_projects": [
       "-Users-alcatraz627-Code-local-models",
@@ -8012,14 +7597,16 @@
     "category": "tool-use",
     "valence": "negative",
     "confidence": 0.88,
-    "occurrences": 1,
-    "member_count": 1,
+    "occurrences": 2,
+    "member_count": 2,
     "rep_pattern_id": "84d0d548-fb30-4f36-a022-ddab5d07cc62",
     "member_ids": [
-      "84d0d548-fb30-4f36-a022-ddab5d07cc62"
+      "84d0d548-fb30-4f36-a022-ddab5d07cc62",
+      "fb68c1c8-90bb-46ac-8268-44dafdf95327"
     ],
     "member_texts": [
-      "When the agent claims a UI state looks correct without capturing and reading a screenshot frame that shows that state, a hook blocks the reply; each claimed UI state requires a corresponding frame read."
+      "When the agent claims a UI state looks correct without capturing and reading a screenshot frame that shows that state, a hook blocks the reply; each claimed UI state requires a corresponding frame read.",
+      "The agent claims UI states (such as dark theme) look correct without having read a frame of that specific state in the turn, so a hook demands a screenshot labeled with the state or an explicit 'not looked at'."
     ],
     "source_projects": [
       "-Users-alcatraz627-Code-Versable-winhere-pim",
@@ -8037,10 +7624,20 @@
       "csync",
       "frontdesk",
       "kw-live-6hlpdmsj",
-      "kw-goal-probe-v0d9l477"
+      "kw-goal-probe-v0d9l477",
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-csync",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Claude-sys-monitor",
+      "-Users-alcatraz627-Code-Claude-switchboard-mac",
+      "-Users-alcatraz627-Code-Claude-i-dream",
+      "-Users-alcatraz627--claude",
+      "winhere-pim",
+      ".claude",
+      "slack-automation"
     ],
     "first_seen": "2026-12-10T23:01:27.567021+00:00",
-    "last_seen": "2026-12-10T23:01:27.567021+00:00"
+    "last_seen": "2026-12-22T00:36:40.689739+00:00"
   },
   {
     "id": "05fa77e9c08fbd06",
@@ -10040,5 +9637,711 @@
     ],
     "first_seen": "2026-12-18T05:31:23.689815+00:00",
     "last_seen": "2026-12-18T05:31:23.689815+00:00"
+  },
+  {
+    "id": "4213605e8ac2567f",
+    "text": "Claiming a UI change 'works' after reading a single rendered frame is rejected. The agent must also read a comparison frame (nearest sibling surface, kit example, or last accepted frame) and state what the subject was compared with.",
+    "category": "approach",
+    "valence": "negative",
+    "confidence": 0.85,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "f8acddb2-7c37-494c-9b27-9235fc3960e6",
+    "member_ids": [
+      "f8acddb2-7c37-494c-9b27-9235fc3960e6"
+    ],
+    "member_texts": [
+      "Claiming a UI change 'works' after reading a single rendered frame is rejected. The agent must also read a comparison frame (nearest sibling surface, kit example, or last accepted frame) and state what the subject was compared with."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "-Users-alcatraz627--claude",
+      "slack-automation",
+      "better-file-browser",
+      "versable-auth",
+      ".claude"
+    ],
+    "first_seen": "2026-12-20T05:30:41.206428+00:00",
+    "last_seen": "2026-12-20T05:30:41.206428+00:00"
+  },
+  {
+    "id": "c4960ad17742f9e3",
+    "text": "When the user asks for design or UX ideation, new variants that come out worse than the previous round draw sharp frustration and demands for review or atonement. Compare against earlier accepted options and avoid regressing before presenting.",
+    "category": "approach",
+    "valence": "negative",
+    "confidence": 0.85,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "a0018eba-562d-4976-ae53-c30c0dc74e8a",
+    "member_ids": [
+      "a0018eba-562d-4976-ae53-c30c0dc74e8a"
+    ],
+    "member_texts": [
+      "When the user asks for design or UX ideation, new variants that come out worse than the previous round draw sharp frustration and demands for review or atonement. Compare against earlier accepted options and avoid regressing before presenting."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "-Users-alcatraz627--claude",
+      "slack-automation",
+      "better-file-browser",
+      "versable-auth",
+      ".claude"
+    ],
+    "first_seen": "2026-12-20T05:30:41.206428+00:00",
+    "last_seen": "2026-12-20T05:30:41.206428+00:00"
+  },
+  {
+    "id": "c813dcc9d78f68f6",
+    "text": "When designing keybindings or shortcut docs, the user expects choices grounded in conventions from common apps, found by researching online. Unconventional bindings and thin docs are rejected as lacking.",
+    "category": "domain",
+    "valence": "negative",
+    "confidence": 0.8,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "503584d1-3c3d-45c5-8ec5-aec891168e8c",
+    "member_ids": [
+      "503584d1-3c3d-45c5-8ec5-aec891168e8c"
+    ],
+    "member_texts": [
+      "When designing keybindings or shortcut docs, the user expects choices grounded in conventions from common apps, found by researching online. Unconventional bindings and thin docs are rejected as lacking."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "-Users-alcatraz627--claude",
+      "slack-automation",
+      "better-file-browser",
+      "versable-auth",
+      ".claude"
+    ],
+    "first_seen": "2026-12-20T05:30:41.206428+00:00",
+    "last_seen": "2026-12-20T05:30:41.206428+00:00"
+  },
+  {
+    "id": "3ee4563009da5315",
+    "text": "The user likes decisions presented as concrete visual variants for each option, collected through a decision page they can pick from. They respond tersely with numbered picks.",
+    "category": "user-preference",
+    "valence": "positive",
+    "confidence": 0.6,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "116457f8-d887-4aae-b43c-4af9659aad5d",
+    "member_ids": [
+      "116457f8-d887-4aae-b43c-4af9659aad5d"
+    ],
+    "member_texts": [
+      "The user likes decisions presented as concrete visual variants for each option, collected through a decision page they can pick from. They respond tersely with numbered picks."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "-Users-alcatraz627--claude",
+      "slack-automation",
+      "better-file-browser",
+      "versable-auth",
+      ".claude"
+    ],
+    "first_seen": "2026-12-20T05:30:41.206428+00:00",
+    "last_seen": "2026-12-20T05:30:41.206428+00:00"
+  },
+  {
+    "id": "ccdcfd30bf423780",
+    "text": "Launching many heavy end-to-end browser walks in parallel produced repeated background failures. Rerunning the failed ones two at a time, or one theme at a time, then passed.",
+    "category": "tool-use",
+    "valence": "positive",
+    "confidence": 0.55,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "728e81f6-61e6-4fe2-9fd8-21dc3c90ecbd",
+    "member_ids": [
+      "728e81f6-61e6-4fe2-9fd8-21dc3c90ecbd"
+    ],
+    "member_texts": [
+      "Launching many heavy end-to-end browser walks in parallel produced repeated background failures. Rerunning the failed ones two at a time, or one theme at a time, then passed."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "-Users-alcatraz627--claude",
+      "slack-automation",
+      "better-file-browser",
+      "versable-auth",
+      ".claude"
+    ],
+    "first_seen": "2026-12-20T05:30:41.206428+00:00",
+    "last_seen": "2026-12-20T05:30:41.206428+00:00"
+  },
+  {
+    "id": "7844b4a92913d8a5",
+    "text": "After a request to merge, commit and push everything, the user expects an explicit statement of whether all work is done or what remains pending. The final report should carry a completeness check.",
+    "category": "user-preference",
+    "valence": "neutral",
+    "confidence": 0.6,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "e14bde40-69ab-4077-a2c8-2a116352f9da",
+    "member_ids": [
+      "e14bde40-69ab-4077-a2c8-2a116352f9da"
+    ],
+    "member_texts": [
+      "After a request to merge, commit and push everything, the user expects an explicit statement of whether all work is done or what remains pending. The final report should carry a completeness check."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "-Users-alcatraz627--claude",
+      "slack-automation",
+      "better-file-browser",
+      "versable-auth",
+      ".claude"
+    ],
+    "first_seen": "2026-12-20T05:30:41.206428+00:00",
+    "last_seen": "2026-12-20T05:30:41.206428+00:00"
+  },
+  {
+    "id": "1af5c489b1731559",
+    "text": "The agent holds irreversible or outward-facing steps (production releases, IAM grants, publishing docs) until the user gives an explicit go. Releases also wait for a confirming signal from staging.",
+    "category": "user-preference",
+    "valence": "positive",
+    "confidence": 0.68,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "3d29b03b-0a37-479d-a0b2-90c4f8d4a277",
+    "member_ids": [
+      "3d29b03b-0a37-479d-a0b2-90c4f8d4a277"
+    ],
+    "member_texts": [
+      "The agent holds irreversible or outward-facing steps (production releases, IAM grants, publishing docs) until the user gives an explicit go. Releases also wait for a confirming signal from staging."
+    ],
+    "source_projects": [
+      "better-file-browser",
+      ".claude",
+      "winhere-pim",
+      "slack-automation",
+      "versable-auth",
+      "csync"
+    ],
+    "first_seen": "2026-12-21T05:30:38.611836+00:00",
+    "last_seen": "2026-12-21T05:30:38.611836+00:00"
+  },
+  {
+    "id": "618c111c02aef1e8",
+    "text": "The agent leaves cleanup of local servers, scratch databases, archives and unmerged branches for the user to approve, rather than deleting them on its own. It lists them as pending with the exact target.",
+    "category": "user-preference",
+    "valence": "positive",
+    "confidence": 0.7,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "bee66517-5569-4903-986d-31df13a8fd9a",
+    "member_ids": [
+      "bee66517-5569-4903-986d-31df13a8fd9a"
+    ],
+    "member_texts": [
+      "The agent leaves cleanup of local servers, scratch databases, archives and unmerged branches for the user to approve, rather than deleting them on its own. It lists them as pending with the exact target."
+    ],
+    "source_projects": [
+      "better-file-browser",
+      ".claude",
+      "winhere-pim",
+      "slack-automation",
+      "versable-auth",
+      "csync"
+    ],
+    "first_seen": "2026-12-21T05:30:38.611836+00:00",
+    "last_seen": "2026-12-21T05:30:38.611836+00:00"
+  },
+  {
+    "id": "eb1cb76142063442",
+    "text": "For subjective design decisions, the agent builds several mocks or looks on a review page and waits for the user's pick before building the real version. Dependent steps stay blocked until then.",
+    "category": "approach",
+    "valence": "positive",
+    "confidence": 0.7,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "ff928923-d0cf-4717-9633-7f6af0d3896a",
+    "member_ids": [
+      "ff928923-d0cf-4717-9633-7f6af0d3896a"
+    ],
+    "member_texts": [
+      "For subjective design decisions, the agent builds several mocks or looks on a review page and waits for the user's pick before building the real version. Dependent steps stay blocked until then."
+    ],
+    "source_projects": [
+      "better-file-browser",
+      ".claude",
+      "winhere-pim",
+      "slack-automation",
+      "versable-auth",
+      "csync"
+    ],
+    "first_seen": "2026-12-21T05:30:38.611836+00:00",
+    "last_seen": "2026-12-21T05:30:38.611836+00:00"
+  },
+  {
+    "id": "f377191f464ede4f",
+    "text": "The agent reports pre-existing issues it spots outside the requested scope as optional follow-ups and does not fix them unasked.",
+    "category": "user-preference",
+    "valence": "positive",
+    "confidence": 0.6,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "554781c0-d582-4d73-be47-c78da611cc98",
+    "member_ids": [
+      "554781c0-d582-4d73-be47-c78da611cc98"
+    ],
+    "member_texts": [
+      "The agent reports pre-existing issues it spots outside the requested scope as optional follow-ups and does not fix them unasked."
+    ],
+    "source_projects": [
+      "better-file-browser",
+      ".claude",
+      "winhere-pim",
+      "slack-automation",
+      "versable-auth",
+      "csync"
+    ],
+    "first_seen": "2026-12-21T05:30:38.611836+00:00",
+    "last_seen": "2026-12-21T05:30:38.611836+00:00"
+  },
+  {
+    "id": "5ef165d8bb060321",
+    "text": "Before pushing a feature branch, the agent runs an independent read-only model audit of the branch diff against the spec, then fixes the findings.",
+    "category": "approach",
+    "valence": "positive",
+    "confidence": 0.5,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "759d4013-b38e-45e8-9e20-633cf4e58e3d",
+    "member_ids": [
+      "759d4013-b38e-45e8-9e20-633cf4e58e3d"
+    ],
+    "member_texts": [
+      "Before pushing a feature branch, the agent runs an independent read-only model audit of the branch diff against the spec, then fixes the findings."
+    ],
+    "source_projects": [
+      "better-file-browser",
+      ".claude",
+      "winhere-pim",
+      "slack-automation",
+      "versable-auth",
+      "csync"
+    ],
+    "first_seen": "2026-12-21T05:30:38.611836+00:00",
+    "last_seen": "2026-12-21T05:30:38.611836+00:00"
+  },
+  {
+    "id": "ddea7a960e95f0aa",
+    "text": "The agent's edits to a doc that already fails a style check increase the count of violations, and the user's hook requires reverting or rewriting the additions in the doc's plainer style so counts return to baseline.",
+    "category": "approach",
+    "valence": "negative",
+    "confidence": 0.7,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "441bbe5c-2e2e-46d7-8c73-3f2a27596199",
+    "member_ids": [
+      "441bbe5c-2e2e-46d7-8c73-3f2a27596199"
+    ],
+    "member_texts": [
+      "The agent's edits to a doc that already fails a style check increase the count of violations, and the user's hook requires reverting or rewriting the additions in the doc's plainer style so counts return to baseline."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-csync",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable-versable-builder",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Claude-sys-monitor",
+      "-Users-alcatraz627-Code-Claude-switchboard-mac",
+      "-Users-alcatraz627-Code-Claude-i-dream",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "-Users-alcatraz627--claude",
+      "winhere-pim",
+      ".claude",
+      "csync",
+      "slack-automation"
+    ],
+    "first_seen": "2026-12-22T00:36:40.689739+00:00",
+    "last_seen": "2026-12-22T00:36:40.689739+00:00"
+  },
+  {
+    "id": "032aaabec9da83f0",
+    "text": "When the agent fails to locate a file the user was told to produce or expects to exist (such as a downloaded token file), the user reacts with strong frustration, so the agent should verify paths and actual state before directing the user to look somewhere.",
+    "category": "approach",
+    "valence": "negative",
+    "confidence": 0.85,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "b5e6fd8f-cb5d-414f-aaf6-c93e1141dbac",
+    "member_ids": [
+      "b5e6fd8f-cb5d-414f-aaf6-c93e1141dbac"
+    ],
+    "member_texts": [
+      "When the agent fails to locate a file the user was told to produce or expects to exist (such as a downloaded token file), the user reacts with strong frustration, so the agent should verify paths and actual state before directing the user to look somewhere."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-csync",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable-versable-builder",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Claude-sys-monitor",
+      "-Users-alcatraz627-Code-Claude-switchboard-mac",
+      "-Users-alcatraz627-Code-Claude-i-dream",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "-Users-alcatraz627--claude",
+      "winhere-pim",
+      ".claude",
+      "csync",
+      "slack-automation"
+    ],
+    "first_seen": "2026-12-22T00:36:40.689739+00:00",
+    "last_seen": "2026-12-22T00:36:40.689739+00:00"
+  },
+  {
+    "id": "e6c83791701d3246",
+    "text": "The user wants project-specific operational rules (how to start dev servers, which dependencies to check) kept in the project's local config, with global rules only deferring to local nuances rather than absorbing project-specific details.",
+    "category": "architecture",
+    "valence": "positive",
+    "confidence": 0.85,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "aa27cacf-1bf8-402a-a4ed-12606cad2d56",
+    "member_ids": [
+      "aa27cacf-1bf8-402a-a4ed-12606cad2d56"
+    ],
+    "member_texts": [
+      "The user wants project-specific operational rules (how to start dev servers, which dependencies to check) kept in the project's local config, with global rules only deferring to local nuances rather than absorbing project-specific details."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-csync",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable-versable-builder",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Claude-sys-monitor",
+      "-Users-alcatraz627-Code-Claude-switchboard-mac",
+      "-Users-alcatraz627-Code-Claude-i-dream",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "-Users-alcatraz627--claude",
+      "winhere-pim",
+      ".claude",
+      "csync",
+      "slack-automation"
+    ],
+    "first_seen": "2026-12-22T00:36:40.689739+00:00",
+    "last_seen": "2026-12-22T00:36:40.689739+00:00"
+  },
+  {
+    "id": "b72728bc9259768d",
+    "text": "The user often answers the agent's multi-question lists with blanket approval ('yes to all') and mentions available usage allowance, signaling the agent should proceed autonomously on proposed next steps without re-asking.",
+    "category": "user-preference",
+    "valence": "positive",
+    "confidence": 0.75,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "66cdfc6c-5a12-4cc7-bceb-d4cc8604741e",
+    "member_ids": [
+      "66cdfc6c-5a12-4cc7-bceb-d4cc8604741e"
+    ],
+    "member_texts": [
+      "The user often answers the agent's multi-question lists with blanket approval ('yes to all') and mentions available usage allowance, signaling the agent should proceed autonomously on proposed next steps without re-asking."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-csync",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable-versable-builder",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Claude-sys-monitor",
+      "-Users-alcatraz627-Code-Claude-switchboard-mac",
+      "-Users-alcatraz627-Code-Claude-i-dream",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "-Users-alcatraz627--claude",
+      "winhere-pim",
+      ".claude",
+      "csync",
+      "slack-automation"
+    ],
+    "first_seen": "2026-12-22T00:36:40.689739+00:00",
+    "last_seen": "2026-12-22T00:36:40.689739+00:00"
+  },
+  {
+    "id": "cae184af5ed64c28",
+    "text": "The user grants overnight autonomy (use many agents without waste, make judgement calls, consult peer sessions, present everything in the morning), expecting the agent to finish as much as possible and report decisions made.",
+    "category": "user-preference",
+    "valence": "neutral",
+    "confidence": 0.7,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "d0d9fa0d-616d-4700-adb9-fec01a5a27ea",
+    "member_ids": [
+      "d0d9fa0d-616d-4700-adb9-fec01a5a27ea"
+    ],
+    "member_texts": [
+      "The user grants overnight autonomy (use many agents without waste, make judgement calls, consult peer sessions, present everything in the morning), expecting the agent to finish as much as possible and report decisions made."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-csync",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable-versable-builder",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Claude-sys-monitor",
+      "-Users-alcatraz627-Code-Claude-switchboard-mac",
+      "-Users-alcatraz627-Code-Claude-i-dream",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "-Users-alcatraz627--claude",
+      "winhere-pim",
+      ".claude",
+      "csync",
+      "slack-automation"
+    ],
+    "first_seen": "2026-12-22T00:36:40.689739+00:00",
+    "last_seen": "2026-12-22T00:36:40.689739+00:00"
+  },
+  {
+    "id": "55e35aa84c99e3e3",
+    "text": "The user wants the agent to act autonomously on questions where the damage scope is limited, asking for a proposal mechanism so low-risk decisions need not be escalated.",
+    "category": "user-preference",
+    "valence": "neutral",
+    "confidence": 0.6,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "1847e0d1-0951-4b38-abe7-ad6057b4c62f",
+    "member_ids": [
+      "1847e0d1-0951-4b38-abe7-ad6057b4c62f"
+    ],
+    "member_texts": [
+      "The user wants the agent to act autonomously on questions where the damage scope is limited, asking for a proposal mechanism so low-risk decisions need not be escalated."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-csync",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable-versable-builder",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Claude-sys-monitor",
+      "-Users-alcatraz627-Code-Claude-switchboard-mac",
+      "-Users-alcatraz627-Code-Claude-i-dream",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "-Users-alcatraz627--claude",
+      "winhere-pim",
+      ".claude",
+      "csync",
+      "slack-automation"
+    ],
+    "first_seen": "2026-12-22T00:36:40.689739+00:00",
+    "last_seen": "2026-12-22T00:36:40.689739+00:00"
+  },
+  {
+    "id": "b0ff350a87e71cc3",
+    "text": "While the user is concurrently running a team review, the agent should restrict itself to headless testing and keep PR descriptions, screenshots and previews current.",
+    "category": "user-preference",
+    "valence": "neutral",
+    "confidence": 0.65,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "67566524-d2c4-4822-8b93-734ad97d1668",
+    "member_ids": [
+      "67566524-d2c4-4822-8b93-734ad97d1668"
+    ],
+    "member_texts": [
+      "While the user is concurrently running a team review, the agent should restrict itself to headless testing and keep PR descriptions, screenshots and previews current."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-csync",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable-versable-builder",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Claude-sys-monitor",
+      "-Users-alcatraz627-Code-Claude-switchboard-mac",
+      "-Users-alcatraz627-Code-Claude-i-dream",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "-Users-alcatraz627--claude",
+      "winhere-pim",
+      ".claude",
+      "csync",
+      "slack-automation"
+    ],
+    "first_seen": "2026-12-22T00:36:40.689739+00:00",
+    "last_seen": "2026-12-22T00:36:40.689739+00:00"
+  },
+  {
+    "id": "bdfb2d04be66f9f9",
+    "text": "The user prefers status reports as a compact table of what is done versus what remains to improve, scoped to the specific PR in focus, so they can tally and give feedback; PM feedback pasted in is a reference, not gospel.",
+    "category": "user-preference",
+    "valence": "positive",
+    "confidence": 0.65,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "3a58b128-1e6f-4d44-b70b-8a7b17cc3afc",
+    "member_ids": [
+      "3a58b128-1e6f-4d44-b70b-8a7b17cc3afc"
+    ],
+    "member_texts": [
+      "The user prefers status reports as a compact table of what is done versus what remains to improve, scoped to the specific PR in focus, so they can tally and give feedback; PM feedback pasted in is a reference, not gospel."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-csync",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable-versable-builder",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Claude-sys-monitor",
+      "-Users-alcatraz627-Code-Claude-switchboard-mac",
+      "-Users-alcatraz627-Code-Claude-i-dream",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "-Users-alcatraz627--claude",
+      "winhere-pim",
+      ".claude",
+      "csync",
+      "slack-automation"
+    ],
+    "first_seen": "2026-12-22T00:36:40.689739+00:00",
+    "last_seen": "2026-12-22T00:36:40.689739+00:00"
+  },
+  {
+    "id": "35140a51729c7c7e",
+    "text": "For design ideation, the user wants a spec-to-mock pipeline (one model writes a design spec, a design tool renders an HTML mock) that stays close to the existing design rather than deviating widely.",
+    "category": "approach",
+    "valence": "neutral",
+    "confidence": 0.55,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "9bf85f15-be51-401f-95f0-23acb4fe1fa9",
+    "member_ids": [
+      "9bf85f15-be51-401f-95f0-23acb4fe1fa9"
+    ],
+    "member_texts": [
+      "For design ideation, the user wants a spec-to-mock pipeline (one model writes a design spec, a design tool renders an HTML mock) that stays close to the existing design rather than deviating widely."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-csync",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable-versable-builder",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Claude-sys-monitor",
+      "-Users-alcatraz627-Code-Claude-switchboard-mac",
+      "-Users-alcatraz627-Code-Claude-i-dream",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "-Users-alcatraz627--claude",
+      "winhere-pim",
+      ".claude",
+      "csync",
+      "slack-automation"
+    ],
+    "first_seen": "2026-12-22T00:36:40.689739+00:00",
+    "last_seen": "2026-12-22T00:36:40.689739+00:00"
+  },
+  {
+    "id": "f403ac9c74228721",
+    "text": "Network-reachability problems (a tailnet address failing on a phone while the IP works) are best diagnosed by testing from another device on the network, such as a Raspberry Pi, and by coordinating with peer sessions that own the affected service.",
+    "category": "approach",
+    "valence": "positive",
+    "confidence": 0.5,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "3baf28e0-d32d-4191-ab96-a03518ec9efb",
+    "member_ids": [
+      "3baf28e0-d32d-4191-ab96-a03518ec9efb"
+    ],
+    "member_texts": [
+      "Network-reachability problems (a tailnet address failing on a phone while the IP works) are best diagnosed by testing from another device on the network, such as a Raspberry Pi, and by coordinating with peer sessions that own the affected service."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-csync",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable-versable-builder",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Claude-sys-monitor",
+      "-Users-alcatraz627-Code-Claude-switchboard-mac",
+      "-Users-alcatraz627-Code-Claude-i-dream",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "-Users-alcatraz627--claude",
+      "winhere-pim",
+      ".claude",
+      "csync",
+      "slack-automation"
+    ],
+    "first_seen": "2026-12-22T00:36:40.689739+00:00",
+    "last_seen": "2026-12-22T00:36:40.689739+00:00"
+  },
+  {
+    "id": "c484a4cb9b605a99",
+    "text": "Network-wide ad blocking is best set up at the router or tailnet DNS level rather than per device, as the user explicitly prefers avoiding per-device configuration.",
+    "category": "architecture",
+    "valence": "neutral",
+    "confidence": 0.55,
+    "occurrences": 1,
+    "member_count": 1,
+    "rep_pattern_id": "200677ba-6f34-4112-80d1-8654805153c0",
+    "member_ids": [
+      "200677ba-6f34-4112-80d1-8654805153c0"
+    ],
+    "member_texts": [
+      "Network-wide ad blocking is best set up at the router or tailnet DNS level rather than per device, as the user explicitly prefers avoiding per-device configuration."
+    ],
+    "source_projects": [
+      "-Users-alcatraz627-Code-local-models",
+      "-Users-alcatraz627-Code-csync",
+      "-Users-alcatraz627-Code-better-file-browser",
+      "-Users-alcatraz627-Code-Versable-winhere-pim",
+      "-Users-alcatraz627-Code-Versable-versable-builder",
+      "-Users-alcatraz627-Code-Versable-versable-auth",
+      "-Users-alcatraz627-Code-Versable-slack-automation",
+      "-Users-alcatraz627-Code-Claude-sys-monitor",
+      "-Users-alcatraz627-Code-Claude-switchboard-mac",
+      "-Users-alcatraz627-Code-Claude-i-dream",
+      "-Users-alcatraz627-Code-Claude-csync",
+      "-Users-alcatraz627--claude",
+      "winhere-pim",
+      ".claude",
+      "csync",
+      "slack-automation"
+    ],
+    "first_seen": "2026-12-22T00:36:40.689739+00:00",
+    "last_seen": "2026-12-22T00:36:40.689739+00:00"
   }
 ]
