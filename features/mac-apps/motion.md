@@ -52,7 +52,8 @@ values from the token file.
    `repeatForever`, no `TimelineView` in a closed panel (`perf.md`).
 3. **No endless glow or pulse loops.** A pulse marks a change once, then
    stops. Xenon Doctor's breathing "enjoy the game" row is a kept exception
-   (flair, owner-approved).
+   (flair, owner-approved). So is the slow backdrop behind the
+   header card in Settings, drawn as `settings.md` says.
 4. **One owner per element.** Two animations on one view animate it twice.
 5. **Reserve the height of a line that appears later**, so nothing shifts when
    the first data lands.

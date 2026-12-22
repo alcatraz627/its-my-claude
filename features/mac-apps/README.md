@@ -55,6 +55,7 @@ each row a quote or a NOT OPENED line.
 | Words on screen, tooltips, waits, errors | `copy.md` |
 | CPU, wakeups, memory | `perf.md` |
 | An audit or review | `verify.md` (the floor checklist), plus every file its rows link |
+| A Settings window | `settings.md`, `windows.md`, `motion.md` |
 | A desktop widget | `widgets.md`, `design.md`, `perf.md` |
 | A specific AppKit problem | `recipes.md` |
 
@@ -73,6 +74,7 @@ The files:
 | `viz.md` | Graphs, charts, sparklines, cluster maps |
 | `copy.md` | State lines, tooltips, errors, the loading ladder |
 | `verify.md` | Headless against live, the floor checklist, tests, the read-receipt check |
+| `settings.md` | What goes in a Settings window: About page, live header, size and appearance, previews |
 | `widgets.md` | Desktop widgets: cost, feeding, signing, drawing, proof, and the next ones to build |
 | `recipes.md` | Numbered AppKit recipes: badge, hover card, menu rows, process reading |
 
@@ -106,7 +108,7 @@ What to borrow from each:
 | Switchboard | Design kit, packaging, headless flags, key routing and the palette (`docs/dev/architecture.md`, `docs/dev/design-kit.md`) |
 | Audio Doctor | The panel hanging from the icon, the hover card, one Theme file |
 | NTFSUtil | Translucent panel and window, root work behind one sudoers line, a snapshot per state |
-| sys-monitor | Near-zero idle cost, process reading, a WidgetKit widget |
+| sys-monitor | Near-zero idle cost, process reading, a WidgetKit widget, the Settings window, one pointer shared by every graph, three real sizes |
 | Xenon Doctor | Repair-then-recheck rows, self-update from GitHub releases |
 | i-dream | A glance widget whose every row opens its source |
 
@@ -114,6 +116,7 @@ What to borrow from each:
 
 | Date | Ruling | Where it lives |
 |---|---|---|
+| 2026-12-22 | Every Settings window has an About page, an animated header card, size and appearance at the sidebar foot, and previews where a control shows something | `settings.md` |
 | 2026-12-11 | "Show in Dock and app switcher" defaults OFF | `windows.md` |
 | 2026-12-11 | State lines are short, one idea, no codes | `copy.md` |
 | 2026-12-11 | One shared key set across apps | `keyboard.md` |

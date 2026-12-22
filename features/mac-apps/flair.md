@@ -62,7 +62,7 @@ High cost, needs a reason and a measured idle check: anything looping
 | Xenon Doctor | 3D controller in the button tester; breathing "enjoy the game" row |
 | i-dream | The flow chart |
 | Switchboard | Hover card launcher with need-you badges; scrolling over the icon pages through limits, approvals, bulbs, pinned notes; hold-⌘ key hints |
-| sys-monitor | Configurable live readout in the menu bar icon |
+| sys-monitor | Configurable live readout in the menu bar icon; the Settings icon drawn from live readings over drifting waves; one pointer shared by every graph |
 
 Bringing an app up to standard never removes or flattens one of these
 (`README.md`, floor not ceiling).

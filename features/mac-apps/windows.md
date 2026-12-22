@@ -3,12 +3,12 @@ brief: Windows in a Claude-made Mac menu bar app. Which window kind to pick, the
 triggers:
   - topic:macos-menubar
   - topic:appkit
-  - phrase:"settings window"
   - phrase:"DockPresence"
   - phrase:"AppMenu"
 related:
   - features/mac-apps/README.md
   - features/mac-apps/kit.md
+  - features/mac-apps/settings.md
 tier: 3
 category: features
 updated: 2026-12-11
@@ -36,7 +36,7 @@ Rules, each with its check:
 | Settings window in the System Settings layout: translucent sidebar of pages, each with a coloured icon tile, a see-through title bar, the page's grouped `Form` beside it. Never one long form | Screenshot the real window |
 | Every sidebar of pages (Settings window or Dashboard) opens with a non-clickable header card: app icon, app name, one-line subtitle (version or state) | Screenshot; the card is the first thing in the sidebar |
 | Every main window shows the app icon beside its title: `DockPresence.decorate(window)` | Screenshot the real, active window |
-| Settings offers appearance (System, Light, Dark), text size, and other common visual options | Flip each and screenshot |
+| Settings offers appearance (System, Light, Dark) and size at the foot of its sidebar, an About page, a live header card and previews: `settings.md` | Flip each and screenshot |
 
 `NavigationSplitView` or `.navigationTitle` moves the title into a toolbar and
 the icon disappears. Build the sidebar as an `HStack` instead (sys-monitor,
