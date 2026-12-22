@@ -109,6 +109,10 @@ export type Side = {
   context: SideContext
 }
 
+// Where the session stands, as scripts/goals/session_status.py read it from the conversation.
+export type PictureItem = { text: string; do?: string }
+export type Picture = { headline: string; needs_you: PictureItem[]; doing: PictureItem[]; left: PictureItem[]; done: PictureItem[]; done_count: number; note: string }
+
 // Images named in the prompt draft ([Image #n]) and where their files live.
 export type Images = {
   nums: number[]
@@ -144,6 +148,7 @@ declare module 'claude-code' {
       idle: Idle
       decide: Decide
       side: Side
+      picture: Picture | null
       images: Images
       // Main turns finished this session, and band rows skipped for it.
       turns: number

@@ -1,24 +1,12 @@
 #!/usr/bin/env bash
-# task-table-inject.sh: put the task table in front of the owner without them
-# having to scroll for it.
+# When the owner asks where things stand, tell the agent to answer with the session
+# picture (scripts/goals/session_status.py) instead of a list from memory.
 #
-# WHY A HOOK CANNOT JUST PRINT IT. features/hooks-tui-limits.md:36 is explicit:
-# no hook channel reaches the human transcript. additionalContext reaches Claude
-# only. So this hook RENDERS the table and hands it to the agent with an
-# instruction to reproduce it verbatim. The agent is the only path to the
-# transcript (rules/surface-hook-nudges-to-user.md), and this makes that path
-# reliable instead of dependent on the agent remembering.
+# The hook does not make the picture itself: reading the session takes a small model
+# about 15 seconds, and this hook holds up the owner's prompt. No hook can print to the
+# owner's screen either (features/hooks-tui-limits.md), so the agent shows it.
 #
-# WHY IT EXISTS. The owner asked for the task list 15 times in two days and got
-# an inconsistent answer each time: sometimes a table, sometimes prose, sometimes
-# a wall of 46 descriptions. The format was never the problem. The consistency
-# was. One of those asks was sent twice in a row with "check properly" appended,
-# which is the escalation signature of an answer that missed.
-#
-# TWO TRIGGERS, deliberately narrow:
-#   1. the prompt asks for the list, in any of the phrasings actually observed
-#   2. it has been REMIND_AFTER turns since the table was last rendered AND
-#      open tasks exist, in which case it nudges rather than injecting 40 lines
+# It also logs what the owner says next, the only sign of whether the answer helped.
 #
 # Mute: touch ~/.claude/.no-task-table-inject   (machine-wide until removed)
 set -uo pipefail
@@ -43,15 +31,8 @@ case "$PROMPT" in
   'Wake check'*|'Heartbeat'*) exit 0 ;;
 esac
 
-# The views over the goal record (design v2, 2026-09-23). They never resolve a
-# store and never refuse, so the refusal branch the old renderer needed is gone.
-VIEWS="$HOME/.claude/scripts/goals/views"
-[ -f "$VIEWS/path.py" ] || exit 0
-TABLE="python3 $VIEWS/path.py"
-
 SID8="${SID:0:8}"
 STATE="/tmp/claude-task-table-${SID8:-unknown}"
-REMIND_AFTER=12
 
 # The owner's next message after a render is the only instrument that says
 # whether the render helped (alignment check 2; owner "go" 2026-09-08). One row
@@ -74,39 +55,23 @@ if [ -f "$STATE" ]; then
   fi
 fi
 
-# The phrasings are taken from the owner's actual asks, 2026-08-13 to 08-15,
-# rather than invented. Add to this list from observed misses, never from guesses.
-ASKED=0
-printf '%s' "$PROMPT" | rg -qi \
-  'task list|tasklist|todo list|task table|show me all|list again|show me the (queue|list)|entire task|full (task|todo)|what.s (left|next|pending)|remaining tasks|show.*statuses' \
-  2>/dev/null && ASKED=1
+# Only the owner's own words count: a paste or a code block can say "status report" too.
+# The phrases come from real asks. Add one from an observed miss, never from a guess.
+WORDS=$(printf '%s' "$PROMPT" | perl -0pe 's/<pasted_content.*?<\/pasted_content[^>]*>//gs; s/```.*?```//gs' 2>/dev/null)
+case "$WORDS" in /*) exit 0 ;; esac
+printf '%s' "$WORDS" | rg -qi \
+  -e 'task ?list|todo list|task table|show me all|list again|show me the (queue|list)|entire task|full (task|todo)|remaining tasks|show.*statuses' \
+  -e "\\bwhat(.?s| is| all is| all| else is| all.?s)? (all )?(is )?(done|left|next|pending|remaining)\\b" \
+  -e '\bwhat (all |else )?(do you )?needs? (from )?me\b' \
+  -e '\bstatus (update|report|check)\b' \
+  -e '\bwhere (are we|do we stand)\b' \
+  2>/dev/null || exit 0
 
-if [ "$ASKED" = "1" ]; then
-  # The script REFUSES (exit 4) rather than guessing which store is ours, since
-  # there is no reliable live-session-to-store mapping and a confident wrong
-  # table is the defect this whole thing exists to prevent. On a refusal, pass
-  # the refusal THROUGH to the agent: the owner asked for the list, so silence
-  # is not an acceptable answer. The agent identifies its store and pins it once.
-  RENDERED=$($TABLE 2>/dev/null)
-  [ -n "$RENDERED" ] || exit 0
-  date +%s > "$STATE" 2>/dev/null || true
-  MSG=$(printf 'The owner asked for the task list. Open your reply with the table below, inside a code fence, before any prose.\n\nTHE FACTS COME FROM THE VIEW. Never re-render from your own memory of the task list; that was the original defect. Compose per skills/tasks/SKILL.md: a gate open means `now` leads; "what is left" on one goal means `left`; anything that smells wrong means `drift`.\n\nCHECK THE SCOPE LINE BEFORE YOU SHOW IT. Are these the goals the owner meant, do you recognise them? If not, narrow with --goal or --project and re-render; a confident table about the wrong goals is the worst outcome available.\n\nIf the render says "no live goal here", offer to file one: gs new "<outcome>" --accept "<kind>: <what they will check>" files the record and prints the /goal and gs link lines for the owner to paste. It never arms the goal, because arming is for the owner to do.\n\nHeight stays within 44 lines and truncation is loud (owner ruling 2026-08-13).\n\n%s' "$RENDERED")
-  jq -n --arg c "$MSG" '{hookSpecificOutput:{hookEventName:"UserPromptSubmit", additionalContext:$c}}'
-  exit 0
-fi
+date +%s > "$STATE" 2>/dev/null || true
+MSG='The owner is asking where things stand. Run this first, and open your reply with its output in a code fence:
 
-# Second trigger: a periodic nudge, not a second copy of the table.
-COUNT_FILE="${STATE}.turns"
-prev=0; [ -f "$COUNT_FILE" ] && prev=$(cat "$COUNT_FILE" 2>/dev/null || echo 0)
-case "$prev" in ''|*[!0-9]*) prev=0 ;; esac
-next=$((prev + 1))
-printf '%s' "$next" > "$COUNT_FILE" 2>/dev/null || true
+  python3 ~/.claude/scripts/goals/session_status.py
 
-if [ "$next" -ge "$REMIND_AFTER" ]; then
-  DIGEST=$(python3 "$VIEWS/now.py" 2>/dev/null) || exit 0
-  [ -n "$DIGEST" ] || exit 0
-  printf '0' > "$COUNT_FILE" 2>/dev/null || true
-  MSG=$(printf 'It has been %s turns since the task table was last shown, and the owner has asked for it repeatedly across sessions. If this turn touches goal or task state, close your reply with the table (python3 ~/.claude/scripts/goals/views/path.py). What waits on the owner right now:\n\n%s' "$REMIND_AFTER" "$DIGEST")
-  jq -n --arg c "$MSG" '{hookSpecificOutput:{hookEventName:"UserPromptSubmit", additionalContext:$c}}'
-fi
+It reads this conversation and your task list again, in about 15 seconds. Do not retype it from memory. If a line is wrong, correct your task list, run it again with refresh, and show that. Add below it only what they asked for that it does not say. For every goal in every project they mean ~/.claude/scripts/goals/views/path.py --all instead. Guide: ~/.claude/skills/tasks/SKILL.md'
+jq -n --arg c "$MSG" '{hookSpecificOutput:{hookEventName:"UserPromptSubmit", additionalContext:$c}}'
 exit 0

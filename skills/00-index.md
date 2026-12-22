@@ -10,7 +10,7 @@ related:
   - rules/00-index.md
 tier: 2
 category: skills
-updated: 2026-12-19
+updated: 2026-12-22
 stale_after_days: 365
 ---
 
@@ -25,7 +25,7 @@ The **Invoke** column: `yes` = user `/name` and model auto-invoke both allowed �
 `user-only` = `disable-model-invocation: true`, the user must type it ·
 `bg` = `user-invocable: false`, background knowledge, not in the `/` menu.
 
-Regenerated 2026-12-19 00:42.
+Regenerated 2026-12-22 16:30.
 
 | Skill | Invoke | Gist |
 |-------|--------|------|
@@ -93,7 +93,6 @@ Regenerated 2026-12-19 00:42.
 | `qa-checklist` | yes | Writes a cited QA checklist (test plan) for a feature or PR from its diff, spec, plans, owner feedback and guides, with rows a person or an agent can run and record. Use … |
 | `quiz` | yes | Makes the owner think through the hard parts of agent-built work (spec, plan, diff, app, feature, analysis, deck, docs). Optionally writes a plain explainer first, then … |
 | `readme` | yes | Scans a git repo's structure, docs, package metadata, and prior skill reports, then generates a polished README.md with GitHub-style badges, a pixel-art cover image, a … |
-| `recommend` | yes | Answers what to do next on a session, project, or plan file as a call already made, splitting what it needs from you into gates you can clear today and defaults it took … |
 | `retro-dump` | yes | A past session ended without a core-dump (crash, context ran out). Spawns a headless resume that writes a mini checkpoint, one LLM call. Not for live sessions (use … |
 | `revive` | yes | Lists Claude Code session transcripts under ~/.claude/projects/, cross-references with the checkpoint index, presents a picker, and prints the exact `claude --resume … |
 | `roster-budget` | yes | A skill stops auto-triggering, or before lengthening a description. Measures the roster against its listing budget and ranks costly descriptions. Not for editing skills. |
@@ -105,7 +104,7 @@ Regenerated 2026-12-19 00:42.
 | `summarize-changes` | yes | A changelog of recent work is wanted by time, topic or source. Reads git, WAL, checkpoints, notes and the code itself. Not for PR bodies (use pr-description). |
 | `svg` | yes | Vector graphic wanted (icon, logo, diagram, favicon) or an SVG to clean up. Writes the SVG, render-checks it, runs svgo. Not for raster images (use generate-image). |
 | `tag` | user-only | Something worth keeping (rule, convention, term, note) must be filed in ~/.claude at its right home. Updates indices, promotes to CLAUDE.md only when tiers justify. Not … |
-| `tasks` | yes | The owner's steering view of live goals. Bare /tasks composes the views that fit the ask (gates first, then convergence, drift as one loud line); /tasks now \| path \| … |
+| `tasks` | yes | Shows where this session stands (needs the owner, now, left, done), read from the conversation by a small model. Sorts what the owner must decide next, lists every live … |
 | `test` | yes | Asked to run tests for the current folder. Detects and caches the framework, runs it, checks adjacent tests. Not for writing tests or non-test validation. |
 | `ui` | yes | Routes a UI request to the one instrument that fits it, and refuses to start until an existing surface has a written capability list. The account holds a whole cluster … |
 | `ui-categorical-check` | yes | Checks a UI change for CATEGORICAL bug-classes, the non-primitive defects that pass every DOM/behavioral assertion and only a human notices (a transparent floating … |
@@ -120,7 +119,7 @@ Regenerated 2026-12-19 00:42.
 | `workspace` | yes | Need a per-session notes file (todos, decisions, doc links) that survives /clear. Creates, opens or lists workspaces. Not for checkpoints (use core-dump). |
 | `write-docs` | yes | Technical docs wanted for a codebase (API reference, guide, ADR, changelog, onboarding). Scans the code and writes them in plain voice. Not for PR text or READMEs. |
 
-## Parked (31, not loaded)
+## Parked (32, not loaded)
 
 Kept out of the roster so they cost no listing budget; each has a tldr, tags and an activation line in `skills-parked/INDEX.md` (regenerate: `bash ~/.claude/scripts/parked/parked.sh index`). Search both files before saying a skill does not exist. Copy one in with `parked.sh copy <name>`; un-park by moving it back here and re-running this script.
 
@@ -144,6 +143,7 @@ Kept out of the roster so they cost no listing budget; each has a tldr, tags and
 - `new-migration`
 - `past-sessions`
 - `project-index`
+- `recommend`
 - `route-audit`
 - `scaffold`
 - `scan-sessions`

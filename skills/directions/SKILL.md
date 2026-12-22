@@ -1,6 +1,6 @@
 ---
 name: directions
-description: Maintains one DIRECTIONS.md per repo, the file the owner reads to pick what comes next. Builds it from recon, closes a row with proof, reports drift. Use for "directions", "what is this repo working toward", "mark X done". Not for session next steps (/recommend) or goal rows (/tasks).
+description: Maintains one DIRECTIONS.md per repo, the file the owner reads to pick what comes next. Builds it from recon, closes a row with proof, reports drift. Use for "directions", "what is this repo working toward", "mark X done". Not for session next steps or goal rows (/tasks).
 allowed-tools: Read, Write, Edit, Bash, Glob, Grep, Agent
 user-invocable: true
 argument-hint: "[build | tick <id> [proof] | check] [--repo <path>]"
@@ -224,7 +224,7 @@ entry if it changed.
 
 - Not the goal record. `/tasks` renders goals, rows and acceptance from `gs`; this
   file cites them by `#n` and never copies their acceptance rows.
-- Not "what now". `/recommend` answers the next step for a session or plan; this
+- Not "what now". `/tasks` answers the next step for a session or plan; this
   file is the repo-wide board it can read.
 - One file per repo (`check` reports a second one).
 - A row moves to done only with proof, and an open row leaves the file only as done

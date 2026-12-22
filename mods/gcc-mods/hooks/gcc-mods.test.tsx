@@ -64,6 +64,8 @@ type World = {
   listed: string[]
   closes: string[]
   taskStore: string | null
+  // What scripts/goals/session_status.py answers; empty is a read that failed.
+  picture: (isCached: boolean) => string
   mcp: string
   ledger: string
   plugins: Record<string, boolean>
@@ -100,7 +102,7 @@ function world(on: On) {
     resolve: () => miss,
     inbox: () => '{"messages":[]}',
     store: {}, storeSets: [], storeDeletes: [], dirs: {}, opens: [], listed: [], closes: [],
-    taskStore: null, mcp: '', ledger: '', plugins: {}, hooks: {}, usage: undefined, usageAsks: [], focuses: [],
+    taskStore: null, picture: () => '', mcp: '', ledger: '', plugins: {}, hooks: {}, usage: undefined, usageAsks: [], focuses: [],
     deskBody: () => deskBody(), deskFail: null, deskAsks: [], writes: {},
     env: {}, sizes: {}, statFail: null, envFail: false, agents: 0,
     recentBody: () => JSON.stringify({ recent: [] }), projectsBody: () => JSON.stringify({ projects: [] }),
@@ -242,6 +244,7 @@ function world(on: On) {
     if (argv.includes('echo $PPID')) return ok('4242\n')
     if (argv.startsWith('id -u')) return ok('501\n')
     if (argv.includes('task.sh store')) return w.taskStore ? ok(w.taskStore + '\n') : miss
+    if (argv.includes('session_status.py')) return ok(w.picture(argv.includes('--cached')))
     if (argv.includes('mcp list')) return ok(w.mcp)
     if (argv.startsWith('tail ')) return ok(w.ledger)
     return ok('')
@@ -1143,6 +1146,52 @@ describe('the side pane', () => {
     const row3 = t.split('\n').find(l => l.includes('task 3'))!
     expect(row3).toMatch(/^3\s+blocked\s+2\s+task 3/)
     expect(w.runs.filter(a => a.join(' ').includes('task.sh store')).length).toBe(1)
+  })
+
+  test('tasks tab: the session picture, what needs the owner first with its step, one run of numbers', ON, async ($, on) => {
+    const w = world(on)
+    seed(w)
+    w.picture = () => JSON.stringify({
+      headline: 'Making the desk faster', done_count: 9, note: 'Read now.',
+      needs_you: [{ text: 'Sign in to the store', do: 'run: shop login' }], doing: [{ text: 'Draw the list' }], left: [],
+      done: Array.from({ length: 7 }, (_, i) => ({ text: 'finished ' + (i + 1) })),
+    })
+    await start($, w, 'tasks')
+    const t = await texts(await mountSide($, 60))
+    for (const s of ['Making the desk faster', 'Needs you 1', '→ run: shop login', 'Now 1', 'Done 9', 'finished 5', 'Read now.']) expect(t).toContain(s)
+    expect(t.indexOf('Sign in')).toBeLessThan(t.indexOf('Draw the list'))
+    // An empty group is left out, and a long done list shows its newest five.
+    expect(t).not.toContain('Left')
+    expect(t).not.toContain('finished 6')
+    expect(t).not.toContain('blocked-by')
+  })
+
+  test('the picture is read only for the Tasks tab, and a failed read keeps the last good one', ON, async ($, on) => {
+    const w = world(on)
+    seed(w)
+    const reads = () => w.runs.filter(a => a.join(' ').includes('session_status.py') && !a.includes('--cached')).length
+    const said = (headline: string) => JSON.stringify({ headline, needs_you: [], doing: [], left: [], done: [], done_count: 0, note: '' })
+    w.picture = () => said('First read')
+    await start($, w)
+    expect(reads()).toBe(0)
+    await $.command.run({ command: 'hub', args: 'side tasks' } as any)
+    await w.clock.advance(100)
+    expect(reads()).toBe(1)
+    w.picture = () => 'Traceback: no'
+    await $.turn.complete({ answer: 'done', durationMs: 1, isAborted: false, turnId: 't1', reason: 'end_turn' } as any)
+    await w.clock.advance(100)
+    expect(reads()).toBe(2)
+    expect(await texts(await mountSide($, 60))).toContain('First read')
+  })
+
+  test('until the first read lands the tab shows what is on file and says it is reading; a crash says so', ON, async ($, on) => {
+    const w = world(on)
+    seed(w)
+    w.picture = isCached => (isCached ? JSON.stringify({ headline: '', needs_you: [], doing: [{ text: 'On file' }], left: [], done: [], done_count: 0, note: 'x' }) : 'Traceback')
+    await start($, w, 'tasks')
+    const t = await texts(await mountSide($, 60))
+    expect(t).toContain('On file')
+    expect(t).toContain('Not read: the reader failed')
   })
 
   test('tasks: all thirty on the tab, none truncated with an ellipsis, rows cut at the pane width', ON, async ($, on) => {

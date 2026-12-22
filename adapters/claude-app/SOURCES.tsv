@@ -4,7 +4,7 @@ skill	sources	src_hash	reviewed
 agent-brief	rules/subagent-dispatch-prompt.md,skills/subagent/SKILL.md,rules/goal-statement-on-starting-work.md,rules/sub-agent-outputs.md	434df93a582b9c6d	2026-12-01
 arch-qa	skills/arch-qa/SKILL.md	ed750e19dd993fae	2026-12-01
 callouts	skills/callouts/SKILL.md	2b489d1eeedb1d75	2026-12-01
-decisions	skills/decision-wizard/SKILL.md,skills/gated-plan/SKILL.md,skills/recommend/SKILL.md,rules/owner-decisions-go-through-a-wizard.md	c149e6b4ab36be1f	2026-12-01
+decisions	skills/decision-wizard/SKILL.md,skills/gated-plan/SKILL.md,skills/tasks/SKILL.md,rules/owner-decisions-go-through-a-wizard.md	c149e6b4ab36be1f	2026-12-01
 done-check	skills/validate/SKILL.md,rules/exercise-based-verification.md,rules/dense-briefing-direct-answer.md	247a5893b2031734	2026-12-01
 handoff	skills/core-dump/SKILL.md,skills/catchup/SKILL.md	6e1b8efa8f54ede4	2026-12-01
 ledger	skills/atone/SKILL.md,skills/affirm/SKILL.md,conventions/preference-graduation.md,rules/corrections.md,personas/juror.md	e266b330e2f37f9e	2026-12-01

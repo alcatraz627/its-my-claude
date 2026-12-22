@@ -106,6 +106,7 @@ Zero-padded 4-digit (`0001`, `0002`, `0042`). **Gaps are allowed.** **Never renu
 | 0066 | gcc-gh: one word for where a pull request stands, a gate on `gh pr merge`, and one hook that runs the title, attribution, prose and screenshot checks from one table with a level each | ⏳ | 2026-12-04 | | [0066-gcc-gh-core.md](0066-gcc-gh-core.md) |
 | 0067 | Root sweep: leftovers to the Trash, twelve finished scripts retired, and the writers that made the mess fixed | ✅ | 2026-12-22 | | [0067-root-sweep-and-spent-scripts.md](0067-root-sweep-and-spent-scripts.md) |
 | 0068 | Warden, two old idea lists and the second copy of every transcript retired; Anthropic's synced skills no longer published | ✅ | 2026-12-22 | | [0068-warden-ideas-second-copies.md](0068-warden-ideas-second-copies.md) |
+| 0069 | `/tasks` shows the session picture, read by a small model; `/recommend` folded into it and parked | ✅ | 2026-12-22 | | [0069-tasks-session-picture.md](0069-tasks-session-picture.md) |
 
 ---
 

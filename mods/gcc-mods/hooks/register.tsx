@@ -9,9 +9,9 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, UiPressArgument } from 'claude-code'
 
-import type { Catchup, Decide, DecideSet, Desk, DeskCard, DeskCards, FileRow, FileSrc, SidePage, GoalView, GoalsSnap, Images, Mail, McpRow, Meter, ModRow, Msg, Place, Preset, Seat, Side, SideTab, SideTask, TaskRow } from '../types'
+import type { Catchup, Decide, DecideSet, Desk, DeskCard, DeskCards, FileRow, FileSrc, SidePage, GoalView, GoalsSnap, Images, Mail, McpRow, Meter, ModRow, Msg, Picture, Place, Preset, Seat, Side, SideTab, SideTask, TaskRow } from '../types'
 import {
-  CLAUDE_BIN, DP_REG, DP_URL, FILES_LEDGER, GCC, HOME, IMAGE_ID, LOGS, PATH_RE, SIDE_ID, SIDE_TABS, TRAIL_RE, VIEWS,
+  CLAUDE_BIN, DP_REG, DP_URL, FILES_LEDGER, GCC, HOME, IMAGE_ID, LOGS, PATH_RE, PICTURE_GROUPS, pictureFrom, SIDE_ID, SIDE_TABS, TRAIL_RE, VIEWS,
   BAR_COLS, abs, absPathOf, ago, agoPhrase, appendWire, betterSrc, emptyDeskCards, fileRows, filesView, mailRows, mergeFiles, normalizeLedger, parsePinArgs, pathOfHref, pathsIn, pinPath, placesFrom, projectName, rootOf, unpinPath, resumeLines, alignRows, blockBar, clip, contextCategoryRows, topMemoryFiles, costFrom, cut, deliveryStateOf, dur, emptyDecide, emptyIdle, emptyImages, emptyMail, emptyMeter, emptySide, estTokens, fileSize, firstLine, goalCounts, headOf, hookScripts, human, IMAGE_NAME_RE, imageNumsOf, initialView, isImagePath, isNewMail, isSideTab, isoWeek, jsonOr, linkFor, mcpFileMap, mergeFires, modNameOf, modRows, outputPathIn, overviewItems, parseMcpList, plural, pluginCost, pluginRows, serverCost, sharePct, sid8, summarizeFires, switchesOf, taskView, tilde,
 } from './lib'
 import type { El, FoundFile, Ledger, MailRow, PinScope, Switches, WireRow } from './lib'
@@ -30,6 +30,7 @@ const mailAtom = atom({ plugin: 'gcc-mods', key: 'mail' } as const, emptyMail)
 const idleAtom = atom({ plugin: 'gcc-mods', key: 'idle' } as const, emptyIdle)
 const decideAtom = atom({ plugin: 'gcc-mods', key: 'decide' } as const, emptyDecide)
 const sideAtom = atom({ plugin: 'gcc-mods', key: 'side' } as const, emptySide)
+const pictureAtom = atom({ plugin: 'gcc-mods', key: 'picture' } as const, null as Picture | null)
 const imagesAtom = atom({ plugin: 'gcc-mods', key: 'images' } as const, emptyImages)
 // Main-agent turns finished in this session; the resume offer lives only in the first few.
 const turnsAtom = atom({ plugin: 'gcc-mods', key: 'turns' } as const, 0)
@@ -1113,6 +1114,32 @@ async function refreshTaskPane($: $T) {
   await update($, sideAtom, x => ({ ...x, tasks: { ...x.tasks, rows, at: now, error: null } }))
 }
 
+// Where the session stands, read from the conversation by a small model. It is asked only
+// while the Tasks tab is on screen: at opening, and when a turn ends. An unchanged session
+// is answered from the script's own file with no model call. The first read takes some 15
+// seconds, so what is on file, else the task list, is drawn at once and says it is reading.
+const READING = 'Reading the session'
+let pictureBusy = false
+async function refreshPicture($: $T) {
+  const side = await read($, sideAtom)
+  if (pictureBusy || !side.isOpen || side.tab !== 'tasks') return
+  pictureBusy = true
+  try {
+    const ask = async (...more: string[]) => {
+      const r = await run($, ['python3', GCC + '/scripts/goals/session_status.py', 'show', '--json', ...more], { timeoutMs: 150_000 })
+      return r.ok ? pictureFrom(r.out) : null
+    }
+    if (!(await read($, pictureAtom))) {
+      const quick = await ask('--cached')
+      if (quick) await update($, pictureAtom, () => ({ ...quick, note: READING }))
+    }
+    const picture = await ask()
+    await update($, pictureAtom, p => picture ?? (p?.note === READING ? { ...p, note: 'Not read: the reader failed' } : p))
+  } finally {
+    pictureBusy = false
+  }
+}
+
 async function followTasks($: $T, isCreate: boolean) {
   if (!(await isOn($)) || !(await read($, sideAtom)).isOpen) return
   // A first TaskCreate may be what makes the store findable.
@@ -1289,6 +1316,7 @@ async function openSide($: $T) {
   await refreshCostPane($)
   // The health check takes seconds; the pane fills in when it lands.
   $.clock.after(50, () => refreshMcpPane($))
+  $.clock.after(60, () => refreshPicture($))
   return placed
 }
 
@@ -1307,8 +1335,8 @@ const MCP_STATE: Record<McpRow['state'], { glyph: string; word: string; color: s
 // keyboard back to the prompt, and a pressed Button would keep it, so tabs
 // switch by `/hub side <tab>` and the strip below only names them.
 // The desk and the mail come from their own atoms, so they ride in beside the pane's own state.
-type PaneExtra = { mail: Mail; desk: Desk; cards: DeskCards }
-const noExtra: PaneExtra = { mail: emptyMail, desk: emptyDesk, cards: emptyDeskCards }
+type PaneExtra = { mail: Mail; desk: Desk; cards: DeskCards; picture: Picture | null }
+const noExtra: PaneExtra = { mail: emptyMail, desk: emptyDesk, cards: emptyDeskCards, picture: null }
 
 function sidePane(el: El, side: Side, meter: Meter, now: number, cols: number, pages: SidePage[] = [], extra: PaneExtra = noExtra) {
   const { Box, Text } = el
@@ -1342,6 +1370,7 @@ function sidePane(el: El, side: Side, meter: Meter, now: number, cols: number, p
     </Box>
   )
 
+  const picture = extra.picture
   const tv = taskView(side.tasks.rows)
   const glyph = (t: { status: string; blocked: boolean }) => (t.status === 'in_progress' ? '◐' : t.blocked ? '⊘' : '○')
   const glyphColor = (t: { status: string; blocked: boolean }) => (t.status === 'in_progress' ? WARN : t.blocked ? BAD : undefined)
@@ -1498,6 +1527,30 @@ function sidePane(el: El, side: Side, meter: Meter, now: number, cols: number, p
   const back = <Text key="back" dimColor>→ /hub side overview</Text>
 
   const tabBody = () => {
+    if (tab === 'tasks' && picture) {
+      let n = 0
+      return [
+        <Text key="pc-head" bold color={HEAD}>{picture.headline || 'Tasks'}</Text>,
+        ...PICTURE_GROUPS.filter(g => picture[g.key].length).flatMap(g => {
+          const isDone = g.key === 'done'
+          const color = g.key === 'needs_you' ? WARN : g.key === 'doing' ? OK : undefined
+          return [
+            <Box key={'pc-' + g.key} marginTop={1}><Text bold color={color} dimColor={isDone}>{g.title + ' ' + (isDone ? picture.done_count : picture[g.key].length)}</Text></Box>,
+            ...(isDone ? picture.done.slice(0, 5) : picture[g.key]).flatMap(i => {
+              n += 1
+              return [
+                <Box key={'pc-i' + n} flexDirection="row" columnGap={1}>
+                  <Text dimColor>{String(n).padStart(2)}</Text>
+                  <Box flexShrink={1}><Text wrap="wrap" dimColor={isDone}>{i.text}</Text></Box>
+                </Box>,
+                ...(i.do ? [<Box key={'pc-d' + n} paddingLeft={3}><Text wrap="wrap" color={WARN}>{'→ ' + i.do}</Text></Box>] : []),
+              ]
+            }),
+          ]
+        }),
+        line('pc-note', picture.note, undefined, true),
+      ]
+    }
     if (tab === 'tasks') {
       const all = [...tv.ordered, ...tv.finished]
       return [
@@ -1716,6 +1769,7 @@ export const register: Register = (on, options) => {
     // The task list belongs to a session: look the store up again after a clear or resume.
     if (e.source === 'clear' || e.source === 'resume' || e.source === 'fork') {
       await update($, sideAtom, x => ({ ...x, tasks: { ...x.tasks, store: null, triedAt: 0, rows: [] } }))
+      await update($, pictureAtom, () => null)
       // A new conversation: the resume offer gets its first turns again, and skips reset.
       await update($, turnsAtom, () => 0)
       await update($, skipAtom, () => [])
@@ -1869,6 +1923,7 @@ export const register: Register = (on, options) => {
         if (want === 'files') await refreshFilesPane($)
         if (want === 'desk') await refreshDeskPane($)
         if (want === 'inbox') await refreshInboxPane($)
+        if (want === 'tasks') $.clock.after(50, () => refreshPicture($))
         return { text: 'side pane tab: ' + want + '.' }
       }
       const placed = await openSide($)
@@ -2075,6 +2130,7 @@ export const register: Register = (on, options) => {
     } else {
       await refreshStatus($)
       if ((await read($, sideAtom)).isOpen) await refreshFiresPane($)
+      $.clock.after(50, () => refreshPicture($))
     }
     return r
   })
@@ -2096,7 +2152,7 @@ export const register: Register = (on, options) => {
 
   on('ui.render', { component: 'Pane', requestId: 'gcc-side' }, async ($, e) => {
     fire('ui.render.Pane.gcc-side')
-    return sidePane($.ui.resolve(e) as El, await read($, sideAtom), await read($, meterAtom), await $.clock.now(), e.props.bodyColumns, await sidePages($), { mail: await read($, mailAtom), ...(await deskView($)) })
+    return sidePane($.ui.resolve(e) as El, await read($, sideAtom), await read($, meterAtom), await $.clock.now(), e.props.bodyColumns, await sidePages($), { mail: await read($, mailAtom), picture: await read($, pictureAtom), ...(await deskView($)) })
   })
 
   on('ui.render', { component: 'Pane', requestId: 'gcc-image' }, async ($, e) => {

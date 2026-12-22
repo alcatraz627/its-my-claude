@@ -5,7 +5,7 @@
 
 import type { PluginOptions } from 'claude-code'
 
-import type { CtxBreakdown, Decide, DeliveryState, DeskCard, DeskCards, FileRow, FileSrc, GoalView, GoalsSnap, Idle, Images, Mail, McpRow, Meter, ModRow, Msg, Place, PlugFire, PluginRow, Side, SideCost, SideTab, SideTask, TaskRow, View } from '../types'
+import type { CtxBreakdown, Decide, DeliveryState, DeskCard, DeskCards, FileRow, FileSrc, GoalView, GoalsSnap, Idle, Images, Mail, McpRow, Meter, ModRow, Msg, Picture, PictureItem, Place, PlugFire, PluginRow, Side, SideCost, SideTab, SideTask, TaskRow, View } from '../types'
 
 export type El = Record<string, any>
 
@@ -423,6 +423,23 @@ export const OVERVIEW_ITEMS = 4
 export function overviewItems<T>(items: T[], fold: (rest: T[]) => string): { shown: T[]; fold: string | null } {
   if (items.length <= OVERVIEW_ITEMS) return { shown: items, fold: null }
   return { shown: items.slice(0, OVERVIEW_ITEMS - 1), fold: fold(items.slice(OVERVIEW_ITEMS - 1)) }
+}
+
+export const PICTURE_GROUPS = [
+  { key: 'needs_you', title: 'Needs you' },
+  { key: 'doing', title: 'Now' },
+  { key: 'left', title: 'Left' },
+  { key: 'done', title: 'Done' },
+] as const
+
+// The script's answer, or null when it is not one, so a failed read never draws an empty session.
+export function pictureFrom(text: string): Picture | null {
+  const d = jsonOr<Record<string, unknown> | null>(text, null)
+  if (!d || typeof d !== 'object' || !PICTURE_GROUPS.every(g => Array.isArray(d[g.key]))) return null
+  const items = (v: unknown): PictureItem[] =>
+    (v as Record<string, unknown>[]).filter(i => typeof i?.text === 'string' && i.text).map(i => ({ text: String(i.text), ...(i.do ? { do: String(i.do) } : {}) }))
+  const done = items(d.done)
+  return { headline: String(d.headline ?? ''), needs_you: items(d.needs_you), doing: items(d.doing), left: items(d.left), done, done_count: Number(d.done_count) || done.length, note: String(d.note ?? '') }
 }
 
 // The task rows in the order the pane draws them: running first, then blocked,

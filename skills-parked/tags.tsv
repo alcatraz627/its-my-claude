@@ -31,3 +31,4 @@ visual-regression	ui,screenshots	baseline-vs-later screenshot diffs are wanted
 diagram	docs,ascii	a terminal diagram beyond an inline box drawing
 cogitate	research,notes	a durable topic note under ~/Documents/Claude/Topics is wanted
 thesaurus	style,ledger	a style verdict must be captured; the style ledger digest
+recommend	tasks,status	not needed: /tasks now does this (its "What needs the owner" part)

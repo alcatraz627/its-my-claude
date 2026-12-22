@@ -22,7 +22,7 @@ you would type.
 
 | Skill | Loads when | Source in this repo |
 |---|---|---|
-| `decisions` | "What now", "what do you need from me", several open questions at once | `skills/decision-wizard/`, `skills/gated-plan/`, `skills/recommend/` |
+| `decisions` | "What now", "what do you need from me", several open questions at once | `skills/decision-wizard/`, `skills/gated-plan/`, `skills/tasks/` |
 | `intake` | "That's not what I asked", or a request that names one example of a bigger class | `skills/intake/` |
 | `change-plan` | "How should I implement this", planning a backend, refactor or script change | `skills/build-change/` |
 | `council` | An architecture or "should we A or B" decision | `skills/magi/`, `personas/` strategic lenses |

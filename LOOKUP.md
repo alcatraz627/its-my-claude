@@ -214,6 +214,7 @@
 | File | Brief | Read when... |
 |------|-------|-------------|
 | `scripts/desktop.sh` | macOS desktop automation helper: screenshot, windows, click, type, key, space, focus subcommands | Running desktop automation tasks without constructing raw screencapture/osascript/cliclick commands |
+| `scripts/goals/session_status.py` | Where a session stands, read from its conversation by Haiku: needs the owner, now, left, done; `--json`, `--session ID`, cached until the session moves on. `/tasks` and the side pane show it | The owner asks what is left, or another tool needs a session's state in plain words |
 | `scripts/tui/file-preview.sh` | Reusable rich `fzf --preview` module: jq/bat/xlsx-sheets, degrades to head, always exits 0 | Building any fzf-based picker that needs a file preview pane (plug-and-play; std::claude::tui) |
 | `scripts/tui/{colors,tty,require,pick}.sh` | std::claude::tui input library: TTY-gated palette · honest tty probe + bounded read · dep preflight · fzf→gum→read pick ladder (`tui_pick_one`/`pick_many`/`choose`/`confirm`) | Building a shell TUI: source these instead of re-rolling color/tty/pick/confirm |
 | `scripts/tui/list.sh` | Live catalog of the tui/ primitives, scanned from the module doc-headers (auto-current) | Run `bash ~/.claude/scripts/tui/list.sh` to see what tui primitives exist before building a TUI |

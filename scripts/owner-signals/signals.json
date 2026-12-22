@@ -23,24 +23,6 @@
       }
     },
     {
-      "id": "status-ask",
-      "why": "From 8 to 22 Dec the owner asked what is done or left in 93 messages on 11 days, and 30 of 90 answers had a table: \"What all is done and left, give me meaningful updates instead of numbers\".",
-      "owner_ruling": "22 Dec: build the ideas that need no ruling",
-      "review_by": "2027-01-05",
-      "match": [
-        "\\bwhat(?:'?s| is| all is| all| else is| all'?s)? (?:all )?(?:is )?(?:done|left|pending|remaining)\\b",
-        "\\bwhat (?:all |else )?(?:do you )?needs? (?:from )?me\\b",
-        "\\bstatus (?:update|report|check)\\b",
-        "\\b(?:full|entire|current) task ?list\\b",
-        "\\bwhere (?:are we|do we stand)\\b"
-      ],
-      "skip": [
-        "^/"
-      ],
-      "per_session": 4,
-      "hint": "[owner-signal] Answer with one short table: done, left for you to do, needs the owner. Plain words, no id standing alone, each owner row with its exact command, an empty group left out. Read the state now, not from memory (~/.claude/scripts/goals/views/left.py). Mute: touch ~/.claude/.no-owner-signals"
-    },
-    {
       "id": "away-said",
       "why": "The owner said they were going to sleep or away on 8 days, and work then stalled on something only they could do: \"don't get blocked on cloudflare grant if I'm not here\", \"Buddy we need the sign-in\".",
       "owner_ruling": "22 Dec: build the ideas that need no ruling",

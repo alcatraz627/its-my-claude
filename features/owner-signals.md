@@ -1,5 +1,5 @@
 ---
-brief: Owner signals notice when the owner's own words mean something should be captured now (a feedback list, a status ask, a goodbye, being on the phone), from one table of signals that grows by adding rows.
+brief: Owner signals notice when the owner's own words mean something should be captured now (a feedback list, a goodbye, being on the phone), from one table of signals that grows by adding rows.
 triggers:
   - tool:owner-signals
   - topic:owner-signals
@@ -29,12 +29,11 @@ Some things the owner says should be written down the moment they are said, or t
 | Signal | Fires on | Tells the agent | Heed counts when | Status |
 |---|---|---|---|---|
 | `feedback-list` | four or more list lines or three or more pictures typed by the owner; "ignored my callout" | record each point as its own task, and end with each one done, not done or disagreed | the task list gains a task | canary until 5 Jan 2027 |
-| `status-ask` | "what all is left", "status update", "full task list", "what do you need from me" | one short table: done, left, needs the owner with commands | not measured | canary until 5 Jan 2027 |
 | `away-said` | "going to bed", "I'll be gone", "while I'm asleep" | say what only they can do now, then run `/away` | the agent calls the away skill | canary until 5 Jan 2027 |
 | `on-phone` | "I'm on my phone", "access via claude mobile" | ask with the question tool, give links that open there | not measured | canary until 5 Jan 2027 |
 | `save-in-gcc` | "note this in gcc", "rule in gcc", "put it in the gcc animation guide" and similar | pick the home from `PLACEMENT.md`, add it to `LOOKUP.md`, reply with the path | not measured: no heed check fits a file edit | canary until 5 Jan 2027 |
 
-Replayed over 698 lines the owner typed from 8 to 22 December: `feedback-list` 76, `status-ask` 54, `away-said` 10. About one in five `away-said` hits was a question about being away, not a goodbye. The first review asks whether feedback lists that nobody recorded fell from 35 in two weeks to under 10.
+Replayed over 698 lines the owner typed from 8 to 22 December: `feedback-list` 76, `away-said` 10. About one in five `away-said` hits was a question about being away, not a goodbye. The first review asks whether feedback lists that nobody recorded fell from 35 in two weeks to under 10.
 
 `save-in-gcc` caught 17 of 17 saves in the month it was written from and 21 of 29 in 95 older messages held back from it. It fired wrongly on 6 of the 95 at first, and on 4 once "tagged" and "writing instructions" stopped counting as saves. `scripts/gcc-topic/topics.py` reads its patterns too, so a save never brings up a topic's guides: run both test files after changing them.
 
@@ -100,4 +99,4 @@ Candidate signals for later, each needing its own miss first: "remember this" to
 
 ## Siblings
 
-Other hinters match the owner's words too, each for one purpose with its own phrase list: `01-glossary.sh` (the owner's shorthand), `35-correction-loop.sh` (repeated corrections), `36-repeated-ask.sh`, `38-intake.sh` (document and "make it better" asks). The glossary is also data-driven. A new hint whose job is "the owner said X, so record Y" belongs in this table, not in a new hinter script.
+Other hinters match the owner's words too, each for one purpose with its own phrase list: `01-glossary.sh` (the owner's shorthand), `35-correction-loop.sh` (repeated corrections), `36-repeated-ask.sh`, `38-intake.sh` (document and "make it better" asks). "What is left" and "status update" belong to `scripts/hooks/task-table-inject.sh`, which sends the agent to the session picture (`/tasks`). The glossary is also data-driven. A new hint whose job is "the owner said X, so record Y" belongs in this table, not in a new hinter script.
