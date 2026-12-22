@@ -1671,26 +1671,31 @@ describe('the side pane', () => {
       expect(opened(w)).toEqual([['open', '-R', PIC]])
     })
 
-    test('with the mod off a picture path is still ours to open, and nothing else in the reply changes', async ($, on) => {
+    test('with the mod off every file link is still ours to open', async ($, on) => {
       const w = world(on)
       w.exists.add(PIC)
       await $.classic.SessionStart({ source: 'startup' })
       const m = await reply($, 'Frame: ~/.claude/output/frame-1.png and notes in ~/.claude/notes/x.md')
       const md = await m.find({ type: 'Markdown' })
-      expect(md?.props.pressableLinks).toEqual(['file://' + PIC])
-      expect(md?.props.text).toContain('notes in ~/.claude/notes/x.md')
+      expect(md?.props.pressableLinks).toEqual(['file://' + PIC, HREF])
       await m.press({ key: 'am-md-' + lastId, link: { href: 'file://' + PIC } })
-      expect(opened(w)).toEqual([['open', '-R', PIC]])
+      await m.press({ key: 'am-md-' + lastId, link: { href: HREF } })
+      expect(opened(w)).toEqual([['open', '-R', PIC], ['open', '-a', 'Google Chrome', HREF]])
     })
 
-    test('a reply with no file link, or with the mod off, is left to the engine', async ($, on) => {
-      const w = world(on)
+    test('a link the reply wrote to a plain path is claimed too', async ($, on) => {
+      world(on)
       await $.classic.SessionStart({ source: 'startup' })
-      expect(await (await reply($, 'Wrote ~/.claude/notes/x.md.')).find({ type: 'Markdown' })).toBeUndefined()
+      const m = await reply($, 'See [the notes](/Users/alcatraz627/.claude/notes/x.md) and [home](~/.claude/notes/x.md).')
+      expect((await m.find({ type: 'Markdown' }))?.props.pressableLinks).toEqual([HREF])
+    })
+
+    test('a reply with no file link is left to the engine', async ($, on) => {
+      world(on)
+      await $.classic.SessionStart({ source: 'startup' })
+      expect(await (await reply($, 'Plain words and https://example.com/a only.')).find({ type: 'Markdown' })).toBeUndefined()
       await $.command.run({ command: 'hub', args: 'on' } as any)
       expect(await (await reply($, 'Plain words and https://example.com/a only.')).find({ type: 'Markdown' })).toBeUndefined()
-      await $.command.run({ command: 'hub', args: 'off' } as any)
-      expect(await (await reply($, 'Wrote ~/.claude/notes/x.md.')).find({ type: 'Markdown' })).toBeUndefined()
     })
   })
 

@@ -356,8 +356,7 @@ async function resolvePath($: $T, token: string, cwd: string): Promise<string | 
   return ok ? joined : null
 }
 
-// `keep` narrows which files become links; the rest stay as written.
-async function linkify($: $T, text: string, cwd: string, keep: (path: string) => boolean = () => true): Promise<string> {
+async function linkify($: $T, text: string, cwd: string): Promise<string> {
   const out: string[] = []
   let last = 0
   PATH_RE.lastIndex = 0
@@ -370,7 +369,7 @@ async function linkify($: $T, text: string, cwd: string, keep: (path: string) =>
     const token = trail ? raw.slice(0, -trail.length) : raw
     if (before === '](' || token.length < 3 || !token.includes('/')) continue
     const full = await resolvePath($, token, cwd)
-    if (!full || !keep(full)) continue
+    if (!full) continue
     out.push(text.slice(last, start))
     out.push('[' + tilde(full) + '](' + linkFor(full) + ')' + trail)
     last = start + raw.length
@@ -381,8 +380,9 @@ async function linkify($: $T, text: string, cwd: string, keep: (path: string) =>
 }
 
 // Fenced code stays as written; inline code that is one bare path becomes a
-// link; everything else is linkified in place.
-async function rewritePaths($: $T, text: string, cwd: string, keep: (path: string) => boolean = () => true): Promise<string> {
+// link, and a link the reply wrote to a plain path gets its file:// address, since the
+// engine draws any other target as text; everything else is linkified in place.
+async function rewritePaths($: $T, text: string, cwd: string): Promise<string> {
   const parts = text.split(/(```[\s\S]*?```)/)
   const done: string[] = []
   for (const part of parts) {
@@ -390,20 +390,19 @@ async function rewritePaths($: $T, text: string, cwd: string, keep: (path: strin
       done.push(part)
       continue
     }
-    const spans = part.split(/(`[^`\n]+`)/)
+    const spans = part.replace(/\]\(((?:~\/|\/)[^)\s]+)\)/g, (_, p: string) => '](' + linkFor(abs(p)) + ')').split(/(`[^`\n]+`)/)
     const built: string[] = []
     for (const span of spans) {
       if (span.startsWith('`') && span.endsWith('`') && span.length > 2) {
         const inner = span.slice(1, -1)
         const bare = inner.replace(TRAIL_RE, '')
         if (/^(~|\.{0,2}\/|[\w-]+\/)/.test(bare) && !/\s/.test(bare) && bare.includes('/')) {
-          const found = await resolvePath($, bare, cwd)
-          const full = found && keep(found) ? found : null
+          const full = await resolvePath($, bare, cwd)
           built.push(full ? '[' + tilde(full) + '](' + linkFor(full) + ')' + inner.slice(bare.length) : span)
         } else built.push(span)
         continue
       }
-      built.push(await linkify($, span, cwd, keep))
+      built.push(await linkify($, span, cwd))
     }
     done.push(built.join(''))
   }
@@ -1884,11 +1883,9 @@ export const register: Register = (on, options) => {
       fire('ui.render.AssistantMessage')
       const text = e.props.text
       if (!text || !/[~/]/.test(text)) return next(e)
-      // Off, the mod still answers a click on a picture (owner, 2026-12-16: Finder,
-      // never the engine's viewer); only picture paths become links, the rest is untouched.
-      const isModOn = await isOn($)
-      if (!isModOn && !IMAGE_NAME_RE.test(text)) return next(e)
-      if (isModOn) {
+      // File links are ours whether the mod is on or off (owner, 2026-12-22): left to the
+      // engine, a click on one opens the raw text in its own viewer.
+      if (await isOn($)) {
         try {
           // Paths a reply names go to the files tab. A block drawn again adds nothing new.
           await harvestFiles($, pathsIn(text), 'text', true)
@@ -1896,7 +1893,7 @@ export const register: Register = (on, options) => {
           // The files tab never gets in the way of a reply.
         }
       }
-      const rewritten = await rewritePaths($, text, await cwdOf($), isModOn ? undefined : isImagePath)
+      const rewritten = await rewritePaths($, text, await cwdOf($))
       const hrefs = fileHrefsIn(rewritten)
       if (!hrefs.length) return rewritten === text ? next(e) : next({ ...e, props: { ...e.props, text: rewritten } })
       // A reply with file links is drawn here so a plain click on one is ours: the
