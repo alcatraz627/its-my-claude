@@ -84,6 +84,11 @@ class Material(unittest.TestCase):
         self.assertIn("Restart it?\nM2 y to both\nA2 Both done.", text)
         self.assertEqual(labels, {"T1", "T2", "T3", "M1", "M2", "A1", "A2"})
 
+    def test_a_question_in_the_middle_of_a_long_answer_is_kept(self):
+        session(("user", "Build it"), ("assistant", "Built. " + "x" * 1500 + ". Restart staging? " + "y" * 1500 + " Done."), ("user", "y"))
+        text, _ = ss.material(ROWS, ss.read_session(os.environ["SESSION_STATUS_TRANSCRIPT"]))
+        self.assertIn("Restart staging?", text)
+
 
 class Refresh(unittest.TestCase):
     def setUp(self):

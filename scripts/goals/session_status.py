@@ -74,9 +74,13 @@ def squash(text, limit):
 
 
 def ends(text, limit):
-    """The start and the end of a long answer: what it says, and what it asks."""
+    """The start and the end of a long answer, with any question asked between them."""
     text = re.sub(r"\s+", " ", text).strip()
-    return text if len(text) <= limit else text[:limit // 2] + " … " + text[-(limit // 2):]
+    if len(text) <= limit:
+        return text
+    half = limit // 2
+    asked = "".join(re.findall(r"[^.?!]*\?", text[half:-half])).strip()
+    return text[:half] + " … " + (squash(asked, half) + " … " if asked else "") + text[-half:]
 
 
 def read_session(path):
@@ -205,10 +209,13 @@ def stored(sid):
 
 
 def mark_of(path, rows):
-    """What changes when the session moves on: a new owner message or answer, or a task that changed."""
+    """What changes when the session moves on: a new owner message or answer, or a task that changed.
+
+    `read` goes up when the way a conversation is read changes, so a kept summary made the old way is made again.
+    """
     talk = read_session(path)
     count = [kind for kind, _ in talk].count
-    return {"typed": count("M"), "answers": count("A"), "tasks": sorted([str(r.get("id")), str(r.get("status"))] for r in rows)}, talk
+    return {"read": 2, "typed": count("M"), "answers": count("A"), "tasks": sorted([str(r.get("id")), str(r.get("status"))] for r in rows)}, talk
 
 
 def refresh(sid, force=False, model=ask_model):
