@@ -80,7 +80,7 @@ Run these in the real app, in this order. Each takes a few seconds.
 | App | Still to change |
 |---|---|
 | Frontdesk | Marking a card done has no Undo; whether Chrome passes ⌘, to the page is untested |
-| Switchboard | Esc in search drops the words in one press, except on Notes; matches are not marked; ⌘N, ⌘[ and ⌘] are free |
+| Switchboard | A search with no match on the open tab still shows that tab's heading. Results on the open tab stay above an exact name found elsewhere. The four checks above are still to be pressed by hand |
 | sys-monitor | Matches from 1.5.0 by its self-test and a drawn search. The four checks above are still to be pressed by hand; remove this row after that |
 | bfb | Esc in the listing filter and in find on a page clears and leaves in one press; the best match is not shown as selected in the filter or the search window; tips do not open on keyboard focus; ⌘/ is free |
 
