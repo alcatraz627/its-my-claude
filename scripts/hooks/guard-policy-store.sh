@@ -3,9 +3,9 @@
 #
 # The policy store is how the owner tells agents what they may do, so an agent
 # that could edit it could grant itself anything. This hook refuses agent
-# writes to ~/.claude/policy/policy.json and leans.json (and their backups, lock
+# writes to policy.json, leans.json and notices.json in ~/.claude/policy (and their backups, lock
 # and temp files) through Write, Edit or Bash, and refuses the mutating pol.sh
-# verbs. leans.py refuses its own mutating verbs from an agent shell. pol.sh
+# verbs. leans.py and notices.py refuse their own mutating verbs from an agent shell. pol.sh
 # refuses those verbs from an agent shell too; this is the second layer, and
 # the one that also covers a hand-rolled jq > policy.json.
 #
@@ -32,7 +32,7 @@ tool=$(printf '%s' "$input" | jq -r '.tool_name // empty' 2>/dev/null)
 cwd=$(printf '%s' "$input" | jq -r '.cwd // empty' 2>/dev/null)
 POLDIR="$HOME/.claude/policy"
 
-STORE_NAME='(\.?(policy|leans|when|when\.answers)\.json|\.when\.lock|\.lock|pace\.(last|previous|active)|\.pace-transform|\.(previous|last)\.tmp)'
+STORE_NAME='(\.?(policy|leans|notices|when|when\.answers)\.json|\.when\.lock|\.lock|pace\.(last|previous|active)|\.pace-transform|\.(previous|last)\.tmp)'
 STORE_RE='(\.claude/policy/'"$STORE_NAME"'|(\$HOME|~|'"$HOME"')/\.claude/policy/?([[:space:]"'"'"']|$))'
 # A command run from inside ~/.claude can name the store relatively
 # (policy/policy.json), and one run from the policy dir needs no directory at all.
@@ -72,7 +72,7 @@ case "$tool" in
     cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // empty' 2>/dev/null)
     [ -n "$cmd" ] || exit 0
     # Fast exit for the common case: nothing here names pol.sh or the store.
-    [[ "$cmd" =~ (pol\.sh|policy|leans\.json|when\.py|when(\.answers)?\.json|\.lock|pace|\.(previous|last)\.tmp) ]] || exit 0
+    [[ "$cmd" =~ (pol\.sh|policy|leans\.json|notices\.json|when\.py|when(\.answers)?\.json|\.lock|pace|\.(previous|last)\.tmp) ]] || exit 0
     if [[ "$cmd" =~ when\.py\"?[[:space:]]+((--json|--revision([=[:space:]])[0-9]+)[[:space:]]+)*(add|change|reorder|on|off|snooze|wake|remove|migrate|rollback|refresh)([[:space:]]|$) ]]; then
       block
     fi

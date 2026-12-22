@@ -37,6 +37,12 @@ CWD=$(echo "$INPUT" | jq -r '.cwd // ""' 2>/dev/null || echo "")
 SAFE_SID=$(printf '%s' "$SESSION_ID" | tr -c 'a-zA-Z0-9_-' '_' | head -c 120)
 [ -z "$SAFE_SID" ] && exit 0
 
+# A message the owner wrote to every agent reaches a session in the middle of a long turn.
+# Costs one file-age check per tool call; notices.py runs only after the messages changed.
+if [ "$HOME/.claude/policy/notices.json" -nt "$HOME/.claude/.notices-heard/$SAFE_SID" ]; then
+  printf '%s' "$INPUT" | python3 "$HOME/.claude/scripts/pol/notices.py" hook-tool 2>/dev/null || true
+fi
+
 COUNTER_FILE="$STATE_DIR/heartbeat-$SAFE_SID"
 PREV_COUNT=$(cat "$COUNTER_FILE" 2>/dev/null || echo "0")
 # Guard against non-integer contents

@@ -65,6 +65,8 @@ INJECTORS=(
   "$HOME/.claude/scripts/pol/policy-inject.sh"
   # What the owner would like more or less of when agents pick models and hand work over.
   "$HOME/.claude/scripts/pol/leans-inject.sh"
+  # The owner's messages to every agent, and leftovers of this project past their date.
+  "$HOME/.claude/scripts/pol/notices-inject.sh"
   # Inside a versable-git clone only: its staging and release branches and GCP project.
   "$HOME/.claude/scripts/versable/envs-inject.sh"
 )

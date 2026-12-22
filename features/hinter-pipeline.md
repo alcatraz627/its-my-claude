@@ -22,6 +22,7 @@ User prompts pass through `~/.claude/scripts/hint-injector.sh` (UserPromptSubmit
 | Hinter | Purpose | Latency |
 |--------|---------|---------|
 | `00-autocorrect.sh` | Detects typos via custom-terms whitelist + known-typo map | ~34ms |
+| `27-notices.sh` | The owner's messages to every agent (`features/notices.md`) and leftovers past their date (`features/leftovers.md`), once per session | ~40ms |
 | `39-owner-signals.sh` | Owner words that mean "record this now", from one data table (`features/owner-signals.md`) | ~40ms |
 | `42-gcc-topic.sh` | "gcc" plus a kind of work brings up its guides, parts and checks, from one data table (`features/gcc-topic.md`) | ~10ms, ~50ms when the prompt says gcc |
 

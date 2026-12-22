@@ -8,7 +8,7 @@ triggers:
 related: [rules/shell.md]
 tier: 2
 category: conventions
-updated: 2026-04-24
+updated: 2026-12-22
 stale_after_days: 90
 ---
 
@@ -30,6 +30,10 @@ Direct copy to the right subdirectory:
 - Reports → `~/.claude/assets/reports/`
 - PDFs → `~/.claude/assets/docs/` (there is no `pdfs/` folder)
 - Data exports → `~/.claude/assets/data/`
+
+## Anything big or temporary gets a date
+
+A working copy that outlives your session, a folder over about 200 MB, or a bundle outside the project is noted when you make it: `python3 ~/.claude/scripts/leftovers/leftovers.py add PATH --what "..." --for 180d --project DIR`. Past the date, a session in that project is asked to check it. Guide: `features/leftovers.md`
 
 ## Diagrams: dual-save
 
