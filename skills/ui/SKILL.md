@@ -19,7 +19,7 @@ Read `~/.claude/skills/GUIDELINES.md` and apply it for the run. Also read
 
 ## Phase 1: Name the intent
 
-Five intents. Pick exactly one. When two seem to fit, the tie-break is what the
+Seven intents. Pick exactly one. When two seem to fit, the tie-break is what the
 user leaves with, not what they typed.
 
 | The ask sounds like | Intent | Goes to |
@@ -29,6 +29,7 @@ user leaves with, not what they typed.
 | "new page", "new surface", nothing like it exists yet | **greenfield** | `/ui-direction` first, then `frontend-design` to execute |
 | "make this a shared component", "every page hand-rolls this", "promote it into the kit" | **promote** a primitive | `/build-ui` (its primitive-promotion class) |
 | "this is confusing", "why is this stupid", "it annoys me" | **diagnose** confusion | `/ui-gripe` |
+| "every page does it differently", "the app feels messy" | **tidy** across pages | offer `/refactor`; it decides which shared parts are missing and moves every page to them |
 | "is this done", "check it", "did I break anything" | **verify** | `/ui-categorical-check`, plus `/vis-compare` when a reference image exists, plus `/ui-loop` (`see reshoot`) when a stored baseline exists (`/visual-regression` is parked) |
 
 Say the intent and the target out loud in one line before invoking anything, so

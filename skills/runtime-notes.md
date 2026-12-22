@@ -16,6 +16,18 @@
 
 ---
 
+## create-skill: /refactor from eight repos' notes · 2026-12-23 02:55
+
+**Purpose:** Turn one repo's refactor pass, plus notes from seven other sessions, into a skill with a guide and a survey script.
+
+**Insights:**
+
+1. Ask peers for notes under fixed headings (done, went wrong, checks that paid, what not to do, messy places, what a general skill gets wrong here). The last heading gave the best material: traps no single repo would show.
+2. The intent seat's sixth question, "walk the procedure on this awkward case", found more than the other five together: one huge file, no tests, someone else already in it, no way to release. Add an awkward case to every intent review.
+3. Test the offer, not only the text: three headless sessions in a made-up repo (two complaints, one plain fix) show whether the description routes and whether it stays out of the way.
+
+---
+
 ## session: Frontdesk on the phone, agent mail with the Pi [gcc-work]: 2026-12-22
 **Purpose:** Put the phone version of Frontdesk live and carry claude-ipc mail between the Mac and the Pi.
 

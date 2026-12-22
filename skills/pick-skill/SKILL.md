@@ -94,6 +94,7 @@ after another until none is left is `/blitz`, which sends each build through
 |---|---|---|
 | intent, unsettled | "should we", "which approach", "I don't know what I want" | `/magi` for contested calls; `/ui-direction` for visual taste |
 | plan | "how would we build this", "spec this out" | `/plan` (routes on six needs); `/build-change` for non-UI changes; `/build-ui` for pages |
+| tidy | "this app is a mess", "it all feels inconsistent", "every change breaks something" | `/refactor` for an app or an area: offer it in one line, start on a yes; `/simplify` for one diff |
 | code | "do it", "implement the plan" | main agent inline; `/bloop` when it should carry its own gates |
 | queue | "blitz through all", "work the list", "keep going until it's done" | `/blitz` (drives the goal record's rows; builds go through `/bloop`) |
 | validate | "is this right", "check it", "review my work" | `/validate` (routes on seven questions); `/skeptical-review` for adversarial audit |

@@ -1,0 +1,132 @@
+---
+name: refactor
+description: Audits an app that has grown messy (code, behaviour, interfaces, modules, architecture), then cleans it up in small proved slices with nothing lost. When someone calls an app or repo messy, tangled, inconsistent or hard to change, offer it by name and start on a yes. Not for one diff (/simplify).
+allowed-tools: Read, Grep, Glob, Bash, Edit, Write, Agent, Skill, TaskCreate, TaskUpdate
+user-invocable: true
+argument-hint: "[area or complaint] [--audit] [--next]"
+---
+
+## Brief
+
+A refactor run for a whole app or one area of it: find what makes it hard to change, prove what must survive, then fix it one slice at a time, each slice proved before the next starts. It ends with fewer places to look and nothing missing. "Leave it alone" is a valid result.
+
+## Step 0
+
+Read `~/.claude/skills/refactor/GUIDE.md`. It holds the judgment this procedure uses: the layers, trial cuts, what proves a move, and the traps. The plan quotes the guide's rule beside each cut it refuses.
+
+Read `~/.claude/skills/GUIDELINES.md` (locks, notes, summary box). Then the past runs: `rg -n -A 12 "^## refactor:" ~/.claude/skills/runtime-notes.md`, and the same file inside the repo when it has one. Then the repo's `CLAUDE.md`, its rules, and any earlier audit (`rg -il "refactor|audit|trial cut" -g "*.md" <repo>`). A cut an earlier audit refused stays refused unless its reason is gone.
+
+**Intake:** run `~/.claude/skills/shared/intake.md` with guide `change`, or carry the `INTAKE` block you were handed.
+
+## Usage
+
+```
+/refactor                    the whole repo: audit, then slices
+/refactor <area|complaint>   one folder, screen or complaint ("replies feel random")
+/refactor --audit            stop after the plan
+/refactor --next             the next open slice of the plan already on disk
+```
+
+**Offering it.** When the owner calls an app messy, inconsistent or hard to change, say in one line what a run would look at first, and offer it. When they asked for a specific fix, do the fix and offer after. Start only on a yes or on the command itself. That yes covers the audit and every slice that changes no behaviour. Commits, pushes and releases still follow `~/.claude/rules/git.md` and the repo's own rules.
+
+**Which instrument.** One recent diff is `/simplify`. One known structural change with its approach settled is `/build-change`. A page's look is `/ui`. This skill decides what to change across an app.
+
+**`--next`.** Open the newest `*-refactor/plan.md` under the main checkout (the first line of `git worktree list`), answer "Can it run now" again, first close any "check later" row whose date has passed, then take the first slice marked `open`.
+
+## Can it run now
+
+| Question | How to see it |
+|---|---|
+| Who else is changing this area? | `git status --short`, `git worktree list`, `gh pr list`, `git log --since="3 days ago" --name-only -- <area>`, and live sessions in this repo (`claude-ipc peers`, status `live` or `idle`). Peers show a folder only, so ask the ones in this repo what they have open. |
+| What is this checkout, and what does a push do? | The repo's `CLAUDE.md` and release script. If it is the running service, or a push releases, work in a separate worktree. |
+| How will a change be seen working? | Name the way for this kind of product: browser, installed app, emulator or test phone, command line, a recorded request, a caller in another repo. |
+| What checks exist, and are they green? | Run them once and keep the result. A red one is fixed or set aside by name first. |
+
+**When the usual shape is missing:**
+
+| Missing | Do |
+|---|---|
+| Someone else is rebuilding the area | Run only the reading steps of the audit (1, 2, 3, 4, 6), with no builds and no planted breaks. Send that session the promise list and the problems by `claude-ipc`, propose slices for after they land, and stop. Work on a part they have not touched only when they agree and it is in other files. |
+| There are no checks | Skip the planted breaks. The first slice is the checks for the promises, in whatever the repo already has for tests, or a small script. |
+| The area is one huge file | Score the newcomer test on the class or function, not the file. Map it first by listing its types, functions and shared fields. The first slice moves whole pieces out, unchanged. |
+| A release needs the owner, a store or a device | Prove each slice on the test build, batch the release, and say so in the plan. The next slice starts after the proof. |
+
+## The audit
+
+Write `<main checkout>/.claude/output/<YYYYMMDD>-refactor/plan.md` as you go (for `~/.claude`, `~/.claude/assets/reports/<YYYYMMDD>-refactor/plan.md`). Its readers are the owner, who reads the top, and the next agent, who works from the tables. Start it with `<!-- sessions: <id>@<date> -->`.
+
+An app takes about an hour and one area about twenty minutes. When time runs out, keep the promise list and the problems, and cut the number of areas.
+
+1. **The complaints.** Write 8 to 12 plain requests this area gets, from the owner's words, the feedback file, issue titles and past fixes. Write the right answer for each before anyone else sees them. Then the newcomer test: copy only the docs and the output of `git ls-files` to a scratch folder, and send one Sonnet seat (through `/subagent`) to that folder with the requests, told to open nothing else. Score the first answer it gives to each.
+2. **The leads.** `python3 ~/.claude/skills/refactor/survey.py <repo or folder> [--skip GLOB]` lists files that are big and always changing, files that change together, and blocks that exist twice. Read each file before calling it a problem. A long file nobody struggles with is not one.
+3. **The layers.** Answer the guide's question for each layer, with its measure. They are a starting set: speed, build, data and docs count too when a complaint points there. Look at every surface a person or a caller meets, in the sizes and settings the owner uses, for the same thing done or worded two ways.
+4. **The promises.** One row each: the promise, where it was made (release note, help, README, owner ruling, test), the state it holds in, and the check that would notice its loss. Search release notes and project memory, since the code shows only some of them. A promise about looks is checked by a picture before and after.
+5. **The planted breaks.** In a copy that can build and run its tests, break 5 to 10 of the promises that matter most, one at a time. Record which check went red. A break that passes needs its check before the slice that goes near it.
+6. **The problems.** One row each: what is wrong, the evidence (`file:line` or a count), what it costs today, and what would prove the row wrong. Drop a row with no cost.
+7. **The trial cuts.** Try the cut for each structural problem you intend to fix, and record what crosses it. Where a build is slow, list the free names with a script instead. Keep the refusals.
+
+## The plan
+
+Order slices by cost removed against risk, cheap and certain first. Keep them in one table with a state (`open`, `doing`, `done <commit>`, `refused <why>`) and:
+
+- the problem it ends, and the number that will show it (callers left, names crossing, places that decide)
+- the files it may touch
+- the promises it goes near, and the check for each
+- how it is undone
+
+Merge slices that only make sense together. Cut any slice whose only gain is a shorter file. If nothing is left, report `leave it alone` with the reasons and stop.
+
+Set aside for the owner, with a drafted answer each: removing or merging anything a person uses, changing behaviour, retiring an old version that still runs, and anything that costs money. More than three go on one decision page. The other slices start meanwhile.
+
+With `--audit`, stop here. Otherwise put each slice in the Task list and go on.
+
+## A slice
+
+1. **Checks first.** Add the missing ones for the promises it goes near. See each go red on a break and green again. A check that lists files by folder or name must still see the code after it moves: make it fail when it finds fewer files than it should.
+2. **Before.** Record a replay's output, pictures, the count, and a speed reading if timing matters.
+3. **Move.** Move the code unchanged, its tests with it, and every caller. Delete the old name. Run the checks. Commit.
+4. **Simplify** what the move exposed. Run the checks. Commit.
+5. **After.** Compare with the "before" in every promised state the slice goes near. Then use the product as the owner does, by mouse and keys, since pictures hide lost focus and dead keys. Put the paths of the pictures or output in the slice's row.
+6. **Second reader**, when the slice changes when work happens (lazy, cached, shared, in the background) or rewrites more than about 500 lines beyond a pure move: `python3 ~/.claude/scripts/review-lane/review-lane.py review --lane codex --repo <dir> --range <before>...HEAD --focus "<what the old code guaranteed; which guarantee is gone?>"`. Check every finding against its line.
+7. **Ship** it the way the repo ships, with the approval the repo needs, and see it working there.
+8. **Record** the number before and after, and what was learned.
+
+Stop and rethink when a slice needs a behaviour change to work, when the trial cut was wrong, or when a second slice in a row turns up a lost promise. That last one means the promise list is short, so go back to it.
+
+One builder works in one area at a time. When slices share no files, each agent gets its own list of files through `/subagent`.
+
+## Closing
+
+1. Run the newcomer test again: same requests, answers rewritten for where things now are, a new seat.
+2. Walk the whole promise list once more on what shipped.
+3. Fence only what has grown back before, as a count that may only fall.
+4. Update the repo's map or `CLAUDE.md` where a file moved. Do not add a document about the refactor.
+5. Add "check later" rows to the plan for a day or two on: what the owner uses, what the logs show.
+6. Report to the owner in this order: what is easier now, what they may notice, what waits on them, what was measured and left. Then the numbers: newcomer score, callers, places that decide. Leave line counts for last, or out. End with the summary box from GUIDELINES §2, its `skipped` part filled in honestly.
+
+## Boundaries
+
+- No behaviour change inside a move. A bug found on the way is its own commit after.
+- Nothing a person uses is removed without their word and a list of where each part went.
+- No new framework, layer, limit or option without a defect or a missing check named beside it.
+- No big-bang branch. If the slices cannot land one by one, the plan is wrong.
+- Another session's files, worktrees and changes are left alone, and so is a file they are editing.
+- Vendored, generated and pinned files are changed at their source.
+
+## Validation
+
+This skill is judged on whether the next change got cheaper with nothing lost.
+
+| Check | Pass |
+|---|---|
+| Newcomer score, same requests before and after | A higher share right. At 90% or more before, say the test had no room to move and use the slice numbers. |
+| Every promise a slice went near | Names its check and the break that turned it red, or the before and after pictures |
+| Each slice's own number | Moved the way the plan said, or the slice is reported as a miss |
+| Callers of each new shared part | None still doing the job by hand, or the ones left are listed |
+| "Check later" rows | Closed at the next `--next`. A lost promise found there gets an `/atone` entry and a new promise row |
+
+## Runtime notes and ledger
+
+Print two to six lessons, then prepend them as `## refactor: <repo, area> · <YYYY-MM-DD HH:MM>` with `bash ~/.claude/skills/shared/prepend-runtime-note.sh --global refactor <entry.md>`: which part of this procedure was missing, misleading or skipped, and what you did instead. In a public or customer repo, leave names and data out. Then:
+
+`bash ~/.claude/scripts/skill-log.sh record refactor --task "<repo: area>" --outcome unknown --corrections 0 --note "slices=<done/planned> newcomer=<before→after> lost=<n>"`

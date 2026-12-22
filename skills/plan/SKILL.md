@@ -18,7 +18,7 @@ It routes and it records. It produces no plan of its own.
 
 ## Step 0: Load shared guidelines
 
-**Intake:** run `~/.claude/skills/shared/intake.md` with guide `question`, or carry the `INTAKE` block you were handed. Fit: A known non-UI change can go straight to `/build-change`, and a known page to `/build-ui`. A one-line fix needs no plan.
+**Intake:** run `~/.claude/skills/shared/intake.md` with guide `question`, or carry the `INTAKE` block you were handed. Fit: A known non-UI change can go straight to `/build-change`, and a known page to `/build-ui`. An app that is messy or hard to change, with no one change named, is `/refactor`: offer it. A one-line fix needs no plan.
 
 Read `~/.claude/skills/GUIDELINES.md` and apply it for the run. Read
 `~/.claude/skills/plan/runtime-notes.md` if it exists.
@@ -33,7 +33,7 @@ name them all and say which comes first.
 | Pa | **Orient** | what is this system and how does it work today | `/arch-qa` traces code paths and maps structure, `/catchup` or `/revive` recovers prior context, the `feature-dev:code-explorer` agent (`/project-index` and `/past-sessions` are parked, mig 0048) |
 | Pb | **Choose** | which approach, and why not the others | `/magi` for multi-voter deliberation, `/decision-wizard` to batch the human's judgments into one pass |
 | Pc | **Learn** | what is true outside this repo | `/deep-research` for a verified cited report; a durable topic note is written by hand under `~/Documents/Claude/Topics/` (`/cogitate`, which used to do it, is parked) |
-| Pd | **Specify** | turn intent into a plan whose clauses can be checked | `/build-ui` for pages, `/build-change` for everything else |
+| Pd | **Specify** | turn intent into a plan whose clauses can be checked | `/build-ui` for pages, `/build-change` for everything else, `/refactor` when what to change across an app is itself the question |
 | Pe | **Sequence** | what order, tracked where | the goal record (`gs task` rows), which is the owner's status surface, plus `personas/task-goal-planner.md`, and `/blitz` to work the rows in turn; the Task tool is the agent's own checklist |
 | Pf | **Gate** | what must the owner rule on before this proceeds | `/gated-plan`, and `/decision-wizard` when the rulings are numerous |
 

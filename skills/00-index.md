@@ -10,7 +10,7 @@ related:
   - rules/00-index.md
 tier: 2
 category: skills
-updated: 2026-12-22
+updated: 2026-12-23
 stale_after_days: 365
 ---
 
@@ -25,7 +25,7 @@ The **Invoke** column: `yes` = user `/name` and model auto-invoke both allowed �
 `user-only` = `disable-model-invocation: true`, the user must type it ·
 `bg` = `user-invocable: false`, background knowledge, not in the `/` menu.
 
-Regenerated 2026-12-22 16:30.
+Regenerated 2026-12-23 02:48.
 
 | Skill | Invoke | Gist |
 |-------|--------|------|
@@ -93,6 +93,7 @@ Regenerated 2026-12-22 16:30.
 | `qa-checklist` | yes | Writes a cited QA checklist (test plan) for a feature or PR from its diff, spec, plans, owner feedback and guides, with rows a person or an agent can run and record. Use … |
 | `quiz` | yes | Makes the owner think through the hard parts of agent-built work (spec, plan, diff, app, feature, analysis, deck, docs). Optionally writes a plain explainer first, then … |
 | `readme` | yes | Scans a git repo's structure, docs, package metadata, and prior skill reports, then generates a polished README.md with GitHub-style badges, a pixel-art cover image, a … |
+| `refactor` | yes | Audits an app that has grown messy (code, behaviour, interfaces, modules, architecture), then cleans it up in small proved slices with nothing lost. When someone calls … |
 | `retro-dump` | yes | A past session ended without a core-dump (crash, context ran out). Spawns a headless resume that writes a mini checkpoint, one LLM call. Not for live sessions (use … |
 | `revive` | yes | Lists Claude Code session transcripts under ~/.claude/projects/, cross-references with the checkpoint index, presents a picker, and prints the exact `claude --resume … |
 | `roster-budget` | yes | A skill stops auto-triggering, or before lengthening a description. Measures the roster against its listing budget and ranks costly descriptions. Not for editing skills. |
