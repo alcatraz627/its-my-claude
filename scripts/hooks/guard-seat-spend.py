@@ -36,7 +36,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "usage"))
 import prices  # noqa: E402
-STATE_DIR = os.environ.get("SEAT_SPEND_DIR", os.path.expanduser("~/.claude"))
+STATE_DIR = os.environ.get("SEAT_SPEND_DIR", os.path.expanduser("~/.claude/state/seat-spend"))
 PROJECTS = os.environ.get("SEAT_SPEND_PROJECTS", os.path.expanduser("~/.claude/projects"))
 POL_SH = os.environ.get("POL_SH", os.path.expanduser("~/.claude/scripts/pol/pol.sh"))
 WARN_LOG = os.path.join(HERE, "warn-log.sh")
@@ -88,6 +88,7 @@ def safe_sid(sid):
 
 def paths(sid):
     s = safe_sid(sid)
+    os.makedirs(STATE_DIR, exist_ok=True)
     return (os.path.join(STATE_DIR, ".seat-spend-%s.json" % s),
             os.path.join(STATE_DIR, ".seat-spend-approved-%s" % s))
 

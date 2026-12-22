@@ -120,6 +120,13 @@ def find_candidates(now):
                 continue
             if days_old(st.st_mtime, now) >= DAYS[kind]:
                 found.append((kind, path, st.st_size))
+    # Sessions started in the home folder leave checkpoints loose in it. Only that level: the rest of home is not ours.
+    for name in os.listdir(HOME):
+        kind, path = classify(name, HOME), os.path.join(HOME, name)
+        if kind in ("checkpoint", "handback") and os.path.isfile(path):
+            st = os.lstat(path)
+            if days_old(st.st_mtime, now) >= DAYS[kind]:
+                found.append((kind, path, st.st_size))
     tracked = tracked_in_git([p for _k, p, _s in found if os.path.basename(p) != ".DS_Store"])
     return [row for row in found if row[1] not in tracked]
 

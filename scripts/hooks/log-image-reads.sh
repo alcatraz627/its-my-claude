@@ -5,7 +5,6 @@
 #   {ts, session_id, file, bytes, w, h, est_tokens}
 # est_tokens ≈ (w*h)/750: the Claude vision sizing rule of thumb; a proxy, not billing.
 # Companion streams: lm see-history / imagine-history / (future) gem-history.
-# Review cadence: gcc-schedule `image-tools-review` (one-shot 2026-07-28T15:00).
 # Mute: touch ~/.claude/.no-image-read-log
 [ -f "$HOME/.claude/.no-image-read-log" ] && exit 0
 

@@ -23,3 +23,4 @@ fleet-out	🛫	fleet	light	box	three or more seats dispatched together; one row 
 fleet-in	🛬	fleet	light	box	the same fleet landing; one row per seat with time, cost and whether it wrote its output
 proposal	📝	proposal	light	box	gcc improvement proposal filed; the show command follows the box, bare
 pin	📌	pin	light	box	i-dream insight pinned; the show command follows the box, bare
+server	🖥️	server	light	box	a local server started or stopped: project, URL, port, data source; the stop command follows the box, bare

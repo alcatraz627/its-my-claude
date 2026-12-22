@@ -120,7 +120,21 @@ reap_session_env() {
     session-env "$removed" "$current" "$SESSION_ENV_DAYS"
 }
 
+# ── what each session has spent on sub-agents: only that session reads its file
+reap_seat_spend() {
+  local dir="$CLAUDE/state/seat-spend" removed=0 current=0 f
+  [ -d "$dir" ] || { printf '  %-14s (absent)\n' seat-spend; return; }
+  while IFS= read -r -d '' f; do
+    current=$((current + 1))
+    if [ -n "$(find "$f" -mtime "+${TURN_STATE_DAYS}" 2>/dev/null)" ]; then
+      drop_file "$f" && removed=$((removed + 1))
+    fi
+  done < <(find "$dir" -maxdepth 1 -type f -name '.seat-spend-*' -print0 2>/dev/null)
+  printf '  %-14s removed=%d / total=%d  (>%dd)\n' seat-spend "$removed" "$current" "$TURN_STATE_DAYS"
+}
+
 (( DRY_RUN )) && echo "60-reap-session-state: DRY RUN (nothing deleted)"
 reap_turn_state
 reap_checkpoints
 reap_session_env
+reap_seat_spend

@@ -54,7 +54,7 @@ If a file accumulates and "should be cleaned up periodically," that is a missing
 
 Examples:
 - `/tmp/claude-*` cleanup: 10-cleanup-tmp-state.sh
-- `_*.claude.md` archival: 40-archive-scratch-checkpoints.sh
+- `_*.claude.md` archival: `scripts/debris/debris-prune.py`, first Tuesday of the month
 - `projects/*.jsonl` pruning: 20-prune-transcripts.sh
 
 **Rule:** if the description starts with "every now and then" or "sometimes I need to," it is a candidate for automation.

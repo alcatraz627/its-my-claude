@@ -136,7 +136,6 @@ Tune the periodic-refresh frequency in `~/.claude/atone/config.json` (`periodic_
 ├── atone-snapshot.sh         daily backup with hardlink dedup
 ├── atone-promote-draft.sh    migration helper (one-shot)
 ├── atone-unsafe-unlock.sh    phrase-gated escape hatch
-├── atone-migrate-v1-to-events.py  v1 parser + classification table
 ├── affirm.sh                 sibling CLI for affirmations
 └── protect-atone-raw.sh      PreToolUse hook
 

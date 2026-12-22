@@ -323,7 +323,6 @@ Workspace tool outside zcmd: **`vgit`** (`~/Code/Versable/_tools/git-prune/vgit-
 | File | Brief | Read when... |
 |------|-------|-------------|
 | `~/.claude/improvement-ideas.md` | Cross-project insights from sessions | Looking for reusable patterns learned from past work |
-| `~/.claude/sync-config.sh` | Syncs config across machines | Setting up a new machine or resolving config drift |
 
 ## Upgrade Reports & Backups
 

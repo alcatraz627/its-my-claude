@@ -25,8 +25,11 @@ else
 fi
 
 # ── 1. Write WAL CHECKPOINT ──────────────────────────────────────────────────
+# A session in ~/.claude itself uses the global log; .claude/wal.jsonl under it would be a second one nobody reads.
+project_wal="$cwd/.claude/wal.jsonl"
+[[ "$cwd" == "$HOME/.claude" ]] && project_wal="$HOME/.claude/wal.jsonl"
 wal_file="$HOME/.claude/wal.jsonl"
-[[ -n "$cwd" && -f "$cwd/.claude/wal.jsonl" ]] && wal_file="$cwd/.claude/wal.jsonl"
+[[ -n "$cwd" && -f "$project_wal" ]] && wal_file="$project_wal"
 WAL_FILE="$wal_file" bash "$HOME/.claude/scripts/wal/wal.sh" checkpoint "${session_id:-compact}" \
   "[see above: $trigger compaction fired, preserving state]" "" \
   "Compaction imminent ($trigger trigger)" "Continue from this checkpoint after compaction" "" \
@@ -36,7 +39,7 @@ WAL_FILE="$wal_file" bash "$HOME/.claude/scripts/wal/wal.sh" checkpoint "${sessi
 # The newest checkpoint row in the first WAL that has one, as one JSON line.
 last_wal_checkpoint() {
   local f
-  for f in "$cwd/.claude/wal.jsonl" "$HOME/.claude/wal.jsonl"; do
+  for f in "$project_wal" "$HOME/.claude/wal.jsonl"; do
     [[ -f "$f" ]] || continue
     tail -n 20000 "$f" | jq -cR 'fromjson? | select(.kind == "checkpoint")' 2>/dev/null | tail -n 1
     return
@@ -125,7 +128,7 @@ fi
 
 # --- User goals from WAL ---
 wal_goal=""
-for wal_path in "$cwd/.claude/wal.jsonl" "$HOME/.claude/wal.jsonl"; do
+for wal_path in "$project_wal" "$HOME/.claude/wal.jsonl"; do
   if [[ -f "$wal_path" ]]; then
     # The newest checkpoint goal a person wrote (the compaction rows above say
     # only "see above"), else the newest session_start's intent.

@@ -53,6 +53,12 @@ class Prune(unittest.TestCase):
         self.assertIn("/.claude/assets/checkpoints/", new)
         self.assertEqual(json.loads(idx.read_text())["checkpoint_path"], new)
 
+    def test_home_itself_is_swept_for_checkpoints_and_nothing_else(self):
+        ck, bak, deep = self.make("_20260101-home-a1.claude.md"), self.make(".zshrc.bak-20260101"), self.make("Notes/_20260101-n.claude.md")
+        self.assertEqual(self.run_tool().returncode, 0)
+        self.assertFalse(ck.exists())
+        self.assertTrue(bak.exists() and deep.exists())
+
     def test_a_record_naming_the_latest_link_follows_the_file(self):
         ck = self.make("Code/app/_20260101-old-a1.claude.md")
         link = self.proj / "_checkpoint.claude.md"

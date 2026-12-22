@@ -6,7 +6,8 @@
 set -uo pipefail
 
 CONF="$HOME/.claude/statusline.conf"
-BAK_DIR="$HOME/.claude"
+BAK_DIR="$HOME/.claude/backups/statusline"
+mkdir -p "$BAK_DIR"
 BAK1="${BAK_DIR}/bak_1_statusline.conf"
 BAK2="${BAK_DIR}/bak_2_statusline.conf"
 REASON="${1:-manual}"
