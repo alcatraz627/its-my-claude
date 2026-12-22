@@ -9,13 +9,14 @@ triggers:
   - phrase:"system crashed"
   - phrase:"mac is slow"
   - phrase:"who killed"
+  - phrase:"my server died"
   - phrase:"get my sessions back"
 related:
   - features/dev-servers.md
   - features/local-models.md
 tier: 2
 category: features
-updated: 2026-10-10
+updated: 2026-12-22
 stale_after_days: 180
 ---
 
@@ -44,6 +45,17 @@ machine-wide sibling of two narrower guards that still run: `dev-guard.mjs`
    reboot ──► first daemon tick moves sessions.json ──► last-boot.json
    zrecover restore --open ──► one Ghostty window per session: claude --resume
 ```
+
+## Something of yours vanished?
+
+```
+~/Applications/sys-monitor.app/Contents/MacOS/sys-monitor --why <pid|name|:port>   # add --json to parse it
+```
+
+Says whether zrecover stopped or slowed it, the limit it met, what else was busy, whether it
+crashed or still runs, and the `zrecover allow` line that gives it room next time. Exit 1: nothing
+known in 7 days. Run it before debugging a dead dev server. The owner sees the same in
+sys-monitor's Safeguard list and edits the limits in its Settings > Safeguard.
 
 ## The reaper
 

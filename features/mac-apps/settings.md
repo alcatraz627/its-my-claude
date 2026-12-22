@@ -48,12 +48,20 @@ it. Working code: `~/Code/Claude/sys-monitor/Sources/sys-monitor/Settings/`, ver
 | Sidebar foot | Appearance (System, Light, Dark) as three icons; size as three letters A | `SettingsView.swift` (`foot`, `SizePicker`), `UI/TintTabs.swift` |
 | Preview above the controls | The thing the page changes, on the app's own data, answering at once | `Previews.swift` |
 
+A setting that shows in two places uses the same control in both: size and appearance on the
+General page are the ones from the foot, not a second style.
+
+A page that edits another tool's policy (sys-monitor's `SafeguardPage.swift` for zrecover)
+collects changes and hands them over with Apply, asks first only when they allow more, and keeps
+no copy of the values.
+
 Sidebar rows are coloured tiles with white symbols, one colour a page (`SidebarRow`).
 
 ## About page
 
 - **Release notes come from the changelog**, copied into the bundle by the build and parsed
-  (`ReleaseNotes.parse`). Never a second list. Leave out "Unreleased". The newest is open,
+  (`ReleaseNotes.parse`). Never a second list. Leave out "Unreleased", or show it as "This build" where the
+  owner runs builds ahead of the last release (Switchboard does). The newest is open,
   the installed one is marked.
 - **Places are the ones that exist.** Filter by `fileExists`; a row for a missing file is a
   broken promise.
@@ -109,7 +117,7 @@ none.
 
 | Kind of control | Preview |
 |---|---|
-| What is shown, its order or style | The real drawing code, on live data, dark and light |
+| What is shown, its order or style | The real drawing code, on live data, dark and light. Something that is always dark in the app stays dark in a light window |
 | A panel's options | The panel in miniature. Say which parts are examples |
 | A limit or a threshold | The limit drawn over the past day, with how often it would have fired |
 | A speed or an interval | The moments on a line, crossed by a marker in real time |
