@@ -15,6 +15,15 @@
       "files": "(^|/)[^/.]+$|\\.(sh|bash|zsh|py|js|mjs|cjs|ts|go|rs|rb|swift)$"
     },
     {
+      "id": "tools",
+      "also": ["ztools", "z-tools"],
+      "hears": ["\\bz-?tools?\\b", "\\bzcmd\\b", "\\bis there an? (tool|command|script)\\b", "\\b(new|another) (cli|command[- ]line|terminal) tool\\b", "\\bwhich (tool|command)\\b"],
+      "read": [{"path": "conventions/cli-tui-standard.md", "say": "conventions/cli-tui-standard.md, \"Find, extend or add a tool\""}],
+      "reuse": [{"say": "zcmd how \"WHAT YOU WANT\" (which of the owner's commands does it)"}],
+      "check": [{"say": "zcmd doctor, and the job is in jobs.tsv so zcmd how finds it", "ran": "zcmd\\s+doctor"}],
+      "files": "(^|/)zcmd/"
+    },
+    {
       "id": "pr",
       "also": ["pull-request"],
       "hears": ["\\b(pr|pull request)s?\\b[^.\\n]{0,25}\\b(titles?|desc\\w*|body)\\b", "\\btitles?\\b[^.\\n]{0,25}\\b(prs?|pull requests?)\\b"],

@@ -56,6 +56,33 @@ family checks, 21 inbox tests and 22 look tests, and `zterminal look` still
 exited with "could not start", because the family's own unknown-flag guard
 refused the tool's hidden `--__rows` verb (audit report linked at the end).
 
+## Find, extend or add a tool
+
+The tools stay separate, and `zcmd how` is the one way in. It takes plain words
+("who owns this port") and names the command, or the closest ones. `--json` for
+scripts.
+
+Before writing a script for the owner, or a third throwaway script for the same job:
+
+1. Run `zcmd how "THE JOB"`. If a command does it, use it, and say its name in the
+   reply so the owner learns it.
+2. If one nearly does it, extend that one.
+3. If none does, a new one may be worth it.
+
+| Extend a tool when | Add a new one when |
+|---|---|
+| It already owns the thing: files are `zfind`, cards are `zdesk`, processes are `zap`, reminders are `zterminal inbox` | No tool owns the thing |
+| The new part is a verb or a flag on it | Its job fits one sentence with no "and" |
+| The help still fits its 40 lines | The job came up three times, or the owner asked |
+
+**Suggest, never build unasked.** One line at the end of the reply, with the command
+as it would be typed and what it would replace: "Third script this week for duplicate
+files. `zfind dupes` would do it. Want it?" Suggest a job once; with no answer, file it
+with `propose.sh add` and drop it. A one-off job gets no suggestion.
+
+A new or extended command gets a row in `zcmd/jobs.tsv` with three or four ways a
+person would ask for it. Without the row, `zcmd how` cannot find it.
+
 ## 1. Identity and help
 
 Every tool answers `-h`, `--help` and `help` with the same text and exit 0.

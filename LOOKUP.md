@@ -226,7 +226,7 @@
 
 ## Personal CLIs (`zcmd` registry)
 
-Personal command-line tools live in the `zcmd` registry (`~/Code/Claude/its-my-config/shell/zcmd/`, symlinked into `~/.local/bin/`). Discover with `zcmd list` / `zcmd kit`; manage with `zcmd add|rm|edit` (it refuses names that shadow a system binary).
+Personal command-line tools live in the `zcmd` registry (`~/Code/Claude/its-my-config/shell/zcmd/`, symlinked into `~/.local/bin/`). **Start with `zcmd how "WHAT YOU WANT"`:** it names the command for a job across every z-tool, plus `lm` and `claude-ipc`. Browse with `zcmd list` / `zcmd kit`; whether to extend a tool or add one: `conventions/cli-tui-standard.md`, "Find, extend or add a tool"; manage with `zcmd add|rm|edit` (it refuses names that shadow a system binary).
 
 | Command | Brief | Use when... |
 |---------|-------|-------------|
