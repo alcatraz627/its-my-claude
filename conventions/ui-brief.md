@@ -77,6 +77,7 @@ Each rule was missed on a page that passed every check, and each check is one yo
 | Words fit their control at every width, and wrap rather than clip | `scrollWidth > clientWidth` is empty for every control at 1440, 1024, 820 and 390 |
 | Data is written for people. Agent bookkeeping ("retro-claim of orphan vite fleet"), raw ids and reasons shown as descriptions do not reach the screen unedited | Read the page with real data, not a fixture you wrote |
 | Rare facts stay out of the way, and one fact shows once | Machine-wide facts show once, at the top |
+| Keys, search, opening and closing work as in every other app here: `conventions/shared-keys.md` | Run the four checks at the end of that file |
 | Keyboard use keeps your place. An action must not drop focus, and every row can be reached | Press the action's key, then the next key, and see that it still works |
 | A row that opens or selects is clickable across its whole width, not through a small label at its edge | Click the middle of the row, then its far end: both do the thing |
 | Sections open on their own. Opening one card never closes another unless the page is a true one-at-a-time stepper | Open two cards: both stay open |

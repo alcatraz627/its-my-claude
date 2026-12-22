@@ -8,11 +8,12 @@ triggers:
   - phrase:"keyboard-only"
   - phrase:"command palette"
 related:
+  - conventions/shared-keys.md
   - features/mac-apps/README.md
   - features/mac-apps/kit.md
 tier: 3
 category: features
-updated: 2026-12-11
+updated: 2026-12-22
 stale_after_days: 120
 ---
 
@@ -28,20 +29,21 @@ rulings: `~/Code/Claude/switchboard-mac/docs/plans/20261010-keyboard-convention.
 
 ## The shared key set
 
-These are the defaults every app starts from. An app may override one for a
-reason it records; Switchboard's overrides are listed after the table.
+The keys every app shares, Mac or web, are in `conventions/shared-keys.md`: find,
+open, close, settings, views, size, send and the rest. Read that first. A Mac app
+adds these, and may override one for a reason it records; Switchboard's overrides
+are listed after the table.
 
 | Group | Keys |
 |---|---|
-| App | ⌘Q quit, ⌘W close window, ⌘, settings, ⌘R refresh, ⌘H hide, ⌘M minimize |
-| Find | ⌘F (and ⌘L) find in this view, ⌘G and ⇧⌘G next and previous match |
-| Size | ⌘+ or ⌘= bigger, ⌘− smaller, ⌘0 default. The list keeps its place and typed words stay. Reference: Switchboard `Sources/SizeKeys.swift` |
-| Palette | ⌘K every action and place, each row showing its key; ⇧⌘P opens the same palette |
-| Keys here | ⌘/ or `?` opens the palette filtered to keys that work here; hold ⌘ about a second to see them on screen |
-| Pages and tabs | ⌘1 to ⌘9 top-level page, ⌃Tab and ⌃⇧Tab next and previous tab, ⌘⌥← and ⌘⌥→ the same |
-| History | ⌘[ and ⌘] back and forward, where a view has history |
-| Lists | ↑↓ (or j and k) rows, ← and → collapse and expand (or go up and down a depth), Return the row's main action, Space toggle or preview, ⌘C copy the row |
-| Escape | Clears the search first, then goes up one depth, then closes. Closing returns the keyboard to the app that had it |
+| App | ⌘Q quit, ⌘W close window, ⌘R refresh, ⌘H hide, ⌘M minimize |
+| Find | ⌘L also finds, ⌘G and ⇧⌘G next and previous match |
+| Size | The list keeps its place and typed words stay. Reference: Switchboard `Sources/SizeKeys.swift` |
+| Palette | ⌘K lists every action and place, each row showing its key; ⇧⌘P opens the same palette |
+| Keys here | ⌘/ shows the keys that work here; hold ⌘ about a second to see them on screen |
+| Tabs | ⌃Tab and ⌃⇧Tab next and previous tab, ⌘⌥← and ⌘⌥→ the same |
+| Lists | ← and → collapse and expand (or go up and down a depth), Space toggle or preview, ⌘C copy the row |
+| Escape | Closing the last depth returns the keyboard to the app that had it |
 
 Rules from the owner's Switchboard rulings (2026-10-10), applied to every app:
 
