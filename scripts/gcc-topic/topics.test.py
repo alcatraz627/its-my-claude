@@ -47,12 +47,16 @@ for text, want in (("add a cache clear command, gcc cli best practices", ["cli"]
                    ("cli tool + html dashboard + gcc best practices for both cli tool and html dashboard", ["cli", "page"]),
                    ("gcc::tui please", ["cli"]),
                    ("rewrite this readme, follow the gcc writing guidelines", ["writing"]),
-                   ("the gemini models can audit it. first read up on them in gcc", ["models"])):
+                   ("the gemini models can audit it. first read up on them in gcc", ["models"]),
+                   ("add a --json flag to the gcc cli, follow best practices", ["cli"]),
+                   ("what does the gcc say about cli help text?", ["cli"]),
+                   ("do we have anything in gcc for animations?", ["motion"])):
     expect("hears %s in: %s" % ("+".join(want), text[:44]), topics(text) == want)
 
 for text in ("commit and push gcc once done", "gcc-gh status 12, then use the cli", "for the gcc gh guidance, fix the cli",
              "/gcc-proposal check the cli rules", "check how other systems in gcc do this", "std::vector rules for the ui",
-             "read the gcc docs and rules before writing anything",
+             "read the gcc docs and rules before writing anything", "dont use gcc guidance for this html mock",
+             "brew says use gcc 14, the cli will not build",
              "gcc::rules", "follow the cli best practices", "compile the cli using gcc", "write down the cli rules in gcc",
              "<pasted_content id=1>follow gcc cli best practices</pasted_content id=1> what is this?",
              "follow gcc cli best practices " + "log line " * 500):

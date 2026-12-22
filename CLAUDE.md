@@ -117,7 +117,7 @@ Each of these activates most sessions. The summary is load-bearing, and the sub-
 
 ## On-demand pointers (Tier 2)
 
-Every file under `features/` and `conventions/` carries frontmatter with `brief` and prefixed `triggers:` (`tool:` `topic:` `phrase:` `skill:` `mcp:`). `~/.claude/LOOKUP.md` is the address book, and `FOLDERS.md` is the per-folder map. Load a file when the task matches its triggers. Two that bite often: `features/dev-servers.md` (port policy; launches without a proper port are blocked) and `conventions/pages.md` (which surface to show something on, and the shared kit and check every HTML page uses).
+Every file under `features/` and `conventions/` carries frontmatter with `brief` and prefixed `triggers:` (`tool:` `topic:` `phrase:` `skill:` `mcp:`). `~/.claude/LOOKUP.md` is the address book, and `FOLDERS.md` is the per-folder map. Load a file when the task matches its triggers. When a card, a brief or a peer's mail names a kind of work (`gcc::cli`, "gcc page rules"), run `gcc-topic cli` first; `gcc-topic` lists them. Two that bite often: `features/dev-servers.md` (port policy; launches without a proper port are blocked) and `conventions/pages.md` (which surface to show something on, and the shared kit and check every HTML page uses).
 
 ---
 

@@ -9,7 +9,7 @@
       "extra": {"label": "screen", "path": "conventions/tui-handbook.md", "say": "conventions/tui-handbook.md (only if it draws one)"},
       "reuse": [{"path": "scripts/tui/list.sh", "say": "scripts/tui/ (list: bash ~/.claude/scripts/tui/list.sh)"}],
       "check": [
-        {"path": "scripts/tui/lint.py", "say": "python3 ~/.claude/scripts/tui/lint.py FILES", "ran": "python3?\\s+\\S*tui/lint\\.py"},
+        {"path": "scripts/tui/lint.py", "say": "python3 ~/.claude/scripts/tui/lint.py FILES", "ran": "tui/lint\\.py\\b"},
         {"path": "scripts/tui/smoke.sh", "say": "bash ~/.claude/scripts/tui/smoke.sh -- TOOL", "ran": "tui/smoke\\.sh\\b[^\\n|;&]*\\s--\\s"}
       ],
       "files": "(^|/)[^/.]+$|\\.(sh|bash|zsh|py|js|mjs|cjs|ts|go|rs|rb|swift)$"
@@ -28,7 +28,7 @@
       "hears": ["\\bui\\b", "\\b(web|visual|screen|page) design\\b", "\\bdesign (system|language|guid\\w+)\\b", "\\bsettings (modal|window|page|screen)\\b"],
       "read": [{"path": "conventions/ui-brief.md"}, {"path": "conventions/visual-design.md"}],
       "reuse": [{"say": "the product's own parts first"}],
-      "check": [{"say": "read a picture of it, dark and light", "ran": "^Read .*\\.(png|jpe?g|webp)\\b|^\\S*screenshot|\\b(lm|claude)[ -](gemini )?see\\b"}, {"say": "lm see page URL (a web page: text cut, overlapping or misplaced)"}],
+      "check": [{"say": "read a picture of it, dark and light", "ran": "^Read .*\\.(png|jpe?g|webp)\\b|^\\S*screenshot|\"action\": \"screenshot|\\b(lm|claude)[ -](gemini )?see\\b"}, {"say": "lm see page URL (a web page: text cut, overlapping or misplaced)"}],
       "files": "\\.(html?|css|scss|jsx?|tsx?|vue|svelte|swift|kt)$"
     },
     {
@@ -37,7 +37,7 @@
       "hears": ["\\bvariants?\\b", "\\bide[ao]t(\\w*on|es?)\\b"],
       "read": [{"path": "conventions/ui-variant-ideation.md"}, {"path": "conventions/ui-exemplars.md"}],
       "reuse": [{"path": "skills/mock-app/SKILL.md", "say": "/mock-app"}],
-      "check": [{"say": "read a picture of every variant", "ran": "^Read .*\\.(png|jpe?g|webp)\\b|^\\S*screenshot|\\b(lm|claude)[ -](gemini )?see\\b"}],
+      "check": [{"say": "read a picture of every variant", "ran": "^Read .*\\.(png|jpe?g|webp)\\b|^\\S*screenshot|\"action\": \"screenshot|\\b(lm|claude)[ -](gemini )?see\\b"}],
       "files": "\\.(html?|css|scss|jsx?|tsx?|vue|svelte|swift|kt|svg)$"
     },
     {
@@ -64,7 +64,7 @@
       "hears": ["\\bhtml\\b", "\\bdashboards?\\b"],
       "read": [{"path": "conventions/pages.md"}],
       "reuse": [{"path": "scripts/pages/pagekit.py", "say": "scripts/pages/ (the page kit)"}],
-      "check": [{"path": "scripts/pages/check_page.py", "say": "uv run --with playwright python3 ~/.claude/scripts/pages/check_page.py PAGE --out DIR", "ran": "python3?\\s+\\S*check_page\\.py"}],
+      "check": [{"path": "scripts/pages/check_page.py", "say": "uv run --with playwright python3 ~/.claude/scripts/pages/check_page.py PAGE --out DIR", "ran": "check_page\\.py\\b"}],
       "files": "\\.(html?|css|js|py)$"
     },
     {
@@ -83,7 +83,7 @@
       "extra": {"label": "screens", "path": "conventions/language-quality.md", "say": "conventions/language-quality.md (words on a screen)"},
       "reuse": [{"path": "skills/write-docs/SKILL.md", "say": "/write-docs"}, {"path": "conventions/report-writing.md"}],
       "check": [{"path": "scripts/style/prose-lint.py", "say": "python3 ~/.claude/scripts/style/prose-lint.py FILES", "ran": "prose-lint\\.py"}],
-      "files": "\\.(mdx?|txt|html?)$"
+      "files": "^(?!.*(\\.claude\\.md|runtime-notes\\.md)$)(?!.*/memory/).*\\.(mdx?|txt|html?)$"
     },
     {
       "id": "models",

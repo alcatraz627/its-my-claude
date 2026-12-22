@@ -59,7 +59,7 @@ class Note(unittest.TestCase):
         self.assertEqual(self.ledger(), ["hint", "note", "skipped"])
 
     def test_a_check_that_ran_keeps_it_quiet(self):
-        for command in (SMOKE, "python3 /Users/x/.claude/scripts/tui/lint.py mytool"):
+        for command in (SMOKE, "python3 /Users/x/.claude/scripts/tui/lint.py mytool", "bash ~/.claude/scripts/tui/smoke.sh --keys '|' -- mytool"):
             with self.subTest(command):
                 self.setUp()
                 self.did(EDIT, bash(command))
@@ -93,8 +93,34 @@ class Note(unittest.TestCase):
         self.assertEqual(self.stop(), "")
         self.did(EDIT)
         self.assertEqual(self.stop(session="other"), "")
-        self.assertEqual(self.stop(background_tasks=[{"status": "running", "command": "make"}]), "")
-        self.assertIn("gcc::cli", self.stop())
+        self.assertIn("gcc::cli", self.stop(background_tasks=[{"status": "running", "command": "gcc-gh watch 12"}]))   # a watch can run all day
+
+    def test_a_check_from_before_the_change_does_not_count(self):
+        self.did(bash(SMOKE), EDIT)
+        self.assertIn("smoke.sh", self.stop())
+
+    def test_naming_a_check_is_not_running_it(self):
+        lint = "python3 ~/.claude/scripts/tui/lint.py mytool"
+        self.did(EDIT, ("TaskCreate", {"subject": lint}), ("Agent", {"prompt": SMOKE}), bash("echo " + lint), bash("git commit -m 'ran %s'" % lint))
+        self.assertIn("lint.py", self.stop())
+
+    def test_a_topic_named_after_the_change_is_not_owed_a_check(self):
+        self.did(EDIT, at="2000-01-01T00:00:00.000Z")
+        self.ask("gcc html guidelines")
+        self.did(bash(SMOKE))
+        self.assertEqual(self.stop(), "")
+
+    def test_a_picture_read_after_the_change_checks_a_screen(self):
+        self.ask("gcc ui guidelines")
+        self.did(("Edit", {"file_path": "/repo/a.css"}), ("mcp__claude-in-chrome__computer", {"action": "screenshot"}))
+        self.assertEqual(self.stop(), "")
+
+    def test_the_sessions_own_notes_are_not_writing(self):
+        self.ask("gcc writing rules")
+        self.did(("Write", {"file_path": "/repo/_x.claude.md"}), ("Edit", {"file_path": "/r/skills/runtime-notes.md"}))
+        self.assertEqual(self.stop(), "")
+        self.did(("Write", {"file_path": "/repo/README.md"}))
+        self.assertIn("gcc::writing", self.stop())
 
     def test_only_topics_with_a_check_it_can_see(self):
         self.ask("gcc guidance on planning")

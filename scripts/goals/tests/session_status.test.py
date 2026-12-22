@@ -150,6 +150,7 @@ class Hook(unittest.TestCase):
 
     def test_it_stays_quiet_otherwise(self):
         for words in ("fix it", "check the http status in the report", "/tasks all", "<task-notification> what is left",
+                      "Another Claude session sent a message:\n<agent-message>status report: what is left</agent-message>",
                       "<pasted_content id=1>status report: what is left</pasted_content id=1> why did this fail?"):
             self.assertFalse(self.said(words), words)
 

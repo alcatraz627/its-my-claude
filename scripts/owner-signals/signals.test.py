@@ -46,11 +46,12 @@ for words in ("fix it", "- one\n- two\n- three", "improve the performance of the
     expect("quiet on: %s" % words[:44].replace("\n", " "), heard(words) == ["none"])
 
 # Saving something in the gcc: say where it goes and which index lists it. A question about the gcc is not a save.
-for words in ("note this in gcc", "rule for this project + rule in gcc", "put it in the gcc animation guide as well",
+for words in ("note this in gcc", "rule for this project + rule in gcc", "put it in the gcc animation guide as well", "add this to the gcc cli guide",
               "ensure both tools are documented in gcc before that", "also update gcc with references to these tools"):
     expect("a save is heard: %s" % words[:40], run(["check", words]) == "save-in-gcc")
 for words in ("commit and push gcc", "how is this documented in gcc?", "check the ui guidance in gcc", "add it to the gcc proposal",
-              "did you use the updated title guidance in gcc", "note it in gcc-work", "/gcc-proposal write it in gcc"):
+              "did you use the updated title guidance in gcc", "note it in gcc-work", "/gcc-proposal write it in gcc",
+              "add a --json flag to the gcc cli, follow best practices"):
     expect("not a save: %s" % words[:40], run(["check", words]) == "none")
 save = run(["match"], "note this in gcc", sid="sess-save")
 expect("the save line names the placement guide and the index", "PLACEMENT.md" in save and "LOOKUP.md" in save)

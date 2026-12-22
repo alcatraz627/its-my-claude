@@ -55,10 +55,10 @@ agent stops ─► stop-arbiter.py ─► hooks/gcc-topic-stop.py ◄───�
 
 | Rule | Detail |
 |---|---|
-| Fires on | "gcc" as its own word, near a guide word (guidance, best practices, rules) or an asking word (check, consult, look up), with a topic in the same clause or the one before |
-| Never fires on | `gcc-gh`, `gcc-work`, `gcc-mods`, `/gcc-proposal`; pasted blocks; messages over 3,500 characters unless they spell `gcc::cli`; talk of compiling; a request to save something |
+| Fires on | "gcc" as its own word, near a guide word (guidance, best practices, rules) or an asking word (check, consult, look up), with a topic in the same clause or the one before. A topic in the next sentence stays silent: over a month of real messages that rule caught nothing right and one thing wrong |
+| Never fires on | `gcc-gh`, `gcc-work`, `gcc-mods`, `/gcc-proposal`; pasted blocks; messages over 3,500 characters unless they spell `gcc::cli`; talk of compiling; "don't use"; a request to save something, unless it spells `gcc::cli` |
 | Size | five lines at most, three topics at most; two or more topics get one line each |
-| End note | once per topic per session, as Stop `additionalContext`: never a block, never a question for the owner. Skipped while background work runs |
+| End note | once per topic per session, as Stop `additionalContext`: never a block, never a question for the owner. Only a check run after the first change counts, and only when it ran: its name in a brief, a task or an `echo` does not |
 | Counts as a change | an edit tool, or a shell redirect, `tee`, `sed -i`, `cp` or `mv`, on a file the topic's `files` pattern matches, outside temp folders |
 | Blind to | edits and checks made by a sub-agent, and files changed by a script the agent ran |
 | Can misfire | when the topic's work is queued for later and the agent changes other code first. That spends the topic's one note |

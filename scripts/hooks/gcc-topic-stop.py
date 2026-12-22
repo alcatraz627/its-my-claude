@@ -25,11 +25,15 @@ import topics as gcc  # noqa: E402
 EDITS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 SCRATCH = re.compile(r"^(/private)?/tmp/|^/var/folders/|^/dev/|/scratchpad/")
 NOT_CODE = r"^(?!.*\.(md|txt|jsonl?|log|png|jpe?g|csv)$)"
+# Commands that only look at, move or mention a check, so its name in them is not a run.
+LOOKS = {"rg", "grep", "ls", "cat", "bat", "sed", "head", "tail", "less", "wc", "diff", "find", "fd", "stat", "open", "echo", "printf",
+         "git", "gh", "gcc-topic", "claude-ipc", "cp", "mv", "trash", "touch", "chmod"}
+QUOTED = re.compile(r"'[^']*[\s|;&][^']*'|\"[^\"]*[\s|;&][^\"]*\"")   # words in quotes, but not a quoted path
 HEREDOC = re.compile(r"<<-?\s*['\"]?(\w+)['\"]?([^\n]*)\n.*?\n\s*\1\b", re.S)
 
 
 def calls_since(transcript, since):
-    """Every tool call the agent made after the row was handed over, as (tool, its main argument)."""
+    """Every tool call the agent made after the first row was handed over, as (when, tool, its main argument)."""
     out = []
     with open(transcript, errors="replace") as f:
         for line in f:
@@ -44,7 +48,7 @@ def calls_since(transcript, since):
             for b in (row.get("message") or {}).get("content") or []:
                 if isinstance(b, dict) and b.get("type") == "tool_use":
                     a = b.get("input") or {}
-                    out.append((b.get("name") or "", a.get("command") or a.get("file_path") or a.get("notebook_path") or json.dumps(a)))
+                    out.append((row["timestamp"], b.get("name") or "", a.get("command") or a.get("file_path") or a.get("notebook_path") or json.dumps(a)))
     return out
 
 
@@ -63,6 +67,14 @@ def written(tool, arg):
     return [p for p in paths if "/" in p or "." in p]   # a bare word after ">" is prose far more often than a file
 
 
+def ran(tool, arg):
+    """What a call did that could be a check: a command it ran, a file it read, a browser action."""
+    if tool == "Bash":
+        parts = re.split(r"[\n;|&]+", QUOTED.sub(" ", HEREDOC.sub(r"\2", arg)))
+        return ["Bash " + p.strip() for p in parts if p.split() and p.split()[0] not in LOOKS]
+    return ["%s %s" % (tool, arg)] if tool == "Read" or tool.startswith("mcp__") else []
+
+
 def record(sid, flag, *more):
     subprocess.run(["bash", os.path.join(HOME, ".claude/scripts/hooks/warn-log.sh"), "--hook", "gcc-topic-stop", flag, *more],
                    capture_output=True, env=dict(os.environ, CLAUDE_SESSION_ID=sid))
@@ -71,20 +83,24 @@ def record(sid, flag, *more):
 def main():
     inp = json.load(sys.stdin)
     sid = inp.get("session_id") or ""
-    if not sid or os.path.exists(gcc.MUTE) or not hookpop.should_run(sid=sid) or hookpop.background_live(inp):
+    if not sid or os.path.exists(gcc.MUTE) or not hookpop.should_run(sid=sid):
         return
     state = gcc.read_state(sid)
     waiting = {t["id"]: t for t in gcc.load() if (state.get(t["id"]) or {}).get("status") in ("open", "noted")}
     if not waiting:
         return
     calls = calls_since(inp["transcript_path"], min(state[i]["at"] for i in waiting))
-    texts = ["%s %s" % c for c in calls]
-    changed = [p for c in calls for p in written(*c) if not SCRATCH.search(p)]
     notes, before = [], json.dumps(state)
     for name, topic in waiting.items():
         mine = state[name]
         signs = [c["ran"] for c in topic["check"] if c.get("ran")]
-        if any(re.search(s, t) for s in signs for t in texts):
+        since = [c[1:] for c in calls if c[0] >= mine["at"]]
+        kind = topic.get("files") or NOT_CODE
+        first = next((i for i, c in enumerate(since) if any(re.search(kind, p) and not SCRATCH.search(p) for p in written(*c))), None)
+        if first is None:
+            continue   # nothing changed yet, so nothing is checked yet either
+        # A check from before the change says nothing about it.
+        if any(re.search(s, t) for s in signs for c in since[first:] for t in ran(*c)):
             if mine["status"] == "noted":
                 record(sid, "--heed-of", "gcc-topic-stop:" + sid[:8], "--heeded", "true")
             mine["status"] = "ran"
@@ -93,7 +109,7 @@ def main():
             record(sid, "--heed-of", "gcc-topic-stop:" + sid[:8], "--heeded", "false")
             mine["status"] = "skipped"
             gcc.log(sid, "skipped", [name])
-        elif signs and not inp.get("stop_hook_active") and any(re.search(topic.get("files") or NOT_CODE, p) for p in changed):
+        elif signs and not inp.get("stop_hook_active"):
             mine["status"] = "noted"
             notes.append(topic)
     if json.dumps(state) != before:

@@ -20,16 +20,11 @@ PROMPT=$(printf '%s' "$INPUT" | jq -r '.prompt // .user_prompt // .message // em
 SID=$(printf '%s' "$INPUT" | jq -r '.session_id // empty' 2>/dev/null)
 [ -n "$PROMPT" ] || exit 0
 
-# Never fire on machine traffic. A task-notification or a system reminder is not
-# the owner asking for anything.
-case "$PROMPT" in
-  '<task-notification'*|'[SYSTEM'*|'Caveat:'*|'<local-command'*) exit 0 ;;
-  # A cron wake or heartbeat is the lane talking to itself. 12 of the first 24
-  # reaction rows were wake prompts, each flagged "again" by their own repeated
-  # text, and the owner's real next words after the render were never counted
-  # (2026-09-08). The render marker is left in place so his prompt still is.
-  'Wake check'*|'Heartbeat'*) exit 0 ;;
-esac
+# Only the owner asks. A peer's mail or a sub-agent's report can say "what is left" too,
+# and the marker below stays in place so the owner's own next words are the ones counted.
+. "$HOME/.claude/scripts/hooks/hook-common.sh"
+hook_is_automated_prompt "$PROMPT" && exit 0
+case "$PROMPT" in 'Wake check'*|'Heartbeat'*) exit 0 ;; esac
 
 SID8="${SID:0:8}"
 STATE="/tmp/claude-task-table-${SID8:-unknown}"

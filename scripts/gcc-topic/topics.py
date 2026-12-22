@@ -31,9 +31,9 @@ MAX_LINES, MAX_TOPICS, MAX_PROMPT = 5, 3, 3500
 # "gcc" as a word of its own. The tools and sessions named gcc-something are not it, however they are spelled.
 GCC = r"(?<![\w/.=-])(?:gcc(?:::|\b)(?![-/]\w)(?!\s+(?:gh|work|mods|hub|topic|proposals?|chat)\b)(?!\s+-)|std::claude\b)"
 GUIDE = r"\b(?:guid(?:ance|es?|elines?)|best pra\w+|rules?|ruling|way|standards?|properly|for (?:reference|similar|all|how|idea\w*|variants?)|with references)\b"
-ASK = r"\b(?:check|consult|follow|read|see how|look (?:at|into|up)|scour|(?:as )?per|apply|use|using|ask|other systems)\b"
-# Talking about the C compiler, not the owner's config.
-COMPILER = re.compile(r"\b(?:compil\w+|clang|g\+\+|linker|makefile|cflags)\b")
+ASK = r"\b(?:check|consult|follow|read|see how|look (?:at|into|up)|scour|(?:as )?per|apply|use|using|ask|other systems|says?|have any\w*|according to|refer)\b"
+# Talking about the C compiler, not the owner's config, or saying not to use the gcc.
+NOT_ASKED = re.compile(r"\b(?:compil\w+|clang|g\+\+|linker|makefile|cflags|brew|gcc[ @-]?\d+)\b|\b(?:don'?t|do not|without) (?:use|using|follow|check)\b")
 TAGGED = re.compile(r"<(system-reminder|pasted_content|task-notification|local-command-[a-z]+|command-[a-z]+|agent-message)[^>]*>.*?</\1[^>]*>", re.S)
 CLAUSE = re.compile(r"[\n;]|(?<=[.!?])\s|\s\+\s|\s->\s")
 
@@ -84,7 +84,7 @@ def matching(topics, text):
         return unique(found)
     saves, before = save_patterns(), ""
     for clause in CLAUSE.split(text):
-        if re.search(GCC, clause) and not COMPILER.search(clause) and not any(re.search(p, clause) for p in saves):
+        if re.search(GCC, clause) and not NOT_ASKED.search(clause) and not any(re.search(p, clause) for p in saves):
             if near(GUIDE, clause, 45) or near(ASK, clause, 25):
                 found += heard(topics, clause) or heard(topics, before)
         before = clause if clause.strip() else before

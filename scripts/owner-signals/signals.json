@@ -66,9 +66,9 @@
       "owner_ruling": "22 Dec: approved with the gcc topics proposal",
       "review_by": "2027-01-05",
       "match": [
-        "\\b(?:note|notes|tag|put|(?<!how is this )(?<!is this )(?<!is it )(?<!how is it )document(?:ed)?|write|writing(?!\\s+(?:instructions|guid))|add|codif\\w+|updat(?:e|ing)|improv(?:e|ing)|promot(?:e|ed)|keep|keeping|record|sav(?:e|ing)|standardi[sz]ed?)\\b(?:(?![.!?]\\s)(?!\\b(?:check|consult|follow|read|per|look|scour)\\b)[^\\n;]){0,90}?\\b(?:in|to|into)\\s+(?:the\\s+|our\\s+|my\\s+)?(?<![\\w/.=-])gcc(?:::|\\b)(?![-/]\\w)(?!\\s+(?:gh|work|mods|hub|topic|proposals?|chat)\\b)",
-        "\\brules?\\s+(?:in|into|to)\\s+(?:the\\s+)?(?<![\\w/.=-])gcc(?:::|\\b)(?![-/]\\w)(?!\\s+(?:gh|work|mods|hub|topic|proposals?|chat)\\b)",
-        "\\bupdate\\s+(?:the\\s+)?(?<![\\w/.=-])gcc(?:::|\\b)(?![-/]\\w)(?!\\s+(?:gh|work|mods|hub|topic|proposals?|chat)\\b)\\s+(?:with|to|so)\\b"
+        "\\b(?:note|notes|tag|put|(?<!how is this )(?<!is this )(?<!is it )(?<!how is it )document(?:ed)?|write|writing(?!\\s+(?:instructions|guid))|add|codif\\w+|updat(?:e|ing)|improv(?:e|ing)|promot(?:e|ed)|keep|keeping|record|sav(?:e|ing)|standardi[sz]ed?)\\b(?:(?![.!?]\\s)(?!\\b(?:check|consult|follow|read|per|look|scour)\\b)[^\\n;]){0,90}?\\b(?:in|to|into)\\s+(?:the\\s+|our\\s+|my\\s+)?(?<![\\w/.=-])gcc(?:::|\\b)(?![-/]\\w)(?!\\s+(?:gh|work|mods|hub|topic|proposals?|chat)\\b)(?!\\s+(?:cli|tui|dashboard)\\b(?!\\s+(?:guid|rule|standard|doc)))",
+        "\\brules?\\s+(?:in|into|to)\\s+(?:the\\s+)?(?<![\\w/.=-])gcc(?:::|\\b)(?![-/]\\w)(?!\\s+(?:gh|work|mods|hub|topic|proposals?|chat)\\b)(?!\\s+(?:cli|tui|dashboard)\\b(?!\\s+(?:guid|rule|standard|doc)))",
+        "\\bupdate\\s+(?:the\\s+)?(?<![\\w/.=-])gcc(?:::|\\b)(?![-/]\\w)(?!\\s+(?:gh|work|mods|hub|topic|proposals?|chat)\\b)(?!\\s+(?:cli|tui|dashboard)\\b(?!\\s+(?:guid|rule|standard|doc)))\\s+(?:with|to|so)\\b"
       ],
       "skip": [
         "^/gcc-proposal"
