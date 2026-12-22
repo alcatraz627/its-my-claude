@@ -101,6 +101,8 @@ It saves a screenshot of each theme. Read both before calling the page done (`ru
 
 It also prints `notes`, which never fail the run: today, a page that ignores the OS theme. Older pages not on the kit may show it until they move.
 
+**Zoom belongs to the browser.** At 200 percent nothing is cut off and the page does not scroll sideways: look once at half the usual window width, which lays out the same.
+
 ## Variant rounds
 
 When a whole page's look is open, run a metaphor variant round: `conventions/ui-variant-ideation.md` has the method. What differs for HTML:

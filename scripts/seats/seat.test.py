@@ -85,6 +85,20 @@ expect("the reviewer playbook is present", "findings ledger" in p)
 sid = p.split()[1].rstrip("]")
 expect("a record is written", os.path.exists(os.path.join(T, "seats", sid + ".json")))
 
+# With no --effort, the record says what will really run: the model's own saved level, else the general one.
+ENV["SEAT_SETTINGS"] = brief_file("settings.json", json.dumps({
+    "effortLevel": "low", "modelSettings": {"claude-sonnet-5-6": {"effortLevel": "high"}}}))
+for model, want in (("sonnet", "high"), ("haiku", "low")):
+    r = run_seat("compose", good, "--role", "reviewer", "--model", model, "--no-cold-read")
+    with open(os.path.join(T, "seats", r.stdout.split()[1].rstrip("]") + ".json")) as f:
+        expect("a %s seat with no --effort is recorded at %s" % (model, want), json.load(f).get("effort") == want)
+
+named = brief_file("topic.md", GOOD.replace("## Goal\n", "## Goal\nFollow gcc::cli for this. ", 1).replace(OUT, os.path.join(T, "topic-out.md")))
+r = run_seat("compose", named, "--role", "reviewer", "--model", "sonnet", "--no-cold-read")
+reads = r.stdout.split("# Sources you must read")[1].split("\n# ")[0] if "# Sources you must read" in r.stdout else ""
+expect("a brief that names gcc::cli lists that topic's guides to read",
+       "conventions/cli-tui-standard.md" in reads and "conventions/tui-handbook.md" in reads)
+
 r = run_seat("compose", good, "--role", "judge", "--model", "sonnet", "--no-cold-read")
 expect("a judge does not see the background", "What we already know" not in r.stdout and "pyte IndexError" not in r.stdout)
 r = run_seat("compose", good, "--role", "worker", "--model", "sonnet", "--no-cold-read")

@@ -35,6 +35,7 @@ reason it records; Switchboard's overrides are listed after the table.
 |---|---|
 | App | ⌘Q quit, ⌘W close window, ⌘, settings, ⌘R refresh, ⌘H hide, ⌘M minimize |
 | Find | ⌘F (and ⌘L) find in this view, ⌘G and ⇧⌘G next and previous match |
+| Size | ⌘+ or ⌘= bigger, ⌘− smaller, ⌘0 default. The list keeps its place and typed words stay. Reference: Switchboard `Sources/SizeKeys.swift` |
 | Palette | ⌘K every action and place, each row showing its key; ⇧⌘P opens the same palette |
 | Keys here | ⌘/ or `?` opens the palette filtered to keys that work here; hold ⌘ about a second to see them on screen |
 | Pages and tabs | ⌘1 to ⌘9 top-level page, ⌃Tab and ⌃⇧Tab next and previous tab, ⌘⌥← and ⌘⌥→ the same |

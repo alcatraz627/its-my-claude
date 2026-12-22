@@ -1,0 +1,97 @@
+{
+  "_doc": "Kinds of work the gcc has guides for. One entry per topic: the words that name it, what to read, what to reuse, what to run. Paths are from ~/.claude. Guide: ~/.claude/features/gcc-topic.md",
+  "topics": [
+    {
+      "id": "cli",
+      "also": ["tui", "terminal"],
+      "hears": ["\\b(cli|tui)s?\\b", "\\bterminal (ui|app|tool|screen)s?\\b", "\\bcommand[- ]line\\b"],
+      "read": [{"path": "conventions/cli-tui-standard.md"}, {"path": "conventions/cli-help-design.md"}],
+      "extra": {"label": "screen", "path": "conventions/tui-handbook.md", "say": "conventions/tui-handbook.md (only if it draws one)"},
+      "reuse": [{"path": "scripts/tui/list.sh", "say": "scripts/tui/ (list: bash ~/.claude/scripts/tui/list.sh)"}],
+      "check": [
+        {"path": "scripts/tui/lint.py", "say": "python3 ~/.claude/scripts/tui/lint.py FILES", "ran": "python3?\\s+\\S*tui/lint\\.py"},
+        {"path": "scripts/tui/smoke.sh", "say": "bash ~/.claude/scripts/tui/smoke.sh -- TOOL", "ran": "tui/smoke\\.sh\\b[^\\n|;&]*\\s--\\s"}
+      ],
+      "files": "(^|/)[^/.]+$|\\.(sh|bash|zsh|py|js|mjs|cjs|ts|go|rs|rb|swift)$"
+    },
+    {
+      "id": "pr",
+      "also": ["pull-request"],
+      "hears": ["\\b(pr|pull request)s?\\b[^.\\n]{0,25}\\b(titles?|desc\\w*|body)\\b", "\\btitles?\\b[^.\\n]{0,25}\\b(prs?|pull requests?)\\b"],
+      "read": [{"path": "rules/pr-nobot-noslack-codex-review.md"}, {"path": "features/gcc-gh.md"}],
+      "reuse": [{"path": "scripts/pr-title/pr-title.py", "say": "python3 ~/.claude/scripts/pr-title/pr-title.py -C CHECKOUT (writes the title)"}],
+      "check": [{"path": "scripts/gcc-gh/preflight.py", "say": "gcc-gh preflight", "ran": "gcc-gh\\s+preflight"}]
+    },
+    {
+      "id": "ui",
+      "also": ["design", "screen"],
+      "hears": ["\\bui\\b", "\\b(web|visual|screen|page) design\\b", "\\bdesign (system|language|guid\\w+)\\b", "\\bsettings (modal|window|page|screen)\\b"],
+      "read": [{"path": "conventions/ui-brief.md"}, {"path": "conventions/visual-design.md"}],
+      "reuse": [{"say": "the product's own parts first"}],
+      "check": [{"say": "read a picture of it, dark and light", "ran": "^Read .*\\.(png|jpe?g|webp)\\b|^\\S*screenshot|\\b(lm|claude)[ -](gemini )?see\\b"}],
+      "files": "\\.(html?|css|scss|jsx?|tsx?|vue|svelte|swift|kt)$"
+    },
+    {
+      "id": "variants",
+      "also": ["ideation", "options"],
+      "hears": ["\\bvariants?\\b", "\\bide[ao]t(\\w*on|es?)\\b"],
+      "read": [{"path": "conventions/ui-variant-ideation.md"}, {"path": "conventions/ui-exemplars.md"}],
+      "reuse": [{"path": "skills/mock-app/SKILL.md", "say": "/mock-app"}],
+      "check": [{"say": "read a picture of every variant", "ran": "^Read .*\\.(png|jpe?g|webp)\\b|^\\S*screenshot|\\b(lm|claude)[ -](gemini )?see\\b"}],
+      "files": "\\.(html?|css|scss|jsx?|tsx?|vue|svelte|swift|kt|svg)$"
+    },
+    {
+      "id": "motion",
+      "also": ["animation"],
+      "hears": ["\\banima\\w+", "\\bmotion\\b"],
+      "read": [{"path": "conventions/animation-guide.md"}, {"path": "features/mac-apps/motion.md", "say": "features/mac-apps/motion.md (Mac)"}],
+      "reuse": [{"path": "features/mac-apps/recipes.md"}],
+      "check": [{"path": "conventions/smoothness-testing.md", "say": "watch it move, not only a still (conventions/smoothness-testing.md)", "ran": "\\.(mov|mp4|webm|gif)\\b|screencast|gif_creator"}],
+      "files": "\\.(html?|css|scss|jsx?|tsx?|vue|svelte|swift|kt|svg)$"
+    },
+    {
+      "id": "mac",
+      "also": ["mac-app", "menubar"],
+      "hears": ["\\bmac ?(os)? ?apps?\\b", "\\bmenu ?bar\\b", "\\btop bar widget"],
+      "read": [{"path": "features/mac-apps/README.md"}, {"path": "features/mac-apps/verify.md"}],
+      "reuse": [{"path": "features/mac-apps/kit.md", "say": "ClaudeMacKit (features/mac-apps/kit.md)"}],
+      "check": [{"path": "scripts/standards/standards.py", "say": "python3 ~/.claude/scripts/standards/standards.py audit REPO", "ran": "standards\\.py\\s+(audit|all)\\b"}],
+      "files": "\\.(swift|plist)$"
+    },
+    {
+      "id": "page",
+      "also": ["html", "dashboard", "report"],
+      "hears": ["\\bhtml\\b", "\\bdashboards?\\b"],
+      "read": [{"path": "conventions/pages.md"}],
+      "reuse": [{"path": "scripts/pages/pagekit.py", "say": "scripts/pages/ (the page kit)"}],
+      "check": [{"path": "scripts/pages/check_page.py", "say": "uv run --with playwright python3 ~/.claude/scripts/pages/check_page.py PAGE --out DIR", "ran": "python3?\\s+\\S*check_page\\.py"}],
+      "files": "\\.(html?|css|js|py)$"
+    },
+    {
+      "id": "plan",
+      "also": ["spec", "analysis"],
+      "hears": ["\\bspecc?ing\\b", "\\bplanning\\b", "\\banalysis\\b"],
+      "read": [{"path": "skills/plan/SKILL.md", "say": "/plan"}],
+      "reuse": [{"path": "skills/build-change/SKILL.md", "say": "/build-change"}, {"path": "skills/defect-analysis/SKILL.md", "say": "/defect-analysis"}],
+      "check": [{"say": "each step of the plan names its check"}]
+    },
+    {
+      "id": "writing",
+      "also": ["docs", "prose"],
+      "hears": ["\\b(writing|doc(ument)?|prose|readme|copy) (style|voice|guid\\w+|rules?|standards?)\\b", "\\b(doc|docs|technical|report|copy)[- ]writing\\b", "\\b(prose|readmes?)\\b"],
+      "read": [{"path": "conventions/doc-writing.md"}, {"path": "rules/audience-aware-writing.md"}],
+      "extra": {"label": "screens", "path": "conventions/language-quality.md", "say": "conventions/language-quality.md (words on a screen)"},
+      "reuse": [{"path": "skills/write-docs/SKILL.md", "say": "/write-docs"}, {"path": "conventions/report-writing.md"}],
+      "check": [{"path": "scripts/style/prose-lint.py", "say": "python3 ~/.claude/scripts/style/prose-lint.py FILES", "ran": "prose-lint\\.py"}],
+      "files": "\\.(mdx?|txt|html?)$"
+    },
+    {
+      "id": "models",
+      "also": ["model"],
+      "hears": ["\\bgemini\\b", "\\b(which|what) models?\\b", "\\bmodel (mapping|usage|runs?|choice|routing)\\b"],
+      "read": [{"path": "rules/model-tier-routing.md"}, {"path": "~/Code/local-models/docs/model-notes.md"}],
+      "reuse": [{"path": "scripts/review-lane/review-lane.py", "say": "python3 ~/.claude/scripts/review-lane/review-lane.py pick"}],
+      "check": [{"say": "an off-lane run has its row in model-notes.md"}]
+    }
+  ]
+}

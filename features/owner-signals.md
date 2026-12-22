@@ -10,9 +10,10 @@ related:
   - features/hinter-pipeline.md
   - skills/callouts/SKILL.md
   - scripts/hooks/heed-writeback.sh
+  - features/gcc-topic.md
 tier: 2
 category: features
-updated: 2026-12-06
+updated: 2026-12-22
 stale_after_days: 90
 ---
 
@@ -36,8 +37,11 @@ The callouts gate would have held the release, but it only holds a concern recor
 | Signal | Fires on | Tells the agent | Heed counts when | Status |
 |---|---|---|---|---|
 | `concern-to-callout` | "so messy", "feels unfinished", "needs improvement", "ignored my callout" and similar | record it with `/callouts` | the agent calls the callouts skill | canary until the weekly review of 14 Dec |
+| `save-in-gcc` | "note this in gcc", "rule in gcc", "put it in the gcc animation guide" and similar | pick the home from `PLACEMENT.md`, add it to `LOOKUP.md`, reply with the path | not measured: no heed check fits a file edit | canary until 5 Jan 2027 |
 
 Replayed over the owner's 2,095 prompts from the 14 days before it shipped, it would have fired about 5 times on real concerns, and 6 times on automated text the pipeline already skips.
+
+`save-in-gcc` caught 17 of 17 saves in the month it was written from and 21 of 29 in 95 older messages held back from it. It fired wrongly on 6 of the 95 at first, and on 4 once "tagged" and "writing instructions" stopped counting as saves. `scripts/gcc-topic/topics.py` reads its patterns too, so a save never brings up a topic's guides: run both test files after changing them.
 
 ## How it works
 

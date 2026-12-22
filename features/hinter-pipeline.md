@@ -8,7 +8,7 @@ triggers:
 related: []
 tier: 2
 category: features
-updated: 2026-04-24
+updated: 2026-12-22
 stale_after_days: 90
 ---
 
@@ -23,6 +23,7 @@ User prompts pass through `~/.claude/scripts/hint-injector.sh` (UserPromptSubmit
 |--------|---------|---------|
 | `00-autocorrect.sh` | Detects typos via custom-terms whitelist + known-typo map | ~34ms |
 | `39-owner-signals.sh` | Owner words that mean "record this now", from one data table (`features/owner-signals.md`) | ~40ms |
+| `42-gcc-topic.sh` | "gcc" plus a kind of work brings up its guides, parts and checks, from one data table (`features/gcc-topic.md`) | ~10ms, ~50ms when the prompt says gcc |
 
 ## Autocorrect dictionaries (`~/.claude/assets/autocorrect/`)
 

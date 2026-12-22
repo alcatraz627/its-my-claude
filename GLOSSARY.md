@@ -19,7 +19,7 @@
 | Abbrev | Full form | Notes |
 |---|---|---|
 | **GCC** | Global Claude Config | The entire `~/.claude/` directory tree: all config, skills, scripts, memory, hooks, and assets that persist across projects and sessions |
-| **gcc::** | optional prefix | `gcc::<word>` is one of the 14 words in NAMESPACE.md with a prefix (`gcc::gates` = gates). Bare `gcc` (no `::`) = `~/.claude`. Old `std::claude::<label>` and `gcc::<label>` forms map to a word via NAMESPACE.md "Old labels". |
+| **gcc::** | optional prefix | `gcc::<topic>` (`gcc::cli`, `gcc::pr`, `gcc::ui`…) brings up that kind of work's guides, parts and checks, the same as saying "gcc cli best practices"; `gcc-topic` lists them (`features/gcc-topic.md`). Otherwise `gcc::<word>` is one of the 14 words in NAMESPACE.md with a prefix (`gcc::gates` = gates). Bare `gcc` (no `::`) = `~/.claude`. Old `std::claude::<label>` and `gcc::<label>` forms map to a word via NAMESPACE.md "Old labels". |
 | **WAL** | Write-Ahead Log | Append-only session journal (`.claude/wal.jsonl`). JSONL format since v2; legacy markdown `.claude/wal.md` still read by `/catchup` |
 | **MCP** | Model Context Protocol | Server protocol for extending Claude's tool access (databases, APIs, services). Config: `.mcp.json` (active) vs `mcp-catalog.json` (available) |
 | **TUI** | Terminal User Interface | Styled terminal output via `gum`. Source `gum-tui.sh`; never call raw `gum style` |

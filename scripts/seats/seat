@@ -51,6 +51,11 @@ import subprocess
 import sys
 import time
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), "usage"))
+import prices  # noqa: E402
+sys.path.insert(1, os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), "gcc-topic"))
+import topics as gcc_topics  # noqa: E402
+
 HOME = os.path.expanduser("~")
 CL = os.path.join(HOME, ".claude")
 SEATS = os.environ.get("SEATS_DIR", os.path.join(CL, "seats"))
@@ -205,6 +210,18 @@ def parse_sources(text):
         if s not in out:
             out.append(s)
     return out
+
+
+def topic_guides(text):
+    """The guides for each kind of work a brief names as gcc::cli, gcc::ui and so on. A seat never sees the
+    owner's prompt hints, so the guides go into its reading list instead."""
+    named = re.findall(r"(?<![\w/.-])(?:gcc|std::claude)::([a-z-]+)", text.lower())
+    if not named:
+        return []
+    table = gcc_topics.load()
+    found = gcc_topics.unique([t for t in (gcc_topics.find(table, w) for w in named) if t])
+    return [os.path.normpath(os.path.join(CL, os.path.expanduser(i["path"])))
+            for t in found for i in t["read"] + ([t["extra"]] if t.get("extra") else []) if i.get("path")]
 
 
 def source_kind(s):
@@ -646,6 +663,7 @@ def cmd_compose(a):
         s = s if s.startswith("git show ") else os.path.expanduser(s)
         if s not in sources:
             sources.append(s)
+    sources += [s for s in topic_guides("\n".join(b.values())) if s not in sources]
     if sources:
         b["Must read"] = "\n".join(sources)
     refusals = gate(b)
@@ -1254,13 +1272,27 @@ def cmd_weekly(a):
     return 0
 
 
+def effort_that_runs(model, provider="claude"):
+    """The effort a seat gets when nobody names one, so its record says what really runs: the owner's saved level
+    for that model, else their general one."""
+    if provider != "claude":
+        return "medium"
+    try:
+        with open(os.environ.get("SEAT_SETTINGS", os.path.expanduser("~/.claude/settings.json"))) as f:
+            s = json.load(f)
+    except (OSError, ValueError):
+        return "medium"
+    full = prices.NEWEST.get(model, model)
+    return ((s.get("modelSettings") or {}).get(full) or {}).get("effortLevel") or s.get("effortLevel") or "medium"
+
+
 def main(argv):
     p = argparse.ArgumentParser(prog="seat", description=__doc__.split("\n\n")[0])
     sub = p.add_subparsers(dest="cmd", required=True)
     t = sub.add_parser("template"); t.add_argument("--role")
     c = sub.add_parser("compose")
     c.add_argument("brief"); c.add_argument("--role", required=True); c.add_argument("--model", required=True)
-    c.add_argument("--persona"); c.add_argument("--effort", default="medium")
+    c.add_argument("--persona"); c.add_argument("--effort")
     c.add_argument("--provider", choices=["claude", "codex"] + list(OUTSIDE), default="claude")
     pk = sub.add_parser("pack"); pk.add_argument("id")
     rn = sub.add_parser("run"); rn.add_argument("id")
@@ -1279,7 +1311,7 @@ def main(argv):
     hd.add_argument("--must-read", action="append", metavar="SOURCE")
     hd.add_argument("--role", required=True); hd.add_argument("--model", required=True)
     hd.add_argument("--output", required=True); hd.add_argument("--goal", required=True)
-    hd.add_argument("--effort", default="medium"); hd.add_argument("--persona")
+    hd.add_argument("--effort"); hd.add_argument("--persona")
     sw = sub.add_parser("sweep"); sw.add_argument("--stale-hours", type=float, default=6)
     sw.add_argument("--quiet", action="store_true")
     l = sub.add_parser("land"); l.add_argument("id"); l.add_argument("--outcome", required=True,
@@ -1292,6 +1324,8 @@ def main(argv):
     sh = sub.add_parser("show"); sh.add_argument("id"); sh.add_argument("--json", action="store_true")
     w = sub.add_parser("weekly"); w.add_argument("--days", type=int, default=7); w.add_argument("--json", action="store_true")
     a = p.parse_args(argv)
+    if a.cmd in ("compose", "header") and not a.effort:
+        a.effort = effort_that_runs(a.model, getattr(a, "provider", "claude"))
     if a.cmd == "template":
         return cmd_template(a.role)
     if a.cmd == "compose":

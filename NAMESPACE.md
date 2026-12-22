@@ -73,7 +73,7 @@ Before 2026-10-28 this page was a `std::claude::<cluster>` tree with one label p
 | `magi` | seats |
 | `schedule`, `startup` | schedule |
 | `style` | gates |
-| `tui`, `widgets` | hub |
+| `tui`, `widgets` | hub (as a kind of work, `gcc::tui` is the terminal-tool topic: `features/gcc-topic.md`) |
 | `assets` | pages |
 | `checkpoints`, `logging` | checkpoints |
 | `ledger`, `improvement` (ideas, mistakes, proposals, insights) | ledger |
