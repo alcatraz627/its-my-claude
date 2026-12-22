@@ -14,7 +14,7 @@ A refactor run for a whole app or one area of it: find what makes it hard to cha
 
 Read `~/.claude/skills/refactor/GUIDE.md`. It holds the judgment this procedure uses: the layers, trial cuts, what proves a move, and the traps. The plan quotes the guide's rule beside each cut it refuses.
 
-Read `~/.claude/skills/GUIDELINES.md` (locks, notes, summary box). Then the past runs: `rg -n -A 12 "^## refactor:" ~/.claude/skills/runtime-notes.md`, and the same file inside the repo when it has one. Then the repo's `CLAUDE.md`, its rules, and any earlier audit (`rg -il "refactor|audit|trial cut" -g "*.md" <repo>`). A cut an earlier audit refused stays refused unless its reason is gone.
+Read `~/.claude/skills/GUIDELINES.md` (locks, notes, summary box). Then the past runs: `rg -n -A 12 "^## refactor:" ~/.claude/skills/runtime-notes.md`, and the same file inside the repo when it has one. Then the repo's `CLAUDE.md`, its rules, and any earlier audit. Plans sit in a hidden, ignored folder that a plain search skips, so name it: `rg -il --hidden --no-ignore -g "*.md" "trial cut|refactor plan|code audit" <main checkout>/.claude/output <main checkout>/docs`. A cut an earlier audit refused stays refused unless its reason is gone.
 
 **Intake:** run `~/.claude/skills/shared/intake.md` with guide `change`, or carry the `INTAKE` block you were handed.
 
@@ -31,13 +31,15 @@ Read `~/.claude/skills/GUIDELINES.md` (locks, notes, summary box). Then the past
 
 **Which instrument.** One recent diff is `/simplify`. One known structural change with its approach settled is `/build-change`. A page's look is `/ui`. This skill decides what to change across an app.
 
-**`--next`.** Open the newest `*-refactor/plan.md` under the main checkout (the first line of `git worktree list`), answer "Can it run now" again, first close any "check later" row whose date has passed, then take the first slice marked `open`.
+**`--next`.** Open every plan under the main checkout (`<first line of git worktree list>/.claude/output/*-refactor*/plan.md`), since an older one can hold open work too. Answer "Can it run now" again. Then, in this order: close each "check later" row whose date has passed, finish a slice marked `doing` (read its commits first), take the first slice marked `open`.
 
 ## Can it run now
 
+Run `python3 ~/.claude/skills/refactor/survey.py <repo or folder>` first. Its opening lines say which branch it read, how far this folder is behind, and which branches and worktrees have work in them. A folder is often parked on an old branch: audit and build on the branch the survey read, from a worktree on it.
+
 | Question | How to see it |
 |---|---|
-| Who else is changing this area? | `git status --short`, `git worktree list`, `gh pr list`, `git log --since="3 days ago" --name-only -- <area>`, and live sessions in this repo (`claude-ipc peers`, status `live` or `idle`). Peers show a folder only, so ask the ones in this repo what they have open. |
+| Who else is changing this area? | The survey's "At work here", then `git log --oneline --stat <branch> --not <main>` for each branch it names, `gh pr list`, and sessions in this repo (`claude-ipc peers`, status `live` or `idle`). Peers show a folder only, so ask those what they have open. |
 | What is this checkout, and what does a push do? | The repo's `CLAUDE.md` and release script. If it is what the owner runs, or a push releases, build each slice in a separate worktree and bring it over only when its checks pass. |
 | How will a change be seen working? | Name the way for this kind of product: browser, installed app, emulator or test phone, command line, a recorded request, a caller in another repo. |
 | What checks exist, and are they green? | Run them once and keep the result. A red one is fixed or set aside by name first. |
@@ -53,15 +55,15 @@ Read `~/.claude/skills/GUIDELINES.md` (locks, notes, summary box). Then the past
 
 ## The audit
 
-Write `<main checkout>/.claude/output/<YYYYMMDD>-refactor/plan.md` as you go (for `~/.claude`, `~/.claude/assets/reports/<YYYYMMDD>-refactor/plan.md`). Its readers are the owner, who reads the top, and the next agent, who works from the tables. Start it with `<!-- sessions: <id>@<date> -->`.
+Write `<main checkout>/.claude/output/<YYYYMMDD>-refactor-<area>/plan.md` as you go (for `~/.claude`, `~/.claude/assets/reports/<YYYYMMDD>-refactor-<area>/plan.md`). Its first line says which commit was read. Its readers are the owner, who reads the top, and the next agent, who works from the tables. Start it with `<!-- sessions: <id>@<date> -->`.
 
 An app takes about an hour and one area about twenty minutes. When time runs out, keep the promise list and the problems, and cut the number of areas.
 
-1. **The leads.** `python3 ~/.claude/skills/refactor/survey.py <repo or folder> [--skip GLOB] [--tests GLOB]` lists files that are big and always changing, files that change together, and blocks that exist twice. Read each file before calling it a problem. For the top five, say what the file is for in one line; an "and" in that line is a lead. A long file nobody struggles with is not one.
+1. **The leads.** The rest of the survey (`--skip GLOB` for built files, `--tests GLOB` for tests it does not spot, `--at REF` for another branch) lists files that are big and always changing, files that change together, and blocks that exist twice. Read each file before calling it a problem. For the top five, say what the file is for in one line; an "and" in that line is a lead. A long file nobody struggles with is not one.
 2. **The complaints.** Write 8 to 12 plain requests this area gets, from the owner's words, the feedback file, issue titles and past fixes, with at least one for each of the busiest files the survey found. Write the right answer for each before anyone else sees them. Then the newcomer test: copy only the docs and the output of `git ls-files` to a scratch folder, and send one Sonnet seat (through `/subagent`) to that folder with the requests, told to open nothing else. Score the first answer it gives to each, right and sure, and read its list of what misled it.
 3. **The layers.** Answer the guide's question for each layer, with its measure. They are a starting set: speed, build, data and docs count too when a complaint points there. Look at every surface a person or a caller meets, in the sizes and settings the owner uses, for the same thing done or worded two ways.
-4. **The promises.** One row each: the promise, where it was made (release note, help, README, owner ruling, test), the state it holds in, and the check that would notice its loss. Search release notes and project memory, since the code shows only some of them. A promise about looks is checked by a picture before and after. A dated list from an earlier run counts when its checks still pass.
-5. **The planted breaks.** In a copy that can build and run its tests, break 5 to 10 of the promises that matter most, one at a time. Record which suite noticed. A break the fast suite misses needs a fast check before the slice that goes near it, even when a slow one would catch it.
+4. **The promises.** One row each: the promise, where it was made (release note, help, README, owner ruling, test), the state it holds in, and the check that would notice its loss. Read the README and help text for the area line by line, then release notes and project memory: every "saves by itself", every key and every warning is a row. A list that holds only what already has a test is not finished. A promise about looks is checked by a picture before and after. A dated list from an earlier run counts when its checks still pass.
+5. **The planted breaks.** In a copy that can build and run its tests, break the promises that matter most, one at a time: every one that would lose a person's work, then others up to about 15. Run the script on unbroken code first and read how many tests ran, and include one break you know is caught. A runner that crashes looks like "all noticed", and one that ran a single file looks like "all missed". Record which suite noticed. A break the fast suite misses needs a fast check before the slice that goes near it, even when a slow one would catch it.
 6. **The problems.** One row each: what is wrong, the evidence (`file:line` or a count), what it costs today, and what would prove the row wrong. Drop a row with no cost.
 7. **The trial cuts.** Try the cut for each structural problem you intend to fix, and record what crosses it and how many tests patch what would move. Where a build is slow, list the free names with a script instead. Keep the refusals.
 
@@ -69,7 +71,7 @@ An app takes about an hour and one area about twenty minutes. When time runs out
 
 Order slices by cost removed against risk, cheap and certain first. Keep them in one table with a state (`open`, `doing`, `done <commit>`, `refused <why>`) and:
 
-- the problem it ends, and the number that will show it (callers left, names crossing, places that decide)
+- the commit it starts from, the problem it ends, and the number that will show it (callers left, names crossing, places that decide)
 - the files it may touch
 - the promises it goes near, and the check for each
 - how it is undone
@@ -84,12 +86,14 @@ With `--audit`, stop here. Otherwise put each slice in the Task list and go on.
 
 1. **Checks first.** Add the missing ones for the promises it goes near. See each go red on a break and green again. A check that lists files by folder or name must still see the code after it moves: make it fail when it finds fewer files than it should.
 2. **Before.** Record a replay's output, pictures, the count, and a speed reading if timing matters.
-3. **Move.** Move the code unchanged, its tests with it, and every caller. Delete the old name. Run the checks. Commit.
+3. **Move.** Move the code unchanged, its tests with it, and every caller. Delete the old name. Run the checks. Commit that alone: docs and other fixes go in their own commits.
 4. **Simplify** what the move exposed. Run the checks. Commit.
 5. **After.** Compare with the "before" in every promised state the slice goes near. Then use the product as the owner does, by mouse and keys, since pictures hide lost focus and dead keys. Put the paths of the pictures or output in the slice's row.
 6. **Second reader**, when the slice changes when work happens (lazy, cached, shared, in the background) or rewrites more than about 500 lines beyond a pure move: `python3 ~/.claude/scripts/review-lane/review-lane.py review --lane codex --repo <dir> --range <before>...HEAD --focus "<what the old code guaranteed; which guarantee is gone?>"`. Check every finding against its line.
 7. **Ship** it the way the repo ships, with the approval the repo needs, and see it working there.
 8. **Record** the number before and after, and what was learned.
+
+Do not edit sources while a suite, a build or an install is reading them: many runs build at the start, so they test whatever is half written. Work in one copy and run in another.
 
 Stop and rethink when a slice needs a behaviour change to work, when the trial cut was wrong, or when a second slice in a row turns up a lost promise. That last one means the promise list is short, so go back to it.
 
@@ -120,7 +124,7 @@ This skill is judged on whether the next change got cheaper with nothing lost.
 | Check | Pass |
 |---|---|
 | Newcomer score, same requests before and after | A higher share right. At 90% or more before, say the test had no room to move and use the slice numbers. |
-| Every promise a slice went near | Names its check and the break that turned it red, or the before and after pictures |
+| Every promise a slice went near | Names its check and the break that turned it red, or the before and after pictures. The break run has its green control beside it |
 | Each slice's own number | Moved the way the plan said, or the slice is reported as a miss |
 | Callers of each new shared part | None still doing the job by hand, or the ones left are listed |
 | "Check later" rows | Closed at the next `--next`. A lost promise found there gets an `/atone` entry and a new promise row |

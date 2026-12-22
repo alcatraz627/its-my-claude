@@ -29,7 +29,7 @@ A person's complaint is usually about behaviour or architecture, even when it is
 
 Write 8 to 12 plain requests in the words a user would use ("the reply is sent twice", "make the small text bigger"). Write the right answers first. Give a fresh seat the docs and the file list only. Record two numbers: right, and sure. When right is near the top, the gap between them is what is left to improve. The list of what misled the newcomer is often worth more than the score. Where everything lives in one file, score the class or function.
 
-This was the best single measure of whether a refactor was worth doing. One repo went from 3 of 12 to 11 of 12. Line counts were the worst measure. Run the same requests before and after.
+One repo went from 3 of 12 to 11 of 12 and called this its best measure, with line counts the worst. Two later repos scored 9 of 10 and 12 of 12 before any work, and there the list of what misled was the useful part. Run the same requests before and after.
 
 ## Finding a seam
 
@@ -52,7 +52,7 @@ Write down the cuts you measured and refused, with the names that crossed. A cut
 
 **Tests are not the promise.** Promises live in release notes, help text, the README, owner rulings, and earlier replies as well as in tests. Write them as a list before touching code, and include the state each one holds in: the other machine off, no network, an empty list, a very long name, the phone, the owner's own saved settings. One rewrite made a live connection compulsory and broke offline sending. Every check had run with the connection up, and the promise was in an old release note.
 
-**A green suite may be blind.** Before the first move, break the code on purpose in several places that matter and see which suite goes red. In one repo 3 of 12 breaks passed everything. Name the suite that noticed. In another repo the fast tests missed 7 of 7 breaks that would lose a person's words, and only a slow browser run held some of them. For each break the fast suite misses, add a fast check first. Then confirm the check stays green on good code, since a check that fails on anything also "catches" every break.
+**A green suite may be blind.** Before the first move, break the code on purpose in several places that matter and see which suite goes red. In one repo 3 of 12 breaks passed everything. Name the suite that noticed. In a note editor the fast tests missed all of the first 7 breaks, and after checks were added for those, all of the next 15: no save on a pause, no save on leaving, typed words overwritten by the disk. A slow browser run held some of them. The second list came from reading the README, which the first had skipped. For each break the fast suite misses, add a fast check first. Then confirm the check stays green on good code, since a check that fails on anything also "catches" every break. The same goes for the script that plants them: twice in one night a wrong flag made it report every break as caught, then every break as missed.
 
 **What the old way gave for free.** Before making work lazy, cached, staggered or shared, list what doing it all, every time, guaranteed: order, freshness, one shared read, a value that can still change, a test's override. A panel made faster this way passed 101 tests and had six faults.
 
@@ -67,7 +67,7 @@ Write down the cuts you measured and refused, with the names that crossed. A cut
 
 **Speed is read on both versions at once.** On a busy machine the same build gave 9.4% and 14.3% of a processor on one day. Run old and new side by side, or count work done instead of time.
 
-**Measure the result, not the setting.** A text size control saved its value and changed nothing for weeks because the check read the setting. Read the drawn size at two values and require a difference.
+**Measure the result, not the setting.** A text size control saved its value and changed nothing, from its first day, because the check read the setting. Read the drawn size at two values and require a difference.
 
 ## Making the change
 
@@ -83,6 +83,7 @@ Write down the cuts you measured and refused, with the names that crossed. A cut
 - **Before adding a name to a shared kit, search every app that compiles it in.** The same name may already mean something else there.
 - **Follow a split the repo already has.** Copy the shape of its best existing module. No new framework, base class or event bus.
 - **What is stored and what is shown change in separate commits.**
+- **Do not edit what a running suite, build or install is reading.** One install failed halfway this way, and one browser run built from half-broken source and reported that all was well.
 - **No note in the code about the refactor.** History belongs in the commit.
 - **Parallel agents take whole pages or modules** with named files. Three agents given one written standard made three different heights for the same row; they needed one shared class.
 
@@ -96,6 +97,7 @@ A page, button, shortcut or setting a person has used is removed only on their w
 
 Read the repo's own instructions for these before the first edit, because each one makes a normal habit harmful:
 
+- The folder is parked on an old branch. Three of eight repos were 13, 95 and 985 commits behind their main branch.
 - The checkout is the running service, or every session on the machine reads it live.
 - Pushing publishes, releases or deploys. A "release script" is not a way to test.
 - Other sessions have worktrees and unsaved files here. A clean-looking worktree can be someone's.
@@ -109,7 +111,7 @@ Read the repo's own instructions for these before the first edit, because each o
 
 Add a fence only for something that has already grown back or clearly will: a count, held in a file, that may only fall. Good ones count callers that bypass a shared part, long shared scopes, colours typed by hand, or places that decide the same thing. Let a real exception step out with a written reason and its own cap.
 
-A guide alone did not hold in any of these repos. A check did. A general limit nobody tied to a defect gets muted, or bends good code around it.
+A guide alone is weak: one repo had four design guides and still shipped a form with the system's own buttons, until a check failed on them. A general limit nobody tied to a defect gets muted, or bends good code around it.
 
 ## What goes wrong most
 

@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
 """Where a repo hurts, from its own history: files that are big and keep changing, files that
-always change together, and blocks that exist twice. Reads git and the files; writes nothing.
+always change together, and blocks that exist twice. First it says which branch it read and who
+else is at work there. It reads git only, never fetches and writes nothing.
 
-  survey.py [REPO or a folder in it] [--under DIR] [--skip GLOB] [--tests GLOB] [--days 90] [--top 15] [--block 20] [--json]
+  survey.py [REPO or a folder in it] [--at REF] [--under DIR] [--skip GLOB] [--tests GLOB]
+            [--days 90] [--top 15] [--block 20] [--json]
 
+A folder left on an old branch is not what the repo is now, so when it is behind the main branch
+the main branch is read instead, and the first lines say so. Unsaved edits are listed, not counted.
 It gives leads. Read the file before calling any of them a problem.
 """
 import argparse
@@ -17,18 +21,75 @@ import sys
 from pathlib import Path
 
 CODE = set("py js mjs cjs ts tsx jsx swift rs go java kt rb sh bash zsh css scss html vue svelte c h cc cpp hpp m mm sql php".split())
-SKIP = re.compile(r"(^|/)(node_modules|vendor|Vendor|dist|build|out|target|third_party|\.venv|__pycache__)/|\.min\.|\.lock$|-lock\.")
+# Only what is always somebody else's code. A tracked build/ or target/ is often a person's own scripts.
+SKIP = re.compile(r"(^|/)(node_modules|vendor|Vendor|third_party|\.venv|__pycache__)/|\.min\.|\.lock$|-lock\.")
+HUGE = 2_000_000  # bytes; no person keeps a source file this size by hand
 TEST = re.compile(r"(^|/)(tests?|e2e|spec|checks|__tests__|fixtures)/|[._-](test|spec|walk)\.|(^|/)test_")
 JOINED = re.compile(r"^\s*// (\.\./)*[\w./@-]+/[\w.@-]+\.(ts|tsx|js|jsx|mjs|css)$")  # what a bundler writes above each file it joined
 CLAIM = re.compile(r"\b(assert\w*|expect|check|ok|XCTAssert\w*)\s*\(|^\s*assert\b")
 FIX = re.compile(r"\b(fix|fixes|fixed|bug|regress\w*|broken|revert\w*)\b", re.I)
 
 
+def run(repo, *args):
+    # Without quotePath off, git writes a name such as café.py in escapes and it matches nothing.
+    return subprocess.run(["git", "-C", str(repo), "-c", "core.quotePath=false", *args], capture_output=True, text=True, errors="replace")
+
+
 def git(repo, *args):
-    done = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, errors="replace")
+    done = run(repo, *args)
     if done.returncode:
         sys.exit(f"survey: git {args[0]} failed: {done.stderr.strip()}")
     return done.stdout
+
+
+def ask(repo, *args):
+    """Like git(), but an error is an empty answer."""
+    done = run(repo, *args)
+    return done.stdout.strip() if done.returncode == 0 else ""
+
+
+def ahead(repo, a, b):
+    """How many commits A has that B has not."""
+    return int(ask(repo, "rev-list", "--count", f"{b}..{a}") or 0)
+
+
+def newest(repo):
+    """The repo as it stands: this folder's commit, unless the main branch has moved on past it. With how far behind the folder is."""
+    remote = ask(repo, "symbolic-ref", "--short", "refs/remotes/origin/HEAD")
+    names = [remote.partition("/")[2], remote] if remote else ["main", "origin/main", "master", "origin/master"]
+    mains = [n for n in names if n and ask(repo, "rev-parse", "--verify", "-q", n + "^{commit}")][:2]
+    if not mains:
+        return "HEAD", 0
+    best = mains[0]
+    if len(mains) > 1 and ahead(repo, mains[1], best):
+        best = mains[1]  # GitHub has commits this Mac's copy of the branch has not
+    behind = ahead(repo, best, "HEAD")
+    return (best, behind) if behind else ("HEAD", 0)
+
+
+def company(repo, at, under, days=3):
+    """Who else is at work: branches with new commits that `at` has not, and worktrees with unsaved edits."""
+    where = ["--", under] if under else []
+    trees, one = [], {}
+    for line in [*ask(repo, "worktree", "list", "--porcelain").split("\n"), ""]:
+        key, _, value = line.partition(" ")
+        if key:
+            one[key] = value
+            continue
+        if one and "prunable" not in one and "bare" not in one:
+            edits = [x for x in ask(one["worktree"], "status", "--porcelain", "--untracked-files=no", *where).split("\n") if x]
+            trees.append({"path": one["worktree"], "branch": one.get("branch", "detached").replace("refs/heads/", ""), "edits": len(edits)})
+        one = {}
+    branches, seen = [], set()
+    for ref in ask(repo, "for-each-ref", "--sort=-committerdate", "--format=%(refname)", "--no-merged", at, "refs/heads", "refs/remotes").split("\n")[:60]:
+        name = re.sub(r"^refs/(heads|remotes/[^/]+)/", "", ref)
+        if not ref or name in seen or name == "HEAD":
+            continue
+        seen.add(name)
+        fresh = ask(repo, "log", "--oneline", "--no-merges", f"--since={days} days ago", ref, "--not", at, *where)
+        if fresh:
+            branches.append({"branch": name, "commits": len(fresh.split("\n"))})
+    return trees, branches
 
 
 def built(text, lines):
@@ -39,19 +100,31 @@ def built(text, lines):
             or bool(re.search(r"@generated|auto-?generated|do not edit", "\n".join(lines[:5]), re.I)))
 
 
-def sources(repo, under, skip):
-    """Tracked source files a person writes: no vendored, generated or minified ones."""
-    kept, left = {}, []
-    for name in git(repo, "ls-files", "-z", "--", under or ".").split("\0"):
-        file = repo / name
-        if not name or name.rsplit(".", 1)[-1] not in CODE or SKIP.search(name) or file.is_symlink() or not file.is_file():
+def sources(repo, at, under, skip):
+    """Source files a person writes, as they are at that commit: no vendored, generated or minified ones."""
+    kept, left, want = {}, [], []
+    for row in git(repo, "ls-tree", "-r", "-l", "-z", "--full-tree", at, *([under] if under else [])).split("\0"):
+        facts, _, name = row.partition("\t")
+        if not name or name.rsplit(".", 1)[-1] not in CODE or not facts.startswith("100"):
             continue
-        text = file.read_text(errors="replace")
-        lines = text.splitlines()
-        if any(fnmatch.fnmatch(name, glob) for glob in skip) or built(text, lines):
+        _mode, _kind, blob, size = facts.split()
+        if SKIP.search(name) or any(fnmatch.fnmatch(name, glob) for glob in skip) or int(size) > HUGE:
             left.append(name)
-            continue
-        kept[name] = lines
+        else:
+            want.append((name, blob))
+    asked = "".join(blob + "\n" for _name, blob in want).encode()
+    out = subprocess.run(["git", "-C", str(repo), "cat-file", "--batch"], input=asked, capture_output=True).stdout
+    pos = 0
+    for name, _blob in want:
+        end = out.index(b"\n", pos)
+        size = int(out[pos:end].split()[2])
+        text = out[end + 1:end + 1 + size].decode("utf-8", "replace")
+        pos = end + size + 2
+        lines = text.splitlines()
+        if built(text, lines):
+            left.append(name)
+        else:
+            kept[name] = lines
     return kept, left
 
 
@@ -65,12 +138,21 @@ def tests_of(files, globs):
     return out
 
 
-def history(repo, days, known):
-    """One entry per commit: whether it was a fix, and which known files it touched."""
-    out = []
-    for block in git(repo, "log", f"--since={days} days ago", "--no-merges", "--name-only", "--format=%x00%s").split("\0")[1:]:
+def history(repo, at, days, known):
+    """One entry per commit: whether it was a fix, and which known files it touched, under the names they have now."""
+    out, now = [], {}
+    for block in git(repo, "log", at, f"--since={days} days ago", "--no-merges", "-M", "--name-status", "--format=%x00%s").split("\0")[1:]:
         subject, _, rest = block.partition("\n")
-        files = [f for f in rest.split("\n") if f in known]
+        files = []
+        for line in rest.split("\n"):
+            what, *names = line.split("\t")
+            if not names:
+                continue
+            name = now.get(names[-1], names[-1])
+            if what.startswith("R"):
+                now[names[0]] = name  # commits come newest first, so the older ones use the old name
+            if name in known:
+                files.append(name)
         if files:
             out.append((bool(FIX.search(subject)), files))
     return out
@@ -104,17 +186,45 @@ def twice(files, size, top):
             if other == name and at - there < size:
                 continue
             # Windows on the same diagonal are one longer copy.
-            run = runs.setdefault((other, name, at - there), {"a": other, "a_line": line, "b": name, "b_line": body[at][0], "lines": size, "last": at})
-            if at != run["last"]:
-                run["lines"] += at - run["last"] if at - run["last"] < size else 0
-                run["last"] = at
+            one = runs.setdefault((other, name, at - there), {"a": other, "a_line": line, "b": name, "b_line": body[at][0], "lines": size, "last": at})
+            if at != one["last"]:
+                one["lines"] += at - one["last"] if at - one["last"] < size else 0
+                one["last"] = at
     rows = sorted(runs.values(), key=lambda r: -r["lines"])[:top]
     return [{k: v for k, v in r.items() if k != "last"} for r in rows]
+
+
+def show(r, block):
+    read = r["folder_on"] if r["read"] == "HEAD" else r["read"]
+    print(f"Read {read} at {r['sha']}, last commit {r['last_commit']}. Remote branches are as of the last fetch.")
+    if r["folder_behind"]:
+        print(f"NOTE  this folder is on {r['folder_on']}, {r['folder_behind']} commits behind {read}. Its files are old: work from a worktree on {read}.")
+    busy = [t for t in r["worktrees"] if t["edits"]]
+    print(f"\nAt work here: {len(r['busy_branches'])} branches with commits from the last 3 days that {read} has not, {len(busy)} worktrees with unsaved edits")
+    for b in r["busy_branches"][:10]:
+        print(f"{b['commits']:6} commits  {b['branch']}")
+    for t in busy:
+        print(f"{t['edits']:6} edits    {t['path']}  ({t['branch']})")
+    left = r["left_out"]
+    print(f"\n{r['files']} source files, {r['lines']} lines, {r['commits']} commits in {r['days']} days")
+    if left:
+        print(f"Left out as vendored, built or huge: {', '.join(left[:6])}{f' and {len(left) - 6} more' if len(left) > 6 else ''}")
+    for title, rows in (("Big and always changing", r["hot"]), ("The same, tests", r["hot_tests"])):
+        print(f"\n{title}\n lines  commits  'fix' in subject  file")
+        for x in rows:
+            print(f"{x['lines']:6}  {x['commits']:7}  {x['fixes']:16}  {x['file']}")
+    print("\nChange together (4+ commits, over half of the quieter file's)\ncommits  share  files")
+    for x in r["together"]:
+        print(f"{x['commits']:7}  {x['share']:5.0%}  {x['a']}  +  {x['b']}")
+    print(f"\nIn two places ({block}+ lines)\n lines  where")
+    for x in r["twice"]:
+        print(f"{x['lines']:6}  {x['a']}:{x['a_line']}  =  {x['b']}:{x['b_line']}")
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("repo", nargs="?", default=".")
+    ap.add_argument("--at", metavar="REF", help="read this branch or commit, whatever the folder is on")
     ap.add_argument("--under", help="only files under this folder of the repo")
     ap.add_argument("--skip", action="append", default=[], metavar="GLOB", help="leave these files out (repeatable), for built files it does not spot")
     ap.add_argument("--tests", action="append", default=[], metavar="GLOB", help="count these files as tests (repeatable), for tests it does not spot")
@@ -125,12 +235,16 @@ def main():
     a = ap.parse_args()
     asked = Path(a.repo).expanduser().resolve()
     repo = Path(git(asked, "rev-parse", "--show-toplevel").strip()).resolve()
-    a.under = a.under or (str(asked.relative_to(repo)) if asked != repo else None)
-    files, left = sources(repo, a.under, a.skip)
+    under = a.under or (str(asked.relative_to(repo)) if asked != repo else None)
+    if not ask(repo, "rev-parse", "--verify", "-q", "HEAD"):
+        sys.exit("survey: no commits yet")
+    at, behind = (a.at, 0) if a.at else newest(repo)
+    files, left = sources(repo, at, under, a.skip)
     if not files:
-        sys.exit("survey: no tracked source files there")
+        sys.exit(f"survey: no source files there at {at}" + (f"; left out: {', '.join(left[:8])}" if left else ""))
+    trees, branches = company(repo, at, under)
     tests = tests_of(files, a.tests)
-    commits = history(repo, a.days, files)
+    commits = history(repo, at, a.days, files)
     counts, fixes = collections.Counter(), collections.Counter()
     for fix, touched in commits:
         for f in set(touched):
@@ -139,7 +253,9 @@ def main():
     ranked = [f for f in sorted(files, key=lambda f: -len(files[f]) * counts[f]) if counts[f]]
     row = lambda f: {"file": f, "lines": len(files[f]), "commits": counts[f], "fixes": fixes[f]}
     result = {
-        "repo": str(repo), "days": a.days, "files": len(files), "lines": sum(map(len, files.values())), "commits": len(commits), "left_out": left,
+        "repo": str(repo), "read": at, "sha": ask(repo, "rev-parse", "--short", at), "last_commit": ask(repo, "log", "-1", "--format=%cr", at),
+        "folder_on": ask(repo, "branch", "--show-current") or "a detached commit", "folder_behind": behind, "worktrees": trees, "busy_branches": branches,
+        "days": a.days, "files": len(files), "lines": sum(map(len, files.values())), "commits": len(commits), "left_out": left,
         "hot": [row(f) for f in ranked if f not in tests][:a.top],
         "hot_tests": [row(f) for f in ranked if f in tests][:max(3, a.top // 3)],
         "together": together(commits, counts, tests, a.top),
@@ -147,18 +263,8 @@ def main():
     }
     if a.json:
         print(json.dumps(result, indent=1))
-        return
-    print(f"{result['files']} source files, {result['lines']} lines, {len(commits)} commits in {a.days} days. Left out as built or generated: {len(left)}")
-    for title, rows in (("Big and always changing", result["hot"]), ("The same, tests", result["hot_tests"])):
-        print(f"\n{title}\n lines  commits  'fix' in subject  file")
-        for r in rows:
-            print(f"{r['lines']:6}  {r['commits']:7}  {r['fixes']:16}  {r['file']}")
-    print("\nChange together (4+ commits, over half of the quieter file's)\ncommits  share  files")
-    for r in result["together"]:
-        print(f"{r['commits']:7}  {r['share']:5.0%}  {r['a']}  +  {r['b']}")
-    print(f"\nIn two places ({a.block}+ lines)\n lines  where")
-    for r in result["twice"]:
-        print(f"{r['lines']:6}  {r['a']}:{r['a_line']}  =  {r['b']}:{r['b_line']}")
+    else:
+        show(result, a.block)
 
 
 if __name__ == "__main__":
