@@ -48,7 +48,7 @@ else
 fi
 
 # Patterns that modify the user's curated index: DESTRUCTIVE to in-flight work
-if echo "$EXEC_ONLY" | grep -qE '(^|[;&|(]|&&|\|\|)\s*git\s+(reset(\s+HEAD|\s+--mixed|\s+--soft)?\s+[^-]|restore\s+--staged\b|rm\s+--cached\b|stash(\s+(push|save|pop|apply|drop|clear|store)\b|\s*$))'; then
+if echo "$EXEC_ONLY" | grep -qE '(^|[;&|(]|&&|\|\|)\s*git\s+(reset(\s+HEAD|\s+--mixed)?\s+[^-]|restore\s+--staged\b|rm\s+--cached\b|stash(\s+(push|save|pop|apply|drop|clear|store)\b|\s*$))'; then
 
   # Record a feedback event so we can measure hook effectiveness
   ( bash "$HOME/.claude/scripts/atone.sh" feedback \

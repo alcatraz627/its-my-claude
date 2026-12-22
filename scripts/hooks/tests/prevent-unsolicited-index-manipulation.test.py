@@ -26,6 +26,8 @@ MUST_BLOCK = [
     (f"{G} rm --cached secrets.env", "un-staging a tracked file"),
     (f"{G} stash push -m wip", "stashing with a message"),
     (f"{G} stash list; {G} stash pop", "a read-only stash must not excuse a pop after it"),
+    (f"{G} reset --mixed HEAD~1", "a mixed reset empties the index"),
+    (f"{G} reset --soft HEAD~1 && {G} reset HEAD a.txt", "a soft reset must not excuse the reset after it"),
 ]
 
 MUST_PASS = [
@@ -43,6 +45,7 @@ MUST_PASS = [
     (f"{G} stash list --oneline | head -5", "listing, piped"),
     (f"{G} stash list\n{G} status", "listing on its own line, then another command"),
     (f"{G} --no-pager stash show -p", "showing with a global option"),
+    (f"{G} reset --soft HEAD~1", "a soft reset keeps everything staged"),
 ]
 
 
