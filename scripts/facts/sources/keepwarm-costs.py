@@ -11,7 +11,8 @@ import os
 import sys
 import time
 
-from listprice import price
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "usage"))
+from prices import cost as price  # noqa: E402
 
 HOME = os.path.expanduser("~")
 ROOT = os.environ.get("FACTS_PROJECTS", os.path.join(HOME, ".claude", "projects"))

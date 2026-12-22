@@ -44,19 +44,17 @@ case "$IO_SPLIT_RAW" in
 esac
 IFS='/' read -r IO_IN IO_OUT <<<"$IO_SPLIT_RAW"
 
-python3 - "$META" "$IO_IN" "$IO_OUT" <<'PY'
+python3 - "$META" "$IO_IN" "$IO_OUT" "$(cd "$(dirname "${BASH_SOURCE[0]}")/../usage" && pwd)" <<'PY'
 import json, sys
 meta_path, io_in_s, io_out_s = sys.argv[1], sys.argv[2], sys.argv[3]
+sys.path.insert(0, sys.argv[4])
+import prices
 io_in_frac  = float(io_in_s) / 100.0
 io_out_frac = float(io_out_s) / 100.0
 
 with open(meta_path) as f: meta = json.load(f)
 
-RATES = {
-  "opus":   {"input": 15.00, "output": 75.00, "cache_read": 1.50},
-  "sonnet": {"input": 3.00,  "output": 15.00, "cache_read": 0.30},
-  "haiku":  {"input": 0.80,  "output": 4.00,  "cache_read": 0.08},
-}
+RATES = {f: dict(zip(("input", "output", "cache_read"), prices.rates(f, prompt=10**9))) for f in prices.NEWEST}
 
 def blended_rate(model):
   # Rate per 1M tokens at the assumed input/output split. Cache is not modeled

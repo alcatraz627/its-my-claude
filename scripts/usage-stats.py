@@ -6,9 +6,8 @@ Answers "what did my Claude usage look like" from the local session index
 per-model and per-project breakdowns, daily trend, and week-over-week
 comparison: each with an API-equivalent dollar figure.
 
-Costs are cache-aware: cache reads bill at 0.1x the input rate, 5-minute
-cache writes at 1.25x, 1-hour writes at 2x (rates per the Claude API docs,
-2026-07). Sessions run on a subscription, so dollars here are what the same
+Costs are cache-aware: cached reads bill at each model's own rate, 5-minute
+cache writes at 1.25x input, 1-hour writes at 2x (usage/prices.py). Sessions run on a subscription, so dollars here are what the same
 tokens WOULD cost on the API: a comparison metric, not a bill.
 """
 
@@ -20,27 +19,11 @@ from pathlib import Path
 
 DB = Path.home() / ".claude/assets/scan-sessions/index.db"
 
-# (input, output) $ per 1M tokens, from https://platform.claude.com/docs/en/about-claude/pricing
-# (checked 2026-10-15). Cache rates derive from input: read = 0.1x · 5m write
-# = 1.25x · 1h write = 2x. The page lists lower read rates for Fable 5.1 ($0.25
-# per MTok) and Opus 5.5 / Sonnet 5.5 (0.05x), which turn_cost() does not model.
-# Prefix-matched, longest prefix wins. Models not listed are reported as
-# "unpriced" rather than guessed; Haiku 5.5 is tiered by prompt size, so it is left out.
-RATES = {
-    "claude-fable-5":    (10.0, 50.0),
-    "claude-fable-5-1":  (10.0, 50.0),
-    "claude-opus-5":     (5.0, 25.0),
-    "claude-opus-5-5":   (4.0, 20.0),
-    "claude-opus-4-8":   (5.0, 25.0),
-    "claude-opus-4-7":   (5.0, 25.0),
-    "claude-opus-4-6":   (5.0, 25.0),
-    "claude-sonnet-5":   (2.0, 10.0),   # the launch intro price is now the standard price
-    "claude-sonnet-5-5": (2.0, 10.0),
-    "claude-sonnet-4-6": (3.0, 15.0),
-    "claude-sonnet-4-5": (3.0, 15.0),
-    "claude-haiku-4-5":  (1.0, 5.0),
-    "<synthetic>":       (0.0, 0.0),
-}
+sys.path.insert(0, str(Path(__file__).resolve().parent / "usage"))
+import prices  # noqa: E402
+
+# (input, output, cached read) $ per 1M tokens. A model with no single price is reported as "unpriced".
+RATES = prices.RATES
 SONNET5_INTRO_END = "2026-09-01"
 
 # Per-turn token columns, summed. Older records carry only the flat
@@ -60,17 +43,14 @@ BASE_WHERE = "turns.usage_json IS NOT NULL AND turns.usage_json != '' AND turns.
 
 
 def rate_for(model, post_intro):
-    """(input_rate, output_rate) per MTok, or None when the model is unpriced."""
-    for prefix in sorted(RATES, key=len, reverse=True):
-        if model.startswith(prefix):
-            return RATES[prefix]
-    return None
+    """(input, output, cached read) per MTok, or None when the model is unpriced."""
+    return prices.rates(model)
 
 
 def turn_cost(tokens, rates):
     inp, out, cread, c5m, c1h = tokens
-    ri, ro = rates
-    return (inp * ri + out * ro + cread * ri * 0.1 + c5m * ri * 1.25 + c1h * ri * 2.0) / 1e6
+    ri, ro, rr = rates
+    return (inp * ri + out * ro + cread * rr + c5m * ri * 1.25 + c1h * ri * 2.0) / 1e6
 
 
 def date_clause(since, until, col="ts"):
@@ -258,7 +238,7 @@ def render_page(dbp):
 
 def cmd_rates(args):
     """Print RATES as model<TAB>input<TAB>output, the file the statusline reads."""
-    for model, (inp, out) in RATES.items():
+    for model, (inp, out, _) in RATES.items():
         print(f"{model}\t{inp:g}\t{out:g}")
 
 

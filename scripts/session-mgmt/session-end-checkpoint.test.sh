@@ -16,6 +16,8 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REAL="$HOME/.claude"
 HELPER_SRC="${SJ_HELPER:-$HERE/session-journal.py}"
 WRAPPER_SRC="${SJ_WRAPPER:-$HERE/session-end-checkpoint.sh}"
+# The helper finds these beside itself; a copy in a temp folder needs to be told where they are.
+export PYTHONPATH="$HERE/../hooks:$HERE/../usage"
 
 if [[ "${1:-}" == "--mutations" ]]; then
   W="$(mktemp -d)"
@@ -50,7 +52,7 @@ PY
   mutate "dedupe cost by message id"    helper 'mid not in seen' 'True'
   mutate "owner clip length"            helper 'OWNER_KEEP, OWNER_CLIP = 40, 600' 'OWNER_KEEP, OWNER_CLIP = 40, 6000'
   mutate "keep only last 40 owner"      helper 'for ts, t in r["owner"][-OWNER_KEEP:]:' 'for ts, t in r["owner"]:'
-  mutate "price table"                  helper '"sonnet": (2, 10, 0.20, 4)' '"sonnet": (0, 0, 0, 0)'
+  mutate "price table"                  helper 'prices.cost(m.get("model"), u)' '0'
   mutate "skip ingest after core-dump"  wrapper '[[ -n "$dumped" ]]' '[[ -n "" ]]'
   mutate "headless sdk bail"            wrapper '[[ "$entry" == sdk-* ]] && exit 0' ':'
   mutate "prompt_input_exit bail"       wrapper '[[ "$reason" == "prompt_input_exit" ]] && exit 0' ':'

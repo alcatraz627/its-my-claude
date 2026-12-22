@@ -19,7 +19,7 @@ telemetry.py reads them: a reply spans several lines, so it is counted once. A d
 pairs with the transcript that carries its description and started after it. Approval is
 single-use, bound to the one dispatch that was held, and raises the line by one more line,
 so a long run is asked about once per line's worth of spend, not per seat.
-UNIT_USD and PRICE_PER_MTOK are estimates to correct from `seat weekly`.
+UNIT_USD holds estimates to correct from `seat weekly`; real seats are priced from usage/prices.py.
 """
 import datetime as dt
 import fcntl
@@ -34,6 +34,8 @@ import sys
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "usage"))
+import prices  # noqa: E402
 STATE_DIR = os.environ.get("SEAT_SPEND_DIR", os.path.expanduser("~/.claude"))
 PROJECTS = os.environ.get("SEAT_SPEND_PROJECTS", os.path.expanduser("~/.claude/projects"))
 POL_SH = os.environ.get("POL_SH", os.path.expanduser("~/.claude/scripts/pol/pol.sh"))
@@ -58,8 +60,6 @@ UNIT_USD = {
     "fable":  {"low": 5.0, "medium": 9.0, "high": 15.0, "xhigh": 25.0},
     "codex":  {"low": 2.0, "medium": 4.0, "high": 6.0, "xhigh": 10.0},
 }
-# USD per million input and output tokens, used only for seats whose transcript is found.
-PRICE_PER_MTOK = {"haiku": (1.0, 5.0), "sonnet": (3.0, 15.0), "opus": (5.0, 25.0), "fable": (15.0, 75.0)}
 EFFORTS = ("low", "medium", "high", "xhigh")
 
 
@@ -121,7 +121,7 @@ def read_transcript(path):
     except (OSError, ValueError):
         pass
     fam = family(meta.get("model"))
-    pin, pout = PRICE_PER_MTOK[fam]
+    model = ""
     seen, tot, start = {}, [0, 0, 0, 0], None
     try:
         with open(path, errors="replace") as f:
@@ -139,13 +139,16 @@ def read_transcript(path):
                         pass
                 if o.get("type") != "assistant":
                     continue
+                model = (o.get("message") or {}).get("model") or model
                 for i, v in enumerate(fresh_usage(o, seen)):
                     tot[i] += v
         mtime = os.path.getmtime(path)
     except OSError:
         return None
     i, out, cr, cc = tot
-    usd = (i * pin + out * pout + cr * pin * 0.1 + cc * pin * 1.25) / 1e6
+    # A model with no price yet, or one priced by prompt size, is taken at its family's dearest current rate.
+    pin, pout, pread = prices.rates(model) or prices.rates(fam, prompt=10**9)
+    usd = (i * pin + out * pout + cr * pread + cc * pin * 1.25) / 1e6
     return (start if start is not None else mtime), usd, mtime, fam, str(meta.get("description") or meta.get("name") or "")
 
 

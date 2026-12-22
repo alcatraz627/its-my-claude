@@ -144,7 +144,7 @@ check("codex runs add up to a block", blocked(out) and "$24.00" in json.loads(ou
 
 # 5. A landed seat counts at its real cost, once per reply (not once per transcript line).
 s = "sess-real"
-run(seat(s, "opus", "high"))                       # estimate 10, will be replaced by the real 0.90
+run(seat(s, "opus", "high"))                       # estimate 10, will be replaced by the real 0.60
 sub = os.path.join(PROJ, "p", s, "subagents")
 os.makedirs(sub)
 with open(os.path.join(sub, "agent-a.meta.json"), "w") as f:
@@ -156,10 +156,10 @@ with open(os.path.join(sub, "agent-a.jsonl"), "w") as f:
                             "message": {"id": "m1", "usage": usage}}) + "\n")
 old = time.time() - 1000
 os.utime(os.path.join(sub, "agent-a.jsonl"), (old, old))
-run(seat(s, "opus", "xhigh"))                      # 0.90 real + 16 estimate = 16.90, under 20
+run(seat(s, "opus", "xhigh"))                      # 0.60 real + 16 estimate = 16.60, under 20
 rc, out = run(seat(s, "opus", "xhigh"))
 check("landed seat counts at real cost, once per reply",
-      blocked(out) and "running $16.90" in json.loads(out)["reason"], out)
+      blocked(out) and "running $16.60" in json.loads(out)["reason"], out)
 
 # 5b. An approval covers the one seat it was asked about, not a dearer one.
 # (The phrase itself must be alone on a line: see the "do not approve spend" case in section 3.)
@@ -198,9 +198,9 @@ with open(os.path.join(sub, "agent-old.jsonl"), "w") as f:
 old = time.time() - 1000
 os.utime(os.path.join(sub, "agent-old.jsonl"), (old, old))
 run(seat(s, "opus", "xhigh", desc="new seat"))                       # 16 reserved, no transcript yet
-rc, out = run(seat(s, "sonnet", "xhigh", desc="another"))            # 0.90 + 16 + 6 = 22.90
+rc, out = run(seat(s, "sonnet", "xhigh", desc="another"))            # 0.60 + 16 + 6 = 22.60
 check("an older seat's transcript does not replace a new reservation",
-      blocked(out) and "running $16.90" in json.loads(out)["reason"], out)
+      blocked(out) and "running $16.60" in json.loads(out)["reason"], out)
 
 # 5e. Read-only codex-gcc verbs are not seats.
 s = "sess-codex-ro"
@@ -245,7 +245,7 @@ with open(os.path.join(sub, "agent-l.jsonl"), "w") as f:
                         "message": {"id": "l1", "usage": {"input_tokens": 200000, "output_tokens": 20000}}}) + "\n")
 old = time.time() - 1000
 os.utime(os.path.join(sub, "agent-l.jsonl"), (old, old))
-rc, out = run(seat(s, "sonnet", "xhigh", desc="next"))   # 0.90 real + 6 = 6.90, not 16 + 0.90 + 6
+rc, out = run(seat(s, "sonnet", "xhigh", desc="next"))   # 0.60 real + 6 = 6.60, not 16 + 0.60 + 6
 check("a finished seat with no recorded description counts once, at its real cost", out == "", out)
 
 # An approval raised in one project does not raise another project's line.

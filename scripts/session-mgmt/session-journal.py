@@ -21,13 +21,10 @@ import subprocess
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "hooks"))
 import hookpop  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "usage"))
+import prices  # noqa: E402
 import time
 from collections import OrderedDict
-
-# input, output, cache read, cache write per million tokens (API-price equivalent).
-# Same table as the handoff sweep's pairs.py; keep the two in step.
-PRICE = {"opus": (4, 20, 0.20, 8), "fable": (10, 50, 0.25, 20), "sonnet": (2, 10, 0.20, 4),
-         "haiku": (0.10, 0.50, 0.01, 0.20)}
 
 OWNER_KEEP, OWNER_CLIP = 40, 600
 REPLY_KEEP, REPLY_CLIP = 15, 700
@@ -35,15 +32,6 @@ FILES_KEEP = 40
 COMMITS_PER_REPO = 15
 MAX_REPOS = 6
 EDIT_TOOLS = ("Write", "Edit", "MultiEdit", "NotebookEdit")
-
-
-def cost(model, u):
-    for k, (pi, po, pr, pw) in PRICE.items():
-        if k in (model or ""):
-            return (u.get("input_tokens", 0) * pi + u.get("output_tokens", 0) * po
-                    + u.get("cache_read_input_tokens", 0) * pr
-                    + u.get("cache_creation_input_tokens", 0) * pw) / 1e6
-    return None
 
 
 _REMINDER = re.compile(r"<system-reminder>.*?</system-reminder>", re.S)
@@ -147,7 +135,7 @@ def scan(path, budget):
             if u and mid not in seen:
                 seen.add(mid)
                 r["calls"] += 1
-                c = cost(m.get("model"), u)
+                c = prices.cost(m.get("model"), u)
                 if c is None:
                     r["unpriced"] += 1
                 else:
