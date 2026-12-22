@@ -43,7 +43,7 @@ HISTORY = os.path.join(SCHED, "history.jsonl")
 DOW = {"mon": 0, "tue": 1, "wed": 2, "thu": 3, "fri": 4, "sat": 5, "sun": 6}
 FACTS = os.environ.get("GCC_CRON_FACTS", os.path.join(HOME, ".claude", "scripts", "facts", "facts"))
 FACTS_LOG = os.path.join(HOME, ".claude", "logs", "facts.log")
-TIMED_KINDS = ("hourly", "daily", "weekly", "monthly", "one-shot")
+TIMED_KINDS = ("minutely", "hourly", "daily", "weekly", "monthly", "one-shot")
 DAILY_PASSES = {"gcc-daily", "gcc-daily-second", "gcc-tuesday"}
 
 
@@ -58,6 +58,8 @@ def parse_fire_at(kind, fire_at):
     if kind == "one-shot":
         at = dt.datetime.strptime(fire_at, "%Y-%m-%dT%H:%M")
         return lambda t: t == at
+    if kind == "minutely":
+        return lambda t: True
     parts = fire_at.split("@")
     if kind == "hourly":
         minute = int(parts[1])

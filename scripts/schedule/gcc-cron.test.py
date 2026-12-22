@@ -24,6 +24,7 @@ REG = {
     "first": {"kind": "monthly", "fire_at": "monthly@day1@10:00"},
     "once": {"kind": "one-shot", "fire_at": "2026-10-14T09:30"},
     "off": {"kind": "daily", "fire_at": "daily@04:00", "enabled": False},
+    "mail": {"kind": "minutely", "fire_at": "minutely", "enabled": False},
     "svc": {"kind": "custom", "fire_at": "custom-schedule"},
 }
 
@@ -50,6 +51,10 @@ expect("the one-shot fires inside its minute",
        names(T(2026, 10, 14, 9, 29), T(2026, 10, 14, 9, 31)) == ["once"])
 expect("a weekly job does not fire on another weekday",
        "wed11" not in names(T(2026, 10, 15, 10, 0), T(2026, 10, 15, 12, 0)))
+
+always = {"mail": {"kind": "minutely", "fire_at": "minutely"}}
+expect("an every-minute job starts once on each wake, and once after a night asleep",
+       [len(gc.due_jobs(always, T(2026, 10, 14, 1, 0, 5), t)) for t in (T(2026, 10, 14, 1, 1, 5), T(2026, 10, 14, 9, 0, 5))] == [1, 1])
 
 # Adopted jobs: the registry holds only the interpreter, the plist holds the command.
 real = gc.load_json(gc.REGISTRY, {}).get("log-retention")

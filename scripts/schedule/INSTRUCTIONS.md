@@ -23,12 +23,13 @@ The tool supports exactly three modes. **Pick one: they're mutually exclusive.**
 | Flag | Meaning | Example |
 |---|---|---|
 | `--at <YYYY-MM-DDTHH:MM>` | One-shot: fire once at this local datetime, then self-unload | `--at 2026-06-02T15:00` |
+| `--every-minute` | Recurring: each minute while the Mac is awake; history keeps only a change of outcome | `--every-minute` |
 | `--daily-at <HH:MM>` | Recurring: fire every day at this local time | `--daily-at 09:00` |
 | `--weekly <dow> <HH:MM>` | Recurring: fire every <dow> at this local time | `--weekly fri 17:00` |
 
 `dow` is one of `mon|tue|wed|thu|fri|sat|sun` (case-insensitive).
 
-**Why no `--cron`?** Cron's syntax (`*/5`, `1-5`, `0 9 * * 1-5`) doesn't map cleanly to launchd's `StartCalendarInterval` (point-events) without a substantial translator. The three focused flags above cover virtually all real use cases. If you need a pattern that doesn't fit (weekdays-only, every-N-minutes, specific day-of-month), tell the human: adding a focused flag (`--weekdays-at`, `--every`, `--monthly`) is preferred over a general cron parser. `--cron` will be **rejected with a helpful error** so you can't accidentally use it.
+**Why no `--cron`?** Cron's syntax (`*/5`, `1-5`, `0 9 * * 1-5`) doesn't map cleanly to launchd's `StartCalendarInterval` (point-events) without a substantial translator. The three focused flags above cover virtually all real use cases. If you need a pattern that doesn't fit (weekdays-only, every-N-minutes), tell the human: adding a focused flag (`--weekdays-at`, `--every`) is preferred over a general cron parser. `--cron` will be **rejected with a helpful error** so you can't accidentally use it.
 
 ## The PLANNED block: self-check before committing
 
