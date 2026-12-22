@@ -174,6 +174,32 @@ A turn on the screen comes from `s4s` (`features/s4s.md`). What went wrong with 
   the key sends. One of sys-monitor's sent an
   out-of-date signal and failed twice on a good build.
 
+### The light is under the pointer
+
+The owner's report on i-dream (23 Dec 2026): hover "selects at an offset from the cursor so it feels
+like a phantom selection". Three causes, all green in every off-screen check:
+
+| Cause | Rule |
+|---|---|
+| A label answered the pointer but only its mark, 70 to 110 px away, lit up | What is under the pointer lights, with its mark |
+| A canvas drew in its own pixels and read the pointer in screen pixels, so it was out at every text size but the default | Divide the pointer by the zoom, `rect.width / offsetWidth`; test at the smallest and largest size |
+| The arrow keys' row stayed lit while the pointer lit another | One lit row: the pointer's, or the keys' while they are in use. The next arrow starts from the pointer's row |
+
+Check it with the real pointer and a cross drawn where it is: press two arrows, point at a label, a row
+and a map mark, read each picture. Tell movement by position; a posted event can report none.
+
+A shortcut posted with only a flag leaves ⌘ held on the whole Mac, and a ⌘-click on a menu bar icon does
+nothing. Post ⌘ down, the key, ⌘ up. `s4s` lets go of held keys at each change of hands.
+
+## Pages inside a Mac window (WKWebView)
+
+| Fact | So |
+|---|---|
+| `@container` widths in px ignore CSS `zoom`; em widths follow it | Write container rules in em when text size is a zoom |
+| `scrollHeight` can be 1 px over `clientHeight` when zoomed | Ask for more than 2 px before calling it overflow |
+| A hidden or covered window gets no frames and no ResizeObserver calls | Redraw at once when hidden, and again when it comes back |
+| A redraw resets the scroll | Keep the row being read, by its id and its height on screen, not the scroll number |
+
 ## Test-rig traps on multi-display Macs
 
 - `NSScreen.main` may be an asleep display; a window centred there is
