@@ -167,6 +167,7 @@ check "the owner hears about it once per head" "$(stop s2)" ""
 fixture "t" "$HEAD" "abc1234"
 out=$(stop s2)
 check "undispositioned findings block" "$out" "2 finding(s) with no disposition"
+check_not "a first review does not ask for a local one" "$out" "review-lane.py pick"
 check "finding headline carries the concern" "$out" '1. `a.py:3` · `exists` · A failed lookup reads as missing.'
 
 # Bad disposition word is refused.
@@ -536,6 +537,7 @@ fixture "t" "abc1234def" "abc1234" rounds3
 out=$(stop s60)
 check "round 4 of 4 still asks for dispositions" "$out" "2 finding(s) with no disposition"
 check_not "and is not the cap message" "$out" "round limit"
+check "from round 2 the fixes are reviewed locally before the push" "$out" "review-lane.py pick"
 check_not "three reviews of different files are not one file coming back" "$out" "Before another patch"
 track s60b "git push" "https://github.com/versable-git/demo/pull/7"
 fixture "t" "abc1234def" "abc1234" again1

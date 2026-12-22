@@ -462,6 +462,10 @@ def check_pr(k, info, st, sid, headless, notes):
         again = ("" if not back else "\nBefore another patch: " + ", ".join(f"{f} is flagged in review {n}" for f, n in back.items())
                  + ". Choose one for it and say which: redesign that part so the whole kind of defect goes, promise less in the PR, "
                    "or accept the limit and record why.")
+        # From the second round on, a fix is read here before the bot reads it: each round it finds something in costs a wait.
+        if review_rounds(ref, pr) >= 2:
+            again += ("\nThis is review round 2 or later. Before you push the fixes, have them reviewed locally: "
+                      "python3 ~/.claude/scripts/review-lane/review-lane.py pick names who reads them.")
         return (f"{k}: Clanky's review of {head7} has {len(missing)} finding(s) with no disposition:\n{lines}{again}\n"
                 f"Read each one, act, then record it: {SELF} dispose {k} \"N=<{'|'.join(DISPOSITIONS)}>:<one-line reason>\" ...\n"
                 f"Then give the owner {SELF} summary {k} (one line per finding)."), "dispose", head7

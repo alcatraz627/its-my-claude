@@ -179,5 +179,19 @@ ok "an api server is told its own role" "$(reason 'uvicorn app:app' "$NEUTRAL_CW
 ok "outside a repository it is a one-off port" "$(reason 'npx vite' /private/tmp | rg -c -- '--tier 3 --port 6')" "1"
 ok "a block writes nothing to the ledger" "$(wc -l < "$HOME/.claude/dev-servers/port-events.jsonl")" "$before"
 
+echo
+echo "── A project with its own server recipe is pointed at it ──"
+R=$(mktemp -d); export DEV_SERVER_NOTE_DIR="$R/notes"
+git -C "$R" init -q main-tree; git -C "$R/main-tree" -c user.name=t -c user.email=t@t commit -q --allow-empty -m x
+mkdir -p "$R/main-tree/.claude"; echo "npm start on 7100" > "$R/main-tree/.claude/dev-server.md"
+git -C "$R/main-tree" worktree add -q "$R/side-tree" 2>/dev/null
+note() { jq -nc --arg c "$1" --arg d "$2" --arg s "$3" '{tool_name:"Bash",tool_input:{command:$c},cwd:$d,session_id:$s}' | bash "$HOOK" 2>/dev/null; }
+ok "an allowed launch is told where the recipe is" "$(note "npx vite --port $FREE_PORT" "$R/main-tree" one | rg -c 'additionalContext.*main-tree/.claude/dev-server.md')" "1"
+ok "and only once a session" "$(note "npx vite --port $FREE_PORT" "$R/main-tree" one)" ""
+ok "a worktree finds the main checkout's recipe" "$(note "npx vite --port $FREE_PORT" "$R/side-tree" two | rg -c 'main-tree/.claude/dev-server.md')" "1"
+ok "a refused launch names it too" "$(note "npx vite" "$R/main-tree" one | jq -r .reason | rg -c 'own recipe')" "1"
+ok "a project without one hears nothing" "$(note "npx vite --port $FREE_PORT" "$NEUTRAL_CWD" three)" ""
+trash "$R" 2>/dev/null
+
 echo "---- pass=$pass fail=$fail skip=$skip"
 [ "$fail" -eq 0 ]

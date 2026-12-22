@@ -109,6 +109,31 @@ if [ -n "$SCRIPT_NAME" ] && [ -n "$CWD" ] && [ -f "$CWD/package.json" ] \
 fi
 PORTS="$HOME/.claude/scripts/dev-servers/ports.sh"
 
+# A project may keep its own recipe for starting its server: the command, the folder, the port and what must be up
+# first. It is looked for in this checkout, then in the main one, because a worktree lacks an untracked file.
+find_recipe() {
+  local top common
+  [ -n "$CWD" ] && top=$(git -C "$CWD" rev-parse --show-toplevel 2>/dev/null) || return 1
+  common=$(git -C "$CWD" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
+  for f in "$top/.claude/dev-server.md" "${common%/.git}/.claude/dev-server.md"; do
+    [ -f "$f" ] && { printf %s "$f"; return 0; }
+  done
+  return 1
+}
+RECIPE=$(find_recipe || true)
+
+# An allowed launch is told, once a session for each project, about the recipe and the box to print.
+allow() {
+  local sid mark
+  [ -n "$RECIPE" ] || exit 0
+  sid=$(printf %s "$INPUT" | jq -r '.session_id // "none"' 2>/dev/null)
+  mark="${DEV_SERVER_NOTE_DIR:-$HOME/.claude/.turn-state}/server-recipe-${sid:0:8}-$(printf %s "$RECIPE" | cksum | cut -d" " -f1)"
+  [ -e "$mark" ] && exit 0
+  mkdir -p "$(dirname "$mark")" && : > "$mark"
+  jq -cn --arg r "$RECIPE" '{hookSpecificOutput:{hookEventName:"PreToolUse", additionalContext:("This project has a recipe for starting its server: " + $r + ". If this launch does not follow it, stop it and follow that. Once the server answers, show it: bash ~/.claude/scripts/box/box.sh server \"<project>\" with its URL, port and data source, and the stop command under the box. Found a new quirk? Add it to that file.")}}'
+  exit 0
+}
+
 # Port extraction: --port N / --port=N / -p N / PORT=N / http.server N.
 PORT=$(printf '%s' "$CMD" | rg -o -r '$1' -e '--port[= ]([0-9]{2,5})' 2>/dev/null | head -1)
 [ -n "$PORT" ] || PORT=$(printf '%s' "$CMD" | rg -o -r '$2' -e '(^|\s)-p[= ]([0-9]{2,5})' 2>/dev/null | head -1)
@@ -116,6 +141,8 @@ PORT=$(printf '%s' "$CMD" | rg -o -r '$1' -e '--port[= ]([0-9]{2,5})' 2>/dev/nul
 [ -n "$PORT" ] || PORT=$(printf '%s' "$CMD" | rg -o -r '$1' -e 'http\.server\s+([0-9]{2,5})' 2>/dev/null | head -1)
 
 block() { # block <reason>
+  [ -n "$RECIPE" ] && set -- "$1
+This project has its own recipe for starting its server: $RECIPE"
   bash "$HOME/.claude/scripts/hooks/warn-log.sh" --hook dev-server-port --action block --heeded unknown >/dev/null 2>&1 || true
   jq -cn --arg r "$1" '{decision:"block", reason:$r}' 2>/dev/null || true
   exit 0
@@ -170,7 +197,7 @@ fi
 
 VERDICT=$(bash "$PORTS" check "$PORT" "$CWD" 2>/dev/null || echo OK)
 case "$VERDICT" in
-  OK*) exit 0 ;;
+  OK*) allow ;;
   PINNED-UNSCOPED*)
     OWNER=${VERDICT#PINNED-UNSCOPED }
     block "⛔ PORT $PORT IS PINNED to '$OWNER' but the pin has NO owning directory, so the gate cannot tell owner from squatter. If this launch IS the pinned project: rescope the pin from its root: bash ~/.claude/scripts/dev-servers/ports.sh pin $PORT $OWNER --cwd <project-root>: then re-run (or one-off: PORTS_OK=1). If it is NOT yours, claim a 62xx port instead: ports.sh claim <name> --tier 3. Unsure whose it is? That is a USER call: PESTER the user explicitly; never stall silently.

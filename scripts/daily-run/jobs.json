@@ -47,7 +47,7 @@
   "proof_file": "~/.claude/topics/preference-candidates-%Y-%m-%d.md",
   "replaces": ["preference-harvest"]},
  {"name": "backlog-sort", "says": "Backlog sort", "when": "tuesday", "limit": 1800,
-  "run": "/usr/bin/python3 ~/.claude/scripts/backlog-consolidate.py",
+  "run": "/usr/bin/python3 ~/.claude/scripts/backlog-consolidate.py --force",
   "proof_file": "~/.claude/topics/backlog-triage-%Y-%m-%d.md",
   "replaces": ["backlog-consolidate"]},
  {"name": "local-models", "says": "Local model check", "when": "tuesday", "limit": 1800,

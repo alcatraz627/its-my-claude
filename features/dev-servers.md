@@ -95,6 +95,12 @@ are reviewable feedback. File them via
 `propose.sh add --category hooks --title "guard-dev-server-port false fire…"`;
 the hook-telemetry review reads those plus this hook's warn-log records.
 
+**A project's own recipe.** `<repo>/.claude/dev-server.md` holds how that project's server is started: the command, the
+folder, the role port, the env file, and what must be up first. The hook points an agent at it on the first launch
+of a session and in every refusal, and asks for the `server` box (`scripts/box/box.sh server`) once the server
+answers. A new quirk goes into the recipe, never into these global rules. Example:
+`~/Code/Versable/winhere-pim/.claude/dev-server.md`
+
 **When the block can only be lifted by the USER** (pinned-port conflict, a mature
 app that must move, a policy question), **say so explicitly in your reply**:
 state what you need from them and why you're stuck. Never stall silently and
