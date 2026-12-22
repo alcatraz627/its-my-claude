@@ -42,52 +42,7 @@ function tailTrim(el) {
   }
 }
 
-// ---------- the tooltip ----------
-// Delegated on [data-tip], so a re-render never orphans a listener, and driven
-// by data-tip rather than title= so nothing double-fires.
-(function tooltip() {
-  if (document.getElementById("tip")) return;
-  const t = document.createElement("div");
-  t.id = "tip"; t.setAttribute("role", "tooltip"); t.setAttribute("aria-hidden", "true");
-  document.body.appendChild(t);
-  let timer = null, forEl = null;
-  const hide = () => {
-    clearTimeout(timer); forEl = null;
-    t.classList.remove("on"); t.setAttribute("aria-hidden", "true");
-    setTimeout(() => { if (!forEl) t.style.display = "none"; }, 120);
-  };
-  const show = (el) => {
-    const body = el.dataset.tip; if (!body) return;
-    t.replaceChildren();
-    if (el.dataset.tiph) {
-      const h = document.createElement("b"); h.className = "tiph"; h.textContent = el.dataset.tiph; t.append(h);
-    }
-    t.append(document.createTextNode(body));
-    forEl = el;
-    const r = el.getBoundingClientRect();
-    t.style.display = "block";
-    const b = t.getBoundingClientRect();
-    let top = r.bottom + 9, below = true;
-    if (top + b.height > innerHeight - 8) { top = Math.max(8, r.top - b.height - 9); below = false; }
-    const left = Math.min(Math.max(8, r.left), Math.max(8, innerWidth - b.width - 8));
-    t.style.top = `${top}px`; t.style.left = `${left}px`;
-    t.classList.toggle("below", below); t.classList.toggle("above", !below);
-    t.style.setProperty("--ax", `${Math.min(Math.max(10, r.left + r.width / 2 - left - 4.5), Math.max(10, b.width - 19))}px`);
-    t.classList.add("on"); t.setAttribute("aria-hidden", "false");
-  };
-  document.addEventListener("pointerover", (e) => {
-    const el = e.target.closest?.("[data-tip]");
-    if (!el || el === forEl) return;
-    clearTimeout(timer);
-    timer = setTimeout(() => show(el), 260);
-  });
-  document.addEventListener("pointerout", (e) => {
-    const el = e.target.closest?.("[data-tip]");
-    if (el && !el.contains(e.relatedTarget)) hide();
-  });
-  addEventListener("scroll", hide, true);
-  addEventListener("keydown", (e) => { if (e.key === "Escape") hide(); });
-})();
+// The tooltip is the page kit's (scripts/pages/tip.js); server.ts sends it after this file.
 
 // ---------- one resize grip ----------
 // The lanes, the right drawer and the left sidebar each grew their own copy of
@@ -265,7 +220,7 @@ function crumbFor(kindId, instance) {
   const a = document.createElement("a");
   a.href = k?.href ?? "/";
   a.textContent = `All ${k?.indexLabel ?? (k?.label ?? kindId).toLowerCase()}`;
-  a.dataset.tip = k ? `${k.tip} · press ${k.key}` : "";
+  if (k) { a.dataset.tip = k.tip; a.dataset.key = k.key; }
   wrap.append(a);
   if (instance) {
     const sep = document.createElement("span");
@@ -536,7 +491,7 @@ function navbar({ mount, active, title, sub, crumb, identity, find, actions, cou
   el.innerHTML =
     `<div class="nz nzid">` +
       `<button class="nlogo" id="nbHome" aria-label="home"` +
-      ` data-tip="Every board, your asks and your drafts (g b)">${MARK_ICON}</button>` +
+      ` data-tip="What is waiting on you">${MARK_ICON}</button>` +
       (crumb ? `<span class="ncrumb">${crumb}</span>` : "") +
       (identity ? `<span class="nident" id="nbIdent"></span><span class="nstatus" id="nbStatus"></span>`
                 : `<span class="ntx"><h1 id="nbTitle"></h1><span class="nsub" id="nbSub"></span></span>`) +
@@ -555,14 +510,14 @@ function navbar({ mount, active, title, sub, crumb, identity, find, actions, cou
         KINDS.filter((k) => k.nav !== false || k.id === active).map((k) =>
           `<a href="${k.href}" data-v="${k.id}" data-k="${k.key}" role="tab"
               class="${k.id === active ? "on" : ""}" style="--nav-hue:var(${k.hue})"
-              data-tip="${k.label} · ${k.tip} · press ${k.key}">
+              data-tip="${k.label} · ${k.tip}" data-key="${k.key}">
              <span class="vi">${k.icon}</span><span class="vt">${k.label}</span>
              <span class="vn">${counts[k.id] ?? ""}</span></a>`).join("") +
       `</div>` +
       `<span class="npeers" id="nbPeers"></span>` +
       `<span class="npage" id="nbActions"></span>` +
-      `<button class="icon ghost" id="nbTheme" data-tip="Light and dark (t)" aria-label="toggle theme">${THEME_ICON}</button>` +
-      (help ? `<button class="icon ghost" id="nbHelp" data-tip="Shortcuts, terminology and how it works (?)" aria-label="help">${HELP_ICON}</button>` : "") +
+      `<button class="icon ghost" id="nbTheme" data-tip="Light and dark" data-key="t" aria-label="toggle theme">${THEME_ICON}</button>` +
+      (help ? `<button class="icon ghost" id="nbHelp" data-tip="Shortcuts and terms" data-key="?" aria-label="help">${HELP_ICON}</button>` : "") +
     `</div>`;
   if (identity) document.getElementById("nbIdent").append(identity);
   else { document.getElementById("nbTitle").textContent = title ?? "";
@@ -575,7 +530,7 @@ function navbar({ mount, active, title, sub, crumb, identity, find, actions, cou
       b.classList.toggle("shut", shut);
       b.setAttribute("aria-label", shut ? "show the side panel" : "hide the side panel");
       b.setAttribute("aria-expanded", String(!shut));
-      b.dataset.tip = (shut ? "Show the side panel" : "Hide the side panel") + " (|)";
+      b.dataset.tip = shut ? "Show the side panel" : "Hide the side panel";
     };
     b.onclick = () => { aside.toggle(); paint(); };
     paint();
@@ -827,8 +782,7 @@ function helpModal({ id = "help", title = "Help", sub = "", tabs = [], onOpen, o
 // reference and the behaviour cannot disagree: change a binding above and the
 // modal changes with it.
 const SHARED_KEYS = [
-  { group: "Go", rows: [["1", "Boards"], ["2", "Your asks"], ["3", "Drafts"],
-                        ["g b", "the hub"], ["g a", "your asks"], ["g d", "drafts"]] },
+  { group: "Go", rows: KINDS.filter((k) => k.nav !== false).map((k) => [k.key, k.label]) },
   { group: "Everywhere", rows: [["t", "light and dark"], ["?", "this reference"],
                                 ["esc", "close it"]] },
 ];

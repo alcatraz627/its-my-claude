@@ -51,6 +51,7 @@ Everything is in `~/.claude/scripts/pages/`.
 | `pagekit.py` | `page()` wraps a body into one self-contained file. `from_markdown()` turns markdown into a styled body. `size_columns()` sets table widths from content |
 | `kit.css` | Type, tables, tabs, cards, side-by-side lists, notes, chips |
 | `kit.js` | The theme switch, table headers that follow the reader, tabs |
+| `tip.js`, `tip.css` | The tooltip. Decks use the same two files |
 | `conventions/html-assets/colors.css` | Every colour. Rebrand by editing its hue numbers, and nothing else |
 | `demo.md` | A page that uses every part of the kit |
 
@@ -80,6 +81,19 @@ uv run --with markdown python3 ~/.claude/scripts/pages/pagekit.py in.md out.html
 | A bold line, then a list, two or three times in a row | Lists side by side |
 | `## Heading` | A section with an anchor |
 
+### Tooltips
+
+`<button data-tip="Fit width · text stays readable" data-key="w">` shows the name, one quieter line, and the key as a cap.
+
+| Rule | |
+|---|---|
+| Parts | A name in a few words, at most one fact, the key. The fact follows ` · ` or a short name and a colon. A comma never splits |
+| Key | Only in `data-key`, and set from the page's one list of keys, so a moved key moves here. Several caps are split by a space. `(Esc)` and `(Enter)` for one box may be typed in the text |
+| Where | Name a key only where this page answers it |
+| Which controls | An icon-only button always has one, and its name is the `aria-label`. A button that shows its words has one only when there is more to say |
+| Words | The ONE-thing rule in `conventions/language-quality.md` |
+| `title` | Read the same way, for markup another app draws too (`diagram.js`, which better-file-browser copies) |
+
 ## The check
 
 ```
@@ -96,10 +110,11 @@ It opens the page in headless Chrome and fails on any of these:
 | Theme | There is no switch, or the switch changes nothing |
 | Readable text | In either theme, any text has less than 3 to 1 contrast with what is behind it |
 | Table headers | A tall table's header does not sit under the bar after scrolling |
+| Tooltips | A key is typed into a tooltip's words |
 
 It saves a screenshot of each theme. Read both before calling the page done (`rules/ui-visual-verification.md`). A pass means the page works. It does not mean the page reads well, and a page the owner will use, small tools included, also follows `conventions/ui-brief.md`.
 
-It also prints `notes`, which never fail the run: today, a page that ignores the OS theme. Older pages not on the kit may show it until they move.
+It also prints `notes`, which never fail the run: today, a page that ignores the OS theme and an icon-only control with no tooltip. Older pages not on the kit may show it until they move.
 
 **Zoom belongs to the browser.** At 200 percent nothing is cut off and the page does not scroll sideways: look once at half the usual window width, which lays out the same.
 

@@ -41,6 +41,9 @@ Usage: render.py DECK.md [-o deck.html] [--allow-overflow] [--allow-color] [--js
 Exit: 0 ok · 1 overflow/colour errors (file still written) · 2 usage.
 """
 import html, json, math, os, re, sys
+from pathlib import Path
+
+PAGES = Path(__file__).resolve().parent.parent / "pages"   # the tooltip is the page kit's
 
 BUDGET = 18          # estimated lines per slide before it is an error
 DIAGRAM_COLS = 113   # gcc-fable: fits a 72rem <pre> at 14px
@@ -336,13 +339,16 @@ JS = r"""
   window.addEventListener('storage',function(e){if(e.key==='deck-pos:'+DECK_ID)show(parseInt(e.newValue||'0',10),true);});
   var overlay=document.getElementById('notes-overlay');
   function toggleNotes(){overlay.hidden=!overlay.hidden;}
+  // The keys two buttons share: the handler and the tooltips both read them.
+  var KEYS={'strip-btn':'n','theme-btn':'t'};
+  Object.keys(KEYS).forEach(function(id){document.getElementById(id).dataset.key=KEYS[id];});
   document.addEventListener('keydown',function(e){
     if(e.target.tagName==='INPUT')return;
     if(e.key==='ArrowRight'||e.key==='ArrowDown'||e.key===' '||e.key==='PageDown'){e.preventDefault();show(cur+1);}
     else if(e.key==='ArrowLeft'||e.key==='ArrowUp'||e.key==='PageUp'){e.preventDefault();show(cur-1);}
     else if(e.key==='Home'){show(0);}else if(e.key==='End'){show(slides.length-1);}
-    else if(e.key==='n'||e.key==='N'){toggleNotes();}
-    else if(e.key==='t'){toggleTheme();}
+    else if(e.key.toLowerCase()===KEYS['strip-btn']){toggleNotes();}
+    else if(e.key===KEYS['theme-btn']){toggleTheme();}
     else if(e.key==='Escape'){overlay.hidden=true;}
   });
   function toggleTheme(){light=!light;applyTheme();localStorage.setItem(LS,light?'light':'dark');}
@@ -398,12 +404,13 @@ def render(src, allow_overflow=False, allow_color=False):
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{esc(meta["title"])}</title>
 <script>(function(){{try{{var l=localStorage.getItem('deck-theme:{deck_id}')==='light'||location.search.indexOf('light=1')>-1;if(l)document.documentElement.classList.add('light');document.documentElement.setAttribute('data-theme',l?'light':'dark');}}catch(e){{}}}})();</script>
-<style>{css}</style></head>
+<style>{css}
+{(PAGES / "tip.css").read_text()}</style></head>
 <body>
 <div class="chrome">
-  <button class="btn" id="strip-btn" aria-label="Toggle notes panel" title="notes panel (n)">{SVG_STRIP}</button>
-  <button class="btn" id="notes-btn" aria-label="Open presenter notes window" title="presenter notes, second screen">{SVG_NOTES} notes ↗</button>
-  <button class="btn" id="theme-btn" aria-label="Toggle light/dark" title="theme (t)">{SVG_SUN}</button>
+  <button class="btn" id="strip-btn" aria-label="Toggle notes panel" data-tip="Notes panel">{SVG_STRIP}</button>
+  <button class="btn" id="notes-btn" aria-label="Open presenter notes window" data-tip="Opens for a second screen">{SVG_NOTES} notes ↗</button>
+  <button class="btn" id="theme-btn" aria-label="Toggle light/dark" data-tip="Switch theme">{SVG_SUN}</button>
 </div>
 <main class="deck">
 {body_html}
@@ -413,7 +420,8 @@ def render(src, allow_overflow=False, allow_color=False):
 <div class="notes-overlay" id="notes-overlay" hidden><div class="notes-panel"><p class="notes-kicker">Speaker notes</p><div class="notes-say" id="notes-say"></div></div></div>
 <div class="presenter-view" id="pv"><div class="pv-head"><span>presenter</span><span class="pv-num"></span></div><div class="pv-title"></div><div class="pv-notes"></div><div class="pv-next"></div></div>
 <script>var DECK_ID={json.dumps(deck_id)};var TITLES={json.dumps(titles)};var NOTES={json.dumps(notes)};</script>
-<script>{JS}</script>
+<script>{JS}
+{(PAGES / "tip.js").read_text()}</script>
 </body></html>
 """
     report = {"title": meta["title"], "slides": len(slides), "deck_id": deck_id,

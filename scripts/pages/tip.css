@@ -1,0 +1,7 @@
+/* The tooltip tip.js draws: a name, a quieter fact, then the key as a cap. */
+.kit-tip { position: fixed; inset: auto; z-index: 2000; margin: 0; width: max-content; max-width: min(320px, calc(100vw - 8px)); padding: 6px 10px; display: flex; flex-direction: column; gap: 3px; align-items: flex-start; font: 400 12px/1.4 var(--kit-sans, var(--sans, system-ui, sans-serif)); color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm, 6px); box-shadow: var(--shadow-md, 0 6px 14px -3px rgb(0 0 0 / .3)); white-space: pre-line; overflow-wrap: anywhere; pointer-events: none; }
+.kit-tip-name { font-weight: 600; }
+.kit-tip-fact { color: var(--text-2, var(--dim)); }
+.kit-tip-fact::first-letter { text-transform: uppercase; }
+.kit-tip-keys { display: flex; gap: 4px; margin-top: 1px; }
+.kit-tip kbd { font: 500 11px/1.5 var(--kit-mono, var(--mono, monospace)); min-width: 20px; padding: 0 5px; text-align: center; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 4px; }

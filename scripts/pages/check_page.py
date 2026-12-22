@@ -16,7 +16,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-MEASURE = """() => {
+MEASURE = r"""() => {
   const res = {tables: 0, scroll_sideways: [], page_overflow: false, dead_links: [], theme_button: false};
   res.page_overflow = document.documentElement.scrollWidth > innerWidth + 2;
   res.theme_button = !!document.querySelector('[data-kit-theme], [data-theme-toggle]');
@@ -24,6 +24,11 @@ MEASURE = """() => {
   if (!document.querySelector('link[rel~="icon"]')) res.head_missing.push('favicon');
   if (!document.querySelector('meta[name="description"]')) res.head_missing.push('meta description');
   if (!document.querySelector('header svg, nav svg, .kit-bar svg')) res.head_missing.push('icon in its bar');
+  // A key typed into a tooltip goes stale when the key moves. Esc and Enter belong to one box, so they may stay.
+  const typed = /\((?:press )?(?:[⌘⇧⌥⌃]*[A-Za-z0-9,.?/\\`=[\]+|-]|F\d+|Space)(?: or [^)]+)?\)$|\bpress \S$/;
+  const tips = Array.from(document.querySelectorAll('[title], [data-tip]')).map(e => (e.dataset.tip || e.getAttribute('title') || '').trim());
+  res.typed_keys = [...new Set(tips.filter(t => typed.test(t)))];
+  res.unnamed = Array.from(document.querySelectorAll('button, a')).filter(e => e.querySelector('svg') && !e.textContent.trim() && !e.dataset.tip && !e.title).map(e => e.ariaLabel || e.id || e.className).slice(0, 8);
   const hidden = [];
   document.querySelectorAll('[hidden]').forEach(e => { hidden.push(e); e.hidden = false; });
   document.querySelectorAll('table').forEach((t, i) => {
@@ -129,6 +134,8 @@ def main():
     notes = []
     for missing in res.get("head_missing", []):
         notes.append(f"the page has no {missing}: every page carries a favicon, a meta description and an icon in its bar (conventions/ui-brief.md)")
+    if res["unnamed"]:
+        notes.append(f"icon-only controls with no tooltip: {res['unnamed']}")
     if by_os["light"] == by_os["dark"]:
         notes.append("the page ignores the OS theme: it should follow the OS until the reader chooses (conventions/visual-design.md)")
 
@@ -140,6 +147,8 @@ def main():
         failures.append(f"tables that scroll sideways: {res['scroll_sideways']}")
     if res["dead_links"]:
         failures.append(f"in-page links with no target: {sorted(set(res['dead_links']))}")
+    if res["typed_keys"]:
+        failures.append(f"keys typed into tooltips, use data-key: {res['typed_keys']}")
     if not res["theme_button"]:
         failures.append("no theme switch on the page")
     elif themes.get("first") == themes.get("second"):

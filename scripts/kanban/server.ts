@@ -37,6 +37,10 @@ const html = (name: string) => new Response(fs.readFileSync(path.join(HERE, name
 // No cache header on purpose: this is a localhost tool someone is editing.
 const asset = (name: string, type: string) =>
   new Response(fs.readFileSync(path.join(HERE, name)), { headers: { "content-type": `${type}; charset=utf-8`, "cache-control": "no-store" } });
+// The page kit's tooltip goes out with this app's own script and styles, so there is one tooltip to keep.
+const withTip = (name: string, tip: string, type: string) =>
+  new Response(fs.readFileSync(path.join(HERE, name), "utf8") + "\n" + fs.readFileSync(path.join(HERE, "../pages", tip), "utf8"),
+    { headers: { "content-type": `${type}; charset=utf-8`, "cache-control": "no-store" } });
 const json = (obj: unknown, status = 200) => Response.json(obj, { status });
 // The classic decision page (?view=classic), with a link back to bfb's view.
 const NEW_VIEW_LINK = `<a href="?view=bfb" title="The same page in bfb's view" style="position:fixed;top:10px;right:12px;z-index:50;padding:4px 10px;border-radius:999px;font:500 12px/1.6 system-ui,sans-serif;text-decoration:none;color:var(--blue);background:var(--blue-bg);border:1px solid var(--blue-br)">Open in the new view</a>`;
@@ -596,8 +600,8 @@ const server = Bun.serve({
           { headers: { "content-type": "image/svg+xml", "cache-control": "max-age=86400" } });
       }
       if (p === "/dp-assets/dp-web.js") return bfbAsset("dp-web.js", "text/javascript");
-      if (p === "/shared.css") return asset("shared.css", "text/css");
-      if (p === "/shared.js") return asset("shared.js", "text/javascript");
+      if (p === "/shared.css") return withTip("shared.css", "tip.css", "text/css");
+      if (p === "/shared.js") return withTip("shared.js", "tip.js", "text/javascript");
       if (p === "/match.js") return asset("match.js", "text/javascript");
       if (p === "/kinds.js") return asset("kinds.js", "text/javascript");
       if (p === "/editor.js") return asset("editor.js", "text/javascript");

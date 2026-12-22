@@ -202,6 +202,7 @@ def page(title, body, tabs=None, extra_css="", extra_js="", icon_name="file", de
 <style>
 {COLORS.read_text()}
 {(HERE / "kit.css").read_text()}
+{(HERE / "tip.css").read_text()}
 {extra_css}
 </style>
 </head>
@@ -213,6 +214,7 @@ def page(title, body, tabs=None, extra_css="", extra_js="", icon_name="file", de
 </main>
 <script>
 {(HERE / "kit.js").read_text()}
+{(HERE / "tip.js").read_text()}
 {extra_js}
 </script>
 </body>
