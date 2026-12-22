@@ -103,7 +103,7 @@ he gave them; the other rows are taken from each app's page.
 | Audio Doctor | `features/mac-app-audio-doctor.md` | Keep sound on the ranked devices and say why each choice was made | comfortable |
 | NTFSUtil | `features/mac-app-ntfsutil.md` | Mount NTFS drives for writing only when safe, and say plainly when not | comfortable |
 | Xenon Doctor | `features/mac-app-xenon-doctor.md` | Get two gamepads playing, with one repair button per broken link | comfortable |
-| Dictation | `features/mac-app-dictation.md` | Hold a key, talk, and the words are typed at the cursor. No menu bar icon: a Dock icon the owner asked for, a small panel and a history window | compact |
+| zdictator | `features/mac-app-dictation.md` | Hold a key, talk, and the words are typed at the cursor. No menu bar icon: a Dock icon the owner asked for, a small panel, a floating history and a main window | compact |
 
 What to borrow from each:
 
@@ -115,7 +115,7 @@ What to borrow from each:
 | sys-monitor | Near-zero idle cost, process reading, six desktop widgets, what every app costs, the Settings window, one pointer shared by every graph, three real sizes |
 | Xenon Doctor | Repair-then-recheck rows, self-update from GitHub releases |
 | i-dream | A glance widget whose every row opens its source |
-| Dictation | A panel that types into the app in front without taking its place, the cursor in a box there, tooltips there, edits listed with undo |
+| zdictator | A panel that types into the app in front without taking its place, the cursor in a box there, tooltips there, edits listed with undo |
 
 ## Rulings in force
 
