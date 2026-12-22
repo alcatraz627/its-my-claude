@@ -50,6 +50,7 @@ with its kind, and a screenshot shows each one.
 | Motion | Sheets and panels on the default spring | low |
 | Material | Layered translucency (`design.md`) | low; GPU composited |
 | Material | A subtle gradient or grain on the header card | low if static |
+| Living data | A banner behind the app's name that follows a reading and answers the pointer. One picture per app, never shared (`settings.md`) | none for the app; the window server's share is not known |
 | Voice | One line of personal copy at rest ("enjoy the game") | none |
 
 High cost, needs a reason and a measured idle check: anything looping
@@ -59,9 +60,11 @@ High cost, needs a reason and a measured idle check: anything looping
 
 | App | Flair |
 |---|---|
-| Xenon Doctor | 3D controller in the button tester; breathing "enjoy the game" row |
+| Xenon Doctor | 3D controller in the button tester; breathing "enjoy the game" row; the button shapes floating behind its name |
 | i-dream | The flow chart |
 | Switchboard | Hover card launcher with need-you badges; scrolling over the icon pages through limits, approvals, bulbs, pinned notes; hold-⌘ key hints |
+| Audio Doctor | The rings of sound behind its name, with ripples under the pointer |
+| NTFSUtil | The block map behind its name, with a read head passing over it |
 | sys-monitor | Configurable live readout in the menu bar icon; the Settings icon drawn from live readings over drifting waves; one pointer shared by every graph |
 
 Bringing an app up to standard never removes or flattens one of these

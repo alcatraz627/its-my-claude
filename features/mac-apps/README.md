@@ -122,6 +122,7 @@ What to borrow from each:
 | Date | Ruling | Where it lives |
 |---|---|---|
 | 2026-12-22 | A floating window's resize edge is thick enough to catch and glows a bit, in every app | `windows.md` |
+| 2026-12-22 | Each app's banner is its own; never repeat one across apps | `settings.md` |
 | 2026-12-22 | One running backlog, drained on "update gcc::mac" | `backlog.md` |
 | 2026-12-22 | Every Settings window has an About page, an animated header card, size and appearance at the sidebar foot, and previews where a control shows something | `settings.md` |
 | 2026-12-11 | "Show in Dock and app switcher" defaults OFF | `windows.md` |

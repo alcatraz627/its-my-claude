@@ -152,6 +152,21 @@ check and cannot replace it.
 exited 9" was reported done): open the main surface on the real screen and read
 it with live data. A menu or Dock check proves the wiring, not the app.
 
+## With a real mouse
+
+A turn on the screen comes from `s4s` (`features/s4s.md`). What went wrong with one in hand:
+
+- **Look before each click.** Ask which window is in front at that point (`CGWindowListCopyWindowInfo`,
+  front to back) and skip the click if it is not the app's. Four page clicks meant for Audio Doctor
+  changed nothing, another app's window was in front by the end, and the script reported no error.
+- Read a picture after every step. A script that ends without an error has proved nothing.
+- After a key with ⌘, check that no modifier is still held.
+- Use a copy with its own bundle id (`build.sh --dev`) so the owner's settings stay as they are.
+- A macOS permission question is the owner's to answer. Leave it, and say it is there.
+- Test the entry point the owner uses: the icon, the key, the installed copy. A probe sends what
+  the key sends. One of sys-monitor's sent an
+  out-of-date signal and failed twice on a good build.
+
 ## Test-rig traps on multi-display Macs
 
 - `NSScreen.main` may be an asleep display; a window centred there is
@@ -191,6 +206,8 @@ Every app meets every row. The audit behind it, with a file:line per verdict:
 | Floating window | Its edge is `ResizeEdge`: caught 10 pt outside the card, glows before the press | `windows.md` |
 | Settings window | System Settings layout, appearance options, update row | `windows.md`, `setup.md` |
 | Settings contents | About page last in the sidebar (release notes, links, places, update check), size and appearance at the foot, a preview on each page that changes something visible | `settings.md` |
+| Banner | Its own picture, used by no other app, that follows a reading and answers the pointer | `settings.md` |
+| Menu bar icon | Rest on it: the card opens. Click it twice: the panel opens, closes and stays closed | `recipes.md` R3, `windows.md` |
 | Sidebar header card | Every sidebar of pages opens with a non-clickable card: app icon, name, one-line subtitle; in Settings the icon is drawn from live data | `windows.md`, `settings.md` |
 | Translucency | Layered, `state = .active` | `design.md` |
 | Rich, not cluttered | One focal element, three emphasis levels at most | `design.md` |

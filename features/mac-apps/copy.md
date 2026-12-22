@@ -98,6 +98,10 @@ if done.wait(timeout: .now() + timeout) == .timedOut {
 }
 ```
 
+- The limit covers the command's end too, because one can close its output and stay. Check that
+  it is still running before a kill, since the process number may have been given to something else.
+  One runner serves the whole app (sys-monitor `Sampling/Command.swift`).
+- Show what could not be read as unknown. Green needs a reading.
 - `try?` is fine for a value with a sensible default, never for an action the
   owner asked for: that failure reaches the screen.
 - A failed action leaves a visible line on its row with a dismiss button, and

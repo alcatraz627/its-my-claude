@@ -1,5 +1,5 @@
 ---
-brief: What every Settings window in a Claude-made Mac app has beyond its switches. An About page, a live header card, size and appearance at the foot of the sidebar, and previews of what a page controls. Working code, costs and checks from sys-monitor 1.3.0. Read before building or changing a Settings window.
+brief: What every Settings window in a Claude-made Mac app has beyond its switches. An About page, a live header card, size and appearance at the foot of the sidebar, and previews of what a page controls. The parts are in ClaudeMacKit as SettingsKit; each app adds a banner of its own. Read before building or changing a Settings window.
 triggers:
   - topic:macos-settings
   - phrase:"settings window"
@@ -25,7 +25,9 @@ and give a flair", "the size / dark-light theme controls" at the bottom of the s
 "preview windows for things being controlled" where possible.
 
 `windows.md` has the window itself (activation, Dock, title bar). This page is what goes in
-it. Working code: `~/Code/Claude/sys-monitor/Sources/sys-monitor/Settings/`, version 1.3.0.
+it. The parts are in the kit, so start there: `SettingsKit.Shell` is the whole window and an app
+passes its pages, its icon and its banner. Shortest worked example:
+`~/Code/Claude/audio-doctor/Sources/audio-doctor/UI/SettingsWindow.swift`
 
 ```
 ┌──────────────┬──────────────────────────────────┐
@@ -41,12 +43,15 @@ it. Working code: `~/Code/Claude/sys-monitor/Sources/sys-monitor/Settings/`, ver
 
 ## The four parts
 
-| Part | Has | Copy from |
+| Part | Has | In `SettingsKit` |
 |---|---|---|
-| About page, last in the sidebar | Hero (live icon, name, one line, version, Check for updates), what the app itself costs, link tiles, what's new, places on disk with copy and show, one line about the Mac | `AboutPage.swift` |
-| Live header card | The app's own icon redrawn from live data, name, version, a slow backdrop | `LiveHeader.swift` |
-| Sidebar foot | Appearance (System, Light, Dark) as three icons; size as three letters A | `SettingsView.swift` (`foot`, `SizePicker`), `UI/TintTabs.swift` |
-| Preview above the controls | The thing the page changes, on the app's own data, answering at once | `Previews.swift` |
+| About page, last in the sidebar | Hero (live icon, name, one line, version, Check for updates), what the app itself costs, link tiles, what's new, places on disk with copy and show, one line about the Mac | `About`, given `Facts`; `UpdateButton`, or the app's own updater |
+| Live header card | The app's own icon redrawn from live data, name, version, the app's own banner | `Header`; the icon and the banner are the app's |
+| Sidebar foot | Appearance (System, Light, Dark) as three icons; size as three letters A | `Foot`, `LookPicker`, `SizePicker` |
+| Preview above the controls | The thing the page changes, on the app's own data, answering at once | The app's own drawing code |
+
+Search is not in the kit's shell yet (`backlog.md` row 19). sys-monitor has it, in its own copy
+of these parts, which came first.
 
 A setting that shows in two places uses the same control in both: size and appearance on the
 General page are the ones from the foot, not a second style.
@@ -55,12 +60,12 @@ A page that edits another tool's policy (sys-monitor's `SafeguardPage.swift` for
 collects changes and hands them over with Apply, asks first only when they allow more, and keeps
 no copy of the values.
 
-Sidebar rows are coloured tiles with white symbols, one colour a page (`SidebarRow`).
+Sidebar rows are coloured tiles with white symbols, one colour a page (`PageRow`).
 
 ## About page
 
 - **Release notes come from the changelog**, copied into the bundle by the build and parsed
-  (`ReleaseNotes.parse`). Never a second list. Leave out "Unreleased", or show it as "This build" where the
+  (`SettingsKit.Notes`). Never a second list. Leave out "Unreleased", or show it as "This build" where the
   owner runs builds ahead of the last release (Switchboard does). The newest is open,
   the installed one is marked.
 - **Places are the ones that exist.** Filter by `fileExists`; a row for a missing file is a
@@ -74,22 +79,42 @@ Sidebar rows are coloured tiles with white symbols, one colour a page (`SidebarR
 ## Live header
 
 Draw the app's own icon from what the app knows, so the graphic says something: sys-monitor's
-bars are this Mac's cores. Candidates to try: Switchboard's switches in their real positions,
-Audio Doctor's level of the device in use, i-dream's moon with the last dream's clusters,
-NTFSUtil's drives, Xenon Doctor's two pads lit when connected.
+bars are this Mac's cores, NTFSUtil has a light per drive, Xenon Doctor one per pad.
 
-The backdrop is the one loop allowed (`motion.md` rule 3 otherwise bans them):
+**The banner behind it belongs to one app.** Owner, 2026-12-22, on seeing the same waves in four
+apps: "get a new visual interactive for the app banner for different apps wtf don't repeat it, be
+creative but keep it similar size and complexity". Take the picture from what the app is about,
+drive it with a reading, and let it answer the pointer:
 
-- Core Animation layers in an `NSViewRepresentable`, never `TimelineView` or a SwiftUI
-  `repeatForever`, which redraw the window for every frame.
-- Two shapes, each two wavelengths wide, slid by one wavelength in 14 s or more.
-- Remove the animation when the window is covered
-  (`NSWindow.didChangeOcclusionStateNotification`), and never add it with Reduce Motion on.
+| App | Banner | Follows | Under the pointer |
+|---|---|---|---|
+| sys-monitor | Two drifting waves | CPU and memory in use | nothing |
+| Audio Doctor | Rings of sound leaving the headphones, `SoundRings.swift` | Volume sets their reach; they come faster while an app plays or records | It leaves ripples, as on water |
+| Dictation | A bar for each recent dictation, `previews.swift` `WaveView` | How long each one was; red while the microphone is on | The bars rise |
+| NTFSUtil | A disk's block map, `BlockMap.swift` | How full the fullest drive is; the read head is faster while working | Blocks light and fade behind it |
+| Xenon Doctor | The four button shapes, floating, `PadShapes.swift` | Battery sets how many are in colour; faster in a game | They light up and move away |
+| i-dream | A night sky | its moon | its own |
+
+A new app reads this table first, adds a row, and does not take a picture that is used. Audio
+Doctor and Dictation both arrived at bars of sound within a day, because neither had a table to read.
+
+Subclass `SettingsKit.BannerView` (`kit.md`). It stops when the window is covered or closed and
+with Reduce Motion on, follows the pointer without taking clicks, and draws itself for a picture
+made without a screen. An app writes `place`, `move` and `pointer(at:)`, about 80 lines.
+
+- Core Animation layers only, never `TimelineView` or a SwiftUI `repeatForever`, which redraw the
+  window for every frame.
+- Two layers for a thing that both floats and dodges: the pointer moves the outer one and the
+  loop moves the inner one. On one layer each cuts the other short.
+- Words sit on top. Marks rest at 0.35 opacity or less, and only the pointer takes them higher.
+  Outlines at 0.5 made "Up to date" hard to read.
+- Restart the loop only when its speed changes. Restarting on each reading makes it jump.
 - Two hues next to each other. Gold over teal came out a muddy green.
-- Layers are missing from an offscreen render, so give the view a `draw(_:)` for one.
 
 Measured on sys-monitor: 1.2% of a core with Settings open and 0.30% once closed, the same
-as before. The window server's own share was not measured.
+as before. NTFSUtil's banner in a test window, on a busy Mac: the app used 0.00% and 0.12% of a
+core in two readings. The window server's share was lost in its own noise (53% to 67% of a core,
+with and without the banner).
 
 ## Size
 
@@ -125,6 +150,14 @@ none.
 
 The preview stays above the scrolling form. It never starts work of its own: no scan, no
 sampler, no write.
+
+## Traps
+
+- A grouped `Form` paints its own ground, a shade off the page: `.scrollContentBackground(.hidden)`.
+- A picture of the window has to go through the app's own scaling wrapper, or it shows medium
+  whatever the size setting is.
+- A page picked with the mouse left the keyboard ring on the first row. `Shell` moves it.
+- Pictures read the owner's saved theme and size. Set both, or say which ones they show.
 
 ## Checks
 

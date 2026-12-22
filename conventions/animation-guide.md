@@ -201,6 +201,10 @@ From recorded cases in this tree:
 | How many states or variants exist, and did I look at each? | Verifying one of a set |
 | Have I listed every mover: keyframes, transitions and scripted? | Probing only the suspect |
 | Is anything else already animating this element? | A double animation |
+| Does another product here already use this picture? | The same waves behind four app names, then the same sound bars behind two |
+| Do the words on top still read at rest, and at the busiest moment? | Outlines at half strength across a status line |
+| Can the pointer interrupt the loop, or the loop the pointer? | A shape that snaps back when touched: give each its own layer |
+| Does a new reading restart the loop? | A jump every few seconds |
 | Why is this structure here? | Deleting a wrapper to fix a flicker and breaking rendering |
 | Can this medium advance on a timer? | A spinner that moves only per event |
 | If the trigger never fires, is the content visible? | Headings invisible under reduced motion |
@@ -227,6 +231,8 @@ List the other places the class appears, fix all of them, add the mistake to sec
 - A turn-over: two faces with hidden backs inside a `preserve-3d` parent that has perspective.
 - Fill text gradually with a two-stop gradient clipped to the text and a moving background position.
 - Capture with a seed on the address. Take whole-page frames in both themes and close-ups at named moments. Listen for page errors in the same run.
+
+**Mac apps.** `features/mac-apps/motion.md` has the durations and the costs. For a picture that moves all the time, subclass ClaudeMacKit's `SettingsKit.BannerView`: it already stops when covered and with Reduce Motion on.
 
 **Native Android and iOS.** Read the system animator scale or Reduce Motion first. Animate drawing properties. Check on a release build and on the device the owner uses; an emulator is a different environment.
 

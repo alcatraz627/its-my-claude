@@ -1,5 +1,5 @@
 ---
-brief: ClaudeMacKit, the shared Swift package for Claude-made Mac apps. Built so far are AppMenu with DockPresence, VisualEffect and ResizeEdge; every other module is a target not built yet. How an app takes the kit, and which files to copy for the modules still missing.
+brief: ClaudeMacKit, the shared Swift package for Claude-made Mac apps. Built so far are AppMenu with DockPresence, VisualEffect, ResizeEdge, SettingsKit with BannerView, and OutsideClick; every other module is a target not built yet. How an app takes the kit, and which files to copy for the modules still missing.
 triggers:
   - tool:ClaudeMacKit
   - topic:swift-app
@@ -16,7 +16,7 @@ stale_after_days: 60
 
 # ClaudeMacKit
 
-**Status: slice 1 built.** The package is a local git repo at
+**Status: the parts in the table are built.** The package is a local git repo at
 `/Users/alcatraz627/Code/Claude/claude-mac-kit` (first commit `b1966be`). It has
 no GitHub remote yet (`git -C <repo> remote -v` prints nothing, checked
 2026-12-11), so the local repo is the only copy. The target API below comes from the
@@ -29,6 +29,9 @@ approved proposal
 | `DockPresence` (in `AppMenu.swift`) | The Dock and ⌘Tab rule, with one default: `DockPresence.switcherKey` and `DockPresence.switcherDefault = false`. Also `decorate`, `apply`, `windowOpened`, `windowClosed` |
 | `VisualEffect` | The translucent backdrop (`NSVisualEffectView`, behind-window, `state = .active`) |
 | `ResizeEdge` | The resize edge of a floating window with no title bar: a 14 pt band (10 outside the content, 4 inside), 26 pt corners, a glow in the app's colour. Use: `windows.md` |
+| `SettingsKit` | The Settings window's contents: `Shell`, `Header`, `About`, `Foot`, the changelog reader, the update check, what the app costs. Use: `settings.md` |
+| `SettingsKit.BannerView` (in `Banner.swift`) | The base for an app's own moving banner: when to move, when to hold still, where the pointer is. Use: `settings.md` |
+| `OutsideClick` | Closes a panel on a click elsewhere, and leaves a click on the app's own icon to the icon. Use: `windows.md` |
 
 Before writing code against any other name below, check it exists in
 `Sources/ClaudeMacKit/`. If it does not, it is not built yet: copy the source
@@ -36,7 +39,7 @@ file listed under "Modules not built yet".
 
 ## How an app takes the kit
 
-sys-monitor and audio-doctor use it. The kit stays the one source, and each app
+Every app in `README.md` has a copy (the kit's `apps.txt` lists them). The kit stays the one source, and each app
 keeps a vendored copy, so every app repo builds on its own.
 
 - `scripts/kit-sync.sh [app-root...]` copies `Sources/ClaudeMacKit` into
@@ -46,9 +49,13 @@ keeps a vendored copy, so every app repo builds on its own.
 - The app compiles that folder as a local SwiftPM target (sys-monitor and
   audio-doctor `Package.swift`) or adds it to its `swiftc` file glob.
 - Never edit the vendored copy. Edit the kit, run the sync.
+- Commit the kit first, so the stamp names a commit. The sync copies the working files, so it
+  also takes another session's half-done edit: run `git status` in the kit before it.
+- `scripts/sdk.sh` picks an SDK the Command Line Tools can build SwiftUI with. The macOS 27.2 one
+  fails on every `@State` without Xcode. Copy it into the app and source it from the build script.
 - `scripts/test.sh` runs the kit's tests. Plain `swift test` fails with "no such
-  module 'Testing'" under the Command Line Tools, and the script adds the two
-  paths that fix it.
+  module 'Testing'" under the Command Line Tools, and the script adds the paths
+  and the macro plugin that fix it.
 
 ## Decision: one source, vendored copies (owner, 2026-12-11)
 
@@ -84,6 +91,8 @@ copying was fine and drift acceptable.
 | `Tokens` | Colour roles, type scale, spacing, radii, materials, three densities | `design.md` | not built yet |
 | `Motion` | Named durations, the default spring, reduced-motion gate | `motion.md` | not built yet |
 | `Search`, `CommandPalette` | ⌘F find with match stepping; ⌘K palette of every action and place | `keyboard.md` | not built yet |
+| `SettingsKit` | Everything inside a Settings window | `settings.md` | built, without search |
+| `OutsideClick` | A panel that closes on a click elsewhere and not on its icon | `windows.md` | built |
 | `SettingsWindow`, `Dashboard`, `Panel` | The window kinds as scaffolds | `windows.md` | not built yet |
 | `LoadingLadder`, `HintLine`, `Tooltip` | Waits, the panel hint line, tooltip shape | `copy.md` | not built yet |
 | `Graph` | Force layout, cluster hulls, zoom and pan, drawn with Canvas | `viz.md` | not built yet |

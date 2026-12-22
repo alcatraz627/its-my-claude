@@ -63,6 +63,7 @@ Each rule was missed on a page that passed every check, and each check is one yo
 |---|---|
 | Say what each column or value is. A bare "Never" or ":5106" means nothing to a first reader | Cover the code and name every value on screen from the page alone |
 | The common action carries the weight. Starting a process must not look louder than opening a running one | List the row's controls by visual weight, then by how often each is used. The orders match |
+| What could not be read looks unknown, never fine. Green needs a reading behind it | Make the read fail: nothing on the page says or shows "all good" |
 | Colour means state. No brand fill repeated down a list; a crash must be the loudest thing on the page | With a crash on screen, it is what the eye lands on first |
 | Status outranks settings. What a reader came for is the bright text, and what they rarely change is not | List the row's text by brightness: state comes first |
 | One question gets one place. When two columns answer "when will this stop", write one sentence instead. A table with a dropdown on every row reads as a form, whatever its colours | Say aloud what each column answers, and merge any that overlap |
@@ -89,6 +90,8 @@ Each rule was missed on a page that passed every check, and each check is one yo
 | Group headers stop at the top and stack, three at most; older groups fold into one Earlier row that keeps their worst warning | Scroll a list with many groups down and back: at most three headers stack, and a hidden red group still shows red |
 | A row keeps one background shape in every state (rest, hover, selected, failed); no text moves between states | Hover, select and fail one row: corner, inset and text position stay the same |
 | A box marks only what needs attention, never every row | Count the boxed rows: each is one the owner must act on |
+| A picture that stands for one product is used by that product only. Share the parts (the card, the size, when it holds still), never the picture (owner, 2026-12-22: "don't repeat it, be creative") | Put the products' headers side by side: each is known with its name covered |
+| Keys pressed early are kept. A box or list that is still loading takes them when it is ready, and Return opens the row that was lit | Type and press Return at once on a busy machine: no letter lost, the right row opens |
 | Nothing gets harder than the version it replaces | Do the commonest task in the old version and the new one, counting clicks: the new count is not higher |
 | Loading, empty, error, busy and recovered each have their own surface | See the next section |
 
@@ -104,6 +107,7 @@ Serve the page's API from a stand-in in the browser test and induce them: crash,
 - Break two things on purpose and watch the checks go red. A check written after a bug was seen is the one most likely to pass by accident.
 - Read the render. A green script missed text running into the next button at 820 wide, and a screenshot caught it.
 - Run `lm see page URL` on a web page: it measures text cut off, overlapping, spilling, misaligned or off the page, at desktop and phone width, dark and light, and saves boxed pictures. No model, so it says nothing about taste. Zero faults does not replace reading the render.
+- Drive the entry point a person uses, with the event a person sends. Call the page's own function, and a dead button still passes.
 - If it scrolls, animates or loads, record it and have the recording watched. Two screenshots cannot show a stutter (`conventions/smoothness-testing.md`).
 - Make a check measure what it claims. A row named "a crash stays the loudest thing" only tested that no button was blue, and it passed while the crash was one small dot.
 - Have someone who did not write it read it: `/ui-categorical-check`, or one review seat told to say what the owner would reject.

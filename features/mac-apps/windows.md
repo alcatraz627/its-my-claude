@@ -43,8 +43,9 @@ Three click faults that no picture shows:
 
 - A click on the app's own menu bar icon also reaches a global mouse monitor on newer systems.
   A panel that closes on outside clicks then closes on the press and opens again on the release.
-  Ignore a click whose `NSEvent.mouseLocation` is on the icon (sys-monitor
-  `Shell/PanelController.swift`, `pointerIsOnIcon`).
+  Use the kit's `OutsideClick`: `start()` when the panel opens, `stop()` when it closes, and ask
+  `justClosed` before opening. The last one is for the icon on a second display, which cannot be
+  recognised by its place.
 - A tap gesture can miss the first click after the panel opens. Put
   `.allowsWindowActivationEvents(true)` on the panel's root view (macOS 15 and later).
 - With a second window open for typing, the panel no longer has the keyboard, and macOS spends
