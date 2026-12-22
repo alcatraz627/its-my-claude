@@ -22,8 +22,13 @@ _tuidir="$HOME/.claude/scripts/tui"
 command -v tui_colors_init >/dev/null 2>&1 && tui_colors_init || { B=''; Y=''; C=''; D=''; R=''; G=''; RED=''; MAG=''; BLU=''; T=''; }
 
 # ── small helpers ────────────────────────────────────────────────────────────
+# Under --json a refusal is also one JSON object on stdout. File descriptor 3 keeps the real
+# stdout, because some refusals happen inside $(...).
+exec 3>&1
+JSON_ASKED=0
+case " $* " in *" --json "*) JSON_ASKED=1 ;; esac
 # die MESSAGE [CODE]: print to stderr and exit (1 for a failure, 2 for a usage error).
-die()  { printf '%s%s: %s%s\n' "${RED}" "$SELF" "$1" "${R}" >&2; exit "${2:-1}"; }
+die()  { [ "$JSON_ASKED" = 1 ] && printf '{"ok": false, "error": %s}\n' "$(json_str "$1")" >&3; printf '%s%s: %s%s\n' "${RED}" "$SELF" "$1" "${R}" >&2; exit "${2:-1}"; }
 warn() { printf '%s%s%s\n' "${Y}" "$*" "${R}" >&2; }
 
 # Every temp file lives in one folder that is removed on any exit path (Ctrl-C included).
@@ -214,6 +219,9 @@ large_loose_files() {
 }
 
 # ── commands ─────────────────────────────────────────────────────────────────
+# What to type next when there was nobody to ask.
+no_tty_hint() { command -v tui_have_tty >/dev/null 2>&1 && tui_have_tty || printf ' With no terminal, add -y.'; }
+
 cmd_scan() {
   local json=0 min=1 big=50; local roots=()
   while [ $# -gt 0 ]; do case "$1" in
@@ -377,12 +385,21 @@ cmd_clean() {
     awk -F'\t' '{print $3}' <<EOF > "$disp.p"
 $paretoset
 EOF
+    # Each line is what the person reads, a tab, then the full path the choice is read back from.
+    # The shown path is cut at its start to fit the window, so the folder's own name stays.
+    local cols room shown
+    cols=$( (stty size </dev/tty) 2>/dev/null ); cols=${cols#* }
+    case "$cols" in ''|*[!0-9]*) cols=100 ;; esac
+    room=$((cols - 36)); [ "$room" -lt 20 ] && room=20
     while IFS=$'\t' read -r kb cat p; do
       if grep -qxF "$p" "$disp.p"; then mark="★"; else mark=" "; fi
-      printf '%s %-8s\t%-16s\t%s\n' "$mark" "$(human_kb "$kb")" "$cat" "$p"
+      shown=$p
+      for a in "${rr[@]}"; do case "$p" in "$a"/*) shown=${p#"$a"/}; break ;; esac; done
+      [ "${#shown}" -le "$room" ] || shown="…${shown:$(( ${#shown} - room + 1 ))}"
+      printf '%s %-8s %-16s %s\t%s\n' "$mark" "$(human_kb "$kb")" "$cat" "$shown" "$p"
     done < "$delsorted" > "$disp"
-    # tui_pick_many shows every column, so the path appears once, as the last one, and is read back from there.
-    printf '%s\n' "$(cat "$disp")" | tui_pick_many --prompt 'select dirs to delete (TAB) > ' \
+    FZF_DEFAULT_OPTS="${FZF_DEFAULT_OPTS:-} --delimiter='\t' --with-nth=1" \
+      tui_pick_many --prompt 'select dirs to delete (TAB) > ' < "$disp" \
       | awk -F'\t' '{print $NF}' > "$chosen" || true
     rm -f "$disp" "$disp.p"
     [ -s "$chosen" ] || { printf '%sNo selection.%s\n' "$D" "$R"; rm -f "$del" "$trk" "$delsorted" "$chosen"; return 0; }
@@ -410,7 +427,7 @@ EOF
 
   if [ "$yes" != 1 ]; then
     if ! tui_confirm "Delete these ${n} dir(s) via ${DELETE_MODE}?"; then
-      printf '%sAborted, nothing deleted.%s\n' "$Y" "$R" >&2; return 1
+      printf '%sAborted, nothing deleted.%s%s\n' "$Y" "$R" "$(no_tty_hint)" >&2; return 1
     fi
   fi
 
@@ -445,7 +462,7 @@ cmd_gc() {
   if [ "$dry" = 1 ]; then printf '\n%s--dry-run: nothing changed.%s\n' "$Y" "$R"; return 0; fi
   if [ "$yes" != 1 ]; then
     if ! tui_confirm "Run git gc on these ${nrepo} repo(s)?"; then
-      printf '%sAborted, nothing changed.%s\n' "$Y" "$R" >&2; return 1
+      printf '%sAborted, nothing changed.%s%s\n' "$Y" "$R" "$(no_tty_hint)" >&2; return 1
     fi
   fi
   local nice_lvl=10
@@ -582,13 +599,10 @@ ${T}USAGE${R}
 
 ${T}EXAMPLES${R}  ${D}more: zreclaim examples${R}
   ${C}zreclaim scan${R} ~/Code/Versable            ${D}# rank reclaimable data, biggest first${R}
-  ${C}zreclaim scan${R} --min 50 .                 ${D}# only itemize dirs >= 50MB (small ones summarized)${R}
-  ${C}zreclaim scan${R} --big 100 .                ${D}# flag loose non-deletable files >= 100MB${R}
   ${C}zreclaim scan${R} --json .                   ${D}# machine-readable recon${R}
   ${C}zreclaim clean${R} ~/Code/Versable           ${D}# delete the pareto set (90%), with confirm${R}
   ${C}zreclaim clean${R} --pick .                  ${D}# multi-select what to delete (★ = pareto)${R}
   ${C}zreclaim clean${R} --dry-run --pareto 95 .   ${D}# preview a 95%-coverage selection${R}
-  ${C}zreclaim clean${R} --trash .                 ${D}# send to Trash instead of rm${R}
   ${C}zreclaim gc${R} ~/Code/Versable              ${D}# safe git gc + reflog expire + worktree prune${R}
   ${C}zreclaim git-large${R} --history .           ${D}# large files tracked in git (report only)${R}
 

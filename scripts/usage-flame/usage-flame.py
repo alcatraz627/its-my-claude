@@ -265,6 +265,13 @@ def render(data, out):
     write_whole(out, html)
 
 
+EXAMPLES = (("zusage", "the last 14 days, opened in your browser"),
+            ("zusage --days 30", "a longer window"),
+            ("zusage --no-open", "write the page and print its path"),
+            ("zusage --rebuild", "re-read every transcript, ignoring the cache"),
+            ("zusage --out ~/Desktop/usage.html --no-open", "save it somewhere else"))
+
+
 def main():
     # Help starts with "zusage: purpose" like the rest of the z- tools, then argparse's usage.
     plain = {"color": False} if sys.version_info >= (3, 14) else {}  # newer argparse colors help itself
@@ -278,11 +285,7 @@ def main():
     ap.add_argument("--rebuild", action="store_true", help="ignore the cache and re-read everything")
     if sys.argv[1:] == ["examples"]:
         print("zusage examples: every line can be pasted as it is\n")
-        for cmd, note in (("zusage", "the last 14 days, opened in your browser"),
-                          ("zusage --days 30", "a longer window"),
-                          ("zusage --no-open", "write the page and print its path"),
-                          ("zusage --rebuild", "re-read every transcript, ignoring the cache"),
-                          ("zusage --out ~/Desktop/usage.html --no-open", "save it somewhere else")):
+        for cmd, note in EXAMPLES:
             print(f"  {cmd:<44} {note}")
         return
     args = ap.parse_args(["--help"] if sys.argv[1:] == ["help"] else None)
@@ -290,9 +293,14 @@ def main():
         print("zusage: Claude usage as a flame chart and stacked bars, by model, platform and sub-agent")
         print("        more: zusage examples\n")
         ap.print_help()
+        print("\nEXAMPLES")
+        for cmd, note in EXAMPLES[:3]:
+            print(f"  {cmd:<44} {note}")
         return
 
     started = time.time()
+    if not (ROOT / "projects").is_dir():
+        fail(f"there is no transcripts folder: {ROOT / 'projects'}", "run claude once, or set CLAUDE_CONFIG_DIR to your Claude folder")
     try:
         data = aggregate(collect(args.days, args.rebuild), load_usage_stats())
         render(data, args.out)

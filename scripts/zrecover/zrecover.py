@@ -86,6 +86,8 @@ def ex(cmd, note):
 
 
 def die(msg, hint=None, code=1):
+    if "--json" in sys.argv[1:]:
+        print(json.dumps({"ok": False, "error": str(msg)}))
     print(f"{SELF}: {msg}", file=sys.stderr)
     if hint:
         print(f"  {hint}", file=sys.stderr)
@@ -952,9 +954,10 @@ def screens_list():
         pid = int(n[:-4]) if n[:-4].isdigit() else None
         st = os.stat(p)
         w = wraps.get(pid) or {}
+        live = pid in wraps and reaper.pid_exists(pid)
         out.append({"pid": pid, "path": p, "mtime": st.st_mtime, "bytes": st.st_size,
-                    "live": pid in wraps, "alias": alias_by_pid.get(pid),
-                    "detached": bool(w.get("split") and not w.get("attached"))})
+                    "live": live, "alias": alias_by_pid.get(pid),
+                    "detached": bool(live and w.get("split") and not w.get("attached"))})
     return sorted(out, key=lambda s: -s["mtime"])
 
 

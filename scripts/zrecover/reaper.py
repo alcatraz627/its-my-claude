@@ -735,6 +735,7 @@ class Reaper:
             try:
                 live = write_sessions(procs)
                 prune_screens(c["screens_keep_days"])
+                prune_wraps()
                 if now - self.last_bundle >= c["bundle_every_s"]:
                     self.last_bundle = now
                     import sessions as sess
@@ -893,6 +894,28 @@ def ipc_sessions():
     except sqlite3.Error:
         pass
     return rows
+
+
+def pid_exists(pid):
+    """Whether a process has this id now, ours or not."""
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        pass
+    return True
+
+
+def prune_wraps():
+    """Drop the wrap record of a session whose process is gone. A holder that was killed
+    leaves one behind, and a later process could be given the same id."""
+    for pid in wrapped_sessions():
+        if pid > 1 and not pid_exists(pid):
+            try:
+                os.remove(os.path.join(WRAPS, f"{pid}.json"))
+            except OSError:
+                pass
 
 
 def wrapped_sessions():

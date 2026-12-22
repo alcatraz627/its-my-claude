@@ -189,6 +189,23 @@ if command -v zreclaim >/dev/null 2>&1; then
   out="$(zreclaim -V 2>&1)"; [ "$out" = "zreclaim 1.1.0" ] && ok "the installed name zreclaim starts this script" || bad "installed name" "$out"
 fi
 
+# ── 20. refusals as JSON, the abort says what to type, the picker shows folder names ──
+out="$(bash "$ZR" nope --json 2>/dev/null)"; rc=$?
+[ "$rc" = 2 ] && printf '%s' "$out" | python3 -c 'import json,sys; sys.exit(0 if json.load(sys.stdin)["ok"] is False else 1)' 2>/dev/null && ok "a refusal under --json is JSON" || bad "json refusal (rc=$rc)" "$out"
+out="$(bash "$ZR" scan --json "$TMP/nowhere" 2>/dev/null)"; rc=$?
+[ "$rc" = 1 ] && printf '%s' "$out" | grep -q '"ok": false' && ok "a refusal from inside the root check is JSON too" || bad "json root refusal (rc=$rc)" "$out"
+out="$(bash "$ZR" clean "$CL" </dev/null 2>&1 >/dev/null)"
+case "$out" in *"add -y"*) ok "an abort with no terminal says to add -y" ;; *) bad "abort hint" "$out" ;; esac
+SMOKE="$HOME/.claude/scripts/tui/smoke.sh"
+if command -v tmux >/dev/null 2>&1 && command -v fzf >/dev/null 2>&1 && [ -f "$SMOKE" ]; then
+  DEEP="$TMP/pick/$(printf 'a-rather-long-folder-name/%.0s' 1 2 3 4)zz-owner"; mkdir -p "$DEEP/node_modules"
+  dd if=/dev/zero of="$DEEP/node_modules/a" bs=1m count=2 >/dev/null 2>&1
+  out="$(bash "$SMOKE" --by-path --size 100x30 -- "$ZR" clean --pick --dry-run "$TMP/pick" 2>&1)"
+  printf '%s\n' "$out" | grep -q 'zz-owner/node_modules' && ok "the picker shows the folder's own name on a long path" || bad "picker path cut" "$(printf '%s\n' "$out" | grep node)"
+  out="$(bash "$SMOKE" --by-path --size 100x30 --keys "Tab" --keys "Enter" --expect "about to delete 1 dir" --may-exit -- "$ZR" clean --pick --dry-run "$TMP/pick" 2>&1)"
+  case "$out" in *PASS*) ok "a picked row is read back to its full path" ;; *) bad "pick read-back" "$out" ;; esac
+fi
+
 echo
 printf 'total: %d passed, %d failed\n' "$PASS" "$FAIL"
 [ "$FAIL" -eq 0 ]

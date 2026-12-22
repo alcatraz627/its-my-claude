@@ -60,6 +60,9 @@ expect("unknown flag on a subcommand: exit 2", r.returncode == 2)
 r = run("top", "-n", "3", "--json")
 expect("known flags still pass", r.returncode == 0)
 
+r = run("bogus", "--json")
+expect("a refusal under --json is one JSON object", r.returncode == 2 and json.loads(r.stdout or "{}").get("ok") is False)
+
 # --json shapes
 r = run("status", "--json")
 d = json.loads(r.stdout)
@@ -251,5 +254,24 @@ with open(reaper.PAUSE_FILE, "w") as f:
     f.write("1")
 expect("an expired pause file reads as not paused and is removed",
        reaper.paused_until() is None and not os.path.exists(reaper.PAUSE_FILE))
+
+# screens: a wrap record left by a session that is gone is not called live
+import zrecover  # noqa: E402
+keep = (reaper.SCREENS, reaper.WRAPS, reaper.SESSIONS)
+with tempfile.TemporaryDirectory() as d:
+    reaper.SCREENS, reaper.WRAPS, reaper.SESSIONS = os.path.join(d, "screens"), os.path.join(d, "wraps"), os.path.join(d, "s.json")
+    os.makedirs(reaper.SCREENS)
+    os.makedirs(reaper.WRAPS)
+    gone = subprocess.Popen(["true"])
+    gone.wait()
+    for pid in (gone.pid, os.getpid()):
+        open(os.path.join(reaper.SCREENS, "%d.txt" % pid), "w").close()
+        with open(os.path.join(reaper.WRAPS, "%d.json" % pid), "w") as f:
+            json.dump({"pid": pid, "split": True}, f)
+    seen = {s["pid"]: (s["live"], s["detached"]) for s in zrecover.screens_list()}
+    expect("screens: a dead process is neither live nor detached", seen[gone.pid] == (False, False) and seen[os.getpid()] == (True, True))
+    reaper.prune_wraps()
+    expect("the reaper drops the dead wrap record and keeps the live one", sorted(os.listdir(reaper.WRAPS)) == ["%d.json" % os.getpid()])
+reaper.SCREENS, reaper.WRAPS, reaper.SESSIONS = keep
 
 finish()

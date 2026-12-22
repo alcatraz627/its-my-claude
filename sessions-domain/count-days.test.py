@@ -149,10 +149,13 @@ check("minutes sum gaps under ten minutes only", (a2 or {}).get("minutes") == 5.
 check("a message after local midnight lands on the next local day", (a3 or {}).get("owner_turns") == 1)
 
 before = os.stat(os.path.join(fx.out, "days.jsonl")).st_mtime_ns
+state_path = os.path.join(fx.out, "_days-state.json")
+os.utime(state_path, (1, 1))
 second = fx.run()
 check("a run with nothing changed reads nothing and rewrites nothing",
       "0 transcript(s) read" in second.stdout and os.stat(os.path.join(fx.out, "days.jsonl")).st_mtime_ns == before,
       second.stdout + second.stderr)
+check("a run with nothing new still marks its state file, which the daily check reads", os.stat(state_path).st_mtime > 1)
 
 b_line_before = [json.dumps(r) for r in fx.rows() if r["session"] == "bbbb-b"]
 fx.write("aaaa-a", [fx.user("2026-03-04T06:00:00.000Z", "a fourth day arrives by appending to the file")], mode="a")

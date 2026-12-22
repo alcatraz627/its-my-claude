@@ -497,6 +497,8 @@ def run(projects, root, budget=None):
             last_flush = time.time()
 
     flush()
+    # A run that found nothing new is still a finished run, and the daily check reads this file's time.
+    state_file.touch()
     total = sum(len(v) for v in rows_by_session.values())
     print("count-days: %d transcript(s) read, %d session(s) with new rows, %d rows in %d sessions"
           "%s, %.1fs" % (scanned, rows_changed, total, len(rows_by_session),

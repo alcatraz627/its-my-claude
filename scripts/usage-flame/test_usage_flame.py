@@ -95,6 +95,11 @@ try:
     r = subprocess.run([PY, TOOL, "--no-open", "--out", os.path.join(T, "adir")], capture_output=True, text=True, env=env)
     expect("--out on a folder: exit 1, a sentence, no traceback", r.returncode == 1 and "Traceback" not in r.stderr and "zusage: cannot write" in r.stderr and ".tmp" not in r.stderr, r.stderr)
 
+    r = run(root=os.path.join(T, "no-claude-here"))
+    expect("a missing transcripts folder: exit 1, says so, writes nothing new", r.returncode == 1 and "no transcripts folder" in r.stderr, r.stderr)
+    out = subprocess.run([PY, TOOL, "--help"], capture_output=True, text=True).stdout
+    expect("--help has an EXAMPLES block", "\nEXAMPLES\n  zusage" in out, out)
+
     # the page kit missing is a sentence
     bare = os.path.join(T, "bare")
     os.makedirs(os.path.join(bare, "projects"))
