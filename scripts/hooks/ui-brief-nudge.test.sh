@@ -49,6 +49,30 @@ check "a React component does" speaks "$(edit "$D" "$HOME/Code/Versable/speedway
 check "bad input stays quiet" quiet "$(printf 'not json' | "$HOOK")"
 check "no file path stays quiet" quiet "$(jq -cn '{session_id:"x", tool_name:"Edit", tool_input:{}}' | "$HOOK")"
 
+# A project that shares a select in six files and an empty state in six, taken from two recorded mistakes:
+# a raw site picker beside SearchSelectV2, and a popover's hand-written empty line beside EmptyState.
+P=$(mktemp -d); git -C "$P" init -q; mkdir -p "$P/app"
+for i in 1 2 3 4 5 6; do printf 'export const P%s = () => <div><SearchSelectV2 a={1} /><EmptyState title="x" /><Button>go</Button></div>;\n' "$i" > "$P/app/page$i.tsx"; done
+for i in 1 2 3; do printf 'export const R%s = () => <button>go</button>;\n' "$i" > "$P/app/raw$i.tsx"; done
+write() { # session, file, text, optional old text
+  jq -cn --arg s "$1" --arg f "$2" --arg n "$3" --arg o "${4:-}" '{session_id:$s, tool_name:"Edit", tool_input:{file_path:$f, new_string:$n, old_string:$o}}'
+}
+piece() { # name, says|silent, text to look for, hook output
+  total=$((total + 1))
+  if printf '%s' "$4" | rg -qF "$3"; then got=says; else got=silent; fi
+  if [ "$got" = "$2" ]; then echo "PASS $1"; else echo "FAIL $1: $4"; fails=$((fails + 1)); fi
+}
+E="ui-brief-test-e-$$"
+out=$(write "$E" "$P/app/picker.tsx" '<select className="select"><option/></select>' | "$HOOK")
+piece "a raw select names the shared one and its count" says 'uses <SearchSelectV2> in 6 files (raw in 0)' "$out"
+piece "and still carries the brief the first time" says 'conventions/ui-brief.md' "$out"
+piece "the same file is not told twice" silent 'SearchSelectV2' "$(write "$E" "$P/app/picker.tsx" '<select id="b" />' | "$HOOK")"
+piece "a hand-written empty line names the shared empty state" says '<EmptyState>' "$(write "$E" "$P/app/popover.tsx" '<p>No load sheets yet. <Link to="/new">Make one</Link></p>' | "$HOOK")"
+piece "a project that mixes raw and shared buttons is left alone" silent '<Button>' "$(write "$E" "$P/app/bar.tsx" '<button onClick={go}>Go</button>' | "$HOOK")"
+piece "a raw select that was already there is not this edit's" silent 'SearchSelectV2' "$(write "$E" "$P/app/old.tsx" $'<select id="a">\n<b/>' '<select id="a">' | "$HOOK")"
+piece "the file that defines the shared piece may use the raw one" silent 'SearchSelectV2' "$(write "$E" "$P/app/kit.tsx" 'export function SearchSelectV2() { return <select/> }' | "$HOOK")"
+trash "$P" 2>/dev/null
+
 # Remove only the marks this run added.
 for m in "$MARKS"/*; do
   [ -e "$m" ] || continue

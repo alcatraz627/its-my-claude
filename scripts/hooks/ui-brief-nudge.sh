@@ -5,6 +5,10 @@
 # building ui tools for any kind"). A nudge and never a block.
 #
 # Fires once per project for each agent, so a sub-agent building a page gets it too.
+#
+# It also speaks when an edit builds by hand an element the project already shares
+# (shared-piece.py), once per file and agent. The written rule for that kept being missed
+# (owner, week 52: "look for the existing shared piece"; confirming once is fine).
 # PreToolUse on Edit, Write and MultiEdit. Mute: touch ~/.claude/.no-ui-brief-nudge
 [ -f "$HOME/.claude/.no-ui-brief-nudge" ] && exit 0
 input=$(cat 2>/dev/null) || exit 0
@@ -29,10 +33,22 @@ dir=$(dirname "$file")
 root=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || root="$dir"
 marks="$HOME/.claude/state/ui-brief-nudged"
 key=$(printf '%s|%s|%s' "$sid" "$agent" "$root" | shasum | cut -c1-16)
-[ -f "$marks/$key" ] && exit 0
 mkdir -p "$marks" 2>/dev/null
+say() { jq -cn --arg c "$1" '{hookSpecificOutput:{hookEventName:"PreToolUse", additionalContext:$c}}'; }
+
+piece=$(printf '%s' "$input" | python3 "$(dirname "$0")/shared-piece.py" 2>/dev/null)
+if [ -n "$piece" ]; then
+  once=$(printf '%s|%s|%s' "$sid" "$agent" "$file" | shasum | cut -c1-16)
+  if [ -f "$marks/$once" ]; then piece=""; else
+    touch "$marks/$once" 2>/dev/null
+    bash "$HOME/.claude/scripts/hooks/warn-log.sh" --hook shared-piece --action nudge --heeded unknown --cwd "$root" --target "$file" >/dev/null 2>&1 || true
+  fi
+fi
+if [ -f "$marks/$key" ]; then
+  [ -n "$piece" ] && say "$piece"
+  exit 0
+fi
 touch "$marks/$key" 2>/dev/null
 
-jq -cn --arg c "UI edit: read ~/.claude/conventions/ui-brief.md before going further, small tools included. The page check proves a page works, not that it reads well. The most missed: look up what the owner already rejected on this surface; colour means state, so no brand fill down a list; say what each value is; render md and lg at full width and under OS light; induce crash, empty, busy and failed-read states with a stand-in API; read the render." \
-  '{hookSpecificOutput:{hookEventName:"PreToolUse", additionalContext:$c}}'
+say "${piece:+$piece }UI edit: read ~/.claude/conventions/ui-brief.md before going further, small tools included. The page check proves a page works, not that it reads well. The most missed: look up what the owner already rejected on this surface; colour means state, so no brand fill down a list; say what each value is; render md and lg at full width and under OS light; induce crash, empty, busy and failed-read states with a stand-in API; read the render."
 exit 0

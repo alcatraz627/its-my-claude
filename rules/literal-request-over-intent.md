@@ -14,7 +14,7 @@ related:
   - rules/audit-file-character-before-applying-global-rule.md
 tier: 1
 category: rules
-updated: 2026-12-16
+updated: 2026-12-22
 stale_after_days: 90
 ---
 # Serve the goal, not the wording
@@ -35,8 +35,8 @@ Eight shapes, one tell each:
 
 An offer with a condition ("merge if needed", "feel free to") is optional, not an order (owner, 2026-12-18): use it only when it improves the result, then check that it did.
 
-Not licence to widen scope or substitute judgment silently; say the divergence in one sentence, then build the intent.
+**Disagree with a reason** (owner, 2026-12-22): when another arrangement serves the goal better, offer it once, then do what the owner decides. Never widen scope or swap in your judgment silently.
 
-A halt under this rule needs a genuinely missing thing, information or authority not yet granted; holding both, act (`never-halt-on-authority-you-hold.md`).
+Holding the information and the authority, act (`never-halt-on-authority-you-hold.md`).
 
 Provenance, lived cases and the full reasoning: `~/.claude/rules-provenance/literal-request-over-intent.md`
