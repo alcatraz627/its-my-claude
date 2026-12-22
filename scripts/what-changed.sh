@@ -9,12 +9,11 @@
 #   CLOSED           tasks completed since the last look
 #   STARTED          tasks that went in_progress since the last look
 #   LANES            session-state files changed since the last look (working/blocked/finished)
-#   REVIVES          revive / ipc-wake verdict lines since the last look
 #
 #   what-changed.sh [--since <ISO|Nh|Nd>] [--mark]   (--mark stamps now as the last look)
 set -uo pipefail
 export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
-STAMP="${WHAT_CHANGED_STAMP:-$HOME/.claude/.what-changed.last}"; T="$HOME/.claude/tasks"; S="$HOME/.claude/session-state"; W="$HOME/.claude/warden"
+STAMP="${WHAT_CHANGED_STAMP:-$HOME/.claude/.what-changed.last}"; T="$HOME/.claude/tasks"; S="$HOME/.claude/session-state"
 since=""; mark=0
 while [ $# -gt 0 ]; do case "$1" in --since) since="$2"; shift 2;; --mark) mark=1; shift;; *) echo "usage: what-changed.sh [--since ISO|Nh|Nd] [--mark]" >&2; exit 2;; esac; done
 now=$(date +%s)
@@ -36,7 +35,5 @@ echo; echo "STARTED since last look"
 printf '%s\n' "$rows" | jq -r --argjson c "$cut" 'select(.status=="in_progress" and .m>$c) | "  \(.id)  \(.subject)"' | head -20
 echo; echo "LANES (session-state changed)"
 for f in "$S"/*.json; do [ -f "$f" ] || continue; m=$(stat -f %m "$f"); [ "$m" -gt "$cut" ] || continue; jq -r '"  \(.sid[0:8])  \(.state)  \(.reason|.[0:80])  goal=\(.goal // .store)"' "$f"; done
-echo; echo "REVIVES / WAKES"
-awk -v c="$cutiso" '$1>=c && ($2=="revive" || $2=="ipc-wake") && ($0 ~ /WOKEN|REVIVING|REFUSED|capped|gated|budget/)' "$W/beat.log" 2>/dev/null | cut -c1-140 | tail -20
 [ "$mark" = 1 ] && { printf '%s' "$now" > "$STAMP"; echo; echo "(last look stamped: now)"; }
 exit 0

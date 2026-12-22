@@ -128,7 +128,6 @@ Before writing a shell one-liner for a recurring operation, check `~/.claude/scr
 
 - WAL writes: `scripts/wal/wal.sh`
 - Propose improvement: `scripts/propose.sh`
-- Weekly todo: `scripts/weekly-todo.sh`
 - macOS GUI: `scripts/desktop.sh`
 - Local models: `lm` (`~/Code/local-models/bin/lm`)
 - Frontmatter validator: `scripts/validate-triggers.sh`

@@ -48,6 +48,9 @@
 # allowlist above ignores every new top level by default (owner ruling
 # 2026-08-20, after a sync nearly recorded the move as 428 bare deletions).
 !/skills-parked/
+# skills/synced/: Anthropic's own skills, which Claude Code downloads for the signed-in
+# account. They are not ours to publish, and signing in on a new machine brings them back.
+/skills/synced/
 # mods/: Claude Code mods (plugins of function hooks), loaded with --plugin-dir.
 # The engine rewrites .claude-plugin/types/ on every load, so it stays out.
 !/mods/

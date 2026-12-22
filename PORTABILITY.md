@@ -17,6 +17,7 @@ root indices (`CLAUDE.md`, `LOOKUP/NAMESPACE/GLOSSARY/PLACEMENT/FOLDERS.md`, …
 | `projects/` `assets/` `subconscious/` `i-dream/` `widgets/` `plugins/` | large data / dream state / transcripts | rsync: `mac-migration/MANIFEST.md` §6 |
 | `memory*/` `sessions*/` `topics/` `pinned/` `plans/` `output/` `telemetry/` | accumulated runtime data | rsync (MANIFEST §6) |
 | `.turn-state/` `file-history/` `paste-cache/` `shell-snapshots/` `*/locks/` `wal.*` | transient / regenerated | skip (MANIFEST §6) |
+| `skills/synced/` | Anthropic's own skills | sign in; Claude Code downloads them again |
 | `atone/` `affirm/` `claudew/` `atone-snapshots/` | own their own `.git` | independent repos |
 | secrets (`.env` `*.pem` `*.key` `~/.zenv` `~/.claude.json`) | sensitive | MANUAL secure copy + rotate (MANIFEST §8) |
 
@@ -40,7 +41,7 @@ The migration kit (`~/mac-migration/kit/`) owns the heavy lifting; this is the
 std::claude-specific checklist that pairs with it:
 - **Symlinks** `~/.local/bin/{claudew,fiber-snatcher,i-dream}` → `~/.claude/scripts/...` (MANIFEST §6 recreate step)
 - **Daemons / LaunchAgents** (MANIFEST §6b, `kit/launchd-agents.txt`): i-dream daemon+menubar+audit/daily/dreampass, claude-instances menubars, claude-startup, atone-consolidate + atone-snapshot
-- **Cron** (MANIFEST §6b): weekly-todo, asset cleanup, process-stats-daemon
+- **Cron** (MANIFEST §6b): asset cleanup, process-stats-daemon
 - **External deps** the scripts assume: ripgrep, jq, gum, trash, duti, fzf, ollama (lm local models), pm2: all in `kit/Brewfile` / `kit/npm-globals.txt`
 - **System registrations**: duti file-handler associations (if used); `/etc/hosts` + nginx local-proxy (MANIFEST §13)
 

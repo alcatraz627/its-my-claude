@@ -12,7 +12,7 @@
 
 1. **Adding a new file to `~/.claude/`?** Find the right folder below. If nothing fits, see `PLACEMENT.md`: likely a new sub-file under `rules/`/`features/`/`conventions/` rather than a new top-level folder.
 2. **Cleaning up?** Anthropic-managed folders are off-limits: leave them alone. User folders have intent notes; respect them.
-3. **Folder unfamiliar?** Check the **Intent** column. If empty, it's likely orphaned debris (file an entry in `improvement-ideas.md` rather than touching).
+3. **Folder unfamiliar?** Check the **Intent** column. If empty, it's likely orphaned debris (file it with `scripts/propose.sh add` rather than touching).
 
 ---
 
@@ -93,14 +93,13 @@ Owned by user-built systems. Names reference owning subsystem; safe to inspect.
 | `scheduled/` | `gcc-schedule` / routines | Cron/launchd routine registry (`registry.json` + `history.jsonl`) that runs the domain consolidations, the i-dream reader jobs and the monthly audit card |
 | `session-notes/` | `/workspace` + `/core-dump` + `/catchup` | Per-session workspace docs (`<session-id>.md`: Todos / Notes / Doc Links / Decisions); `_active.md` points to the current session |
 | `adapters/` | `features/codex-adapter.md` | Adapter code for driving a non-Claude model seat (`codex/`) from this config, and `claude-app/`, the skills-only plugin for claude.ai chat that `.claude-plugin/marketplace.json` at the root lists |
-| `archive/` | `scripts/archive-transcripts.sh` | Archived session transcripts plus `archive.log`; the cold tier for `projects/` JSONL that `/revive` no longer needs hot |
-| `cron-duties/` | `scripts/cron/cron-duty.sh` | One JSON per recurring session-scoped duty (heartbeats, warden check-ins): stable slug, arming process, liveness verdict, so a resume does not re-arm a duty whose process is still alive |
+| `archive/` | `scripts/archive-transcripts.sh` | `transcripts/` holds only session transcripts that `projects/` no longer has or will soon delete, so look in `projects/` first and here second. Dated folders are retired gcc parts |
+| `cron-duties/` | `scripts/cron/cron-duty.sh` | One JSON per recurring session-scoped duty (heartbeats, check-ins): stable slug, arming process, liveness verdict, so a resume does not re-arm a duty whose process is still alive |
 | `deployq/` | `scripts/deployq/deployq.sh` + `worker.sh` | Deploy queue: `pending/` → `running/` → `done/`, with `reports/`. The worker is a cron duty |
 | `git-hooks/` | `core.hooksPath` (mig 0039, 0040) | Global git hooks for every repo on the machine; `commit-msg` strips harness trailers, `guard-commit-signature.sh` is the hard block |
 | `goals/` | `scripts/goal/goal.sh` | One JSON per session goal (`<session-uuid>.json`; `.cleared` suffix once disarmed). Read by the goal hinters and the Stop harness |
 | `groups/` | `scripts/group/group.sh` | Per-group entity records (members, one goal, declared stores, authority line) per the 2026-08-26 IPC ruling; empty until a group is created |
 | `kanban/` | `scripts/kanban/` server | Runtime data for the agent kanban: `registry.json`, `items.json`, `drafts.json`, `boards/`, `plans.jsonl`, rotated `.prev-*.bak` copies, plus review screenshots. Product code lives in `scripts/kanban/`; guide `features/kanban.md` |
-| `review/` | `review/freshness.sh` | The lane-freshness detector: `registry.jsonl` maps each scheduled producer to its artifact and cadence; `freshness.sh` reads only mtimes and goes RED when a lane stops producing |
 | `secrets/` | (owner) | Env files for audits and CI (`*.env`). Never read or print; gitignored |
 | `session-state/` | `scripts/session-state/session-state.sh` | Per-session key/value state (`<sid>.json`, both full-uuid and 8-char forms); reaped at startup by `startup/tasks/60-reap-session-state.sh` |
 | `skills-parked/` | mig 0048 | Skills taken off the roster but kept whole (32 as of 2026-11-23), with `INDEX.md` and `tags.tsv`. A parked skill is not invocable; citers must be swept when parking |
@@ -112,7 +111,6 @@ Owned by user-built systems. Names reference owning subsystem; safe to inspect.
 | `hooks/` | `scripts/hooks/warn-log.sh` (the **ledger** word) | Hook telemetry streams: `warn-events.jsonl` (advisory fires) and `feedback.jsonl` (hook feedback records). Hook SCRIPTS live in `scripts/hooks/`, not here |
 | `run/` | `features/tmp-jail.md` | Runtime state for session-scoped confinement (`tmpjail/`); managed by `scripts/tmp-jail` and its guard/cleanup hooks |
 | `style/` | `scripts/style/` (mig 0033, 0035; the **gates** word) | The prose-quality control plane: `thesaurus.jsonl`, `derived/` verdict ledgers, `friction-ledger.jsonl`, glossary hint tables, `sweep/`. Readers: `scripts/style/` |
-| `warden/` | `warden/warden-beat.sh` + `ward-revive.sh` | The watcher lane's runtime: `PROMPT.md`, `WATCH.md`, `ledger.jsonl`, `revive.jsonl`, `spend.jsonl`, `beat.log`, `state/`. Guide `features/warden.md` |
 | `checkpoints-domain/` | i-dream domain feed, `checkpoints-domain/extract-events.py` | Session checkpoint summaries as an event stream: `events.jsonl`, `_seen.json`, `derived/`, `dream/` |
 | `compact-gate/` | `scripts/session-mgmt/compact-gate.sh` | The compact gate's decision log (`events.jsonl`) |
 | `handoffs/` | `scripts/schedule/handoff.sh` (`features/weekly-tags.md`) | Notes queued for the Tuesday gcc session: one file per tag in `tags/`, plus `history.jsonl` and the `.json` cards Switchboard reads |
@@ -207,7 +205,6 @@ A common decision when writing files inside `~/.claude/`:
 | `projects/` | 35G | 1 | 272 | 2026-12-22 |
 | `proposals-domain/` | 80K | 1 | 2 | 2026-12-21 |
 | `review-lane/` | 1.3M | 2 | 1 | 2026-12-22 |
-| `review/` | 8.0K | 2 | 0 | 2026-08-21 |
 | `rm-guard/` | 20K | 0 | 1 | 2026-12-19 |
 | `rules-provenance/` | 200K | 30 | 0 | 2026-12-18 |
 | `rules/` | 376K | 68 | 0 | 2026-12-18 |
@@ -239,6 +236,5 @@ A common decision when writing files inside `~/.claude/`:
 | `topics/` | 1.6M | 170 | 0 | 2026-12-19 |
 | `uploads/` | 356K | 0 | 2 | 2026-12-12 |
 | `usage5h/` | 508K | 754 | 1 | 2026-12-22 |
-| `warden/` | 1.2M | 15 | 3 | 2026-12-16 |
 | `widgets/` | 34M | 44 | 3 | 2026-12-22 |
 | `zrecover/` | 50M | 6 | 4 | 2026-12-22 |

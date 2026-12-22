@@ -112,7 +112,7 @@ the full conversation context.
 - Requires `/catchup` to be available to resume from the checkpoint; this skill does not implement the resume itself.
 - All generated context files follow the `_*.claude.md` naming convention.
 - Sub-agents **cannot** be used for core-dump: they lack parent conversation context.
-- Full mode updates `~/.claude/improvement-ideas.md` with broadly applicable insights.
+- Full mode saves a broadly applicable insight as a global memory in `~/.claude/memory/global/`.
 
 ## Dependencies
 

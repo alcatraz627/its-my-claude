@@ -6,15 +6,13 @@ triggers:
   - topic:unattended
   - phrase:"while I'm away"
   - phrase:"keep going overnight"
-  - tool:ward-revive.sh
 related:
   - skills/wake/SKILL.md
   - scripts/session-state/session-state.sh
-  - warden/ward-revive.sh
   - rules/unprompted-infra-scope-creep.md
 tier: 2
 category: conventions
-updated: 2026-08-26
+updated: 2026-12-22
 stale_after_days: 120
 ---
 
@@ -30,10 +28,9 @@ each line is something that was missing in a real run.
 ## Before the owner leaves: per lane
 
 1. **Goal armed**, in the TUI (`/goal …`) or the gcc store (`goal.sh set … --by <who>`).
-   No armed goal means the warden does not see the lane at all.
 2. **Store named.** The lane's task store sid8 is written into its goal file
    (`"store": "<sid8>"`) or declared once with
-   `session-state.sh set working --store <sid8>`. Every wake and every revive
+   `session-state.sh set working --store <sid8>`. Every wake
    payload carries it; a payload without a store is the empty-wake shape.
 3. **Rows agent-ready, in order.** Open `/tasks` and check that the lane's rows are
    sequenced (`blockedBy`), tiered, and that the first one needs nobody. A queue
@@ -57,39 +54,23 @@ each line is something that was missing in a real run.
    `/validate`. Owner ruling 2026-08-27 (skills-0826 D1a): the routers are the default
    path where work starts, and their invocation counts are how the prefix is judged at two weeks.
 
-## Before the owner leaves: the institution
-
-- Warden beat is live (`launchctl list | rg warden`) and not paused (`warden/.paused`).
-- Revive armed if wanted: `touch ~/.claude/warden/.revive-armed`. It fires only on a
-  ward with an armed goal, no `finished`/`blocked` state, no tool call in 20 minutes,
-  and an agent-ready row it can name. Cap 3 per ward per day, then a FINDING row.
-- IPC wake rung armed if wanted: `touch ~/.claude/warden/.ipc-wake-armed` (loop runs under
-  pm2 as `ipc-wake`, every 15s). A `kind=request` with `--reply-by` to a session the broker
-  sees idle (no heartbeat for 5 min) gets that session a headless turn naming the ask; informs
-  never wake anyone; one wake per session per hour; shares the daily revive budget.
-- The usage gate stands the warden AND the revive down above 90% of either window.
-  A gated night logs `revive gated`; a night with no revive lines and no gated lines
-  means the beat never ran. Read `warden/beat.log` first thing.
-
 ## During: what each agent writes
 
-- On a clean stop with rows still open: do the row. The wake payload and the revive
-  payload both say this; `session-state.sh set finished` refuses while a row is open.
+- On a clean stop with rows still open: do the row. `session-state.sh set finished` refuses while a row is open.
 - On a real stop: `session-state.sh set blocked|finished --reason "<why>"`. A file on
   disk is the only thing that tells a supervisor a finish from a death.
-- Never an ALIVE-only turn. A turn with no tool call counts as dead to the revive.
+- Never an ALIVE-only turn. A turn with no tool call moved nothing.
 - Ending a turn with a question for the owner IS a stop: write `session-state.sh set
-  blocked --reason "USER: <the question>"` first, or the revive reads the silence as
-  death and resumes you into the row you were asking about (gcc-night, 2026-08-26 13:48Z,
-  revived by its own guard while waiting on the owner's tonight-or-tomorrow answer).
+  blocked --reason "USER: <the question>"` first, so the silence reads as waiting and
+  not as a dead session.
 
 ## What this does NOT cover, said plainly
 
-A lane working steadily on the wrong thing is invisible to every silence-based
-watcher, including the revive. The cold read and the peer refusal are the only
+A lane working steadily on the wrong thing is invisible to anything that
+only notices silence. The cold read and the peer refusal are the only
 defences against that, which is why they are on the list above and not optional.
 
 ## Lived example
 
 `~/Code/Versable/versable-forge-v6/docs/plan/02-overnight-v1-manual.md` is the run this
-was distilled from; its three lanes, wardens and morning report are the concrete shape.
+was distilled from; its three lanes and morning report are the concrete shape.

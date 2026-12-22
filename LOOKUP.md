@@ -64,7 +64,6 @@
 | `features/whatsapp-render.md` | WhatsApp export to a WhatsApp-style HTML reader (date rail, media, search, saved position), served to the phone over the tailnet. Script: `scripts/whatsapp-render/build_chat.py` | `topic:whatsapp`, `phrase:"_chat.txt"` |
 | `features/mcp-catalog.md` | MCP server catalog + add-mcp + version pinning | `tool:add-mcp`, `topic:mcp-setup` |
 | `features/kanban.md` | MOTHBALLED 2026-10-14 (read-only, data kept; decision pages stay live). The kanban board: a project's communication surface between the human and its agents across sessions and days. Independent of the Task tool, never a mirror of it; earned by project shape, not todo count | `topic:kanban`, `topic:board`, `skill:kanban` |
-| `features/warden.md` | The warden: session-liveness plus event-driven revive for working agents. The 45m standing-judgment beat is retired (2026-09-02); on-demand judgment survives; event-driven revive not yet wired pending an owner decision. Institution dir `~/.claude/warden/` | `topic:warden`, `topic:revive`, `tool:warden-beat.sh` |
 | `features/codex-adapter.md` | How Codex CLI runs under this gcc: rules routed via a generated `AGENTS.md`, skills/hooks/execpolicy rules symlinked, gcc guards wrapped, claude-ipc identity `cx-<dir>-<id8>`, and `adapters/codex/bin/gcc` as the one write path (outbox drained by Codex's hooks). Constraint ledger + `install.sh` keep-current procedure | `topic:codex`, `tool:codex`, `tool:codex-gcc`, `topic:adapters` |
 | `features/atone.md` | atone+affirm system: mistake/compliment event logs, derived views, hinters | `tool:atone`, `tool:affirm`, `topic:mistake-tracking` |
 | `features/hinter-pipeline.md` | UserPromptSubmit hints + autocorrect | `tool:hint-injector`, `skill:autocorrect` |
@@ -304,8 +303,6 @@ Workspace tool outside zcmd: **`vgit`** (`~/Code/Versable/_tools/git-prune/vgit-
 | File | Brief | Read when... |
 |------|-------|-------------|
 | `~/.claude/projects/.../memory/MEMORY.md` | Per-project memory index (auto-memory system) | Recalling user preferences, past decisions |
-| `~/.claude/weekly-todos.md` | Weekly task list reviewed Mon/Wed/Sat | Planning work, checking pending items, weekly review |
-| `~/.claude/scripts/weekly-todo.sh` | CLI for weekly todos: `add`, `done`, `rm`, `list`, `ensure`, `archive` | Managing weekly todos from shell or agent scripts |
 | `~/.claude/.mcp.json` | **Active global MCP servers**: dot-prefixed, this is what Claude Code reads | Adding/removing global MCP servers. ⚠ Never create `mcp.json` (no dot): it is silently ignored |
 | `~/.claude/mcp-catalog.json` | Pre-configured MCP server definitions for `/add-mcp` | Adding MCP servers to a project: NOT the active server list |
 | `skills/shared/mcp-config.md` | Full MCP file reference, gotcha notes, server inventory | Any MCP config work: read this before touching MCP files |
@@ -317,12 +314,6 @@ Workspace tool outside zcmd: **`vgit`** (`~/Code/Versable/_tools/git-prune/vgit-
 |------|-------|-------------|
 | `~/.claude/agents/quick-query-resolver.md` | Custom agent for fast, focused answers | Handling quick technical questions |
 | `~/.claude/personas/` | Role presets (data-engineer, fullstack, researcher) | Switching Claude's expertise profile |
-
-## Operational Files
-
-| File | Brief | Read when... |
-|------|-------|-------------|
-| `~/.claude/improvement-ideas.md` | Cross-project insights from sessions | Looking for reusable patterns learned from past work |
 
 ## Upgrade Reports & Backups
 

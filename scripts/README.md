@@ -39,7 +39,6 @@ Scripts that stay at the top level have high reference counts and/or are registe
 | `desktop.sh` | macOS GUI automation (screenshot/click/type/windows) |
 | `annotate-screenshot.py` | Grid-overlay on screenshots for coordinate reading |
 | `propose.sh` | Cross-session improvement backlog CLI |
-| `weekly-todo.sh` | Weekly todos CLI |
 | `validate-triggers.sh` / `.py` | Frontmatter validator for rules/features/conventions |
 | `validate-memory.sh` | Validates memory files, flags stale refs |
 | `health-check.sh` | `/doctor` backend: env audit |

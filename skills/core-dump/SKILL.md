@@ -131,7 +131,7 @@ If both a filename and instructions are present, the filename is detected first
 ## Phase 2-mini: Abbreviated summary (mini mode only)
 
 Produce a flat, scannable checkpoint. No deep analysis, no insights section, no
-`improvement-ideas.md` update. Just the essentials for `/catchup`:
+global-memory note. Just the essentials for `/catchup`:
 
 1. **Goal**: what the user originally asked for, in 1-2 sentences.
 2. **Resume**: the very first move on resume, as ONE imperative sentence. Add a
@@ -209,20 +209,19 @@ Cover every item below:
 - Notes for future agents (things not obvious from the code)
 - The immediate next step (what to do right now)
 
-Only when an insight is broadly applicable (not project-specific), also append a
-dated entry to `~/.claude/improvement-ideas.md` (create with a
-`# Claude Improvement Ideas` header if absent). Each extra call re-reads the whole
-context, so skip it at light depth and when nothing qualifies.
+Only when an insight is broadly applicable (not project-specific), also save it as
+a global memory: one file in `~/.claude/memory/global/` and its line in the
+`MEMORY.md` there. Each extra call re-reads the whole context, so skip it at light
+depth and when nothing qualifies.
 
 > **Route insights to the right surface and keep these distinct:**
-> - `improvement-ideas.md`: **general cross-project learnings** (tool bugs, shell
->   gotchas, workflow patterns, "next time consider X"). Free-form, dated. Future
->   agents read for context.
+> - `~/.claude/memory/global/`: **general cross-project learnings** (tool bugs, shell
+>   gotchas, workflow patterns). One fact per file; every session loads the index.
 > - `~/.claude/proposals.jsonl`: **actionable system improvements** someone should
 >   ship. Filed via `propose.sh add`.
 > - `runtime-notes.md`: **skill-specific run history** for this project.
 >
-> Routing: "I learned X" / "X is a gotcha" → `improvement-ideas.md`. "We should
+> Routing: "I learned X" / "X is a gotcha" → global memory. "We should
 > build X" / "X needs fixing" → `propose.sh add`. "When `/foo` ran, Y happened" →
 > `runtime-notes.md`. Some learnings later graduate to proposals. Don't duplicate
 > at write-time.
@@ -290,8 +289,7 @@ runtime. Write each as one or two plain sentences. Skip it for a single-day
 session. Worked example: the section of that name in
 `~/Code/Versable/enhancement-product/_20261010-enh-wknd-r2.claude.md`.
 
-Broadly-applicable insights also get a dated entry in
-`~/.claude/improvement-ideas.md`.
+Broadly applicable insights also become a global memory (§2, the routing table).
 
 ### 2.6 Resume Contract
 

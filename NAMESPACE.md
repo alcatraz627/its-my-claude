@@ -34,7 +34,7 @@ To find a file, use `FOLDERS.md` for folders and `LOOKUP.md` for single files. T
 
 **ipc.** Sessions talking to each other: `claude-ipc` (source in `~/Code/Claude/claude-ipc`), `handoffs/` and `groups/`.
 
-**schedule.** Work that runs on a clock or in the background: `scheduled/` and `gcc-schedule`, the login-time `scripts/startup/`, `warden/`, `keepwarm/`, `cron-duties/`, `deployq/`, and the dev servers under pm2 (`dev-servers/`).
+**schedule.** Work that runs on a clock or in the background: `scheduled/` and `gcc-schedule`, the login-time `scripts/startup/`, `keepwarm/`, `cron-duties/`, `deployq/`, and the dev servers under pm2 (`dev-servers/`).
 
 ### GUARD: what stops, warns and meters it
 

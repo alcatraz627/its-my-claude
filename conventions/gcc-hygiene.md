@@ -94,7 +94,7 @@ A change is **structural** (and requires a migration entry under `~/.claude/migr
 
 NOT structural (no migration entry needed):
 - Editing a script's internals without changing its CLI or output schema
-- Adding entries to backlogs (proposals.jsonl, weekly-todos.md)
+- Adding entries to backlogs (proposals.jsonl, the goal record)
 - Rotating logs
 - Adding a new skill (creates a new path but doesn't move anything)
 - Writing a report under `assets/`
@@ -119,7 +119,7 @@ Always update the `~/.claude/migrations/MIGRATIONS.md` index in the same change.
 
 - Root has CLAUDE.md, the 5 indices (LOOKUP, NAMESPACE, GLOSSARY, PLACEMENT, FOLDERS), the canonical state files (settings.json, mcp-catalog.json), and the active checkpoint symlink. No stray `_*.claude.md` (those archive monthly).
 - Each top-level directory has either a README (if policy-bearing) or is referenced from FOLDERS.md (if pure-data).
-- Backlogs: one per concern. proposals.jsonl for system improvements. weekly-todos.md for user-facing tasks. atone/events.jsonl for mistakes. affirm/events.jsonl for wins. No duplicates.
+- Backlogs: one per concern. proposals.jsonl for system improvements. The goal record (`gs`) for user-facing tasks. atone/events.jsonl for mistakes. affirm/events.jsonl for wins. No duplicates.
 - /tmp/claude-* files cleared per cadence by a startup task.
 - Anthropic-managed dirs untouched.
 
