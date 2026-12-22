@@ -29,6 +29,8 @@ Two screenshots seconds apart say nothing about stutter. Record the real window 
 4. **Have the watcher judge the clips** without seeing the timings. Then compare the two.
 5. **Fix, record again the same way, compare.**
 
+`lm see video FILE` measures stalls, jumps and jolts in a recording on this Mac and lays the moments out as stills. It uploads nothing, so it comes first, and it suits a private recording. It passes the planted-fault clip first, like any watcher.
+
 A watcher or recorder that has not passed its check this session gives no evidence.
 
 ## The planted-fault clip

@@ -20,7 +20,7 @@ Read `~/.claude/skills/GUIDELINES.md` and this skill's `runtime-notes.md` if pre
    - live page: `{"kind":"web","url":"...","viewport":"1280x720","wait_ms":1500}`
    - reference pair whose candidate gets re-rendered in place: `{"kind":"static","b":"/abs/path/candidate.png"}`
 2. **Round 1 capture.** `see reshoot "$LOOP"` prints `{round_img}`. On `not_comparable` or `capture_failed`, fix what the error names before anything else.
-3. **Measure, $0.** Against a reference: `see diff <A> <round_img> --no-read --json`, keep `.evidence` as `$LOOP/round-N-pack.json`. No reference: `see <round_img> --ui --json` plus `see <round_img> --ocr` for exact strings.
+3. **Measure, $0.** Against a reference: `see diff <A> <round_img> --no-read --json`, keep `.evidence` as `$LOOP/round-N-pack.json`. No reference: `see <round_img> --ui --json` plus `see <round_img> --ocr` for exact strings. On a live page, `lm see page <url>` adds the measured layout faults.
 4. **Judge (the one paid seat, yours).** Describe the whole frame first, in one sentence, before any prepared question. Then produce `$LOOP/round-N-verdict.json`:
    - imitation fidelity: run `/vis-compare` over the pack (its native shape, `divergences`)
    - claims: `lm ui-verify <round_img> "claim"...`; failed or unsure claims become `{"items":[{"id":"<claim-slug>","class":"claim-fail","judgment":"fail"}]}`

@@ -206,7 +206,7 @@ def check_push(where, refs):
               f"message. {HOW} Reword it with a new commit or an amend before it is pushed.")
     if any(line.startswith("+") and re.search(LINK, line) for line in log("-p", "--format=").split("\n")):
         block(f"A commit about to be pushed from {where} adds a line with a Claude web link. {HOW} "
-              f"Remove the line in a new commit before pushing.")
+              f"A later commit that removes the line is not enough, since every unpushed commit is checked: squash or reword the unpushed commits so none adds it.")
 
 
 def check_bash(cmd, cwd, parser_dir):
