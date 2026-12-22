@@ -17,7 +17,7 @@ Ask each question of the target. The measure is what makes an answer more than a
 |---|---|---|
 | Code | Which function can everything reach into? | Shared mutable variables, not lines. One panel held 30 of them across 75 inner functions, so every edit had to be checked against all 75. |
 | Behaviour | Where does the app answer the same question two ways? | List every place that decides it (a state word, a size, who gets a message) and compare the answers. Three lists of the same nine states disagreed on four. |
-| Interfaces | What is passed along that nobody declared? | Keys on a shared record, options with one caller, settings no code reads. |
+| Interfaces | What is passed along that nobody declared? And who can write to it without naming it? | Keys on a shared record, options with one caller, settings no code reads. For the second: ambient state such as context variables, thread-locals and globals a wrapper sets. One record had all 96 keys documented and still took writes from runs it did not belong to. |
 | Modules | Which files cannot change alone? | `survey.py`: pairs that change together, blocks that exist twice. |
 | Architecture | Can a newcomer find the right file? | The newcomer test, below. Also: two owners of one fact, and a fact stored in one shape and shown in another. |
 
@@ -27,7 +27,7 @@ A person's complaint is usually about behaviour or architecture, even when it is
 
 ## The newcomer test
 
-Write 8 to 12 plain requests in the words a user would use ("the reply is sent twice", "make the small text bigger"). Write the right answers first. Give a fresh seat the docs and the file list only. Score how often its first answer is right. Where everything lives in one file, score the class or function.
+Write 8 to 12 plain requests in the words a user would use ("the reply is sent twice", "make the small text bigger"). Write the right answers first. Give a fresh seat the docs and the file list only. Record two numbers: right, and sure. When right is near the top, the gap between them is what is left to improve. The list of what misled the newcomer is often worth more than the score. Where everything lives in one file, score the class or function.
 
 This was the best single measure of whether a refactor was worth doing. One repo went from 3 of 12 to 11 of 12. Line counts were the worst measure. Run the same requests before and after.
 
@@ -41,9 +41,10 @@ A seam is a place where the code can be cut with little crossing it. Cut where t
 |---|---|
 | Nothing, or plain values | Cut. It was a pure function in hiding. |
 | A handful of values, few of them changing | Cut. Pass one small typed object, return a few functions. |
+| Few names, but many tests patch what moves | Count those patches first. Two cuts looked alike by names, 3 and 8; one had 4 patches to move and the other 46. |
 | Many names, several of them changing | Leave it. The cut would move the tangle into a parameter list. The real work is to give that state a type and one owner, which is planned on its own. |
 
-Write down the cuts you measured and refused, with the names that crossed. The next audit then does not repeat them.
+Write down the cuts you measured and refused, with the names that crossed. A cut worth taking on the next visit goes where that visitor will look: one line beside the part in the repo's map ("cut this when you change it"). A plan file is read once.
 
 **Where to stop.** The longest file is often the least worth splitting. Leave a parser, a renderer that walks a document in order, a dispatch table, and a long flat file of short functions. Leave two things that look alike and mean different things: a merge that needs an option only one caller uses is not a merge. A better structure that pays only on some future change is written down and tied to that change, then done with it.
 
@@ -51,7 +52,7 @@ Write down the cuts you measured and refused, with the names that crossed. The n
 
 **Tests are not the promise.** Promises live in release notes, help text, the README, owner rulings, and earlier replies as well as in tests. Write them as a list before touching code, and include the state each one holds in: the other machine off, no network, an empty list, a very long name, the phone, the owner's own saved settings. One rewrite made a live connection compulsory and broke offline sending. Every check had run with the connection up, and the promise was in an old release note.
 
-**A green suite may be blind.** Before the first move, break the code on purpose in several places that matter and see which suite goes red. In one repo 3 of 12 breaks passed everything. For each break that passes, add the check first. Then confirm the check stays green on good code, since a check that fails on anything also "catches" every break.
+**A green suite may be blind.** Before the first move, break the code on purpose in several places that matter and see which suite goes red. In one repo 3 of 12 breaks passed everything. Name the suite that noticed. In another repo the fast tests missed 7 of 7 breaks that would lose a person's words, and only a slow browser run held some of them. For each break the fast suite misses, add a fast check first. Then confirm the check stays green on good code, since a check that fails on anything also "catches" every break.
 
 **What the old way gave for free.** Before making work lazy, cached, staggered or shared, list what doing it all, every time, guaranteed: order, freshness, one shared read, a value that can still change, a test's override. A panel made faster this way passed 101 tests and had six faults.
 
@@ -119,7 +120,7 @@ A guide alone did not hold in any of these repos. A check did. A general limit n
 | Only the named instance was fixed | The sibling pages were not searched |
 | The shared part grew and the pages did not shrink | No caller count in the report |
 | A cause was guessed and shipped as a fix | No measurement before and after |
-| Red from machine load, believed. Or dismissed. | It was not rerun alone |
+| A red check was called machine load, or a fault, without looking | Rerun it alone, then read what the screen or log said at that moment. Three of one night's failures were checks reading a moment too early |
 | Limits, types and layers were added because they are good practice | No defect is named beside each |
 | An odd line was simplified | It answered a recorded bug: read its history first |
 | The clean-up added more than it removed | New files with one caller |

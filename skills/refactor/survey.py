@@ -2,7 +2,7 @@
 """Where a repo hurts, from its own history: files that are big and keep changing, files that
 always change together, and blocks that exist twice. Reads git and the files; writes nothing.
 
-  survey.py [REPO or a folder in it] [--under DIR] [--skip GLOB] [--days 90] [--top 15] [--block 20] [--json]
+  survey.py [REPO or a folder in it] [--under DIR] [--skip GLOB] [--tests GLOB] [--days 90] [--top 15] [--block 20] [--json]
 
 It gives leads. Read the file before calling any of them a problem.
 """
@@ -20,6 +20,7 @@ CODE = set("py js mjs cjs ts tsx jsx swift rs go java kt rb sh bash zsh css scss
 SKIP = re.compile(r"(^|/)(node_modules|vendor|Vendor|dist|build|out|target|third_party|\.venv|__pycache__)/|\.min\.|\.lock$|-lock\.")
 TEST = re.compile(r"(^|/)(tests?|e2e|spec|checks|__tests__|fixtures)/|[._-](test|spec|walk)\.|(^|/)test_")
 JOINED = re.compile(r"^\s*// (\.\./)*[\w./@-]+/[\w.@-]+\.(ts|tsx|js|jsx|mjs|css)$")  # what a bundler writes above each file it joined
+CLAIM = re.compile(r"\b(assert\w*|expect|check|ok|XCTAssert\w*)\s*\(|^\s*assert\b")
 FIX = re.compile(r"\b(fix|fixes|fixed|bug|regress\w*|broken|revert\w*)\b", re.I)
 
 
@@ -54,6 +55,16 @@ def sources(repo, under, skip):
     return kept, left
 
 
+def tests_of(files, globs):
+    """Files that are tests: named like one, named by the caller, or full of assertions."""
+    out = set()
+    for name, lines in files.items():
+        claims = sum(1 for line in lines if CLAIM.search(line))
+        if TEST.search(name) or any(fnmatch.fnmatch(name, g) for g in globs) or (claims >= 20 and claims / len(lines) > 0.12):
+            out.add(name)
+    return out
+
+
 def history(repo, days, known):
     """One entry per commit: whether it was a fix, and which known files it touched."""
     out = []
@@ -65,7 +76,7 @@ def history(repo, days, known):
     return out
 
 
-def together(commits, counts, top):
+def together(commits, counts, tests, top):
     """Pairs that change in the same commit most of the time. A commit over 12 files says nothing about a pair."""
     pairs = collections.Counter()
     for _fix, files in commits:
@@ -74,7 +85,7 @@ def together(commits, counts, top):
     rows = []
     for (a, b), n in pairs.items():
         share = n / min(counts[a], counts[b])
-        if n >= 4 and share >= 0.5 and bool(TEST.search(a)) == bool(TEST.search(b)):
+        if n >= 4 and share >= 0.5 and (a in tests) == (b in tests):
             rows.append({"a": a, "b": b, "commits": n, "share": round(share, 2)})
     return sorted(rows, key=lambda r: (-r["commits"], -r["share"]))[:top]
 
@@ -106,6 +117,7 @@ def main():
     ap.add_argument("repo", nargs="?", default=".")
     ap.add_argument("--under", help="only files under this folder of the repo")
     ap.add_argument("--skip", action="append", default=[], metavar="GLOB", help="leave these files out (repeatable), for built files it does not spot")
+    ap.add_argument("--tests", action="append", default=[], metavar="GLOB", help="count these files as tests (repeatable), for tests it does not spot")
     ap.add_argument("--days", type=int, default=90)
     ap.add_argument("--top", type=int, default=15)
     ap.add_argument("--block", type=int, default=20, help="shortest repeated block, in non-blank lines")
@@ -117,6 +129,7 @@ def main():
     files, left = sources(repo, a.under, a.skip)
     if not files:
         sys.exit("survey: no tracked source files there")
+    tests = tests_of(files, a.tests)
     commits = history(repo, a.days, files)
     counts, fixes = collections.Counter(), collections.Counter()
     for fix, touched in commits:
@@ -127,9 +140,9 @@ def main():
     row = lambda f: {"file": f, "lines": len(files[f]), "commits": counts[f], "fixes": fixes[f]}
     result = {
         "repo": str(repo), "days": a.days, "files": len(files), "lines": sum(map(len, files.values())), "commits": len(commits), "left_out": left,
-        "hot": [row(f) for f in ranked if not TEST.search(f)][:a.top],
-        "hot_tests": [row(f) for f in ranked if TEST.search(f)][:max(3, a.top // 3)],
-        "together": together(commits, counts, a.top),
+        "hot": [row(f) for f in ranked if f not in tests][:a.top],
+        "hot_tests": [row(f) for f in ranked if f in tests][:max(3, a.top // 3)],
+        "together": together(commits, counts, tests, a.top),
         "twice": twice(files, a.block, a.top),
     }
     if a.json:

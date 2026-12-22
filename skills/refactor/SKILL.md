@@ -38,7 +38,7 @@ Read `~/.claude/skills/GUIDELINES.md` (locks, notes, summary box). Then the past
 | Question | How to see it |
 |---|---|
 | Who else is changing this area? | `git status --short`, `git worktree list`, `gh pr list`, `git log --since="3 days ago" --name-only -- <area>`, and live sessions in this repo (`claude-ipc peers`, status `live` or `idle`). Peers show a folder only, so ask the ones in this repo what they have open. |
-| What is this checkout, and what does a push do? | The repo's `CLAUDE.md` and release script. If it is the running service, or a push releases, work in a separate worktree. |
+| What is this checkout, and what does a push do? | The repo's `CLAUDE.md` and release script. If it is what the owner runs, or a push releases, build each slice in a separate worktree and bring it over only when its checks pass. |
 | How will a change be seen working? | Name the way for this kind of product: browser, installed app, emulator or test phone, command line, a recorded request, a caller in another repo. |
 | What checks exist, and are they green? | Run them once and keep the result. A red one is fixed or set aside by name first. |
 
@@ -57,13 +57,13 @@ Write `<main checkout>/.claude/output/<YYYYMMDD>-refactor/plan.md` as you go (fo
 
 An app takes about an hour and one area about twenty minutes. When time runs out, keep the promise list and the problems, and cut the number of areas.
 
-1. **The complaints.** Write 8 to 12 plain requests this area gets, from the owner's words, the feedback file, issue titles and past fixes. Write the right answer for each before anyone else sees them. Then the newcomer test: copy only the docs and the output of `git ls-files` to a scratch folder, and send one Sonnet seat (through `/subagent`) to that folder with the requests, told to open nothing else. Score the first answer it gives to each.
-2. **The leads.** `python3 ~/.claude/skills/refactor/survey.py <repo or folder> [--skip GLOB]` lists files that are big and always changing, files that change together, and blocks that exist twice. Read each file before calling it a problem. A long file nobody struggles with is not one.
+1. **The leads.** `python3 ~/.claude/skills/refactor/survey.py <repo or folder> [--skip GLOB] [--tests GLOB]` lists files that are big and always changing, files that change together, and blocks that exist twice. Read each file before calling it a problem. For the top five, say what the file is for in one line; an "and" in that line is a lead. A long file nobody struggles with is not one.
+2. **The complaints.** Write 8 to 12 plain requests this area gets, from the owner's words, the feedback file, issue titles and past fixes, with at least one for each of the busiest files the survey found. Write the right answer for each before anyone else sees them. Then the newcomer test: copy only the docs and the output of `git ls-files` to a scratch folder, and send one Sonnet seat (through `/subagent`) to that folder with the requests, told to open nothing else. Score the first answer it gives to each, right and sure, and read its list of what misled it.
 3. **The layers.** Answer the guide's question for each layer, with its measure. They are a starting set: speed, build, data and docs count too when a complaint points there. Look at every surface a person or a caller meets, in the sizes and settings the owner uses, for the same thing done or worded two ways.
-4. **The promises.** One row each: the promise, where it was made (release note, help, README, owner ruling, test), the state it holds in, and the check that would notice its loss. Search release notes and project memory, since the code shows only some of them. A promise about looks is checked by a picture before and after.
-5. **The planted breaks.** In a copy that can build and run its tests, break 5 to 10 of the promises that matter most, one at a time. Record which check went red. A break that passes needs its check before the slice that goes near it.
+4. **The promises.** One row each: the promise, where it was made (release note, help, README, owner ruling, test), the state it holds in, and the check that would notice its loss. Search release notes and project memory, since the code shows only some of them. A promise about looks is checked by a picture before and after. A dated list from an earlier run counts when its checks still pass.
+5. **The planted breaks.** In a copy that can build and run its tests, break 5 to 10 of the promises that matter most, one at a time. Record which suite noticed. A break the fast suite misses needs a fast check before the slice that goes near it, even when a slow one would catch it.
 6. **The problems.** One row each: what is wrong, the evidence (`file:line` or a count), what it costs today, and what would prove the row wrong. Drop a row with no cost.
-7. **The trial cuts.** Try the cut for each structural problem you intend to fix, and record what crosses it. Where a build is slow, list the free names with a script instead. Keep the refusals.
+7. **The trial cuts.** Try the cut for each structural problem you intend to fix, and record what crosses it and how many tests patch what would move. Where a build is slow, list the free names with a script instead. Keep the refusals.
 
 ## The plan
 
@@ -100,7 +100,7 @@ One builder works in one area at a time. When slices share no files, each agent 
 1. Run the newcomer test again: same requests, answers rewritten for where things now are, a new seat.
 2. Walk the whole promise list once more on what shipped.
 3. Fence only what has grown back before, as a count that may only fall.
-4. Update the repo's map or `CLAUDE.md` where a file moved. Do not add a document about the refactor.
+4. Update the repo's map or `CLAUDE.md` where a file moved, where the newcomer was misled, and beside any part with a cut worth taking on the next visit. Do not add a document about the refactor.
 5. Add "check later" rows to the plan for a day or two on: what the owner uses, what the logs show.
 6. Report to the owner in this order: what is easier now, what they may notice, what waits on them, what was measured and left. Then the numbers: newcomer score, callers, places that decide. Leave line counts for last, or out. End with the summary box from GUIDELINES §2, its `skipped` part filled in honestly.
 
