@@ -77,7 +77,8 @@ The plan tightens by itself:
   runs at a time, and at the brake none start.
 - **Team size.** More seats than Biggest team allows gets a note to merge some.
 
-Reviews still go to Sonnet or Codex, never Opus (`rules/model-tier-routing.md`).
+Reviews follow the same appetite. Opus is welcome while the week is roomy; past 80% of the week they go to
+Sonnet or Codex, and an Opus seat needs your yes first (`rules/contain-subagent-token-sprawl.md`).
 
 ## Pacing: when agents spend
 
