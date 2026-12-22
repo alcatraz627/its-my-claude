@@ -31,6 +31,9 @@ p = m.plan(3, 2, 1, facts())
 ok("a judge and two unclear seats are opus medium and two sonnet high", mix(p) == [("opus", "medium"), ("sonnet", "high"), ("sonnet", "high")], mix(p))
 p = m.plan(3, 2, 1, facts(leans={"opus": "less"}))
 ok("leaning against Opus gives the judge to sonnet at high", mix(p) == [("sonnet", "high")] * 3, mix(p))
+p = m.plan(1, 0, 1, facts(leans={"opus": "ask"}))
+ok("an Opus the owner wants to be asked about is not planned, and the plan says why",
+   mix(p) == [("sonnet", "high")] and "owner to allow" in p["seats"][0]["why"], p["seats"])
 p = m.plan(4, 2, 0, facts(zone="amber", pct=82))
 ok("in amber every seat steps down and two run at once",
    mix(p) == [("sonnet", "low"), ("sonnet", "low"), ("sonnet", "medium"), ("sonnet", "medium")] and p["at_once"] == 2, (mix(p), p["at_once"]))

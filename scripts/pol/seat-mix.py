@@ -67,14 +67,15 @@ def plan(n, unclear, judgment, f):
     if tight:
         shift -= 1
     model = f["model"]
-    opus_ok = f["leans"].get("opus") != "less" and not tight and f["effort"] != "lean"
+    against = {"less": "leaned against", "ask": "for the owner to allow first"}.get(f["leans"].get("opus"))
+    opus_ok = not against and not tight and f["effort"] != "lean"
     seats = []
     for kind, count in (("judgment", judgment), ("unclear", unclear), ("clear", n - judgment - unclear)):
         for _ in range(max(0, count)):
             if kind == "judgment":
                 seats.append({"kind": kind, "model": "opus", "effort": "medium", "why": "a call to judge or plan"} if opus_ok else
                              {"kind": kind, "model": model, "effort": step("high", min(shift, 0)),
-                              "why": "a call to judge or plan; Opus is " + ("leaned against" if f["leans"].get("opus") == "less" else "too dear now")})
+                              "why": "a call to judge or plan; Opus is " + (against or "too dear now")})
             elif kind == "unclear":
                 seats.append({"kind": kind, "model": model, "effort": step("high", min(shift, 0)) if shift < 1 else "high",
                               "why": "a goal open to reading"})

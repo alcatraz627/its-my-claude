@@ -14,8 +14,8 @@ stale_after_days: 90
 
 # Leans
 
-A lean is one row the owner writes: what it is about, which way (less, as usual or
-more), a sentence in their own words, and when it applies. The list is in
+A lean is one row the owner writes: what it is about, which way (ask first, less, as
+usual or more), a sentence in their own words, and when it applies. The list is in
 `~/.claude/policy/leans.json` and stays out of git, like the policy values.
 
 ## If you hear a `[leans]` line
@@ -23,6 +23,9 @@ more), a sentence in their own words, and when it applies. The list is in
 Weigh the leans together with what the work needs, then decide. They are not a
 target: do not split a job, pick a weaker model or skip a check to follow one.
 What the owner says in the conversation wins. You cannot change the list.
+
+"Ask first" is less of it, plus one line to the owner before you use it that says what it
+buys. Carry on with the rest while you wait. It is a question, not a block.
 
 ## When agents hear it
 

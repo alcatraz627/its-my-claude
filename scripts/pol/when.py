@@ -694,7 +694,7 @@ def typed(target, value, registry):
         return False
     kind = target.partition(".")[0]
     if kind == "appetite":
-        return value in ("usual", "less", "more")
+        return value in ("usual", "ask", "less", "more")
     if kind == "advice":
         return type(value) in (str, bool) or number(value)
     return value in target_options(target)

@@ -2,13 +2,14 @@
 """The owner's leans: what they would like more or less of, told to agents before they choose.
 
 A lean is one row the owner writes: what it is about (a model, a family of models, handing over work),
-which way (less, usual, more), a sentence in their own words, and when it applies. Agents hear the rows,
+which way (ask, less, usual, more), a sentence in their own words, and when it applies. "ask" is less of it,
+and a word with the owner before using it. Agents hear the rows,
 weigh them against the work and decide for themselves. Nothing is blocked, counted or scored.
 
   leans.py list                         the rows, and whether each applies now
   leans.py say                          the exact words agents hear now (nothing when no row applies)
   leans.py json                         everything the Switchboard needs
-  leans.py add ABOUT less|usual|more [WORDS] [--while week|5h|codex:80] [--for 4h | --until EPOCH]
+  leans.py add ABOUT ask|less|usual|more [WORDS] [--while week|5h|codex:80] [--for 4h | --until EPOCH]
   leans.py set ID [--about A] [--way W] [--words TEXT] [--always | --while M:N | --for 4h | --until EPOCH]
   leans.py remove ID                    (the last five versions of the list are kept beside it)
   leans.py hook-start | hook-prompt     what a session hears at its start, and after a change
@@ -39,7 +40,7 @@ LIMITS = os.environ.get("POLICY_LIMITS", os.path.join(HOME, ".claude", "widgets"
 CODEX = os.environ.get("POLICY_CODEX", os.path.join(HOME, ".claude", "adapters", "codex", "state", "limits.json"))
 MUTE = os.path.join(HOME, ".claude", ".no-leans")
 
-WAYS = ("less", "usual", "more")
+WAYS = ("ask", "less", "usual", "more")
 METERS = {"week": "the weekly meter", "5h": "the 5-hour meter", "codex": "the Codex weekly meter"}
 MAX_AGE_S = 1800          # an older meter reading says nothing about now
 MAX_ABOUT, MAX_WORDS, MAX_ROWS = 60, 240, 20
@@ -49,6 +50,8 @@ HEAD = "[leans] The owner's leans, for choosing models and handing over work."
 TAIL = ("Weigh these together with what the work needs, and decide yourself. They are there to cut waste, and they are "
         "not a target: do not split a job, pick a weaker model or skip a check to follow one. What the owner says in "
         "the conversation wins.")
+ASK = ("Before using one named under Ask first, ask the owner in one line that says what it buys, and carry on with the "
+       "rest of the work while you wait. An owner who already named it for this job has been asked.")
 
 
 class Refused(Exception):
@@ -167,8 +170,9 @@ def say():
     else:
         live = [r for r in read() if r["way"] != "usual" and applies(r)]
     parts = ["%s: %s." % (word, "; ".join(spoken(r) for r in live if r["way"] == way))
-             for way, word in (("less", "Less"), ("more", "More")) if any(r["way"] == way for r in live)]
-    return " ".join([HEAD] + parts + [TAIL]) if parts else ""
+             for way, word in (("ask", "Ask first"), ("less", "Less"), ("more", "More")) if any(r["way"] == way for r in live)]
+    asks = [ASK] if any(r["way"] == "ask" for r in live) else []
+    return " ".join([HEAD] + parts + [TAIL] + asks) if parts else ""
 
 
 # changing the list
@@ -228,7 +232,7 @@ def when_from(opts):
 
 def way_of(word):
     if word not in WAYS:
-        raise Refused("which way is less, usual or more, not %r" % word)
+        raise Refused("which way is ask, less, usual or more, not %r" % word)
     return word
 
 
@@ -255,7 +259,7 @@ def parse(argv, flags):
 def add(argv):
     words, opts = parse(argv, ("while", "for", "until"))
     if len(words) not in (2, 3):
-        raise Refused("usage: leans.py add ABOUT less|usual|more [WORDS]")
+        raise Refused("usage: leans.py add ABOUT ask|less|usual|more [WORDS]")
     about = clean(words[0], MAX_ABOUT, "What it is about")
     if not about:
         raise Refused("say what the lean is about")
