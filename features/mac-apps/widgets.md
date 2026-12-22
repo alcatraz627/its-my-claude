@@ -55,14 +55,14 @@ Source: https://developer.apple.com/documentation/widgetkit/keeping-a-widget-up-
 |---|---|
 | CPU and wakeups between redraws | 0 and 0 over 60 s |
 | First add: start, gallery pictures of three sizes, two redraws | 0.28 s of CPU |
-| One redraw, start to stored | 55 to 60 ms |
+| One scheduled redraw, 9 hours of history | 0.08 s of CPU, 15 min 28 s after the last |
 | Data work in a redraw, today's file only | 10 ms of CPU |
 | Data work at its largest, two full days of history (1.1 MB) | 50 ms of CPU |
 | Memory while loaded | 9.6 MB, peak 10 MB |
 | Work added to the app itself | none: the widget reads a file the app already wrote |
 
-At 96 redraws a day, the most a 15 minute policy can ask for, that is about 10 s
-of CPU a day.
+With two full days of history a redraw should cost about 0.12 s. At 96 a day, the most
+a 15 minute policy can ask for, that is about 12 s of CPU a day.
 
 What would turn one into a drain:
 
