@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """Read a terminal-UI tool's source for the traps that have broken screens here before.
 
-Each finding names a row in the handbook's trap table (~/.claude/conventions/tui-handbook.md §4),
+Each finding names a row in the trap table (~/.claude/conventions/tui-traps.md),
 which says what goes wrong and how to fix it. This reads text, so it finds the shape of a trap,
 not proof of a fault: a finding is a place to look. It exits 1 when it finds anything.
 
@@ -57,7 +57,16 @@ def findings(path):
     each(r'--(bind|preview)[ =]"[^"\n]*\$(SELF|0)\b', "A4", "the tool's own path goes into a bind unquoted; printf %q it first")
     each(r"\[\s+-r\s+/dev/tty\s+\]", "A9", "/dev/tty can exist and still not open; probe by opening it (tui_have_tty)")
     each(r"--__\w+\)[^\n]*;\s*exit 0\s*;;", "A11", "a callback that always exits 0 hides its failure, and the screen opens blank")
-    each(r'--bind[ =]"load:(?![^"\n]*--__tick)[^"\n]*(transform|execute)', "A15", "load: runs again after every reload; use start: for a once-only action")
+    each(r'--bind[ =]"load:(?![^"\n]*--__[\w-]*tick)[^"\n]*(transform|execute)', "A15", "load: runs again after every reload; use start: for a once-only action")
+    each(r"\\(?:033|e|x1b)\[38;5;2(?:4[89]|5[0-5])m", "A24", "a near-white colour vanishes on a light terminal; use the basic colours, or none")
+    if re.search(r"transform\(|execute-silent\(", text) and not re.search(r"read_key|tuikit|become\(", text):
+        each(r"\bread\s+(?:-\w+\s+)*-\w*n\s*1\b|stdin\.read\(1\)", "A13", "one key is read inside an fzf action, where fzf turns line mode back on; use tuikit.read_key or dialog")
+    for m in re.finditer(r'^[^\n#]*\b(?:printf|echo)\b(?P<said>[^\n]*)\n(?P<between>(?:[^\n]*\n){0,2}?)\s*exec "?\$\{?SELF', text, re.M):
+        # A message that waits for a key, or that goes to a file or another command, is not lost.
+        if not re.search(r"\bread\b|sleep|notice|dialog|;;", m["said"] + m["between"]) and not re.search(r"[|>]", m["said"]):
+            out.append((line_of(text, m.start()), "A17", "this message is painted over by the screen that opens next; say it in a box or the header"))
+    if "--id-nth" in text:
+        each(r"\breload(?:-sync)?\([^()\n]*\)\+", "A29", "with a tracked list fzf drops every action after a reload; write the reload last")
     if "stty size" not in text:
         # With stty asked first, tput is the fallback for having no terminal, which is its proper use.
         each(r"\$\(\s*tput (cols|lines)", "A16", "tput answers 80 when its output is captured; ask the terminal with stty size </dev/tty")
@@ -71,6 +80,8 @@ def findings(path):
 
     is_shell = text.startswith("#!") and re.search(r"^#!.*\b(ba|z)?sh\b", text.splitlines()[0]) is not None
     if is_shell and not is_library(path, text) and SCREEN.search(without_comments(text)):
+        if "--__" in text and not os.access(path, os.X_OK):
+            out.append((1, "A22", "fzf runs this file for each callback and it is not executable, so every one fails without a word; chmod +x"))
         if "pipefail" not in text:
             out.append((1, "A11", "no pipefail: a list command that fails in a pipe still feeds the screen an empty list"))
         if not re.search(r"screen_ready|--__feed[^\n|]*(>/dev/null)?\s*\|\||^\s*\w+=\$\([^\n]*rows\)\s*\|\|\s*exit", text, re.M):
@@ -90,7 +101,7 @@ def screens(roots):
             dirs[:] = [d for d in dirs if d not in SKIP_DIRS and not d.startswith(".")]
             for name in files:
                 path = os.path.join(folder, name)
-                if name.endswith((".md", ".json", ".txt", ".log", ".jsonl", ".lock", ".html")) or os.path.islink(path):
+                if ".test." in name or "/templates/" in path or name.endswith((".md", ".json", ".txt", ".log", ".jsonl", ".lock", ".html")) or os.path.islink(path):
                     continue
                 try:
                     if os.path.getsize(path) > 400_000:

@@ -43,6 +43,28 @@ class Screens(unittest.TestCase):
         callback = "--_" + "_feed"  # kept apart so a scan of this test file does not report the sample
         with_callbacks = SCREEN + 'case "${1:-}" in %s) echo a ;; esac\n' % callback
         self.assertIn("A11", codes(written(with_callbacks, executable=False)))
+        self.assertIn("A22", codes(written(with_callbacks, executable=False)))
+        self.assertNotIn("A22", codes(written(with_callbacks, executable=True)))
+
+    def test_a_message_painted_over_by_the_next_screen(self):
+        lost = SCREEN + 'printf "saved"\nexec "$SELF" --at 1\n'
+        waits = SCREEN + 'printf "saved"\nread -r _ </dev/tty\nexec "$SELF" --at 1\n'
+        self.assertIn("A17", codes(written(lost, executable=True)))
+        self.assertNotIn("A17", codes(written(waits, executable=True)))
+
+    def test_a_tracked_list_reloads_last(self):
+        tracked = SCREEN + "fzf --track --id-nth 1 --bind '%s'\n"
+        self.assertIn("A29", codes(written(tracked % "x:reload(a b)+change-header(done)", executable=True)))
+        self.assertNotIn("A29", codes(written(tracked % "x:change-header(done)+reload(a b)", executable=True)))
+
+    def test_one_key_read_inside_an_fzf_action(self):
+        inside = SCREEN + "fzf --bind 'x:transform(ask)'\nask() { read -rsn1 key; }\n"
+        self.assertIn("A13", codes(written(inside, executable=True)))
+        self.assertNotIn("A13", codes(written(SCREEN + "read -rsn1 key\n", executable=True)))
+
+    def test_a_colour_that_vanishes_on_a_light_terminal(self):
+        self.assertIn("A24", codes(written(SCREEN + 'printf "\\033[38;5;252mhi"\n', executable=True)))
+        self.assertNotIn("A24", codes(written(SCREEN + 'printf "\\033[36mhi"\n', executable=True)))
 
 
 if __name__ == "__main__":

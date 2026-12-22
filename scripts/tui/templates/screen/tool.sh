@@ -23,6 +23,15 @@ real_dir() {
 HELPER="$(real_dir "$SELF")/__NAME__-helper.py"
 hp() { "$PY" "$HELPER" "$@"; }
 
+# What every list here shares: no typing until / is pressed, no bar down the left, colours that
+# are readable on this terminal, and a pane that moves under the list when the window is narrow.
+LIST=(--ansi --no-input --reverse --height=100% --info=hidden --no-scrollbar --gutter ' ' --delimiter=$'\t' --with-nth=2 --sync)
+fit() {
+  local size
+  size=$(stty size </dev/tty 2>/dev/null) || size="24 80"
+  hp fit "${size#* }" "${size% *}"
+}
+
 # Run the command that fills the screen once before the screen opens, and say so when it fails.
 screen_ready() {
   local out
@@ -37,11 +46,10 @@ edit() {
   q=$(printf '%q' "$SELF")
   start=$(hp values "$key" | grep -n '●' | head -1 | cut -d: -f1)
   before=$(hp values "$key" | sed -n "${start:-1}p" | cut -f1)
-  if hp values "$key" | fzf --ansi --no-input --reverse --height=100% --info=hidden --no-scrollbar \
-      --delimiter=$'\t' --with-nth=2 --sync \
+  if hp values "$key" | fzf "${LIST[@]}" "$(hp look)" \
       --header "Move to try a value."$'\n'"Nothing is saved here." --footer "$(hp picker-keys)" \
-      --preview "$q --__detail $key" --preview-window "right,58%,border-left" \
-      --bind "start:pos(${start:-1})" \
+      --preview "$q --__detail $key" --preview-window "$(fit)" \
+      --bind "start:pos(${start:-1})" --bind "j:down,k:up" \
       --bind "focus:execute-silent($q --__try $key {1})+refresh-preview" >/dev/null; then :
   else
     hp try "$key" "$before" >/dev/null 2>&1
@@ -54,17 +62,20 @@ screen() {
   q=$(printf '%q' "$SELF")
   # Come back to the row that was just changed, so the place is not lost.
   start=$(hp rows | cut -f1 | grep -n -x -- "${1:-}" | cut -d: -f1)
-  hp rows | fzf --ansi --no-input --reverse --height=100% --info=hidden --no-scrollbar \
-    --delimiter=$'\t' --with-nth=2 --sync \
+  # --track with --id-nth keeps the lit row lit when the list is read again.
+  hp rows | fzf "${LIST[@]}" "$(hp look)" --track --id-nth 1 --prompt "find " --ghost "name of a row" \
     --header "$(hp header)" --footer "$(hp keys)" \
-    --preview "$q --__detail {1}" --preview-window "right,58%,border-left" \
+    --preview "$q --__detail {1}" --preview-window "$(fit)" \
     --bind "start:pos(${start:-2})" \
-    --bind "j:down,k:up" \
-    --bind "u:execute-silent($q --__undo {1})+reload($q --__rows)+transform-header($q --__header)+refresh-preview" \
+    --bind "j:down,k:up" --bind "double-click:trigger(enter)" --bind "click-footer:transform($q --__click)" \
+    --bind "resize:transform($q --__fit)" \
+    --bind "/:show-input+unbind(j,k,u,s,x,q,?,/)" \
+    --bind "esc:transform($q --__esc)" --bind "?:execute-silent($q --__help)+clear-screen" \
+    --bind "u:execute-silent($q --__undo {1})+transform-header($q --__header)+refresh-preview+reload($q --__rows)" \
     --bind "enter:transform($q --__flow enter {1})" \
     --bind "s:transform($q --__flow save)" \
     --bind "x:transform($q --__flow discard)" \
-    --bind "q:transform($q --__flow quit),esc:transform($q --__flow quit)"
+    --bind "q:transform($q --__flow quit)"
   return 0
 }
 
@@ -72,6 +83,14 @@ case "${1:-}" in
   --__rows)   hp rows ;;
   --__header) hp header ;;
   --__detail) hp detail "$2" ;;
+  --__click)  hp clicked ;;
+  --__fit)    printf 'change-preview-window(%s)' "$(hp fit "${FZF_COLUMNS:-80}" "${FZF_LINES:-24}")" ;;
+  --__help)   hp help ;;
+  --__esc)
+    # The first press clears a search, the next puts the box away, the one after that leaves.
+    if [ -n "${FZF_QUERY:-}" ]; then printf 'clear-query'
+    elif [ "${FZF_INPUT_STATE:-hidden}" != hidden ]; then printf 'hide-input+rebind(j,k,u,s,x,q,?,/)'
+    else exec "$SELF" --__flow quit; fi ;;
   --__try)    hp try "$2" "$3" >/dev/null 2>&1 ;;
   --__undo)   hp undo "$2" >/dev/null 2>&1 ;;
   --__flow)
@@ -80,7 +99,8 @@ case "${1:-}" in
     q=$(printf '%q' "$SELF")
     word=$(hp flow "${2:-}" "${3:-}")
     case "$word" in
-      refresh) printf 'clear-screen+reload(%s --__rows)+transform-header(%s --__header)+refresh-preview' "$q" "$q" ;;
+      # The reload is last: with a tracked list, fzf drops whatever is written after it.
+      refresh) printf 'clear-screen+transform-header(%s --__header)+refresh-preview+reload(%s --__rows)' "$q" "$q" ;;
       redraw)  printf 'clear-screen' ;;
       abort)   printf 'abort' ;;
       edit\ *) printf 'become(%s --__edit %s)' "$q" "${word#edit }" ;;

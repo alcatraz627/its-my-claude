@@ -128,9 +128,15 @@ EOF
 # tui_confirm PROMPT [yes]: destructive-action gate. Returns 0=yes, 1=no. Enter means No, unless the
 # caller passes "yes" for a step that loses nothing. With no tty
 # it returns 1 (safe default = NO; a confirm must never auto-yes headless).
+# Called from an fzf bind it asks in a box over the screen, because gum would blank it. The bind
+# then ends in clear-screen.
 tui_confirm() {
-  local prompt="${1:-Proceed?}" enter=false
+  local prompt="${1:-Proceed?}" enter=false key
   [ "${2:-}" = yes ] && enter=true
+  if [ -n "${FZF_LINES:-}" ] && tui_have_tty; then
+    key=$(/usr/bin/python3 "$HOME/.claude/scripts/tui/tuikit.py" dialog "$prompt" --key "y:yes:green" --key "n:no:cyan") || return 1
+    case "$key" in [yY]) return 0 ;; '') [ "$enter" = true ]; return ;; *) return 1 ;; esac
+  fi
   if tui_have_tty && tui_have gum; then
     local rc
     # gum reads its answer from stdin when it can; a caller inside `while read ... done <<<` would

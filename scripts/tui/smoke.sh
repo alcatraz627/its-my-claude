@@ -1,11 +1,18 @@
 #!/usr/bin/env bash
 # smoke.sh: open a terminal UI the way its owner will, and fail if the screen comes up empty.
 #
-# tui_smoke [--size COLSxROWS] [--keys "j j Enter"]... [--expect TEXT]... [--wait SECS] [--by-path] [--may-exit] -- COMMAND [ARGS...]
+# tui_smoke [--size COLSxROWS[,...]] [--keys "j j Enter"]... [--click TEXT]... [--until TEXT] [--expect TEXT]... [--image PREFIX] [--wait SECS] [--by-path] [--may-exit] -- COMMAND [ARGS...]
 #
-# It starts COMMAND in a real terminal of the given size (a detached tmux), waits, optionally
-# presses keys (one --keys per step, each given time to settle), then reads the screen back. It prints what it read and exits 1 when the screen
-# is blank, shows a startup error, closed by itself, or lacks an --expect text.
+# It starts COMMAND in a real terminal of the given size (a detached tmux), waits for the screen to
+# settle, takes each --keys and --click step in the order given, then reads the screen back. It
+# prints what it read and exits 1 when the screen is blank, shows a startup error, closed by itself,
+# or lacks an --expect text.
+#
+#   --size 80x24,150x44   the whole check once per size; every size must pass
+#   --click TEXT          press the mouse on the first place TEXT is on the screen
+#   --until TEXT          do not start until TEXT shows (up to 15 s), for a list that loads slowly
+#   --image /tmp/mytool   also write the last screen in colour: /tmp/mytool-dark.png and -light.png
+#   --wait SECS           a fixed pause per step, for a screen that never holds still
 #
 # COMMAND must be the name typed at a prompt, found through PATH. A tool that works from its
 # source folder and breaks once installed is the failure this exists to catch, so a path is
@@ -14,23 +21,34 @@
 # Run it bare for this help. Guide: ~/.claude/conventions/tui-handbook.md §5.
 set -u
 
-size=150x44 wait=2 by_path=0 may_exit=0
-keys=()
+usage() { sed -n '2,23p' "$0"; }
+size=150x44 wait="" by_path=0 may_exit=0 until="" image=""
+steps=()
 expects=()
 while [ "$#" -gt 0 ]; do
   case "$1" in
+    --size|--keys|--click|--until|--expect|--image|--wait)
+      [ "$#" -ge 2 ] || { printf 'smoke: %s needs a value\n' "$1" >&2; exit 2; } ;;
+  esac
+  case "$1" in
     --size) size="$2"; shift 2 ;;
-    --keys) keys+=("$2"); shift 2 ;;
+    --keys) steps+=("keys:$2"); shift 2 ;;
+    --click) steps+=("click:$2"); shift 2 ;;
+    --until) until="$2"; shift 2 ;;
+    --image) image="${2%.png}"; shift 2 ;;
     --expect) expects+=("$2"); shift 2 ;;
     --wait) wait="$2"; shift 2 ;;
     --by-path) by_path=1; shift ;;
     --may-exit) may_exit=1; shift ;;
     --) shift; break ;;
-    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+    -h|--help) usage; exit 0 ;;
     *) printf 'smoke: unknown option %s (the command goes after --)\n' "$1" >&2; exit 2 ;;
   esac
 done
-[ "$#" -ge 1 ] || { sed -n '2,15p' "$0"; exit 2; }
+[ "$#" -ge 1 ] || { usage; exit 2; }
+for one in ${size//,/ }; do
+  [[ "$one" =~ ^[0-9]+x[0-9]+$ ]] || { printf 'smoke: a size is COLSxROWS, such as 80x24: %s\n' "$one" >&2; exit 2; }
+done
 
 command -v tmux >/dev/null 2>&1 || { printf 'smoke: needs tmux (brew install tmux)\n' >&2; exit 2; }
 case "$1" in
@@ -38,39 +56,100 @@ case "$1" in
   *) command -v "$1" >/dev/null 2>&1 || { printf 'smoke: %s is not on PATH, so its owner cannot run it either.\n' "$1" >&2; exit 1; } ;;
 esac
 
-cols=${size%x*} rows=${size#*x}
+here="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 sock="tui-smoke-$$"
 quoted=""
 for word in "$@"; do quoted="$quoted $(printf '%q' "$word")"; done
-# The trailer keeps the terminal open after the command ends, so an early exit can be read and reported.
-tmux -L "$sock" new-session -d -x "$cols" -y "$rows" "sh -c $(printf '%q' "$quoted; printf '\n[smoke: the command ended with status %s]\n' \$?; sleep 30")" || { printf 'smoke: could not open a terminal\n' >&2; exit 2; }
+command_line="$*"
 trap 'tmux -L "$sock" kill-server >/dev/null 2>&1' EXIT
-sleep "$wait"
-# Each --keys group is pressed, then the screen is given time to settle before the next group.
-for group in ${keys[@]+"${keys[@]}"}; do
-  # shellcheck disable=SC2086
-  tmux -L "$sock" send-keys $group
-  sleep "$wait"
-done
-screen=$(tmux -L "$sock" capture-pane -p)
 
-printf '%s\n' "$screen"
-printf -- '-- smoke: %s at %s --\n' "$*" "$size"
+look() { tmux -L "$sock" capture-pane -p; }
 
-fail=0
-# Letters and digits only: frame lines and spaces are what an empty screen is made of.
-letters=$(printf '%s' "$screen" | tr -cd '[:alnum:]' | wc -c | tr -d ' ')
-if [ "$letters" -lt 40 ]; then
-  printf 'FAIL  the screen is blank: %s letters and digits on it\n' "$letters"; fail=1
-fi
-if printf '%s' "$screen" | grep -E -i -q "no such file or directory|command not found|can't open file|traceback \(most recent|permission denied|syntax error"; then
-  printf 'FAIL  a startup error is on the screen\n'; fail=1
-fi
-if [ "$may_exit" -eq 0 ] && printf '%s' "$screen" | grep -q '\[smoke: the command ended'; then
-  printf 'FAIL  the command ended by itself, so there is no screen to use\n'; fail=1
-fi
-for text in ${expects[@]+"${expects[@]}"}; do
-  printf '%s' "$screen" | grep -F -q -- "$text" || { printf 'FAIL  the screen does not show: %s\n' "$text"; fail=1; }
-done
-[ "$fail" -eq 0 ] && printf 'PASS  %s letters and digits, no startup error\n' "$letters"
-exit "$fail"
+# Wait until the screen has something on it and has stopped changing: at least a second, so a
+# preview has time to follow its list, and at most eight.
+settle() {
+  local last="" now="" same=0 n=0
+  [ -n "$wait" ] && { sleep "$wait"; return; }
+  sleep 0.6
+  while [ "$n" -lt 74 ]; do
+    now=$(look)
+    if [ "$now" = "$last" ] && [ -n "${now//[[:space:]]/}" ]; then same=$((same + 1)); else same=0; fi
+    [ "$same" -ge 4 ] && return
+    last="$now" n=$((n + 1))
+    sleep 0.1
+  done
+}
+
+# Press and let go of the left button on the first place the words are.
+click() {
+  local at
+  at=$(look | python3 -c 'import sys
+for y, line in enumerate(sys.stdin.read().split("\n"), 1):
+    if sys.argv[1] in line:
+        print("%d;%d" % (line.index(sys.argv[1]) + 1, y)); break' "$1")
+  [ -n "$at" ] || { printf 'FAIL  nothing to click: %s\n' "$1"; return 1; }
+  tmux -L "$sock" send-keys -l "$(printf '\033[<0;%sM' "$at")"
+  tmux -L "$sock" send-keys -l "$(printf '\033[<0;%sm' "$at")"
+}
+
+# One run of the command at one size, on a dark or a light terminal. Leaves the last screen in $screen.
+# tmux passes its own background to a tool that asks, so a tool that picks its colours by it picks right.
+run() {
+  local at="$1" ground="$2" fail=0 step n=0 name paper='bg=#282c34,fg=#ffffff'
+  [ "$ground" = light ] && paper='bg=#ffffff,fg=#1f2328'
+  # The trailer keeps the terminal open after the command ends, so an early exit can be read and reported.
+  tmux -L "$sock" -f /dev/null start-server ';' set -g default-terminal tmux-256color ';' set -g window-style "$paper" ';' new-session -d -x "${at%x*}" -y "${at#*x}" "sh -c $(printf '%q' "$quoted; printf '\n[smoke: the command ended with status %s]\n' \$?; sleep 60")" || { printf 'smoke: could not open a terminal\n' >&2; return 2; }
+  if [ -n "$until" ]; then
+    while ! look | grep -F -q -- "$until"; do
+      n=$((n + 1)); [ "$n" -ge 150 ] && { printf 'FAIL  not shown within 15 seconds: %s\n' "$until"; fail=1; break; }
+      sleep 0.1
+    done
+  fi
+  settle
+  for step in ${steps[@]+"${steps[@]}"}; do
+    case "$step" in
+      # shellcheck disable=SC2086
+      keys:*) tmux -L "$sock" send-keys ${step#keys:} ;;
+      click:*) click "${step#click:}" || fail=1 ;;
+    esac
+    settle
+  done
+  screen=$(look)
+  if [ -n "$image" ]; then
+    name="$image"; case "$size" in *,*) name="$image-$at" ;; esac
+    tmux -L "$sock" capture-pane -e -p | python3 "$here/picture.py" "$name" "$ground" || fail=1
+  fi
+  tmux -L "$sock" kill-server >/dev/null 2>&1
+  return "$fail"
+}
+
+check() {
+  local at="$1" fail=0 letters text
+  screen=""
+  [ -n "$image" ] && { run "$at" light || fail=1; }
+  run "$at" dark || fail=1
+
+  printf '%s\n' "$screen"
+  printf -- '-- smoke: %s at %s --\n' "$command_line" "$at"
+
+  # Letters and digits only: frame lines and spaces are what an empty screen is made of.
+  letters=$(printf '%s' "$screen" | tr -cd '[:alnum:]' | wc -c | tr -d ' ')
+  if [ "$letters" -lt 40 ]; then
+    printf 'FAIL  the screen is blank: %s letters and digits on it\n' "$letters"; fail=1
+  fi
+  if printf '%s' "$screen" | grep -E -i -q "no such file or directory|command not found|can't open file|traceback \(most recent|permission denied|syntax error"; then
+    printf 'FAIL  a startup error is on the screen\n'; fail=1
+  fi
+  if [ "$may_exit" -eq 0 ] && printf '%s' "$screen" | grep -q '\[smoke: the command ended'; then
+    printf 'FAIL  the command ended early: no screen left\n'; fail=1
+  fi
+  for text in ${expects[@]+"${expects[@]}"}; do
+    printf '%s' "$screen" | grep -F -q -- "$text" || { printf 'FAIL  the screen does not show: %s\n' "$text"; fail=1; }
+  done
+  [ "$fail" -eq 0 ] && printf 'PASS  %s letters and digits, no startup error, at %s\n' "$letters" "$at"
+  return "$fail"
+}
+
+failed=0
+for one in ${size//,/ }; do check "$one" || failed=1; done
+exit "$failed"

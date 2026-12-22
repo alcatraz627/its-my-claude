@@ -6,14 +6,13 @@ tried, and the questions. Trying a value is never saving it: the saved values an
 separate files, and the saved one changes only on a yes.
 
   rows | header | keys | picker-keys | detail KEY | values KEY | changes
+  look | fit COLS LINES | clicked | help
   try KEY VALUE | undo KEY | discard | save --confirmed | flow STEP [KEY]
 """
 from __future__ import annotations
 
-import json
 import os
 import sys
-import tempfile
 from pathlib import Path
 
 HOME = Path.home()
@@ -21,8 +20,11 @@ HOME = Path.home()
 STATE = Path(os.environ.get("__UPPER___HOME") or HOME / ".config" / "__NAME__")
 
 sys.path.insert(0, str(HOME / ".claude" / "scripts" / "tui"))
-from tuikit import AMBER, CYAN, DIM, GREEN, PLAIN  # noqa: E402
-from tuikit import choice, dialog, legend, notice, section, title  # noqa: E402
+from tuikit import AMBER, CYAN, DIM, GREEN, PLAIN, Store, Unreadable  # noqa: E402
+from tuikit import choice, clicked, dialog, layout, legend, look, notice, section, title  # noqa: E402
+
+# Saved values and what is being tried, in separate files. Only `save` changes the saved one.
+STORE = Store(STATE)
 
 # The rows in the order the screen lists them, under their headings.
 # Each one: its key, the words a person reads, the value it starts with, and the values offered.
@@ -41,42 +43,17 @@ START = {key: start for key, _l, start, _v in ROWS}
 HEADING = "group:"
 
 
-def read_json(name):
-    try:
-        return json.loads((STATE / name).read_text())
-    except (OSError, ValueError):
-        return None
-
-
-def write_whole(name, value):
-    """Replace a file in one step, so a reader never finds half of one."""
-    STATE.mkdir(parents=True, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(dir=str(STATE))
-    with os.fdopen(fd, "w") as f:
-        json.dump(value, f, indent=2)
-    os.replace(tmp, STATE / name)
-
-
-def saved():
-    return read_json("saved.json") or {}
-
-
-def draft():
-    tried = read_json("draft.json")
-    return tried if isinstance(tried, dict) else saved()
-
-
 def showing(values, key):
     return values.get(key, START[key])
 
 
 def changes():
-    was, now = saved(), draft()
+    was, now = STORE.saved(), STORE.draft()
     return ["%s: %s, was %s" % (LABEL[k], showing(now, k), showing(was, k)) for k, _l, _d, _v in ROWS if showing(now, k) != showing(was, k)]
 
 
 def rows():
-    was, now = saved(), draft()
+    was, now = STORE.saved(), STORE.draft()
     out = []
     for group, members in GROUPS:
         out.append("%s%s\t%s%s%s" % (HEADING, group, DIM, group.upper(), PLAIN))
@@ -93,9 +70,23 @@ def header():
     return "%d change%s showing, not saved." % (count, "" if count == 1 else "s") if count else "This is what is saved. Nothing to save."
 
 
+# Every cell can be clicked as well as pressed.
+KEYS = [[("enter", "change", CYAN), ("u", "put back", AMBER), ("s", "save", GREEN)],
+        [("x", "drop all", AMBER), ("/", "find", CYAN), ("?", "help", CYAN)]]
+
+
 def keys():
-    return legend([[("enter", "change", CYAN), ("u", "put back", AMBER), ("s", "save", GREEN)],
-                   [("x", "drop all", AMBER), ("q", "quit", CYAN)]])
+    return legend(KEYS)
+
+
+def help_box():
+    notice("Keys", ["↑ ↓ or j k   move        double-click  change",
+                    "enter        change this row",
+                    "u            put this row back",
+                    "s            save what is showing",
+                    "x            drop every change",
+                    "/            find, and esc twice to leave it",
+                    "q or esc     quit"])
 
 
 def picker_keys():
@@ -104,7 +95,7 @@ def picker_keys():
 
 def detail(key):
     """The right-hand pane: the same five lines for every row, then sections in the same order."""
-    was, now = saved(), draft()
+    was, now = STORE.saved(), STORE.draft()
     if key.startswith(HEADING):
         group = key[len(HEADING):]
         return title(group.upper()) + ["%-24s %s" % (label, showing(now, k)) for k, label, _d, _v in dict(GROUPS)[group]]
@@ -117,7 +108,7 @@ def detail(key):
 
 
 def values(key):
-    now = showing(draft(), key)
+    now = showing(STORE.draft(), key)
     offered = {k: v for k, _l, _d, v in ROWS}[key]
     return ["%s\t%s  %s" % (value, GREEN + "●" + PLAIN if value == now else " ", value) for value in offered]
 
@@ -127,29 +118,26 @@ def try_value(key, value):
         return "no row called %s" % key
     if value not in {k: v for k, _l, _d, v in ROWS}[key]:
         return "%s is not a value for %s" % (value, LABEL[key])
-    now = dict(draft())
-    now[key] = value
-    write_whole("draft.json", now)
+    STORE.try_out(dict(STORE.draft(), **{key: value}))
     return ""
 
 
 def undo(key):
-    now, was = dict(draft()), saved()
+    now, was = dict(STORE.draft()), STORE.saved()
+    now.pop(key, None)
     if key in was:
         now[key] = was[key]
-    else:
-        now.pop(key, None)
-    write_whole("draft.json", now)
+    STORE.try_out(now)
     return ""
 
 
 def discard():
-    write_whole("draft.json", saved())
+    STORE.discard()
     return ""
 
 
 def save():
-    write_whole("saved.json", draft())
+    STORE.save()
     return ""
 
 
@@ -185,6 +173,18 @@ def flow(step, key=""):
 def main(argv):
     word, rest = (argv[0] if argv else ""), argv[1:]
     listing = {"rows": rows, "header": lambda: [header()], "keys": lambda: [keys()], "picker-keys": lambda: [picker_keys()], "changes": changes}
+    if word == "look":
+        print(look())
+        return 0
+    if word == "fit" and len(rest) == 2:
+        print(layout(int(rest[0]), int(rest[1]), len(rows())))
+        return 0
+    if word == "clicked":
+        print(clicked(KEYS))
+        return 0
+    if word == "help":
+        help_box()
+        return 0
     if word in listing:
         print("\n".join(listing[word]()))
         return 0
@@ -217,4 +217,7 @@ def main(argv):
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except Unreadable as e:
+        sys.exit(str(e))

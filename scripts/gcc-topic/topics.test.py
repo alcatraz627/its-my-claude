@@ -39,13 +39,13 @@ def table(change):
 
 # Asks in the shapes the owner types, typos included.
 for text, want in (("add a cache clear command, gcc cli best practices", ["cli"]),
-                   ("see how gcc tui confirmation works", ["cli"]),
+                   ("see how gcc tui confirmation works", ["tui"]),
                    ("did you write the pr title as per gcc guidance?", ["pr"]),
                    ("check gcc for ideateon variants", ["variants"]),
                    ("consult gcc best practies and see what animationss fit", ["motion"]),
                    ("feel free to read the gcc guidance on mac apps", ["mac"]),
                    ("cli tool + html dashboard + gcc best practices for both cli tool and html dashboard", ["cli", "page"]),
-                   ("gcc::tui please", ["cli"]),
+                   ("gcc::tui please", ["tui"]),
                    ("rewrite this readme, follow the gcc writing guidelines", ["writing"]),
                    ("the gemini models can audit it. first read up on them in gcc", ["models"]),
                    ("add a --json flag to the gcc cli, follow best practices", ["cli"]),

@@ -66,6 +66,16 @@ class Screen(unittest.TestCase):
         self.helper("undo", first)
         self.assertEqual(self.helper("changes").stdout.strip(), "")
 
+    def test_a_cut_off_file_is_never_saved_over(self):
+        self.state.mkdir(parents=True)
+        (self.state / "saved.json").write_text('{"greeting": "he')
+        self.assertNotEqual(self.helper("save", "--confirmed").returncode, 0)
+        self.assertEqual((self.state / "saved.json").read_text(), '{"greeting": "he')
+
+    def test_a_click_on_the_legend_presses_its_key(self):
+        self.env.update(FZF_CLICK_FOOTER_LINE="1", FZF_CLICK_FOOTER_COLUMN="20")
+        self.assertEqual(self.helper("clicked").stdout.strip(), "trigger(u)")
+
     def test_the_pane_opens_with_the_same_five_lines_for_every_row(self):
         for key in self.keys():
             top = ANSI.sub("", self.helper("detail", key).stdout).splitlines()[:5]

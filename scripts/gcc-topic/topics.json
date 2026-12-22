@@ -3,8 +3,8 @@
   "topics": [
     {
       "id": "cli",
-      "also": ["tui", "terminal"],
-      "hears": ["\\b(cli|tui)s?\\b", "\\bterminal (ui|app|tool|screen)s?\\b", "\\bcommand[- ]line\\b"],
+      "also": ["terminal"],
+      "hears": ["\\bclis?\\b", "\\bterminal (app|tool)s?\\b", "\\bcommand[- ]line\\b"],
       "read": [{"path": "conventions/cli-tui-standard.md"}, {"path": "conventions/cli-help-design.md"}],
       "extra": {"label": "screen", "path": "conventions/tui-handbook.md", "say": "conventions/tui-handbook.md (only if it draws one)"},
       "reuse": [{"path": "scripts/tui/list.sh", "say": "scripts/tui/ (list: bash ~/.claude/scripts/tui/list.sh)"}],
@@ -13,6 +13,19 @@
         {"path": "scripts/tui/smoke.sh", "say": "bash ~/.claude/scripts/tui/smoke.sh -- TOOL", "ran": "tui/smoke\\.sh\\b[^\\n|;&]*\\s--\\s"}
       ],
       "files": "(^|/)[^/.]+$|\\.(sh|bash|zsh|py|js|mjs|cjs|ts|go|rs|rb|swift)$"
+    },
+    {
+      "id": "tui",
+      "also": ["terminal-ui", "fzf"],
+      "hears": ["\\btuis?\\b", "\\bterminal (ui|screen)s?\\b", "\\bfzf\\b"],
+      "read": [{"path": "conventions/tui-screen.md"}, {"path": "conventions/tui-handbook.md"}],
+      "extra": {"label": "stuck", "path": "conventions/tui-traps.md", "say": "conventions/tui-traps.md (symptom to cause)"},
+      "reuse": [{"path": "scripts/tui/new-screen.sh", "say": "bash ~/.claude/scripts/tui/new-screen.sh NAME (a working screen), tuikit.py for its parts"}],
+      "check": [
+        {"path": "scripts/tui/lint.py", "say": "python3 ~/.claude/scripts/tui/lint.py FILES", "ran": "tui/lint\\.py\\b"},
+        {"path": "scripts/tui/smoke.sh", "say": "bash ~/.claude/scripts/tui/smoke.sh --size 80x24,150x44 --image /tmp/x -- TOOL, then read the pictures", "ran": "tui/smoke\\.sh\\b[^\\n|;&]*\\s--\\s"}
+      ],
+      "files": "(^|/)[^/.]+$|\\.(sh|bash|zsh|py|js|mjs|cjs|ts|go|rs|rb)$"
     },
     {
       "id": "tools",

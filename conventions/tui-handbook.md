@@ -10,11 +10,9 @@ triggers:
   - tool:tui/tty.sh
   - tool:tui/smoke.sh
   - tool:tui/tuikit.py
-  - phrase:"settings screen"
-  - phrase:"confirm dialog"
-  - phrase:"blank pane"
-  - phrase:"blank screen"
 related:
+  - conventions/tui-screen.md
+  - conventions/tui-traps.md
   - conventions/tui-design.md
   - conventions/cli-help-design.md
   - conventions/visual-design.md
@@ -22,11 +20,20 @@ related:
   - skills/shared/bash-gotchas.md
 tier: 2
 category: conventions
-updated: 2026-12-18
+updated: 2026-12-23
 stale_after_days: 180
 ---
 
 # TUI handbook: building terminal UIs in this environment
+
+**Building a screen? Four steps:** `new-screen.sh NAME`, change the rows, `lint.py` its files, `smoke.sh --image` it at
+two sizes and read the pictures. The rest of this set is for when that is not enough.
+
+| File | Read it for |
+|---|---|
+| this one | Which engine, the fzf-app pattern, features, testing, the library, the owner's checklist |
+| [`tui-screen.md`](tui-screen.md) | The list-and-preview screen: what the template does, live lists, graphs, looking at it |
+| [`tui-traps.md`](tui-traps.md) | A symptom, and what causes it |
 
 The practical guide to building a TUI here: which engine to reach for, the
 copy-paste blueprint, the reusable modules, the patterns worth stealing, and the
@@ -42,7 +49,8 @@ the build.
    colors.sh  tty.sh  require.sh        gum-tui.sh  (gum_* output wrappers)
    pick.sh    file-preview.sh
    SCREEN side (scripts/tui/)           CHECK side (scripts/tui/)
-   tuikit.py  (box, legend, pane rules) smoke.sh  (blank-screen check)
+   tuikit.py  (box, legend, find, store) smoke.sh  (opens it, clicks, pictures)
+   new-screen.sh (a working screen)     lint.py   (known traps in source)
    ───────────────────────────────      ────────────────────────────────
    PATTERN side (this handbook): the --__ fzf-app blueprint · the
    list-and-preview screen (§11) · destructive guards · the testing seams.
@@ -66,7 +74,7 @@ reasoning already live in [`conventions/tui-design.md`](tui-design.md) (§ decis
 > = the moments around it (confirm, input, a small styled choose) and all
 > non-interactive rendering. **read** (via `tui_read_tty`) = the last-resort prompt.
 > Launch gum *from* an fzf `execute()` bind and never nest gum *inside* fzf (it
-> blanks the screen; see §4 A3).
+> blanks the screen; see `tui-traps.md` A3).
 
 `tui/pick.sh` walks all three rungs for you. Hand-roll fzf directly only
 when you need preview, reload or binds the helper can't express.
@@ -125,7 +133,7 @@ invoking fzf, never inside it.
 | F5 | One palette via env | always | `FZF_DEFAULT_OPTS` + `GUM_*` env, set once. Don't double-color (gum styling + embedded ANSI). Gate all color via `colors.sh` so it never leaks into a pipe (A8). |
 | F6 | Command-palette / verb router | a tool with many verbs | `fzf --prompt ':' --bind 'enter:become(dispatch {})'`. Use `become` (not `execute`) so the verb owns a clean terminal (A3). Never auto-run on hover; require Enter. |
 | F7 | Two-axis filter (scope × match) | big lists | Cycle *scope* via `reload` with a source flag, and advertise fzf's `'exact` `^prefix` `suffix$` `!negate` in the header. `--nth` must point at a **clean uncolored field**, because `--nth` onto ANSI matches zero (A7). |
-| F9 | Question in a floating box | confirm a save, a drop, a quit with unsaved work | `key:transform(self --__flow step)`. The callback draws `tuikit.dialog` over the live screen, acts on the key, and prints the next fzf actions (`clear-screen+reload(...)`, or `abort`). No screen switch. Single keys need `tuikit.read_key` (A13). |
+| F9 | Question in a floating box | confirm a save, a drop, a quit with unsaved work | `key:transform(self --__flow step)`. The callback draws `tuikit.dialog` over the live screen, acts on the key, and prints the next fzf actions (`clear-screen+…+reload(...)`, the reload last, or `abort`). No screen switch. Single keys need `tuikit.read_key` (A13). |
 | F10 | Headings in the list | more than about eight rows | Emit heading rows with a key that is no item (`group:name`) and make every action ignore that prefix. Start the cursor on row 2. |
 | F11 | Fixed-shape preview pane | any pane a person compares across rows | `tuikit.title`, then the SAME three labelled lines for every row, then `tuikit.section` dividers. A line that appears only sometimes makes rows impossible to compare, so show it always and dim it when it says nothing. |
 | F12 | Key legend footer | every screen | `--footer "$(tuikit.py legend ...)"`: aligned cells, green keeps, amber drops or undoes, cyan the rest. Three cells per row fits the list column. |
@@ -137,40 +145,9 @@ invoking fzf, never inside it.
 
 ## §4 · Failure-mode catalog: the traps that break TUIs here
 
-The canonical home for "what breaks a TUI on this machine." Tier A is
-account and macOS specific (the ones that actually bit), and Tier B is general.
-
-| # | Trap | Symptom | Fix |
-|---|------|---------|-----|
-| A1 | `cat` is aliased to `glow`; other aliases leak | corrupted captured output, garbled test scaffolding | In any script use `command cat` / `head` / `printf` / `$(<file)`; resolve tools with `command -v`, never an alias. (→ [`bash-gotchas.md`](../skills/shared/bash-gotchas.md)) |
-| A2 | bash 3.2 is what `#!/usr/bin/env bash` resolves to | `read -i`, `${v,,}`, `declare -A`, `mapfile` silently absent or error | No bash-4 features. For `read -i` prefill, show a `[default]` and accept Enter. (→ bash-gotchas.md) |
-| A3 | alt-screen program (`gum`, nested `fzf`) inside `fzf execute(...)` | host screen blanks / garbles | `execute-silent` for non-interactive actions; for an interactive moment use `/dev/tty` `read` prompts or `become`, not a nested full-screen TUI. |
-| A4 | unquoted `$SELF`/path in an fzf bind string | bind silently fails (`sh -c` word-splits on a space in the path) | `printf '%q'` the self-path; single-quote vars embedded in `--bind`/`--preview`. |
-| A5 | a file path ending a line, then `.` | Ghostty swallows the dot into the link; path stops being clickable | Never end a line on `path.ext.`; follow with a space or word. (Stop-hook enforced.) |
-| A6 | a prompt written to stdout instead of `/dev/tty` | the prompt text pollutes captured/piped output | Write prompts to `/dev/tty` (`tui_read_tty` does); keep stdout = the chosen value only. |
-| A7 | `--nth` pointed at an ANSI-colored field | fuzzy match returns zero results | Color only the `--with-nth` display field; keep the `--nth` match field uncolored. |
-| A8 | color gated on `-t 1` only | raw escapes leak into a redirected stderr (`2>log`) or a pager | Gate on **both** fds (`-t 1 && -t 2`); `colors.sh` does this. |
-| A9 | `[ -r /dev/tty ]` as the interactivity test | `read </dev/tty` hangs/errors with no controlling terminal | Probe by *opening* it with `tui_have_tty` (subshell `exec 3</dev/tty`). |
-| A10 | a helper file located with `dirname "$0"` | works from the source folder; once installed as a link on PATH, every callback fails and the screen opens blank | Follow the link before taking the folder (a `readlink` loop, or `cd -P`). Test by starting the tool through a link in another folder. |
-| A11 | a feed, header or preview callback that fails | fzf draws an empty frame and says nothing: the list is empty because the command behind it died | Run the feed once BEFORE opening fzf, and print its error and exit 1 when it fails or prints nothing. Callbacks exit with their real status, never a blanket `exit 0`, and the script sets `pipefail`. |
-| A12 | header or row text wider than the list column | fzf cuts it with `··`, and the cut part is usually the instruction | With a side preview the list is the narrow column. Keep header lines and rows under about 55 characters, or split the header over two lines. |
-| A13 | reading one key inside `transform` or `execute-silent` | the box draws, the key is echoed and nothing happens until enter | fzf puts the terminal back in line mode a moment after starting the command. Poll and re-set one-key mode while waiting: `tuikit.read_key` does this. |
-| A14 | a screen offers an action its current state cannot deliver | "changes as you go" while nothing is connected; the owner tries values and sees no effect | Check the precondition before opening the screen that depends on it, ask in a box, and refuse plainly when declined. Never rely on a status line to carry it. |
-| A15 | `load:` used for a once-only action | the action repeats after every `reload`, and can loop | Use `start:` for anything that must run once. |
-| A16 | `$(tput cols)` for the window size | answers 80 whatever the window is, because its output is captured | `stty size </dev/tty`, with `tput` only as the fallback when there is no terminal. |
-| A17 | a message printed just before the screen redraws | the owner never sees it; an error looks like nothing happened | Put outcomes in a box (`tuikit.notice`) or the header. For plain prompts, wait for a key before returning. |
-| A18 | the same helper written into each tool | two tools, two legends, two dividers, drifting apart | If it draws part of a screen, it belongs in `tuikit.py`. Import it; do not copy it. |
-| A19 | `tui_confirm` (gum) called inside a `while read ... done <<<` loop | gum took its answer from the loop's input: the confirm returned "no" at once, the loop lost every remaining row, and the owner was asked only the first question | Fixed in `pick.sh` (`gum confirm </dev/tty`). Test: `bash ~/.claude/scripts/tui/pick.test.sh`. A tool that reads rows from stdin and also asks a question must read the answer from `/dev/tty`. |
-| A20 | an fzf screen holds the mouse | the owner cannot drag to select text or click a link in the list or preview | Give keys instead: one that copies the item's whole text (`pbcopy`), one that opens its link (a short `--height` picker when there are several, which redraws cleanly, unlike a full-screen one, A3). List the links in the preview as OSC 8 hyperlinks as well. Example: `zterminal inbox`, keys `y` and `l`. |
-| A21 | ⌘+ and ⌘− belong to the terminal; the tool never sees them | a bigger font leaves fewer columns and the screen wraps or clips | Redraw on resize and stay readable at 80 columns. Check with `smoke.sh` at 80 columns and wide. |
-| B1 | TTY left raw after a crash mid-prompt | terminal unusable after the tool dies | fzf/gum restore on their own; for a hand-rolled `read` after gum, `stty sane` on the way out. |
-| B2 | no `SIGWINCH` redraw in a hand-rolled screen | layout corrupts on resize | Don't hand-roll, since fzf/gum handle resize. If you must, trap `WINCH` and redraw. |
-| B3 | color leaking into a pipe | escapes in captured output | Always gate via `colors.sh`; honor `NO_COLOR`. |
-| B4 | unbounded / slow / stdin-reading preview command | picker stalls or wedges per row | Bound the preview (`head`/`--line-range`), size-gate, and never read stdin or the network in a preview. |
-
-(→ The macOS `find /tmp` symlink no-descent trap and the `perl` process-group timeout
-gotcha live in [`bash-gotchas.md`](../skills/shared/bash-gotchas.md), and the hook
-output-channel ceiling lives in [`hooks-tui-limits.md`](../features/hooks-tui-limits.md).)
+In its own file: [`tui-traps.md`](tui-traps.md), rows A1 to A29 (this Mac) and B1 to B4 (any Mac).
+`lint.py` names the row for each finding. Read it before writing binds, callbacks or a preview, and
+when a screen misbehaves: look the symptom up there first.
 
 ## §5 · Testing a TUI without a live terminal
 
@@ -221,7 +198,9 @@ A TUI is not done until all five hold:
 5. `python3 ~/.claude/scripts/tui/lint.py <the tool's files>` prints no findings, or each
    one left is explained.
 
-The check reads text, so colour stays unverified. Say so, or look at a screenshot.
+**Colour and clicks.** `--image /tmp/x` writes the last screen as a dark and a light picture; read them.
+`--click TEXT` presses the mouse on a word. `--until TEXT` waits for a slow list. `--size 80x24,150x44` runs the whole
+check at each size. Keys and clicks are taken in the order given.
 
 Enforced: `scripts/hooks/tui-smoke-stop.py` (a Stop gate in `stop-gates.txt`) holds a reply
 that calls a changed screen done when no `tui/smoke.sh` run followed the last edit. It blocks
@@ -280,14 +259,15 @@ UPPER/ctrl = destructive**, `?` = help.
 | `colors.sh` | `source` + `tui_colors_init` | TTY-gated palette; exports both `B/R` and `BLD/RST` dialects; empty strings when not a terminal (both-fd gate). |
 | `tty.sh` | `source` | `tui_have_tty` (honest open-probe); `tui_read_tty [-t N] [-p P] VAR` (bounded, never hangs headless). |
 | `require.sh` | `source` | `tui_have DEP` (boolean); `tui_require DEP...` (install hint to stderr, returns 1, does not exit). |
-| `pick.sh` | `source` | `tui_pick_one` (one from stdin, fzf→gum→read); `tui_pick_many` (multi); `tui_choose OPT...` (static arg list); `tui_confirm PROMPT` (yes=0, no/headless=1). **Enriched (§10):** `tui_pick_key` (colored `key⇥display` in, clean key out); `tui_pick_or_add` (seeded suggestions + accept a typed-new value); `tui_strip_ansi` (filter). |
+| `pick.sh` | `source` | `tui_pick_one` (one from stdin, fzf→gum→read); `tui_pick_many` (multi); `tui_choose OPT...` (static arg list); `tui_confirm PROMPT` (yes=0, no/headless=1; inside an fzf bind it asks in a box over the screen). **Enriched (§10):** `tui_pick_key` (colored `key⇥display` in, clean key out); `tui_pick_or_add` (seeded suggestions + accept a typed-new value); `tui_strip_ansi` (filter). |
 | `file-preview.sh` | `exec` (`bash .../file-preview.sh F`) | rich bounded preview (jq/bat/xlsx-sheets→head), always exits 0. **Deliberate exception to the §4-A8 color gate: color is forced ON**, because a preview pane always wants ANSI. |
 
-| `tuikit.py` | `import tuikit` in Python, or `python3 .../tuikit.py dialog\|legend\|title\|section` from a shell | the drawn parts of a list-and-preview screen: `dialog`/`notice` (box over the live screen), `read_key`, `legend`, `choice`, `title`, `section` (§11). Always writes ANSI. |
+| `tuikit.py` | `import tuikit` in Python, or `python3 .../tuikit.py WORD` from a shell | the parts of a screen: `dialog`/`notice` (a box over the live screen), `read_key`, `legend`, `clicked`, `choice`, `title`, `section`, `look` (colours for this terminal), `layout` (where the pane goes), `spark`, `meter`, `picture`, `clip`, `Store` (saved, draft, history). Always writes ANSI. |
 | `keycap.py` | `import keycap` in Python, or `python3 .../keycap.py capture\|check\|show` from a shell | choosing a keyboard shortcut (F16). `capture(title)` opens a small window and returns a name such as `ctrl+option+space` or `right-option`, or None when cancelled. `problem(name)` says why a shortcut is a bad choice, `show(name)` writes it as ⌃⌥Space, `parse(name)` gives the key code and modifiers for a Mac program. Every failure is a `BadKey` with one plain sentence. Tests: `keycap.test.py`. |
 | `new-screen.sh` | `exec` (`bash .../new-screen.sh NAME [FOLDER]`) | writes a working list-and-preview tool (§11): the tool, its helper and its tests. Start here; do not hand-build a screen. |
 | `lint.py` | `exec` (`python3 .../lint.py FILE...` or `--scan DIR`) | reads a tool's source for the traps in §4 and exits 1 on any finding. A finding is a place to look, not proof of a fault. |
-| `smoke.sh` | `exec` (`bash .../smoke.sh [--keys K] [--expect T] -- tool`) | opens the tool by its installed name in a real terminal and exits 1 on a blank or errored screen (§5). Needs tmux. |
+| `smoke.sh` | `exec` (`bash .../smoke.sh [--size A,B] [--keys K] [--click T] [--until T] [--expect T] [--image P] -- tool`) | opens the tool by its installed name in a real terminal, uses it, and exits 1 on a blank or errored screen (§5). Needs tmux. |
+| `picture.py` | used by `smoke.sh --image` | a captured screen as a dark and a light picture |
 
 **Discover live:** `bash ~/.claude/scripts/tui/list.sh` prints this catalog scanned straight from the modules' doc-headers, so it can't drift from the code the way a hand-kept list does. Run it before building a TUI to see what's already available.
 
@@ -341,84 +321,9 @@ the `_i_*` functions) and its criteria harness `scripts/schedule/test-interactiv
 
 ## §11 · The list-and-preview screen: one shape for every tool
 
-A screen that lists things on the left and shows the highlighted one on the right is the
-default shape for a tool with more than a few settings or items. Build every one the same
-way, so the owner learns it once. Reference implementations: `zterminal look` and
-`zterminal banner` (`~/Code/Claude/its-my-config/shell/zcmd/tools/zterminal`,
-`zterminal-look.py`; `~/Code/Claude/banner-fun/home_variants.py` `feed` and `pane`).
-
-```
- one line of state, under 55 characters      │ name of the highlighted row
- GROUP HEADING                               │ ──────────────────────────────
-   row           value          not saved    │ label     value      (always
-   row           value                       │ label     value       these
- GROUP HEADING                               │ label     value       three)
-   row           value                       │
- ─────────────────────────────────────────── │ ── SECTION ───────────────────
-  enter change   u  put back   h  history    │ what the row changes, drawn
-  s     save     x  drop all   q  quit       │ ── SECTION ───────────────────
-```
-
-The rules, each of which was a defect before it was a rule:
-
-1. **Logic in a helper, the shell only draws and asks.** The helper answers one word per
-   step (`rows`, `header`, `detail KEY`, `try KEY VALUE`, `flow save`). Every step is then
-   testable with no terminal, and the screen is a thin `fzf` call over them.
-2. **The top line is the state**, in one short sentence (A12). It changes after every action
-   (`transform-header`).
-3. **The list is grouped** (F10) and each row is `label  value  marker`. The marker is a
-   short word, never a sentence: the detail belongs in the pane.
-4. **The pane has a fixed top**: `tuikit.title`, then the same three labelled lines for
-   every row (F11). Below it, `tuikit.section` dividers in the same order everywhere.
-5. **The footer is a legend** from `tuikit.legend` (F12), and every key in it is bound.
-   A test asserts both directions.
-6. **Questions are boxes over the screen** (F9), never a new screen. Anything lasting needs
-   a yes from a key press; with no terminal to ask on, the answer is no.
-7. **Trying is not saving.** Keep `saved` and `draft` as separate files, show the draft live,
-   and write `saved` only on a yes. Keep every save in a history, starting with the state
-   before the tool first ran, so there is always a way back.
-8. **Never rewrite a config the owner maintains.** Add one include line once, on a yes,
-   after a backup, and keep the tool's values in the tool's own file.
-9. **A precondition is checked before the screen that needs it** (A14).
-10. **The place is kept** when a row opens another screen and returns (F14).
-
-Skeleton of the flow callback and its binds:
-
-```bash
-# in the tool: one word from the helper becomes what the screen does next
---__flow) word=$(helper flow "$2" "$3")
-  case "$word" in
-    refresh) printf 'clear-screen+reload(%s --__rows)+transform-header(%s --__header)+refresh-preview' "$q" "$q" ;;
-    redraw)  printf 'clear-screen' ;;
-    abort)   printf 'abort' ;;
-    edit\ *) printf 'become(%s --__screen edit %s)' "$q" "${word#edit }" ;;
-  esac ;;
-
-fzf --ansi --no-input --reverse --height=100% --delimiter=$'\t' --with-nth=2 --sync \
-  --header "$(helper header)" --footer "$(helper keys)" \
-  --preview "$q --__detail {1}" --preview-window "right,58%,border-left" \
-  --bind "start:pos(${start:-2})" \
-  --bind "enter:transform($q --__flow enter {1})" \
-  --bind "s:transform($q --__flow save)" \
-  --bind "q:transform($q --__flow quit),esc:transform($q --__flow quit)"
-```
-
-```python
-# in the helper: the box, the key, and the one word back
-import sys; sys.path.insert(0, str(Path.home() / ".claude/scripts/tui"))
-from tuikit import GREEN, CYAN, choice, dialog, legend, section, title
-
-def flow(step):
-    if step == "save":
-        key = dialog("Save this?", changes(), choice(("y", "save", GREEN), ("n", "keep trying", CYAN)))
-        if key in ("y", "Y"):
-            save()
-        return "refresh"
-```
-
-Testing a screen built this way: the helper's steps run under plain `subprocess` with state
-redirected to a temp folder by env vars; the tool is started through a link in another
-folder (A10); and `smoke.sh` opens each screen by its installed name, one `--keys` per step.
+In its own file: [`tui-screen.md`](tui-screen.md). A list on the left, what the lit row is on the right, a
+line of state on top, keys that can be pressed or clicked below. Start one with
+`bash ~/.claude/scripts/tui/new-screen.sh NAME`; it runs, passes its tests and has everything in that file.
 
 ## §12 · The owner's checklist: rules for any TUI
 
@@ -426,7 +331,7 @@ Distilled on 2026-12-18 from the recorded mistakes about terminal tools, keeping
 records support. Each rule names the check that proves it. Evidence is a record id in
 `~/.claude/atone/events.jsonl`: **Q** means the owner's own words are in the record (quoted below),
 **R** means the record reports what the owner found but the wording is the agent's. Read the
-rule, run its check, put the output in the report. The traps in §4 and the build rules in §11 still
+rule, run its check, put the output in the report. The traps (`tui-traps.md`) and the build rules (`tui-screen.md`) still
 apply; this section is the part about proving the tool works for the person who uses it.
 
 | # | Rule | The check that proves it | Evidence |

@@ -39,7 +39,7 @@ section 4, the environment variable spelling in section 2).
 |---|---|---|
 | `~/Code/Claude/its-my-config/shell/zcmd/docs/STANDARD.md` | the family rules: help shape, reserved flags, streams, names, hidden verbs | mostly, by `tests/standard.test.sh` and `tests/standard_check.py` in the same folder |
 | `conventions/cli-help-design.md` | how help looks, pipe mode, destructive-tool safety, source versus render, the one printer, file and registry robustness | no |
-| `conventions/tui-handbook.md` | the fzf-app blueprint, the library in `~/.claude/scripts/tui/`, the failure-mode catalog A1 to B4 | partly, by `tui/lint.py` and `tui/smoke.sh` |
+| `conventions/tui-handbook.md` | the fzf-app blueprint, the library in `~/.claude/scripts/tui/`, and beside it `tui-screen.md` (the list-and-preview screen) and `tui-traps.md` (symptom and cause, A1 to B4) | partly, by `tui/lint.py` and `tui/smoke.sh` |
 | this page | the whole tool, front to back, as one checklist a person or agent can run | rows marked in the last column |
 
 For most tools in the manifest, the family test checks the three help

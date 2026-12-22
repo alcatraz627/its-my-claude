@@ -11,7 +11,7 @@
 #   python3 NAME.test.py
 #   python3 ~/.claude/scripts/tui/lint.py NAME NAME-helper.py
 #   bash ~/.claude/scripts/tui/smoke.sh -- NAME        (once NAME is on your PATH)
-# Guide: ~/.claude/conventions/tui-handbook.md §11.
+# Guide: ~/.claude/conventions/tui-screen.md.
 set -u
 
 here="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
