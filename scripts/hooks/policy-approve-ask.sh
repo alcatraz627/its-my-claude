@@ -8,6 +8,9 @@
 # pol.sh with the agent markers removed, so the owner can grant a change without
 # opening the menu bar panel.
 #
+# `policy_plan.py request` asks for several changes at once, rules and Appetite rows
+# included; one pick applies them all.
+#
 # Same trust model as push-approve-ask.sh: only tool_response.answers decide, never
 # the agent-written option labels; two options carrying the code refuse; a code
 # older than 30 minutes refuses. The agent never gets a write path of its own.
@@ -49,6 +52,27 @@ fi
 if [ "${chosen:-0}" -lt 1 ]; then
   rm -f "$REQ"
   say "the owner did not approve the policy change; nothing changed. Do not ask again for the same change this session."
+  exit 0
+fi
+
+# A plan of several changes: the question has to say each of them in the words made from
+# the rehearsal, so the owner approves what will happen and not a summary of it.
+if jq -e '.plan' "$REQ" >/dev/null 2>&1; then
+  missing=$(printf '%s' "$input" | jq -r --slurpfile r "$REQ" '
+    def flat: gsub("\\s+"; " ");
+    ([.tool_input.questions[]? | .question, (.options[]? | .description, .preview)] | map(strings) | join(" ") | flat) as $shown
+    | [$r[0].lines[] | select(. as $l | $shown | contains($l | flat) | not)] | first // empty' 2>/dev/null) || missing="the question could not be read"
+  if [ -n "$missing" ]; then
+    say "the question did not say this change, so nothing was applied: $missing. Ask again with every line."
+    exit 0
+  fi
+  if out=$(env -u CLAUDECODE -u AI_AGENT -u CODEX_SANDBOX -u CODEX_THREAD_ID -u GCC_DISPATCH \
+           python3 "$(dirname "$POL")/policy_plan.py" apply "$REQ" 2>&1); then
+    rm -f "$REQ"
+    say "the owner approved: $out. Every session sees it on its next check."
+  else
+    say "the owner approved, but applying it failed: $out. Tell the owner."
+  fi
   exit 0
 fi
 

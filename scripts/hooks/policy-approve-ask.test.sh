@@ -51,6 +51,36 @@ check "an expired request does nothing" "$(value)" "allow"
 
 check "an invalid value is refused at request time" "$(request git.push_main maybe --global 2>&1)" "invalid value"
 
+# several changes in one pick
+PLAN="$HOME/.claude/scripts/pol/policy_plan.py"
+WHEN="$HOME/.claude/scripts/pol/when.py"
+printf '{"global":{},"projects":{}}\n' > "$POL_ROOT/policy.json"
+lines() { jq -r '.lines | join("\n")' "$T/.policy-request-sess-1"; }
+pick() {  # $1 question text, $2 picked label
+  jq -cn --arg q "$1" --arg l "Approve policy $(code): changes" --arg pick "$2" '{tool_name:"AskUserQuestion", session_id:"sess-1",
+    tool_input:{questions:[{question:$q, options:[{label:$l},{label:"Leave it"}]}]}, tool_response:{answers:{($q):$pick}}}' | bash "$HOOK"
+}
+rows() { python3 "$WHEN" --json list | jq -r '[.rows[].about] | join(",")'; }
+cat > "$T/plan.json" <<'JSON'
+[["when","add","{\"id\":\"opus\",\"target\":\"appetite.claude.opus\",\"about\":\"Opus\",\"base\":\"more\"}"],
+ ["when","add","--row","opus","{\"id\":\"tight\",\"value\":\"ask\",\"when\":{\"meter\":{\"id\":\"claude.week\",\"gt\":80}}}"],
+ ["set","git.push_main","block"]]
+JSON
+python3 "$PLAN" request "$T/plan.json" >/dev/null
+check "a plan is said in words made from its result" "$(lines)" "Opus: ask when Claude week above 80%; otherwise more (new)"
+check "asking changes nothing" "$(value)/$(rows)." "ask/."
+check "a question that leaves a change out applies nothing" "$(pick "Opus asks first" "Approve policy $(code): changes")" "did not say this change"
+check "and the store is untouched" "$(value)/$(rows)." "ask/."
+check "one pick applies every change" "$(pick "$(lines)" "Approve policy $(code): changes")" "the owner approved: Opus"
+check "the setting and the rule are both there" "$(value)/$(rows)" "block/Opus"
+printf '[["set","git.push_main","allow"]]' > "$T/plan.json"
+python3 "$PLAN" request "$T/plan.json" >/dev/null
+bash "$POL" set git.push_main ask --global >/dev/null
+check "settings changed since the question refuse it" "$(pick "$(lines)" "Approve policy $(code): changes")" "changed after the question"
+check "and keep what the owner set" "$(value)" "ask"
+printf '[["set","git.push_main","allow"],["when","remove","nothing-here"]]' > "$T/plan.json"
+check "a plan with a bad step is never asked about" "$(python3 "$PLAN" request "$T/plan.json" 2>&1)" "Unknown row"
+
 trash "$T" >/dev/null 2>&1
 echo "pass=$pass fail=$fail"
 [ "$fail" -eq 0 ]

@@ -42,7 +42,7 @@ case "$cwd" in
 esac
 
 block() {
-  printf '⛔ The policy store is owner-set only. Agents may read it (pol.sh get|json|list) but never change it. If a policy is in your way, tell the owner which key and why; they flip it in the menu bar policy panel.\n' >&2
+  printf '⛔ The policy store is owner-set only. Agents may read it (pol.sh get|json|list) but never change it. If a policy is in your way, tell the owner which key and why; they flip it in the menu bar policy panel. If the owner asked you to set it, write a plan and ask once: features/agent-policy.md, policy_plan.py.\n' >&2
   exit 2
 }
 

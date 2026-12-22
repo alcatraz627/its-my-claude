@@ -7,12 +7,13 @@ triggers:
   - topic:permissions
   - topic:policy-panel
   - phrase:"agent policy"
+  - phrase:"set up my policies"
   - phrase:"allowed to push"
   - phrase:"allowed to comment"
 related: [features/mac-apps/README.md, rules/git.md, rules/model-tier-routing.md]
 tier: 2
 category: features
-updated: 2026-09-25
+updated: 2026-12-22
 stale_after_days: 60
 ---
 
@@ -56,6 +57,23 @@ GitHub MCP meets the same switch.
 - **Read, never write.** `pol.sh get <key> --cwd <dir>` answers what applies
   here. `set`, `snooze`, `unsnooze` and `clear` refuse to run from an agent shell,
   and `guard-policy-store.sh` blocks edits to `policy.json` by any route.
+
+- **Asked to set it for the owner: set it up, they pick once.** When the owner says
+  "set up my policies" or "make Opus end on 4 Jan", write every change in one plan and
+  ask once. Only for changes they asked for; never to get past a switch that is in your way.
+
+  ```bash
+  python3 ~/.claude/scripts/pol/when.py --json list            # row and rule ids
+  python3 ~/.claude/scripts/pol/policy_plan.py show PLAN.json     # what it would change, nothing kept
+  python3 ~/.claude/scripts/pol/policy_plan.py request PLAN.json  # prints the question to ask
+  ```
+
+  A plan is a list of commands: `["set", KEY, VALUE]`, or `["when", "add"|"change"|"remove"|…, …]`
+  for a rule or an Appetite row. It is tried on a copy first, and the lines you must show come
+  from that result. Ask with AskUserQuestion, holding every line; their pick applies all of it
+  through `policy-approve-ask.sh`. It refuses when a line is missing, when the settings changed
+  since, or after 30 minutes, and a step that fails puts everything back. One plain setting:
+  `pol.sh request KEY VALUE`. Give settings that stop together the same end.
 
 Every session gets a one-line summary at start (`pol.sh inject`, in the
 synchronous SessionStart lane) listing values changed from their defaults.
@@ -186,7 +204,7 @@ migrate each into `policy.json`, then remove the old reader.
   and the readers listed in the diagram
 - Panel: `~/Code/Claude/switchboard-mac/Sources/Policy.swift` (model and
   `pol.sh` bridge), `Sources/PolicyPanel.swift` (view, status item, snapshot)
-- Tests: `scripts/pol/pol.test.sh` (store), `scripts/hooks/guard-policy.test.sh`
+- Tests: `scripts/hooks/policy-approve-ask.test.sh` (one pick, one or many changes), `scripts/pol/pol.test.sh` (store), `scripts/hooks/guard-policy.test.sh`
   (every key and route), `switchboard-mac/tests/fixtures/policy-probe.sh`
   (every write the panel makes); all three run from switchboard-mac's `tests/run-tests.sh`.
 - Headless panel checks: `Switchboard --dump-policy [--scope <dir>]`,
