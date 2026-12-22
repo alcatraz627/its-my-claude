@@ -517,7 +517,7 @@ function navbar({ mount, active, title, sub, crumb, identity, find, actions, cou
       `<span class="npeers" id="nbPeers"></span>` +
       `<span class="npage" id="nbActions"></span>` +
       `<button class="icon ghost" id="nbTheme" data-tip="Light and dark" data-key="t" aria-label="toggle theme">${THEME_ICON}</button>` +
-      (help ? `<button class="icon ghost" id="nbHelp" data-tip="Shortcuts and terms" data-key="?" aria-label="help">${HELP_ICON}</button>` : "") +
+      (help ? `<button class="icon ghost" id="nbHelp" data-tip="Shortcuts" data-key="?" aria-label="help">${HELP_ICON}</button>` : "") +
     `</div>`;
   if (identity) document.getElementById("nbIdent").append(identity);
   else { document.getElementById("nbTitle").textContent = title ?? "";
