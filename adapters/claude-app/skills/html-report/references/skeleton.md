@@ -55,7 +55,7 @@ CSS is harmless when unused. Keep the theme toggle.
 The toggle button, placed where each style body shows `{toggle}`:
 
 ```html
-<button class="theme-toggle" type="button" onclick="toggleTheme()" aria-label="Switch dark and light">&#9680; Theme</button>
+<button class="theme-toggle" type="button" onclick="toggleTheme()" aria-label="Switch dark and light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>Theme</button>
 ```
 
 Fonts: a style names its web fonts in its CSS and falls back to system fonts.

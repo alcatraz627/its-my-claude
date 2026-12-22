@@ -268,10 +268,30 @@ mark.search-active {
   color: inherit;
   cursor: pointer;
   font-size: 0.78rem;
-  transition: all 0.15s;
+  transition: background 0.15s;
 }
 .theme-toggle:hover {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(127, 127, 127, 0.16);
+}
+.theme-toggle:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.theme-toggle svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+/* ── Link fallback ──────────────────────────────────────────────────────── */
+/* Several styles colour only their nav links, which left body links in the
+   browser's default blue, unreadable on dark themes. A style that sets its own
+   `a` rule overrides this, because the style sheet loads after this one. */
+a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
 }
 
 /* ── Print Media ────────────────────────────────────────────────────────── */
