@@ -11,7 +11,7 @@ related:
   - features/mac-apps/settings.md
 tier: 3
 category: features
-updated: 2026-12-11
+updated: 2026-12-22
 stale_after_days: 120
 ---
 
@@ -36,6 +36,7 @@ Rules, each with its check:
 | Settings window in the System Settings layout: translucent sidebar of pages, each with a coloured icon tile, a see-through title bar, the page's grouped `Form` beside it. Never one long form | Screenshot the real window |
 | Every sidebar of pages (Settings window or Dashboard) opens with a non-clickable header card: app icon, app name, one-line subtitle (version or state) | Screenshot; the card is the first thing in the sidebar |
 | Every main window shows the app icon beside its title: `DockPresence.decorate(window)` | Screenshot the real, active window |
+| A floating window with no title bar (a desk window) resizes by `ResizeEdge`, never by `.resizable` alone | Move the pointer to an edge on the real screen: the edge glows before the press |
 | Settings offers appearance (System, Light, Dark) and size at the foot of its sidebar, an About page, a live header card and previews: `settings.md` | Flip each and screenshot |
 
 Two click faults that no picture shows:
@@ -46,6 +47,46 @@ Two click faults that no picture shows:
   `Shell/PanelController.swift`, `pointerIsOnIcon`).
 - A tap gesture can miss the first click after the panel opens. Put
   `.allowsWindowActivationEvents(true)` on the panel's root view (macOS 15 and later).
+
+### The resize edge
+
+macOS gives a borderless `.resizable` window an edge a few points thick and shows
+nothing there, so the owner kept missing it. `ResizeEdge` (`kit.md`) wraps the
+content, stands mostly outside it in a clear margin, glows softly while the pointer
+is on the window and lights the side or corner a press would take.
+
+```swift
+let edge = ResizeEdge(content)                       // content: the card's own view
+edge.tint = { lineColour }                           // asked again each time it lights
+edge.cornerRadius = 12
+edge.minimum = NSSize(width: 300, height: 30)
+edge.widthOnly = isFolded                            // a folded window keeps its height
+edge.ended = { save(ResizeEdge.contentFrame(for: window.frame)) }
+let window = NSPanel(contentRect: ResizeEdge.windowFrame(for: cardFrame), styleMask: [.borderless], …)
+window.contentView = edge                            // borderless, without .resizable
+```
+
+- The window is 10 pt larger than the card on every side. Save, place and compare
+  `contentFrame(for:)`, never `window.frame`, or each launch grows the window.
+- The clear margin takes presses only because `ignoresMouseEvents` is set to `false`
+  outright. Left alone, macOS passes presses on clear parts to the window behind.
+- Checked with `NSWindow.windowNumber(at:belowWindowWithWindowNumber:)`, which says
+  which window a press would reach without moving the mouse.
+
+### The side popup
+
+Owner, 2026-12-22, for Switchboard: rule and schedule editors get a side popup beside the
+panel, so the row being changed stays in sight. A good default for any panel whose rows
+open an editor. Copy switchboard-mac `Sources/SidePopup.swift` until the kit has it.
+
+- One at a time. A row that opens takes the window from the row before it, and the
+  close it sends must close that row only.
+- It hangs from the window that holds the row, so it works from a desk window and
+  from Settings too. It closes out of sight with its window and comes back with it,
+  so a half-written form is not lost.
+- It can take the keyboard; Esc closes it and hands the keyboard back.
+- The window is as tall as the room and mostly clear; the editor grows inside it.
+  Do not set `ignoresMouseEvents` here: presses on the clear part must fall through.
 
 `NavigationSplitView` or `.navigationTitle` moves the title into a toolbar and
 the icon disappears. Build the sidebar as an `HStack` instead (sys-monitor,

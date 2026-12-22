@@ -1,5 +1,5 @@
 ---
-brief: ClaudeMacKit, the shared Swift package for Claude-made Mac apps. Slice 1 is built (AppMenu with DockPresence, VisualEffect); every other module is a target not built yet. How an app takes the kit, and which files to copy for the modules still missing.
+brief: ClaudeMacKit, the shared Swift package for Claude-made Mac apps. Built so far are AppMenu with DockPresence, VisualEffect and ResizeEdge; every other module is a target not built yet. How an app takes the kit, and which files to copy for the modules still missing.
 triggers:
   - tool:ClaudeMacKit
   - topic:swift-app
@@ -10,7 +10,7 @@ related:
   - features/mac-apps/setup.md
 tier: 3
 category: features
-updated: 2026-12-11
+updated: 2026-12-22
 stale_after_days: 60
 ---
 
@@ -28,6 +28,7 @@ approved proposal
 | `AppMenu` | The app menu: About, Settings ⌘, , Hide ⌘H, Quit ⌘Q, Edit keys, Close ⌘W, Minimize ⌘M |
 | `DockPresence` (in `AppMenu.swift`) | The Dock and ⌘Tab rule, with one default: `DockPresence.switcherKey` and `DockPresence.switcherDefault = false`. Also `decorate`, `apply`, `windowOpened`, `windowClosed` |
 | `VisualEffect` | The translucent backdrop (`NSVisualEffectView`, behind-window, `state = .active`) |
+| `ResizeEdge` | The resize edge of a floating window with no title bar: a 14 pt band (10 outside the content, 4 inside), 26 pt corners, a glow in the app's colour. Use: `windows.md` |
 
 Before writing code against any other name below, check it exists in
 `Sources/ClaudeMacKit/`. If it does not, it is not built yet: copy the source
@@ -77,6 +78,7 @@ copying was fine and drift acceptable.
 | `AppMenu` | The app menu: Quit ⌘Q, Hide ⌘H, Close ⌘W, Minimize ⌘M, Edit keys, Settings ⌘, | `windows.md` | built |
 | `DockPresence` | Joins the Dock and ⌘Tab while a window is open, per the setting, default OFF; `decorate(window)` for the title-bar icon | `windows.md` | built |
 | `VisualEffect` | The translucent backdrop | `design.md` | built |
+| `ResizeEdge` | An edge that can be caught and glows | `windows.md` | built |
 | `SingleInstance` | A second launch shows the first and exits; spares headless runs | `windows.md` | not built yet |
 | `KeyMap` | The shared key set, rebinding, the Settings key list, hold-⌘ hints, one registry the router also reads | `keyboard.md` | not built yet |
 | `Tokens` | Colour roles, type scale, spacing, radii, materials, three densities | `design.md` | not built yet |
@@ -87,8 +89,7 @@ copying was fine and drift acceptable.
 | `Graph` | Force layout, cluster hulls, zoom and pan, drawn with Canvas | `viz.md` | not built yet |
 | `Headless` | `--dump`, `--snapshot`, `--self-test` wiring | `verify.md` | not built yet |
 
-Also planned since the 2026-12-03 round, none built yet: a text editor, card,
-sidebar list, logging view, and start-up and crash recovery.
+What to build next, in order, and what is done: `backlog.md`.
 
 Rules for the package itself:
 

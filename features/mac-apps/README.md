@@ -12,6 +12,7 @@ triggers:
   - phrase:"mac app"
 related:
   - features/mac-apps/verify.md
+  - features/mac-apps/backlog.md
   - features/mac-apps/widgets.md
   - conventions/visual-design.md
   - conventions/ui-variant-ideation.md
@@ -58,6 +59,7 @@ each row a quote or a NOT OPENED line.
 | A Settings window | `settings.md`, `windows.md`, `motion.md` |
 | A desktop widget | `widgets.md`, `design.md`, `perf.md` |
 | A specific AppKit problem | `recipes.md` |
+| "Update gcc::mac" | `backlog.md`: drain its open rows from the top |
 
 The files:
 
@@ -77,6 +79,7 @@ The files:
 | `settings.md` | What goes in a Settings window: About page, live header, size and appearance, previews |
 | `widgets.md` | Desktop widgets: cost, feeding, signing, drawing, proof, and the next ones to build |
 | `recipes.md` | Numbered AppKit recipes: badge, hover card, menu rows, process reading |
+| `backlog.md` | What is still to build in this standard and its kit, and what is done. Add a row whenever one app learns something every app should have |
 
 ## The floor, not the ceiling
 
@@ -116,6 +119,8 @@ What to borrow from each:
 
 | Date | Ruling | Where it lives |
 |---|---|---|
+| 2026-12-22 | A floating window's resize edge is thick enough to catch and glows a bit, in every app | `windows.md` |
+| 2026-12-22 | One running backlog, drained on "update gcc::mac" | `backlog.md` |
 | 2026-12-22 | Every Settings window has an About page, an animated header card, size and appearance at the sidebar foot, and previews where a control shows something | `settings.md` |
 | 2026-12-11 | "Show in Dock and app switcher" defaults OFF | `windows.md` |
 | 2026-12-11 | State lines are short, one idea, no codes | `copy.md` |

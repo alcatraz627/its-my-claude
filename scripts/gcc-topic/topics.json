@@ -63,7 +63,7 @@
       "also": ["mac-app", "menubar"],
       "hears": ["\\bmac ?(os)? ?apps?\\b", "\\bmenu ?bar\\b", "\\btop bar widget"],
       "read": [{"path": "features/mac-apps/README.md"}, {"path": "features/mac-apps/verify.md"}],
-      "reuse": [{"path": "features/mac-apps/kit.md", "say": "ClaudeMacKit (features/mac-apps/kit.md)"}],
+      "reuse": [{"path": "features/mac-apps/kit.md", "say": "ClaudeMacKit (features/mac-apps/kit.md)"}, {"path": "features/mac-apps/backlog.md", "say": "features/mac-apps/backlog.md (asked to update gcc::mac: drain it)"}],
       "check": [{"path": "scripts/standards/standards.py", "say": "python3 ~/.claude/scripts/standards/standards.py audit REPO", "ran": "standards\\.py\\s+(audit|all)\\b"}],
       "files": "\\.(swift|plist)$"
     },

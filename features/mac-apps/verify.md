@@ -12,7 +12,7 @@ related:
   - rules/ui-visual-verification.md
 tier: 3
 category: features
-updated: 2026-12-11
+updated: 2026-12-22
 stale_after_days: 120
 ---
 
@@ -188,6 +188,7 @@ Every app meets every row. The audit behind it, with a file:line per verdict:
 | Menu bar item | Template icon that changes with state, plus a hover card | `recipes.md` |
 | Panel | Flush under the icon, closes on Esc and outside click | `windows.md` |
 | Main window | One window, tabs or sidebar, opens under the pointer | `windows.md` |
+| Floating window | Its edge is `ResizeEdge`: caught 10 pt outside the card, glows before the press | `windows.md` |
 | Settings window | System Settings layout, appearance options, update row | `windows.md`, `setup.md` |
 | Settings contents | About page last in the sidebar (release notes, links, places, update check), size and appearance at the foot, a preview on each page that changes something visible | `settings.md` |
 | Sidebar header card | Every sidebar of pages opens with a non-clickable card: app icon, name, one-line subtitle; in Settings the icon is drawn from live data | `windows.md`, `settings.md` |
