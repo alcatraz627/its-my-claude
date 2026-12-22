@@ -148,7 +148,7 @@ SIGNS = [("pr-review-gate.py", "PR review gate"), ("goal-proposal-stop.sh", "/go
          ("doc-voice-gate.py", "doc check"), ("bare-id-cluster-stop.sh", "bare-id"), ("guard-env-dump.sh", "[env-dump] Refused"),
          ("guard-rg-replace-bundle.sh", "rg -r IS --replace"), ("format-gate-stop.sh", "full paths:"),
          ("format-gate-stop.sh", "terse-reply:"), ("guard-ai-signature.sh", "ai-signature:"), ("queue-stop.sh", "queue drive"),
-         ("review-nudge-stop.sh", "review-nudge"), ("subagent-box.sh", "subagent-box")]
+         ("subagent-box.sh", "subagent-box")]
 for source, sign in SIGNS:
     expect("%s still says %r" % (source, sign), sign in open(os.path.join(ROOT_HOOKS, source), errors="replace").read())
 finish()

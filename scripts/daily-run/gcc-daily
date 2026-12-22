@@ -231,6 +231,14 @@ def save_row(name, row):
 
 # The run
 
+def switched_off(job):
+    """Whether the owner has turned off, in Switchboard, the system this job belongs to. An unreadable switch is on."""
+    if not job.get("switch"):
+        return False
+    r = subprocess.run(["bash", os.path.join(HERE, "../pol/pol.sh"), "get", job["switch"]], capture_output=True, text=True)
+    return r.stdout.strip() == "block"
+
+
 def snoozed(at, cfg):
     return bool(cfg["snooze_until"]) and at.date().isoformat() < cfg["snooze_until"]
 
@@ -302,7 +310,10 @@ def cmd_run(tuesday=False):
             answer = when.resolve("job." + job["name"] + ".admission", "admit", at=now().timestamp())
             if answer["value"] == "defer":
                 when_hold = answer["reason"]
-        if short:
+        if switched_off(job):
+            new = {**base, "state": "paused", "reason": "off in Switchboard"}
+            save_row(job["name"], new)
+        elif short:
             new = {**base, "state": "waiting", "reason": "needs %s first" % ", ".join(say(n, jobs) for n in short)}
             save_row(job["name"], new)
         elif when_hold:
@@ -326,6 +337,8 @@ def ready(name, jobs, rec, at):
     """Whether the job another one depends on has delivered for its own current period."""
     job = next((j for j in jobs if j["name"] == name), None)
     row = rec.get(name) or {}
+    if job and switched_off(job):
+        return True      # what waits on a paused job works with what is there
     return bool(job) and row.get("state") == "done" and row.get("period") == period(job, at)
 
 
@@ -375,12 +388,12 @@ def tell(at, jobs, ran):
     day = at.date().isoformat()
     page = "%s/days/%s.md" % (STATE, day)
     os.makedirs(os.path.dirname(page), exist_ok=True)
-    words = {"failed": "Failed", "held": "Held", "waiting": "Waiting", "done": "Done"}
+    words = {"paused": "Paused", "failed": "Failed", "held": "Held", "waiting": "Waiting", "done": "Done"}
     table = ["| Job | Result | Detail |", "|---|---|---|"] + [
         "| %s | %s | %s |" % (j["says"], words.get(r["state"], r["state"]), str(r.get("reason") or "").replace("|", "/")) for j, r in rows]
     logs = ["- %s: `%s`" % (j["says"], r["log"]) for j, r in rows if r["state"] == "failed" and r.get("log")]
     stamp = [title, list(body)]
-    if any(r["state"] != "done" for _, r in rows):
+    if any(r["state"] not in ("done", "paused") for _, r in rows):
         body.append("Next try: %s" % next_try(at))
     lead = "".join("- %s\n" % line for line in body)
     with open(page, "w") as f:

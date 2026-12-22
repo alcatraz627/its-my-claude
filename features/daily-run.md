@@ -54,6 +54,7 @@ schedule.
 | `needs` | Jobs that must be done first |
 | `model` | True when it calls a paid model, so it waits while usage is over the limit |
 | `backup` | True when it must run even while snoozed |
+| `switch` | A Switchboard policy key. While it is Blocked the job is `paused`, jobs that need it still run, and it catches up at the first run after |
 | `days` | The least number of days it reads. `{days}` in the command grows after a gap |
 | `proof_file`, `proof_text` | What shows it really worked. Exit code 0 alone is not proof |
 | `replaces` | The old scheduled jobs that `on` switches off |

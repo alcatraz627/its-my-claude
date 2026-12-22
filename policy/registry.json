@@ -43,6 +43,8 @@
    "help": "Reading the values in .env and other secret-shaped files. Names, counts and existence checks are always allowed."},
   {"key": "files.system_write", "group": "Machine", "label": "System directory writes", "type": "bool", "default": "block", "scopes": ["global"],
    "help": "Writes into /usr, /etc, /Library, ~/Library and other system paths."},
+  {"key": "idream.run", "group": "Machine", "label": "i-dream", "type": "bool", "default": "allow", "scopes": ["global"],
+   "help": "Blocked pauses i-dream: no daily read, weekly page, mistake review or audit card, and no hints, nudges or rules in a session. Late work runs at the first daily run after. Runs you start by hand still go."},
 
   {"key": "ops.subagent_model", "group": "Limits", "label": "Sub-agent model", "type": "enum", "options": ["haiku", "sonnet", "opus"], "default": "sonnet", "scopes": ["global"],
    "help": "The model sessions pick for a sub-agent when nothing calls for another."},

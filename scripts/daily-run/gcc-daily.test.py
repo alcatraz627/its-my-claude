@@ -112,6 +112,23 @@ class Day(unittest.TestCase):
         self.assertEqual(self.go("2026-12-17T19:00").returncode, 0)
         self.assertEqual(self.log(), ["backup 2", "review 2"])
 
+    def test_a_job_switched_off_in_switchboard_waits_without_holding_up_or_nagging(self):
+        self.jobs({"name": "read", "switch": "idream.run"}, {"name": "answers", "needs": ["read"]})
+        policy = self.t + "/policy"
+        os.makedirs(policy)
+        json.dump([{"key": "idream.run", "group": "Machine", "label": "i-dream", "type": "bool", "default": "allow", "scopes": ["global"]}],
+                  open(policy + "/registry.json", "w"))
+        flip = lambda v: json.dump({"global": {"idream.run": {"value": v}}, "projects": {}}, open(policy + "/policy.json", "w"))
+        self.env.update(POL_ROOT=policy, FACTS_ROOT=self.t + "/facts")
+        flip("block")
+        self.assertEqual(self.go("2026-12-17T11:00").returncode, 0)
+        self.assertEqual(self.log(), ["answers 2"], "the job that needs it still runs")
+        self.assertEqual(self.rec()["read"]["state"], "paused")
+        self.assertEqual([m[1] for m in self.inbox() if m[0] == "add"], ["Daily run: all 1 done"])
+        flip("allow")
+        self.go("2026-12-17T19:00")
+        self.assertEqual(self.log(), ["answers 2", "read 2"])
+
     def test_a_run_killed_halfway_starts_that_job_again_and_not_the_finished_one(self):
         self.jobs({"name": "good"}, {"name": "slow", "run": "echo slow >> %s; test -f %s/fixed || { sleep 3; echo leftover >> %s; }" % (self.ran, self.t, self.ran)})
         p = subprocess.Popen([sys.executable, TOOL, "run"], env={**self.env, "DAILY_RUN_NOW": "2026-12-17T11:00"}, stdout=subprocess.DEVNULL)
