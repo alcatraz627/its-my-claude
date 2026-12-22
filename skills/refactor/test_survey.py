@@ -47,6 +47,8 @@ with tempfile.TemporaryDirectory() as tmp:
     for n in range(3):
         commit(repo, "café.py", lines(200 + n, "y"))
     commit(repo, "target/deploy.sh", "echo hi\n")
+    commit(repo, "a.py", "FIELD_HEIGHT = 40\nONLY_HERE = 1\n")
+    commit(repo, "b.ts", "export const FIELD_HEIGHT: number = 44;\nif (FIELD_HEIGHT == 44) {}\n")
     commit(repo, "check_all.py", "".join(f"assert {i} == {i}\n" for i in range(60)))
 
     r = survey(repo)
@@ -56,13 +58,14 @@ with tempfile.TemporaryDirectory() as tmp:
     assert hot["new.py"] == {"file": "new.py", "lines": 41, "commits": 3, "fixes": 1}, hot["new.py"]
     assert "target/deploy.sh" in hot, "a tracked target/ is somebody's own script"
     assert [x["file"] for x in r["hot_tests"]] == ["check_all.py"], r["hot_tests"]
+    assert r["names"] == [{"name": "FIELD_HEIGHT", "files": ["a.py:1", "b.ts:1"]}], r["names"]
 
     # A folder left behind reads the main branch, and says so.
     git(repo, "checkout", "-q", "side")
     commit(repo, "side.py", "a = 1\n")
     (repo / "side.py").write_text("a = 2\n")
     r = survey(repo)
-    assert (r["read"], r["folder_on"], r["folder_behind"]) == ("main", "side", 6), (r["read"], r["folder_on"], r["folder_behind"])
+    assert (r["read"], r["folder_on"], r["folder_behind"]) == ("main", "side", 8), (r["read"], r["folder_on"], r["folder_behind"])
     assert "café.py" in {x["file"] for x in r["hot"]}
     assert r["busy_branches"] == [{"branch": "side", "commits": 1}], r["busy_branches"]
     assert [t["edits"] for t in r["worktrees"]] == [1], r["worktrees"]

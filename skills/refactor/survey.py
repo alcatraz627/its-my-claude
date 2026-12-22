@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Where a repo hurts, from its own history: files that are big and keep changing, files that
-always change together, and blocks that exist twice. First it says which branch it read and who
+always change together, blocks that exist twice, and constants set in several files. First it says which branch it read and who
 else is at work there. It reads git only, never fetches and writes nothing.
 
   survey.py [REPO or a folder in it] [--at REF] [--under DIR] [--skip GLOB] [--tests GLOB]
@@ -22,10 +22,11 @@ from pathlib import Path
 
 CODE = set("py js mjs cjs ts tsx jsx swift rs go java kt rb sh bash zsh css scss html vue svelte c h cc cpp hpp m mm sql php".split())
 # Only what is always somebody else's code. A tracked build/ or target/ is often a person's own scripts.
-SKIP = re.compile(r"(^|/)(node_modules|vendor|Vendor|third_party|\.venv|__pycache__)/|\.min\.|\.lock$|-lock\.")
+SKIP = re.compile(r"(^|/)(node_modules|vendor|Vendor|third_party|\.venv|__pycache__|\.claude/output)/|\.min\.|\.lock$|-lock\.")
 HUGE = 2_000_000  # bytes; no person keeps a source file this size by hand
 TEST = re.compile(r"(^|/)(tests?|e2e|spec|checks|__tests__|fixtures)/|[._-](test|spec|walk)\.|(^|/)test_")
 JOINED = re.compile(r"^\s*// (\.\./)*[\w./@-]+/[\w.@-]+\.(ts|tsx|js|jsx|mjs|css)$")  # what a bundler writes above each file it joined
+CONSTANT = re.compile(r"^\s*(?:(?:export|public|private|static|final|readonly|const|let|var)\s+)*([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)\s*(?::[^=]+)?=(?!=)")
 CLAIM = re.compile(r"\b(assert\w*|expect|check|ok|XCTAssert\w*)\s*\(|^\s*assert\b")
 FIX = re.compile(r"\b(fix|fixes|fixed|bug|regress\w*|broken|revert\w*)\b", re.I)
 
@@ -97,6 +98,7 @@ def built(text, lines):
     if not lines:
         return False
     return (len(text) / len(lines) > 160 or bool(re.match(r'(?:"use strict";)?\s*(?:\(\(\)=>\{|!function\()', text)) or sum(1 for line in lines if JOINED.match(line)) >= 5
+            or text.count("/* @__PURE__ */ new ") >= 2
             or bool(re.search(r"@generated|auto-?generated|do not edit", "\n".join(lines[:5]), re.I)))
 
 
@@ -194,6 +196,21 @@ def twice(files, size, top):
     return [{k: v for k, v in r.items() if k != "last"} for r in rows]
 
 
+def shared_names(files, tests, top):
+    """Constants set in two or more files, most files first. Either one fact with several owners, or one name for several facts.
+    Shell is left out: there a capital name is mostly a variable from the environment."""
+    where = collections.defaultdict(dict)
+    for name, lines in files.items():
+        if name in tests or name.rsplit(".", 1)[-1] in ("sh", "bash", "zsh"):
+            continue
+        for n, line in enumerate(lines, 1):
+            hit = CONSTANT.match(line)
+            if hit:
+                where[hit[1]].setdefault(name, n)
+    rows = [{"name": k, "files": [f"{f}:{n}" for f, n in v.items()]} for k, v in where.items() if len(v) > 1]
+    return sorted(rows, key=lambda r: -len(r["files"]))[:top]
+
+
 def show(r, block):
     read = r["folder_on"] if r["read"] == "HEAD" else r["read"]
     print(f"Read {read} at {r['sha']}, last commit {r['last_commit']}. Remote branches are as of the last fetch.")
@@ -216,6 +233,11 @@ def show(r, block):
     print("\nChange together (4+ commits, over half of the quieter file's)\ncommits  share  files")
     for x in r["together"]:
         print(f"{x['commits']:7}  {x['share']:5.0%}  {x['a']}  +  {x['b']}")
+    if not r["together"]:
+        print(f"   none. {r['wide_commits']} of {r['commits']} commits touch over 12 files and say nothing about a pair")
+    print("\nThe same constant set in several files\n files  name")
+    for x in r["names"]:
+        print(f"{len(x['files']):6}  {x['name']}  {'  '.join(x['files'][:4])}")
     print(f"\nIn two places ({block}+ lines)\n lines  where")
     for x in r["twice"]:
         print(f"{x['lines']:6}  {x['a']}:{x['a_line']}  =  {x['b']}:{x['b_line']}")
@@ -259,6 +281,8 @@ def main():
         "hot": [row(f) for f in ranked if f not in tests][:a.top],
         "hot_tests": [row(f) for f in ranked if f in tests][:max(3, a.top // 3)],
         "together": together(commits, counts, tests, a.top),
+        "wide_commits": sum(1 for _fix, touched in commits if len(touched) > 12),
+        "names": shared_names(files, tests, a.top),
         "twice": twice(files, a.block, a.top),
     }
     if a.json:
