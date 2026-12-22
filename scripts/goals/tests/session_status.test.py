@@ -76,6 +76,15 @@ class Sift(unittest.TestCase):
                 ss.sift(bad, LABELS, ROWS)
 
 
+class Material(unittest.TestCase):
+    def test_a_short_reply_stands_right_after_the_questions_it_answers(self):
+        session(("user", "Build it"), ("assistant", "Built. " + "x" * 3000 + " Put it live? Restart it?"), ("user", "y to both"), ("assistant", "Both done."))
+        text, labels = ss.material(ROWS, ss.read_session(os.environ["SESSION_STATUS_TRANSCRIPT"]))
+        self.assertLess(text.index("M1 Build it"), text.index("A1 Built."))
+        self.assertIn("Restart it?\nM2 y to both\nA2 Both done.", text)
+        self.assertEqual(labels, {"T1", "T2", "T3", "M1", "M2", "A1", "A2"})
+
+
 class Refresh(unittest.TestCase):
     def setUp(self):
         self.calls = []
