@@ -28,6 +28,7 @@ means re-register, never fatal. The user's own identity is the `user` sentinel
 | Did my send land? | `claude-ipc sent <msg-id>` (send success is queueing, NOT receipt) |
 | Watch my inbox cheaply? | `claude-ipc count <alias> --cursor` (seq moves on ANY change; survives restarts) |
 | Broker alive? | `claude-ipc daemon status` |
+| Tell everyone (every live session hears one thing)? | `~/.claude/scripts/group/tell-all.sh "text"`; `--owner` sends the owner's latest typed turn with their words attached, `--dry-run` only lists, `--project <dir>` narrows. Wakes nobody |
 
 ## Sending, with the rails
 
