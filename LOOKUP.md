@@ -113,6 +113,7 @@
 | `features/ci-oauth-token-minting.md` | Mint a Claude Code OAuth token for a different Anthropic account from a throwaway codespace, so the local login is never at risk; covers the CI auth model, the script and the traps | `tool:mint-ci-token.sh`, `topic:ci-auth`, `topic:claude-code-oauth-token` |
 | `features/decision-pages.md` | Pre-answered HTML decision pages for a batch of owner verdicts, answered with one pasted string and served at `:5106/dp/<slug>/` | `tool:decision-page.sh`, `skill:decision-wizard`, `topic:decision-page` |
 | `features/owner-signals.md` | Owner signals: the owner's words that mean something should be recorded now (a feedback list is recorded point by point, "what is left" gets one table, "going to bed" gets the to-dos first, "save this in gcc" gets a home and an index row), one data table, how to add a signal | `tool:owner-signals`, `topic:callouts`, `phrase:"owner signal"` |
+| `features/s4s.md` | s4s, screen share slots: agents take turns with the screen, mouse and keyboard while the owner is away; who counts as away, what a turn allows, how it ends | `tool:s4s`, `topic:screen-share-slots`, `phrase:"gcc:s4s"`, `phrase:"afk time"` |
 | `features/gcc-topic.md` | gcc topics: "gcc cli best practices" brings up the guides, reusable parts and checks for that kind of work, with one note at the end if no check ran; one table, `gcc-topic` prints it | `tool:gcc-topic`, `topic:gcc-topics`, `phrase:"gcc best practices"` |
 | `features/gcc-mods.md` | The gcc-mods plugin: clickable paths, one band row per offer, a display-only side pane, the status line and wakes inside the Claude Code TUI | `tool:gcc-mods`, `topic:mods`, `phrase:"/hub"` |
 | `features/hook-design.md` | Weight a hook's false positives by the cost of a false fire, then match block, warn or nudge to that cost | `topic:hook-design`, `topic:false-positives`, `phrase:"build a hook"` |
@@ -231,6 +232,7 @@ Personal command-line tools live in the `zcmd` registry (`~/Code/Claude/its-my-c
 | Command | Brief | Use when... |
 |---------|-------|-------------|
 | `zconvert` | Convert tabular data between csv/tsv/xlsx/json, any direction; refuses structurally-broken output, preserves long IDs; `zconvert --capabilities`/`-h` for support | Changing a data file's format: prefer over a throwaway pandas/csv/openpyxl script |
+| `csync notify phone --title T --text X` | Put a real notification on the owner's phone; it stays until dismissed and never touches the clipboard (csync 5.01 or later) | Something the owner should see on their phone, such as `/notify` |
 | `zap` | Hunt + kill a specific process surgically (fzf picker, signal/scope menu, tree view, htop-style `^K`/`^X`) | Killing the right process by port/name/args without nuking everything |
 | `memhog` | Rank processes by a memory type (macOS), zero deps | "what's eating my RAM" |
 | `zterminal inbox add "SUBJECT"` | A reminder shown in every new terminal tab until cleared; `snooze ID tomorrow` hides it until then, `list` reads them | The owner says "remind me": this is where it goes, not `note remind` (owner ruling, 2026-12-21) |

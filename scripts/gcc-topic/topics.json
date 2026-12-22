@@ -101,6 +101,13 @@
       "read": [{"path": "rules/model-tier-routing.md"}, {"path": "~/Code/local-models/docs/model-notes.md"}],
       "reuse": [{"path": "scripts/review-lane/review-lane.py", "say": "python3 ~/.claude/scripts/review-lane/review-lane.py pick"}],
       "check": [{"say": "an off-lane run has its row in model-notes.md"}]
+    },
+    {
+      "id": "s4s", "also": ["screen-slots"],
+      "hears": ["\\bs4s\\b", "\\bscreen[- ]share slots?\\b", "\\bafk time\\b"],
+      "read": [{"path": "features/s4s.md"}, {"path": "features/desktop-automation.md"}],
+      "reuse": [{"path": "scripts/s4s/s4s", "say": "s4s ask, wait, holds, release"}],
+      "check": [{"say": "s4s holds before every click or key"}]
     }
   ]
 }

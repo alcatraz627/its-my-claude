@@ -1,0 +1,565 @@
+#!/usr/bin/env python3
+"""s4s: agents take turns with this Mac's screen, mouse and keyboard while the owner is away.
+
+One agent holds the screen at a time, until a promised end. The rest wait in a queue and are told when it is
+their turn. The owner coming back ends any turn. Guide: ~/.claude/features/s4s.md
+
+A small watcher process runs only while somebody holds or waits, and for ten minutes after. Every rule lives in
+the plain functions `sense`, `tick`, `step` and the verbs, which take the time as an argument.
+"""
+import contextlib
+import fcntl
+import json
+import os
+import re
+import select
+import subprocess
+import sys
+import time
+
+HOME = os.path.expanduser("~")
+HERE = os.path.dirname(os.path.realpath(__file__))
+STATE_DIR = os.environ.get("S4S_STATE", os.path.join(HOME, ".claude", "state", "s4s"))
+STATE = os.path.join(STATE_DIR, "state.json")
+LOG = os.path.join(STATE_DIR, "log.jsonl")
+EYES = os.path.join(STATE_DIR, "gcc-s4s-eyes")
+
+AWAY_AFTER = 300     # no input for this long, and the owner is away
+BACK_RUN = 5         # typing, clicking or scrolling for longer than this, and they are back
+GAP = 3              # a pause this long starts the count again
+ANSWER_IN = 300      # an unanswered turn goes to the next agent after this
+SNOOZE_MAX = 300
+SLOT_MAX = 1800
+LINGER = 600         # how long the watcher stays with nobody waiting
+STALE = 10           # a watcher that has not written for this long is taken for dead
+KEEP_ON = {"caffeinate", "Switchboard", "powerd", "WindowServer"}  # these keep the screen on with nobody watching it
+
+
+class Refused(Exception):
+    """The answer is no, in words for the agent that asked."""
+
+
+def fresh():
+    return {"slot": None, "offer": None, "queue": [], "owner": None, "watch": None}
+
+
+# ── the owner: here or away ──────────────────────────────────────────────
+
+def sense(owner, word, t):
+    """Take in one line from the listener. A nudge or a short burst never brings an away owner back."""
+    if word == "act":
+        if owner.get("act") is None or t - owner["act"] > GAP:
+            owner["run"] = t
+        owner["act"] = t
+        if not owner["here"] and t - owner["run"] > BACK_RUN:
+            owner["here"], owner["last"] = True, t
+    if word in ("act", "move"):
+        if owner["here"]:
+            owner["last"] = t
+        else:
+            owner["nudge"] = t
+    elif word in ("locked", "open"):
+        owner["locked"] = word == "locked"
+
+
+def tick(owner, t, busy=None):
+    """Time passing is what makes the owner away. An app that keeps the screen on, such as a call, says they are here."""
+    owner["busy"] = busy
+    if busy and owner["here"]:
+        owner["last"] = t
+    if owner["here"] and t - owner["last"] >= AWAY_AFTER:
+        owner["here"] = False
+
+
+# ── turns ────────────────────────────────────────────────────────────────
+
+def clock(t):
+    return time.strftime("%H:%M", time.localtime(t))
+
+
+def span(s):
+    return f"{int(s)}s" if s < 90 else f"{round(s / 60)}m"
+
+
+def find(state, me):
+    return next((e for e in state["queue"] if e["who"] == me), None)
+
+
+def start(state, entry, t):
+    state["queue"].remove(entry)
+    state["offer"] = None
+    state["slot"] = {**{k: entry[k] for k in ("who", "pid", "sid", "why", "secs")}, "start": t, "end": t + entry["secs"]}
+
+
+def end(state, t, why, again=False):
+    """Close the turn. `again` gives its holder the first place in the queue for the time that was left."""
+    slot, state["slot"] = state["slot"], None
+    left = slot["end"] - t
+    state["ended"] = {"who": slot["who"], "at": t, "why": why}
+    if again and left > 60:
+        state["queue"].insert(0, {**{k: slot[k] for k in ("who", "pid", "sid", "why")}, "secs": left, "at": t})
+        return f"{why}. Stop touching the screen now. You are first in the queue for the {span(left)} that was left."
+    return f"{why}. Stop touching the screen now."
+
+
+def step(state, t, alive):
+    """Move everything on to the time `t`. Returns who has to be told what."""
+    owner, notes = state["owner"], []
+    closed = "The owner is back" if owner["here"] else "The screen is locked" if owner.get("locked", True) else None
+    slot = state["slot"]
+    if slot:
+        if not alive(slot["pid"]):
+            end(state, t, "Its holder is gone")
+        elif closed:
+            notes.append((slot["who"], end(state, t, closed, again=True)))
+        elif t >= slot["end"]:
+            notes.append((slot["who"], end(state, t, "Your time is up")))
+    state["queue"] = [e for e in state["queue"] if alive(e["pid"])]
+    offer = state["offer"]
+    if offer:
+        entry = find(state, offer["who"])
+        if not entry:
+            state["offer"] = None
+        elif closed:
+            state["offer"] = None
+            notes.append((entry["who"], f"{closed}, so the turn is off. You keep your place."))
+        elif t - offer["at"] >= ANSWER_IN:
+            state["offer"] = None
+            state["queue"].remove(entry)
+            entry["missed"] = entry.get("missed", 0) + 1
+            if entry["missed"] < 2:
+                state["queue"].append(entry)
+            notes.append((entry["who"], "You did not answer, so " + ("you are now last in the queue." if entry["missed"] < 2 else "you are out of the queue. Ask again when you need it.")))
+    if not state["slot"] and not state["offer"] and not closed:
+        entry = next((e for e in state["queue"] if e.get("after", 0) <= t), None)
+        if entry and entry.pop("now", 0) > t:
+            start(state, entry, t)      # its owner is standing at the counter
+        elif entry:
+            state["offer"] = {"who": entry["who"], "at": t}
+            notes.append((entry["who"], f"The screen is yours for {span(entry['secs'])}. Within 5 minutes: s4s take, s4s snooze, s4s down or s4s release"))
+    return notes
+
+
+# ── verbs ────────────────────────────────────────────────────────────────
+
+def mine(state, me):
+    if not state["slot"] or state["slot"]["who"] != me:
+        last = state.get("ended")
+        raise Refused(f"You do not hold the screen. {last['why']} at {clock(last['at'])}." if last and last["who"] == me else "You do not hold the screen.")
+    return state["slot"]
+
+
+def offered(state, me):
+    if not state["offer"] or state["offer"]["who"] != me:
+        raise Refused("It is not your turn yet." if find(state, me) else "You are not in the queue. Ask first: s4s ask --for 10m --why \"...\"")
+    return find(state, me)
+
+
+def ask(state, me, pid, secs, why, t, sid=None):
+    if state["slot"] and state["slot"]["who"] == me:
+        raise Refused(f"You already hold the screen until {clock(state['slot']['end'])}.")
+    if not 0 < secs <= SLOT_MAX:
+        raise Refused(f"A turn is at most {span(SLOT_MAX)}. Split the work.")
+    entry = find(state, me)
+    if entry:
+        entry.update(secs=secs, why=why, pid=pid, sid=sid)
+    else:
+        state["queue"].append({"who": me, "pid": pid, "sid": sid, "secs": secs, "why": why, "at": t, "now": t + 5})
+
+
+def take(state, me, t):
+    start(state, offered(state, me), t)
+
+
+def extend(state, me, secs, t):
+    slot = mine(state, me)
+    left, window = slot["end"] - t, max(60, slot["secs"] * 0.1)
+    if left > window:
+        raise Refused(f"Too early. The end time can change from {clock(slot['end'] - window)}, in the last tenth of the turn.")
+    if slot["end"] + secs - slot["start"] > SLOT_MAX:
+        raise Refused(f"A turn is at most {span(SLOT_MAX)} in all. Release it and ask again.")
+    slot["end"] += secs
+
+
+def snooze(state, me, secs, t):
+    entry = offered(state, me)
+    if entry.get("after"):
+        raise Refused("You have snoozed this turn already: s4s take, s4s down or s4s release")
+    if not 0 < secs <= SNOOZE_MAX:
+        raise Refused(f"At most {span(SNOOZE_MAX)}.")
+    entry["after"] = t + secs
+    state["offer"] = None
+
+
+def down(state, me, places):
+    entry = find(state, me)
+    if not entry:
+        raise Refused("You are not in the queue.")
+    if state["offer"] and state["offer"]["who"] == me:
+        state["offer"] = None
+    at = state["queue"].index(entry)
+    state["queue"].remove(entry)
+    state["queue"].insert(at + places, entry)
+    entry.pop("after", None)
+
+
+def release(state, me, t):
+    if state["slot"] and state["slot"]["who"] == me:
+        end(state, t, "You released it")
+    elif find(state, me):
+        state["queue"].remove(find(state, me))
+        if state["offer"] and state["offer"]["who"] == me:
+            state["offer"] = None
+    else:
+        raise Refused("You neither hold the screen nor wait for it.")
+
+
+# ── the shared file ──────────────────────────────────────────────────────
+
+def load():
+    try:
+        with open(STATE) as f:
+            return {**fresh(), **json.load(f)}
+    except (OSError, ValueError):
+        return fresh()
+
+
+@contextlib.contextmanager
+def held():
+    """Read, change and write the state with nobody else in between. Every change of hands goes in the log."""
+    os.makedirs(STATE_DIR, exist_ok=True)
+    with open(STATE + ".lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        state = load()
+        was = json.dumps([state["slot"], [e["who"] for e in state["queue"]]])
+        yield state
+        if json.dumps([state["slot"], [e["who"] for e in state["queue"]]]) != was:
+            with open(LOG, "a") as f:
+                f.write(json.dumps({"at": time.strftime("%F %T"), "slot": state["slot"], "queue": [e["who"] for e in state["queue"]],
+                                    **({"ended": state["ended"]} if not state["slot"] and state.get("ended") else {})}) + "\n")
+        with open(STATE + ".new", "w") as f:
+            json.dump(state, f)
+        os.replace(STATE + ".new", STATE)
+
+
+def alive(pid):
+    if not pid:
+        return True     # nothing to watch, so only the end time closes it
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+
+
+# ── the watcher ──────────────────────────────────────────────────────────
+
+def idle():
+    """Seconds since any input at all, an agent's included, so it can only be too short."""
+    out = subprocess.run(["ioreg", "-c", "IOHIDSystem", "-r", "-d", "1", "-k", "HIDIdleTime"], capture_output=True, text=True).stdout
+    m = re.search(r'"HIDIdleTime"\s*=\s*(\d+)', out)
+    return int(m.group(1)) / 1e9 if m else 0.0
+
+
+def watching():
+    """The app that keeps the screen on because somebody is looking at it: a call, a film, a talk."""
+    out = subprocess.run(["pmset", "-g", "assertions"], capture_output=True, text=True).stdout
+    for name in re.findall(r"pid \d+\((.+?)\): \[\w+\] \S+ PreventUserIdleDisplaySleep", out):
+        if name not in KEEP_ON:
+            return name
+    return None
+
+
+def eyes():
+    source = os.path.join(HERE, "eyes.swift")
+    if not os.path.exists(EYES) or os.path.getmtime(EYES) < os.path.getmtime(source):
+        subprocess.run(["swiftc", "-O", "-o", EYES + ".new", source], check=True, capture_output=True)
+        os.replace(EYES + ".new", EYES)
+    return [EYES]
+
+
+def tell(who, text):
+    subprocess.Popen(["claude-ipc", "send", "--source", "s4s", "--to", who, "--wake", "[s4s] " + text],
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def watch():
+    """Runs until nobody has held or waited for ten minutes. Started by the first agent that asks."""
+    os.makedirs(STATE_DIR, exist_ok=True)
+    only = open(os.path.join(STATE_DIR, "watch.lock"), "w")
+    try:
+        fcntl.flock(only, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        return
+    command = [os.environ["S4S_EYES"]] if os.environ.get("S4S_EYES") else eyes()
+    listener = subprocess.Popen(command, stdout=subprocess.PIPE, bufsize=0)
+    awake, wanted, busy, asked = None, time.time(), None, 0
+    owner = {"here": True, "last": time.time() - idle()}
+    tail = b""
+    try:
+        while True:
+            words = []
+            if select.select([listener.stdout], [], [], 1)[0]:
+                chunk = os.read(listener.stdout.fileno(), 4096)
+                *lines, tail = (tail + chunk).split(b"\n")
+                words = [w.decode() for w in lines]
+                if not chunk or "blind" in words:
+                    with held() as state:
+                        state["watch"] = {"pid": os.getpid(), "beat": time.time(), "blind": True}
+                        if state["slot"]:
+                            tell(state["slot"]["who"], end(state, time.time(), "s4s can no longer see the owner"))
+                    return
+            t = time.time()
+            if t - asked > 15:
+                busy, asked = watching(), t
+            for w in words:
+                sense(owner, w, t)
+            tick(owner, t, busy)
+            with held() as state:
+                state["owner"], state["watch"] = owner, {"pid": os.getpid(), "beat": t}
+                notes = step(state, t, alive)
+                slot = state["slot"]
+                if slot or state["queue"]:
+                    wanted = t
+            for who, text in notes:
+                tell(who, text)
+            if slot and not awake:
+                awake = subprocess.Popen(["caffeinate", "-d", "-i", "-w", str(os.getpid())])
+            elif awake and not slot:
+                awake.terminate()
+                awake.wait()
+                awake = None
+            if t - wanted > LINGER:
+                return
+            if words:
+                time.sleep(0.2)
+    finally:
+        listener.kill()
+        if awake:
+            awake.terminate()
+
+
+def beating(state, t):
+    return bool(state["watch"]) and t - state["watch"]["beat"] < STALE and not state["watch"].get("blind")
+
+
+def rouse():
+    """Make sure a watcher runs and can see. It belongs to the terminal that asked, whose leave to listen it uses."""
+    if beating(load(), time.time()):
+        return
+    os.makedirs(STATE_DIR, exist_ok=True)
+    eyes_ready = os.environ.get("S4S_EYES") or eyes()
+    assert eyes_ready
+    begun = time.time()
+    with open(os.path.join(STATE_DIR, "watch.err"), "a") as err:
+        subprocess.Popen([sys.executable, os.path.realpath(__file__), "--__watch"], stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=err, start_new_session=True)
+    while time.time() - begun < 6:
+        seen = load()["watch"]
+        if seen and seen["beat"] >= begun:
+            if seen.get("blind"):
+                break
+            return
+        time.sleep(0.1)
+    raise Refused("s4s cannot see the owner's input, so nobody gets the screen. This terminal needs Input Monitoring in System Settings.")
+
+
+# ── the command ──────────────────────────────────────────────────────────
+
+def session():
+    return os.environ.get("CLAUDE_CODE_SESSION_ID") or os.environ.get("CODEX_THREAD_ID")
+
+
+def whoami(name):
+    """The asking agent's name on claude-ipc, and the process whose end gives its turn back."""
+    sid = session()
+    known = {}
+    with contextlib.suppress(OSError, ValueError, subprocess.SubprocessError):
+        known = json.loads(subprocess.run(["claude-ipc", "peers"], capture_output=True, text=True, timeout=5).stdout)
+    for p in known.get("peers", []):
+        if (p["alias"] == name) if name else (sid and p["sessionId"] == sid):
+            return p["alias"], p.get("pid")
+    if name:
+        return name, None
+    raise Refused("Who is asking? Add --as NAME, your name on claude-ipc.")
+
+
+def seconds(word):
+    m = re.fullmatch(r"(\d+)(s|m)?", word)
+    if not m:
+        usage(f"not a length of time: {word} (use 10m or 90s)")
+    return int(m.group(1)) * (1 if m.group(2) == "s" else 60)
+
+
+def usage(text):
+    print(f"s4s: {text}\ntry: s4s help", file=sys.stderr)
+    sys.exit(2)
+
+
+def show(state, t):
+    owner, slot = state["owner"], state["slot"]
+    if not beating(state, t):
+        print("Free, nobody waiting" if not state["queue"] else "Not watching. The next s4s command from a waiting agent starts it again")
+        return
+    print("Owner   " + ("here" + (f", {owner['busy']} keeps the screen on" if owner.get("busy") else "") if owner["here"] else "away") + (", screen locked" if owner.get("locked") else ""))
+    print("Screen  " + (f"{slot['who']} until {clock(slot['end'])}: {slot['why']}" if slot else "free"))
+    for n, e in enumerate(state["queue"], 1):
+        note = "their turn" if state["offer"] and state["offer"]["who"] == e["who"] else f"snoozed to {clock(e['after'])}" if e.get("after", 0) > t else ""
+        print(f"{n:<8}{e['who']}, {span(e['secs'])}: {e['why']}" + (f"  ({note})" if note else ""))
+
+
+HELP = """s4s: agents take turns with the screen, mouse and keyboard while the owner is away
+
+USAGE
+  s4s [verb] [options]
+
+EXAMPLES
+  s4s ask --for 10m --why "menu hover test"   take it now, or join the queue
+  s4s wait                                    run in the background; ends when it is your turn
+  s4s holds && cliclick c:200,300             check before every click or key
+  s4s release                                 done early: the next agent is told
+
+VERBS
+  status            who holds it, who waits, owner here or away (the default)
+  ask               --for TIME --why TEXT; at most 30m
+  wait              block until it is your turn, then take it
+  take              accept your turn
+  holds             exit 0 while you hold it, 1 with the reason when you do not
+  extend TIME       move the end; only in the last tenth of the turn
+  snooze [TIME]     your turn, but not yet: once, 5m at most
+  down [N]          let N agents go first (1)
+  release           give it back, or leave the queue
+  stop              for the owner: end the turn and empty the queue
+  examples          worked commands
+
+OPTIONS
+  --as NAME         your claude-ipc name, when s4s cannot tell
+  --json            with status
+
+RULES
+  Away: no input for 5m, and no call or film keeping the screen on.
+  Back: typing, clicking or scrolling for over 5s. A nudged mouse is not back.
+"""
+EXAMPLES = """s4s examples
+
+A whole turn
+  s4s ask --for 5m --why "Dictation keys"     prints the end time, or your place
+  s4s wait                                    in the background, when you were queued
+  s4s holds                                   before every click or key; prints a nudge to repeat a step
+  s4s extend 3m                               in the last tenth
+  s4s release
+
+Not a good time
+  s4s snooze 3m
+  s4s down 2
+"""
+
+
+def main(argv):
+    options, words = {}, []
+    args = iter(argv)
+    for a in args:
+        if a in ("--for", "--why", "--as"):
+            options[a[2:]] = next(args, None) or usage(f"{a} needs a value")
+        elif a == "--json":
+            options["json"] = True
+        elif a in ("-h", "--help"):
+            words.insert(0, "help")
+        elif a.startswith("-") and a != "--__watch":
+            usage(f"unknown option: {a}")
+        else:
+            words.append(a)
+    verb, rest = (words or ["status"])[0], words[1:]
+    t = time.time()
+    if verb == "help":
+        print(HELP, end="")
+    elif verb == "examples":
+        print(EXAMPLES, end="")
+    elif verb == "--__watch":
+        watch()
+    elif verb == "status":
+        state = load()
+        print(json.dumps(state)) if options.get("json") else show(state, t)
+    elif verb == "stop":
+        with held() as state:
+            told = [e["who"] for e in state["queue"]] + ([state["slot"]["who"]] if state["slot"] else [])
+            if state["slot"]:
+                end(state, t, "The owner stopped it")
+            state["queue"], state["offer"] = [], None
+        for who in told:
+            tell(who, "The owner stopped it. Do not touch the screen.")
+        print("Stopped")
+    elif verb == "holds":
+        state = load()
+        slot = state["slot"]
+        # Asked before every key, so the session's own number settles it without a look-up.
+        if not slot or not session() or slot.get("sid") != session():
+            slot = mine(state, whoami(options.get("as"))[0])
+        if not beating(state, t):
+            raise Refused("s4s is not watching for the owner right now. Do not touch the screen; ask again.")
+        if t >= slot["end"]:
+            raise Refused("Your time is up.")
+        nudge = state["owner"].get("nudge", 0)
+        print(f"yes, {span(slot['end'] - t)} left" + (f", nudged {span(t - nudge)} ago" if t - nudge < 30 else ""))
+    elif verb in ("ask", "wait", "take", "extend", "snooze", "down", "release"):
+        me, pid = whoami(options.get("as"))
+        if verb == "ask":
+            if not options.get("for") or not options.get("why"):
+                usage('ask needs both: s4s ask --for 10m --why "what for"')
+            rouse()
+            with held() as state:
+                ask(state, me, pid, seconds(options["for"]), options["why"], t, session())
+            while time.time() - t < 4 and not (load()["slot"] or {}).get("who") == me:
+                time.sleep(0.2)
+            answer(load(), me)
+        elif verb == "wait":
+            while True:
+                rouse()
+                with held() as state:
+                    if state["slot"] and state["slot"]["who"] == me:
+                        break
+                    if not find(state, me):
+                        raise Refused("You are not in the queue.")
+                    if state["offer"] and state["offer"]["who"] == me:
+                        take(state, me, time.time())
+                        break
+                time.sleep(1)
+            answer(load(), me)
+        else:
+            with held() as state:
+                if verb == "take":
+                    if not beating(state, t):
+                        raise Refused("s4s is not watching for the owner right now. Ask again.")
+                    take(state, me, t)
+                elif verb == "extend":
+                    extend(state, me, seconds(rest[0]) if rest else usage("extend needs a time: s4s extend 3m"), t)
+                elif verb == "snooze":
+                    snooze(state, me, seconds(rest[0]) if rest else SNOOZE_MAX, t)
+                elif verb == "down":
+                    down(state, me, int(rest[0]) if rest and rest[0].isdigit() and int(rest[0]) else 1)
+                else:
+                    release(state, me, t)
+            answer(state, me)
+    else:
+        usage(f"unknown verb: {verb}")
+
+
+def answer(state, me):
+    slot, entry = state["slot"], find(state, me)
+    if slot and slot["who"] == me:
+        print(f"Yours until {clock(slot['end'])}. Run s4s holds before every click or key, and s4s release when done.")
+    elif entry:
+        why = "the owner is here" if state["owner"] and state["owner"]["here"] else f"{slot['who']} has it until {clock(slot['end'])}" if slot else "others are first"
+        print(f"Queued, number {state['queue'].index(entry) + 1}: {why}. Run s4s wait in the background.")
+    else:
+        print("Released")
+
+
+if __name__ == "__main__":
+    try:
+        main(sys.argv[1:])
+    except Refused as e:
+        print(f"s4s: {e}", file=sys.stderr)
+        sys.exit(1)
