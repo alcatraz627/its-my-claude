@@ -72,6 +72,8 @@ window.contentView = edge                            // borderless, without .res
 
 - The window's own shadow goes while the glow shows, or macOS outlines the glow in black.
   `ResizeEdge` does this by itself, for a window that has a shadow.
+- Restore with `setFrameUsingName(name, force: true)`. A window without `.resizable` otherwise gets
+  back its place and not its size (Dictation, 2026-12-23).
 - The window is 10 pt larger than the card on every side. Save, place and compare
   `contentFrame(for:)`, never `window.frame`, or each launch grows the window.
 - The clear margin takes presses only because `ignoresMouseEvents` is set to `false`
