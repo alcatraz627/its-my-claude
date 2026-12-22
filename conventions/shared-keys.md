@@ -81,7 +81,7 @@ Run these in the real app, in this order. Each takes a few seconds.
 |---|---|
 | Frontdesk | Marking a card done has no Undo; whether Chrome passes ⌘, to the page is untested |
 | Switchboard | Esc in search drops the words in one press, except on Notes; matches are not marked; ⌘N, ⌘[ and ⌘] are free |
-| sys-monitor | The first match is not selected, so Enter does nothing until an arrow; ⌘K, ⌘/ and the size keys are free; ⌘G changes view, where Mac apps use it for the next match |
+| sys-monitor | Matches from 1.5.0 by its self-test and a drawn search. The four checks above are still to be pressed by hand; remove this row after that |
 | bfb | Esc in the listing filter and in find on a page clears and leaves in one press; the best match is not shown as selected in the filter or the search window; tips do not open on keyboard focus; ⌘/ is free |
 
 Remove a row when its app matches. Sources: each app's own key table (Frontdesk `web/app.js` `KEYS`, bfb `src/keymap.ts`, Switchboard `Sources/Actions.swift` `KeyTable`, sys-monitor `Shell/PanelKeys.swift`).
