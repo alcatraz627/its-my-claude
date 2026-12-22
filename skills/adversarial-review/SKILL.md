@@ -181,7 +181,9 @@ report's verdict lines, one row per finding in the prosecutor's order (claims re
 evidence tag, the prosecutor's own opening sentences of what is broken), the count of
 failed attacks, and the report's absolute path. Every word comes from the report, so
 no finding is dropped or reworded. Do not paste the six-column table. When the owner
-asks about a finding, quote that row from the file verbatim. You may add your own
+asks about a finding, quote that row from the file verbatim. The digest also counts its
+rows against `findings=N` on the Coverage line. On a `MISMATCH` line or exit 1 it is not
+complete: say both numbers and give the missing findings from the file. You may add your own
 annotations _below_ the digest (e.g. "I believe finding 3 misreads X because
 file:line"), clearly marked as the defendant's response.
 

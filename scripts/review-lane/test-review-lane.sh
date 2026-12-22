@@ -38,12 +38,32 @@ eq "an unknown lane is refused" "$?" "2"
 
 # A stand-in codex that answers into its -o file, so a paid review's answer can be followed.
 mkdir -p "$T/bin" "$T/out"
-printf '#!/usr/bin/env bash\nwhile [ $# -gt 0 ]; do [ "$1" = -o ] && { echo "FINDING: the answer" > "$2"; shift; }; shift; done\n' > "$T/bin/codex"
+printf '#!/usr/bin/env bash\nwhile [ $# -gt 0 ]; do [ "$1" = -o ] && { echo "high, app.py:3, FINDING: the answer" > "$2"; shift; }; shift; done\n' > "$T/bin/codex"
 chmod +x "$T/bin/codex"
 PATH="$T/bin:$PATH" python3 "$RL" review --lane codex --repo "$T" --range HEAD~1..HEAD --out "$T/out" >/dev/null 2>&1
 has "a folder as --out gets the review inside it" "$(cat "$T"/out/review-*.md 2>/dev/null)" "FINDING: the answer"
 PATH="$T/bin:$PATH" python3 "$RL" review --lane codex --repo "$T" --range HEAD~1..HEAD --out /dev/null/x.md >/dev/null 2>&1
 has "an unwritable --out still keeps the answer" "$(cat "$T"/.claude/review-lane/runs/*.md)" "FINDING: the answer"
+
+# A stand-in codex that answers with only a path, the shape a lost review takes. It also prints
+# whether the link check was switched off for its run.
+printf '#!/usr/bin/env bash\necho "guard=${CODEX_GCC_DISABLE_LOCAL_LINK_GUARD:-unset}"\nwhile [ $# -gt 0 ]; do [ "$1" = -o ] && { echo "/x/_handback.claude.md" > "$2"; shift; }; shift; done\n' > "$T/bin/codex"
+out=$(PATH="$T/bin:$PATH" python3 "$RL" review --lane codex --repo "$T" --range HEAD~1..HEAD --out "$T/lost.md" 2>/dev/null)
+eq "an answer that is only a path fails the run" "$?" "1"
+has "and is marked pointer, not ok" "$out" "pointer codex"
+has "with its full log kept, link check off" "$(cat "$T"/.claude/review-lane/runs/*.log 2>/dev/null)" "guard=1"
+rows=$(python3 - "$RL" <<'PY'
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("rl", sys.argv[1])
+rl = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(rl)
+answers = ["", "no findings", "No findings.", "| Severity | Line | Defect |\n|---|---:|---|\n| high | 297 | x |",
+           "- **Low** [a.py](/r/a.py:4) x", "**18 findings: 3 high, 15 low.** See the report.",
+           "high risk: see http://localhost:5106/x", "/r/_handback.md"]
+print("".join("y" if rl.is_whole_review(t) else "n" for t in answers))
+PY
+)
+eq "the rule on empty and odd answers" "$rows" "nyyyynnn"
 
 if [ -f "$T/probe.keep" ]; then cp "$T/probe.keep" /tmp/review-lane-probe.json; else trash /tmp/review-lane-probe.json >/dev/null 2>&1; fi
 export HOME="$REAL_HOME"; trash "$T" >/dev/null 2>&1

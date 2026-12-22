@@ -12,6 +12,9 @@ is down, capped or refusing its model falls through instead of burning a dispatc
 Two tiers per outside family: quick (also called normal) for everyday reviews, premium (also called smart)
 for judgement-heavy and adversarial ones. Gemini runs hydrogen and neon. Codex runs whatever the owner's
 review.quick_* and review.premium_* policy names (defaults: sol at high, astra at high).
+
+A review that came back without its findings (a path, or a summary of a file) is marked
+`pointer`, not `ok`: the run exits 1 and its full log is kept next to the archived report.
   review-lane.py ab                             two lanes to run on the same diff, to compare
   review-lane.py lead [<lane> | --reset]        put one lane first for now; --reset restores the default order
   review-lane.py record --lane L --change REF --found N --confirmed N --false-positive N [--note T]
@@ -93,9 +96,28 @@ REVIEW_ASK = (
     "security holes, broken callers. Read the surrounding code and the callers before you report anything. "
     "Report each finding as: severity (high, medium, low), file:line, the defect in one sentence, and a "
     "concrete failure scenario (inputs or state, then the wrong outcome). Skip style, naming and "
-    "suggestions. If nothing survives, answer exactly: no findings.{focus}"
+    "suggestions. Put the whole review, every finding in full, in your final message, because that "
+    "message is the only thing anyone reads: write no handback or report file, and do not answer with "
+    "a path or a summary. If nothing survives, answer exactly: no findings.{focus}"
 )
 PROBE = "Reply with the single word OK and nothing else."
+
+SEVERITY = re.compile(r"\b(critical|high|medium|low)\b|\bP[0-3]\b", re.I)
+# A place in the code: `app.py:12`, `bin/tool:12`, `#L12` or "line 12". A web port is not one.
+LOCATION = re.compile(r"\.[A-Za-z]\w{0,7}\)?`?:\d+|(?<!/)/[\w.-]+:\d+|#L\d+|\blines? \d+", re.I)
+# A table that gives the line in its own column has no `file:line` anywhere.
+LINE_CELL = re.compile(r"\|\s*\d+(?:[-\u2013]\d+)?\s*(?=\|)")
+NO_FINDINGS = re.compile(r"^[\s*_#>-]*no findings?(?:\s*[.!*_:]|\s*$)", re.I | re.M)
+
+
+def is_whole_review(text):
+    """Whether an answer holds the review itself, not just a path to it or a count of what it found."""
+    if NO_FINDINGS.search(text):
+        return True
+    if not SEVERITY.search(text):
+        return False
+    return bool(LOCATION.search(text)) or any(
+        line.startswith("|") and SEVERITY.search(line) and LINE_CELL.search(line) for line in text.splitlines())
 
 
 def codex_model():
@@ -106,9 +128,10 @@ def codex_model():
         return None
 
 
-def run(argv, timeout):
+def run(argv, timeout, env=None):
     try:
-        p = subprocess.run(argv, capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL)
+        p = subprocess.run(argv, capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL,
+                           env=env)
         return p.returncode, (p.stdout or "") + (p.stderr or "")
     except FileNotFoundError:
         return 127, f"{argv[0]} is not installed"
@@ -292,7 +315,10 @@ def review_codex(a, prompt):
             print(f"astra: {out.strip()}", file=sys.stderr)
     argv = ["codex", "exec", "-C", a.repo, "-s", "read-only", "--ephemeral", "--color", "never",
             "-o", a.out + ".last", "-m", model, "-c", f'model_reasoning_effort="{effort}"']
-    rc, log = run(argv + [prompt], a.timeout)
+    # The Codex stop check that reformats file links makes Codex answer a second time with only the
+    # links, and that second answer replaces the review. It is off for this one run.
+    env = dict(os.environ, CODEX_GCC_DISABLE_LOCAL_LINK_GUARD="1")
+    rc, log = run(argv + [prompt], a.timeout, env)
     try:
         text = open(a.out + ".last").read().strip()
     except OSError:
@@ -342,6 +368,8 @@ def cmd_review(a):
     rc, text, log, model = (review_codex if a.lane == "codex" else review_gemini)(a, prompt)
     secs = round(time.time() - t0)
     outcome = "timeout" if rc == 124 else "gated" if rc == 3 and a.lane == "codex" else "ok" if text else "empty"
+    if outcome == "ok" and not is_whole_review(text):
+        outcome = "pointer"
     report = (f"<!-- review-lane: {label} ({model}) on {a.range} in {a.repo}, {secs}s, {outcome} -->\n\n"
               + (text + "\n" if text else f"No final message. Exit {rc}. Last output:\n\n{log.strip() if outcome == 'gated' else why(log)}\n"))
     # The archive copy is written first, so the answer survives a bad --out.
@@ -349,6 +377,12 @@ def cmd_review(a):
     kept = os.path.join(ARCHIVE, f"{dt.datetime.now():%Y%m%d-%H%M%S}-{label}-{os.path.basename(a.repo)}.md")
     with open(kept, "w") as dst:
         dst.write(report)
+    if outcome == "pointer":
+        # The findings are often in the log, from the answer Codex gave before this one.
+        kept_log = kept[: -len(".md")] + ".log"
+        with open(kept_log, "w") as dst:
+            dst.write(log)
+        print(f"the answer holds no findings, so this review counts as lost; full log: {kept_log}", file=sys.stderr)
     try:
         with open(a.out, "w") as f:
             f.write(report)
