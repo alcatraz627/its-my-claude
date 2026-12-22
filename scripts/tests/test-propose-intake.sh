@@ -52,6 +52,14 @@ bash "$P" add --title "AI-smell prose keeps shipping" --tags "src:idream-reader 
 check "an idream cluster refiled under a new title is evidence" \
   "$(bash "$P" add --title "AI-smell prose persists past the gate" --tags "src:idream-reader idream-cluster:c-2d84 target:hooks")" "✓ evidence +1 on prop-"
 
+# A fix the owner agreed to must not vanish into an open row for another change.
+reader_fix() { bash "$P" add --title "$1" --body $'why\n\nTarget: x\nChange: '"$2"$'\n\nFound by the i-dream reader' \
+  --tags "src:idream-reader idream-cluster:c-77aa target:x"; }
+reader_fix "Prose slips past the gate" "Scan the PR body" >/dev/null
+check "a different agreed fix for the same cluster files its own proposal" \
+  "$(reader_fix "Docs coddle the reader" "Hold a doc that over-explains")" "✓ filed prop-"
+check "the same agreed fix again is evidence" "$(reader_fix "Docs coddle" "Hold a doc that over-explains")" "✓ evidence +1 on prop-"
+
 # An open atone proposal for a slug absorbs the stubs for that slug.
 bash "$P" add --title "[atone] hook proposal: odd-slug" --tags "link:atone:odd-slug src:atone-graduation" >/dev/null
 check "a stub for a slug with an open proposal is evidence on it" \

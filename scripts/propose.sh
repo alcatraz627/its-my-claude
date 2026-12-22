@@ -121,7 +121,7 @@ cmd_add() {
   local key="" match="-" hold="file" held_key="" kline
   local intake; intake="$(dirname "${BASH_SOURCE[0]}")/propose_intake.py"
   local evidence="${PROPOSE_EVIDENCE:-${STORE%.jsonl}-evidence.jsonl}"
-  if [ "$allow_dup" = 0 ] && [ -f "$intake" ] && kline=$(python3 "$intake" key "$STORE" "$title" "$tags_str" 2>/dev/null); then
+  if [ "$allow_dup" = 0 ] && [ -f "$intake" ] && kline=$(python3 "$intake" key "$STORE" "$title" "$tags_str" "$body" 2>/dev/null); then
     IFS=$'\t' read -r key match hold <<<"$kline"
     if [ -n "$match" ] && [ "$match" != "-" ]; then
       if mutate_record "$match" '

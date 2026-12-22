@@ -5,6 +5,8 @@
 # Hints are for a person at a terminal or editor; headless runs (claude -p
 # linters, jurors) only pay for them. Mirrors events::is_interactive_entrypoint.
 case "${CLAUDE_CODE_ENTRYPOINT:-}" in ""|cli|claude-vscode) ;; *) exit 0 ;; esac
+# The owner can pause i-dream from Switchboard; a paused i-dream adds nothing here.
+[ "$(bash "$HOME/.claude/scripts/pol/pol.sh" get idream.run 2>/dev/null)" = "block" ] && exit 0
 # i-dream: UserPromptSubmit hint hook, registered SYNCHRONOUS (no "async").
 # stdout carries at most one hookSpecificOutput/additionalContext JSON.
 # Mute: touch ~/.claude/.no-idream-hints
@@ -27,13 +29,23 @@ if not isinstance(prompt, str) or not prompt:
     sys.exit(0)
 # Machine-written prompts (task notifications, seat briefs) are not the owner
 # talking, whatever the entrypoint says.
-if prompt.lstrip().startswith(("<task-notification>", "You are", "You enforce")):
+if re.match(r"\s*(<(task-notification|teammate-message|cross-session-message|system-reminder|command-|local-command)"
+            r"|The \S+ plugin sent a message|You are |You enforce|\[seat |\[gcc-|This session is being continued|Base directory for this skill:|Stop hook feedback)", prompt):
     sys.exit(0)
+# A long paste is a log or a doc, not what is being asked. A short one is often the owner's own notes.
+PASTE = 2000
+prompt = re.sub(r"<pasted_content\b.*?</pasted_content[^>]*>|```.*?```",
+                lambda m: " " if len(m.group(0)) > PASTE else m.group(0), prompt, flags=re.S)
+# A prompt that says to stop, wait or ask is an instruction no hint may argue with.
+holds = re.sub(r"\b(don'?t|do not|never|without|no need to|instead of|rather than)\s+(\w+\s+){0,2}(halt|stop|wait|ask|paus)\w*", " ", prompt, flags=re.I)
+told_to_hold = bool(re.search(
+    r"\b(halt|stop|wait|pause|hold (on|off)|(ask|check with|confirm with) me)\b|(^|[.,;\n]|\bthen|\band)\s*ask (first|before)\b", holds, re.I))
 
 cwd = data.get("cwd", "") or ""
 proj = _p.basename(cwd.rstrip("/")) if cwd else ""
 sid = data.get("session_id", "") or ""
 
+ASKS = {"change":"\\b(implement|refactor|migrate|rename|restore|ensure [^.\\n]{0,40}(updated|implemented))\\b","claim":"\\b(audit|verify|fact.?check|is it true|are you sure|double.?check)\\b","drive":"\\b(keep going|carry on|continue|through the night|overnight|finish (it|all|everything|up))\\b","keepwarm":"\\bkeep.?warm\\b","status":"\\b(status|task list|work list|to-?do list|open (threads|items|work)|pending work|state of (work|things)|latest state|next steps|what('s| is| are| all| else)?\\b[^.?\\n]{0,30}\\b(next|left|done|pending|remaining)|things to do next|unfinished|finish up|catch ?up on)\\b|^\\s*/catchup\\b","ui":"\\b(ui|ux|screen|layout|sidebar|modal|dashboard|mock-?ups?|mocks?|visual(ly|s)?|css|colou?rs?|theme)\\b","writing":"\\b(write|draft|rewrite|document|summari[sz]e)\\b|\\b(readme|claude\\.md|changelog|release notes|pr description|proposal|blog post)\\b"}
 def _rules():
     # The daemon answers with the rules this prompt is about, and spends their
     # fires only after writing them. Give up quickly: a prompt must never wait.
@@ -45,7 +57,8 @@ def _rules():
         s.connect("/Users/alcatraz627/.claude/subconscious/daemon.sock")
         s.sendall((json.dumps({"event": "prompt_rules", "session_id": sid, "cwd": cwd,
             "entrypoint": os.environ.get("CLAUDE_CODE_ENTRYPOINT") or None,
-            "prompt_words": words}) + "\n").encode())
+            "prompt_words": words,
+            "asks": [k for k, pat in ASKS.items() if re.search(pat, prompt, re.IGNORECASE)]}) + "\n").encode())
         reply = b""
         while True:
             chunk = s.recv(65536)
@@ -66,6 +79,8 @@ def _finish(hints):
             "additionalContext": "\n".join(lines)}}))
     sys.exit(0)
 
+if told_to_hold:
+    _finish([])
 ipath = _p.expanduser("~/.claude/i-dream/interventions.json")
 try:
     items = json.load(open(ipath))

@@ -15,6 +15,8 @@ if command -v jq >/dev/null 2>&1; then
 else
     PAYLOAD='{"event":"session_start","ts":'$(date +%s)'}'
 fi
+# The owner can pause i-dream from Switchboard; a paused i-dream adds nothing here.
+[ "$(bash "$HOME/.claude/scripts/pol/pol.sh" get idream.run 2>/dev/null)" = "block" ] && SOCKET=""
 if [ -S "$SOCKET" ]; then
     # The daemon reads with read_line: the trailing newline is what lets it
     # parse BEFORE this client's 2s recv timeout, instead of only at EOF:

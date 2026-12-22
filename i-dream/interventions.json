@@ -7,7 +7,8 @@
     "state": "live",
     "trigger": {
       "tool": "Write",
-      "input_pattern": "/(rules|docs|features|conventions)/"
+      "input_pattern": "/(rules|docs|features|conventions)/",
+      "content_pattern": "\\b(no existing|does ?n.t exist|does not exist|there (is|are) no|not implemented|nothing (handles|does|reads|checks))\\b"
     },
     "body": "If this file asserts something doesn't exist, grep the implementing directory across the full tree first. Existence claims need existence-disproving evidence.",
     "created": "2026-07-24T14:54:37.875879Z",
@@ -23,7 +24,8 @@
     "state": "live",
     "trigger": {
       "tool": "Bash",
-      "input_pattern": "git\\s+commit\\b"
+      "input_pattern": "git\\s+commit\\b",
+      "content_pattern": "commit\\b[\\s\\S]*\\b(fix|cover|handle|resolve|support|verif)"
     },
     "body": "Before this commit message claims fixed/covers/handles X: confirm the staged diff contains the file:line implementing X. If not, drop the claim.",
     "created": "2026-07-24T14:54:37.875879Z",
@@ -84,7 +86,7 @@
     "state": "live",
     "trigger": {
       "tool": "Write",
-      "input_pattern": "^(?!/private/tmp/|/tmp/|/private/var/folders/|/var/folders/).*\\.(ts|tsx|js|jsx|py|go|rs)$"
+      "input_pattern": "^(?!/private/tmp/|/tmp/|/private/var/folders/|/var/folders/)(?!.*/\\.claude/(output|assets)/).*\\.(ts|tsx|js|jsx|py|go|rs)$"
     },
     "body": "Name the current caller for every new exported function/type here. No caller, or an existing primitive already fits? Don't create it.",
     "created": "2026-07-24T14:54:37.875879Z",
@@ -100,7 +102,8 @@
     "state": "live",
     "trigger": {
       "tool": "Write",
-      "input_pattern": "\\.md$"
+      "input_pattern": "\\.md$",
+      "content_pattern": "(^ {2}\\S.*\\n){8}|^\\|[^\\n]*…[^\\n]*\\|"
     },
     "body": "Write source markdown, never renderer output. Scan the first ~20 lines: uniform 2-space indent or '…' inside table rows means rendered-output-saved-as-source: rewrite it.",
     "created": "2026-07-24T14:54:37.875879Z",
@@ -132,7 +135,8 @@
     "state": "live",
     "trigger": {
       "tool": "Bash",
-      "input_pattern": "atone(\\.sh)?\\s+add\\b"
+      "input_pattern": "atone(\\.sh)?\\s+add\\b",
+      "done_pattern": "--case-file"
     },
     "body": "Persist juror/sub-agent verdicts through the data layer: use `atone add --case-file <path>` so the output lands on disk. Never relay a verdict by hand from a return string.",
     "created": "2026-07-25T05:00:11.590362Z",
@@ -153,7 +157,7 @@
     "created": "2026-07-27T19:59:36.977558Z",
     "promoted": "2026-08-21T19:13:12.930807Z",
     "promoted_by": "evidence-auto",
-    "strength": 0.7000000000000001
+    "strength": 0.8
   },
   {
     "id": "ab332bca10f938fc",
@@ -240,7 +244,8 @@
     "state": "live",
     "trigger": {
       "tool": "Write",
-      "input_pattern": "^(?!/private/tmp/|/tmp/|/private/var/folders/|/var/folders/)"
+      "input_pattern": "^(?!/private/tmp/|/tmp/|/private/var/folders/|/var/folders/)",
+      "on_existing": true
     },
     "body": "Before this Write: does the path already exist? If it does and you did not create it this turn, stop and read it first. Never truncate a file another agent may own.",
     "created": "2026-08-18T06:07:25.410846Z",
@@ -277,7 +282,7 @@
     "created": "2026-08-19T01:04:07.339490Z",
     "promoted": "2026-09-02T05:39:33.727731Z",
     "promoted_by": "evidence-auto",
-    "strength": 0.9
+    "strength": 0.8
   },
   {
     "id": "469cc32b63e5d2fc",
@@ -287,13 +292,18 @@
     "state": "live",
     "trigger": {
       "tool": "Write",
-      "input_pattern": "\\.html?$"
+      "input_pattern": "\\.html?$",
+      "done_pattern": "data-theme|kit\\.js"
     },
     "body": "HTML output rule: dark is the default :root palette and a dark/light toggle control is MANDATORY. Add both before writing, or state the conflict and wait: a skill's silence is not an exemption.",
     "created": "2026-08-19T19:49:09.230148Z",
     "promoted": "2026-09-13T07:26:31.157328Z",
     "promoted_by": "evidence-auto",
-    "strength": 1.0
+    "strength": 1.0,
+    "gate": {
+      "since": "2026-12-22T10:05:41.401162Z",
+      "repeat": "owner"
+    }
   },
   {
     "id": "65cfe4c27a2ad5d1",
@@ -350,7 +360,7 @@
     "form": "hint",
     "state": "live",
     "trigger": {
-      "prompt_pattern": "\\b(decisions?|questions?|approvals?|sign[- ]?off)\\b.*\\b(batch|list|review|answer)\\b"
+      "prompt_pattern": "\\b(decisions?|questions?|sign[- ]?offs?)\\b.{0,60}\\b(batch|list|review|answer)\\b"
     },
     "body": "Count what this surface asks the owner to answer. More than one means /decision-wizard governs it, in a reply or a UI alike.",
     "created": "2026-08-28T01:22:24.995413Z",
@@ -482,7 +492,7 @@
     "created": "2026-09-06T02:09:07.057532Z",
     "promoted": "2026-09-13T07:26:31.157328Z",
     "promoted_by": "evidence-auto",
-    "strength": 0.8
+    "strength": 0.7000000000000001
   },
   {
     "id": "595b0fe0fc23f577",
@@ -618,7 +628,7 @@
     },
     "body": "Subject carries [noslack]/[nobot]: keep the whole subject under 72 chars including the tags. If the commit-msg hook flags length, amend before pushing.",
     "created": "2026-09-11T02:00:52.014374Z",
-    "strength": 0.5
+    "strength": 0.6000000000000001
   },
   {
     "id": "5c985b87ff9d9a83",
@@ -634,7 +644,7 @@
     "created": "2026-09-11T02:00:52.014374Z",
     "promoted": "2026-09-13T07:26:31.157328Z",
     "promoted_by": "evidence-auto",
-    "strength": 0.0
+    "strength": 0.5
   },
   {
     "id": "b175f25979ecdbd3",
@@ -802,7 +812,7 @@
     "form": "hint",
     "state": "live",
     "trigger": {
-      "prompt_pattern": "\\b(tui|terminal ui|textual|curses|ratatui|bubble ?tea|ink)\\b"
+      "prompt_pattern": "\\b(build|make|add|fix|test|finish|ship|redo|improve)\\w*\\b[^.\\n]{0,60}\\b(tui|terminal ui|textual|curses|ratatui|bubble ?tea)\\b"
     },
     "body": "Before calling a TUI done, run bash ~/.claude/scripts/tui/smoke.sh -- <PATH name>, plus --keys for each screen. Any FAIL or source-path launch means not done.",
     "created": "2026-11-11T02:01:15.081557Z",
@@ -851,7 +861,7 @@
     },
     "body": "Append >/dev/null 2>&1 to this gcloud services api-keys command so no key strings reach the transcript; verify results with vg keys, not gcloud output.",
     "created": "2026-12-02T23:01:32.312623Z",
-    "strength": 0.7000000000000001
+    "strength": 0.6000000000000001
   },
   {
     "id": "3caec23faef7b99b",
@@ -888,7 +898,7 @@
     "form": "hint",
     "state": "live",
     "trigger": {
-      "prompt_pattern": "\\bkeep[- ]?warm\\b"
+      "prompt_pattern": "\\bkeep[- ]?warm\\b.{0,80}\\b(wake|dump|checkpoint|halt)\\w*\\b"
     },
     "body": "If any background seat/command of yours is running or named work remains, keep working and skip /core-dump. If context is tight, compact; never dump.",
     "created": "2026-12-02T23:01:32.312623Z",
@@ -938,7 +948,7 @@
     },
     "body": "Before calling this claude-ipc change done: run 'bun run build', check 'which claude-ipc' / 'ls -la' on it, and 'rg -a' the installed binary for the new or removed text.",
     "created": "2026-12-10T09:09:40.010826Z",
-    "strength": 0.14285714285714285
+    "strength": 0.1285714285714286
   },
   {
     "id": "0fa54812189ce7ac",

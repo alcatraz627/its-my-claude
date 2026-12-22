@@ -6,7 +6,8 @@ self-audit refiled seven times in two days, a monthly ledger alert refiled every
 month, and auto-stubs nobody fleshed out. propose.sh asks this script before it
 files anything.
 
-  propose_intake.py key   STORE TITLE TAGS     -> "<key>\t<open id or ->\t<hold|file>"
+  propose_intake.py key   STORE TITLE TAGS [BODY]
+                                               -> "<key>\t<open id or ->\t<hold|file>"
   propose_intake.py hold  EVIDENCE KEY TITLE SESSION
                                                -> "<count>\t<sightings, one per line>"
   propose_intake.py mark  EVIDENCE KEY ID      the held sightings became proposal ID
@@ -61,7 +62,15 @@ def key_for(title, tags):
     return "title:" + norm_title(title)
 
 
-def open_match(store, key):
+def agreed_change(tags, body):
+    """The change the owner agreed to on i-dream's weekly page, or None for any other filing."""
+    if "src:idream-reader" not in tags.split():
+        return None
+    m = re.search(r"^Change: (.*?)(?=\n\nFound by|\Z)", body, re.S | re.M)
+    return " ".join(m[1].split()) if m else None
+
+
+def open_match(store, key, change=None):
     last = {}
     with open(store) as f:
         for line in f:
@@ -75,6 +84,9 @@ def open_match(store, key):
     for r in last.values():
         if r.get("status") != "open":
             continue
+        # An open row for a different change would close without building this one.
+        if change and change not in " ".join((r.get("body") or "").split()):
+            continue
         tags = r.get("tags") or []
         if (r.get("key") or key_for(r.get("title", ""), tags)) == key:
             return r["id"]
@@ -84,11 +96,11 @@ def open_match(store, key):
     return None
 
 
-def cmd_key(store, title, tags):
+def cmd_key(store, title, tags, body=""):
     key = key_for(title, tags)
     hold = "hold" if any(t in tags.split() for t in HOLD_TAGS) else "file"
     try:
-        match = open_match(store, key)
+        match = open_match(store, key, agreed_change(tags, body))
     except OSError:
         match = None
     print(f"{key}\t{match or '-'}\t{hold}")
@@ -121,7 +133,7 @@ def cmd_mark(evidence, key, pid):
 
 if __name__ == "__main__":
     a = sys.argv[1:]
-    if a[:1] == ["key"] and len(a) == 4:
+    if a[:1] == ["key"] and len(a) in (4, 5):
         cmd_key(*a[1:])
     elif a[:1] == ["hold"] and len(a) == 5:
         cmd_hold(*a[1:])
