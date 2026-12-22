@@ -25,6 +25,7 @@ scripts/render-mcp-gate.py                a safety guard; the deny is the record
 scripts/seats/seat-hook.py                logs to the seat record
 scripts/session-mgmt/compact-gate.sh      logs to its own gate record
 scripts/session-mgmt/post-compact-recovery.sh restores context after a compaction
+scripts/session-mgmt/session-end-checkpoint.sh prints how to pick a finished session up again
 scripts/session-mgmt/sessionstart-inject.sh a fixed start-of-session brief
 scripts/shell-mem.sh                      logs to shell-logs
 scripts/tool-counter.sh                   a measured counter

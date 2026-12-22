@@ -5,3 +5,4 @@ scripts/hooks/auto-continue-stop.sh       scans the last 6 KB for an API error s
 scripts/hooks/speculative-atone-stop.sh   reads when the owner last typed, from the transcript's timestamps
 scripts/sync-todos/stop-sync.sh           rebuilds the task list from the transcript's tool calls
 scripts/keepwarm/keepwarm.py              reads token usage, turn times and job-creation tool calls
+scripts/hooks/gcc-topic-stop.py           reads the turn's tool calls, to see whether a topic's check ran
