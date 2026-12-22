@@ -22,8 +22,13 @@
 # already answered in writing (a login, an account list) gets read, not asked.
 # It sees only AskUserQuestion: asks written into a reply are not visible here.
 #
-# ADVISORY, never blocks. A genuinely user-only question (a preference, a design
-# call the code can't answer) must still go through: this only reminds. The
+# The notes check HOLDS the question once (owner, weekly page week 45, refiled week 52): read
+# the named note, then ask again if it does not settle it. The same question asked a second
+# time always passes, and so does one whose note was already read, so a question only the
+# owner can answer still reaches them.
+#
+# The no-read check is ADVISORY and never blocks. A genuinely user-only question (a
+# preference, a design call the code can't answer) must go through: it only reminds. The
 # false-positive floor is the class of genuine preference/decision questions
 # asked without a read; the nudge is written to be self-defeating there ("ask
 # only what the code cannot tell you") so a misfire costs the agent one glance.
@@ -33,7 +38,7 @@
 # harness stops delivering it, this hook simply never runs: it fails silent.
 #
 # Output contract: {hookSpecificOutput:{hookEventName:"PreToolUse",
-# additionalContext:<msg>}} on stdout, exit 0 always. Silent exit 0 on any
+# additionalContext:<msg>}} on stdout, or permissionDecision "deny" for a held question; exit 0 always. Silent exit 0 on any
 # doubt (no jq/python3, no transcript, muted, not AskUserQuestion, turn too long
 # to delimit).
 #
@@ -169,7 +174,7 @@ PY
 # the answer? Prints "<path>|<matched words>" per likely file (at most two), or
 # nothing. Runs whether or not the code was read, since a read of code does not
 # cover what only the notes know (an account list, a login, a standing ruling).
-hint=$(CLAUDE_LQ_INPUT="$INPUT" python3 <<'PY' 2>/dev/null || true
+hint=$(CLAUDE_LQ_INPUT="$INPUT" CLAUDE_LQ_TX="$TX" python3 <<'PY' 2>/dev/null || true
 import json, os, re
 
 STOP = set("""about above after again also always another because been before being between both
@@ -229,6 +234,10 @@ try:
             elif n != "README.md":
                 docs[p] = (d, n, (n + " " + body).lower())
 
+    # A note this session has already read has had its say.
+    with open(os.environ["CLAUDE_LQ_TX"], encoding="utf-8", errors="replace") as f:
+        opened = f.read()
+    docs = {p: v for p, v in docs.items() if '"file_path":"%s"' % p not in opened.replace('": "', '":"')}
     if not docs:
         raise SystemExit
     # A word found in most notes (the project's own name) tells nothing.
@@ -257,15 +266,26 @@ PY
 
 [ "$verdict" = "NOREAD" ] || [ -n "$hint" ] || exit 0
 
+# A question held once passes the next time it is asked in this session.
+if [ -n "$hint" ]; then
+  sid=$(printf '%s' "$INPUT" | jq -r '.session_id // "nosid"')
+  asked=$(printf '%s' "$INPUT" | jq -r '[.tool_input.questions[]?.question] | join(" ")' | shasum | cut -c1-12)
+  held="/tmp/claude-lazyq-${sid:0:8}-$asked"
+  if [ ! -e "$held" ]; then
+    : > "$held"
+    files=$(printf '%s\n' "$hint" | while IFS='|' read -r f w; do printf '%s (matches: %s); ' "$f" "$w"; done)
+    jq -n --arg r "[lazy-question] Your memory notes may already answer this. Read ${files}then act on what it says. If it does not settle the question, ask it again as it is and it goes through." \
+      '{hookSpecificOutput:{hookEventName:"PreToolUse", permissionDecision:"deny", permissionDecisionReason:$r}}'
+    bash "$HOME/.claude/scripts/hooks/warn-log.sh" --hook guard-lazy-question --action block --heeded unknown >/dev/null 2>&1 || true
+    exit 0
+  fi
+fi
+[ "$verdict" = "NOREAD" ] || exit 0
+
 msg=""
 if [ "$verdict" = "NOREAD" ]; then
   msg="[lazy-question] You are asking the user a question but did NOT read/grep the codebase this turn. If any part of this is answerable from the code (which file, which pattern, current value, existing convention, whether X already exists), check first: ask only what the code cannot tell you. If it is a genuine preference / design / user-intent call the code can't answer, proceed.  →→ SURFACE this to the user in your reply as a bordered callout (rules/surface-hook-nudges-to-user.md). (mute: touch ~/.claude/.no-lazy-question-gate)"
 fi
-if [ -n "$hint" ]; then
-  files=$(printf '%s\n' "$hint" | while IFS='|' read -r f w; do printf '%s (matches: %s); ' "$f" "$w"; done)
-  msg="${msg:+$msg }[lazy-question] Your memory notes may already answer this. Likely holder: ${files}Read it before asking; ask only if it does not settle the question. Advisory, a guess from shared words."
-fi
-
 jq -n --arg c "$msg" '{hookSpecificOutput:{hookEventName:"PreToolUse", additionalContext:$c}}'
 bash "$HOME/.claude/scripts/hooks/warn-log.sh" --hook guard-lazy-question --action nudge --heeded unknown >/dev/null 2>&1 || true
 exit 0
