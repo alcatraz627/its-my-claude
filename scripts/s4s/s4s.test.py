@@ -207,7 +207,7 @@ expect("a call that keeps the screen on is named, and the keep-awake tools are n
 # One whole turn through the command itself.
 tmp = tempfile.mkdtemp()
 with open(os.path.join(tmp, "eyes"), "w") as f:
-    f.write("#!/bin/bash\n[ \"$1\" = look ] && { [ -f %s/face ] && echo face || echo nobody; exit; }\necho open\nwhile sleep 0.3; do [ -f %s/typing ] && echo act; done\n" % (tmp, tmp))
+    f.write("#!/bin/bash\n[ \"$1\" = look ] && { [ -f %s/face ] && echo face || echo nobody; exit; }\n[ \"$1\" = letgo ] && { echo \"$@\" >> %s/letgo; [ -f %s/down ] && cat %s/down; exit; }\necho open\nwhile sleep 0.3; do [ -f %s/pressed ] && { echo keys cmd; rm %s/pressed; }; [ -f %s/typing ] && echo act; done\n" % ((tmp,) * 7))
 with open(os.path.join(tmp, "claude-ipc"), "w") as f:
     f.write('#!/bin/bash\n[ "$1" = peers ] && echo \'{"peers": [{"alias": "one", "sessionId": "s1", "pid": %d}, {"alias": "two", "sessionId": "s2", "pid": %d}]}\' || echo "$@" >> %s/told\n' % (os.getpid(), os.getpid(), tmp))
 with open(os.path.join(tmp, "ioreg"), "w") as f:
@@ -237,14 +237,26 @@ try:
     ok = cli("one", "holds")[0] == 0
     expect("the holder may go on, quickly enough to ask before every key", ok and time.time() - begun < 0.5)
     expect("the other may not", cli("two", "holds")[0] == 1)
+    letgo = lambda: open(os.path.join(tmp, "letgo")).read().splitlines() if os.path.exists(os.path.join(tmp, "letgo")) else []  # noqa: E731
+    expect("starting a turn on the screen lets go of keys left down", letgo() == ["letgo"])
+    with open(os.path.join(tmp, "down"), "w") as f:
+        f.write("cmd\n")
     cli("one", "release")
+    with open(os.path.join(tmp, "state", "log.jsonl")) as f:
+        left = [x for x in map(json.loads, f) if "keys_left_down" in x]
+    expect("giving it back does too, and the log says whose they were", letgo() == ["letgo"] * 2 and [(x["keys_left_down"], x["by"]) for x in left] == [(["cmd"], "one")])
+    os.remove(os.path.join(tmp, "down"))
     code, out = cli("two", "wait")
+    expect("and the next one starts with none held", letgo() == ["letgo"] * 3)
     expect("released, it goes to the one waiting", code == 0 and "Yours until" in out and cli("two", "holds")[0] == 0)
     expect("an agent cannot switch the camera on", cli("two", "camera", "on")[0] == 1)
+    open(os.path.join(tmp, "pressed"), "w").close()
+    time.sleep(1)
     open(os.path.join(tmp, "typing"), "w").close()
     time.sleep(8)
     code, out = cli("two", "holds")
     expect("the owner typing for a few seconds takes it away", code == 1 and "owner is back" in out)
+    expect("with the owner back only the key a program holds is let go", letgo()[3:] == ["letgo cmd"])
     with open(os.path.join(tmp, "told")) as f:
         expect("and the holder is sent a message saying so", "--to two" in f.read())
     os.remove(os.path.join(tmp, "typing"))

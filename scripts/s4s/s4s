@@ -390,6 +390,28 @@ def look(*more):
         return "failed"
 
 
+def letgo(left_by, only=None):
+    """Let go of modifier keys left down when the screen changes hands, and log who left them. `only` limits it to those."""
+    try:
+        said = subprocess.run([*listener_command(), "letgo", *(only or [])], capture_output=True, text=True, timeout=4)
+    except (OSError, subprocess.SubprocessError):
+        return
+    keys, *still = said.stdout.strip().split("\n")
+    if keys:
+        with open(LOG, "a") as f:
+            f.write(json.dumps({"at": time.strftime("%F %T"), "keys_left_down": keys.split(), "by": left_by, **({"still_down": still[0].split()[1:]} if still else {})}) + "\n")
+
+
+def on_screen(state):
+    """The turns that may press keys, each by its holder and start."""
+    return {(x["who"], x["start"]) for x in state["slots"] if "screen" in x["needs"]}
+
+
+def last_out(state):
+    """Whoever gave up a turn most recently."""
+    return max(state["ended"], key=lambda who: state["ended"][who]["at"], default=None)
+
+
 def tell(who, text):
     subprocess.Popen(["claude-ipc", "send", "--source", "s4s", "--to", who, "--wake", "[s4s] " + text],
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -408,7 +430,7 @@ def watch():
     except OSError:
         return
     listener = subprocess.Popen(listener_command(), stdout=subprocess.PIPE, bufsize=0)
-    awake, kept, wanted, busy, asked, looked = None, None, time.time(), None, 0, 0
+    awake, kept, wanted, busy, asked, looked, pressed = None, None, time.time(), None, 0, 0, []
     owner = {"here": True, "last": time.time() - idle()}
     tail = b""
     try:
@@ -428,6 +450,8 @@ def watch():
             if t - asked > 15:
                 busy, asked = watching(), t
             for w in words:
+                if w.startswith("keys"):
+                    pressed = w.split()[1:]     # what a program holds down now
                 sense(owner, w, t)
             tick(owner, t, busy)
             # The camera only ever says "still here", and only when a turn is about to start.
@@ -439,7 +463,14 @@ def watch():
                     owner.update(here=True, last=t, busy="the camera saw somebody")
             with held() as state:
                 state["owner"], state["watch"] = owner, {"pid": os.getpid(), "beat": t}
+                had = on_screen(state)
                 notes = step(state, t, alive)
+                gone, new = had - on_screen(state), on_screen(state) - had
+                # Before anyone hears about the change. With the owner back, only what a program holds: the rest is their own hand.
+                if (gone or new) and not owner["here"]:
+                    letgo(next(iter(gone))[0] if gone else last_out(state))
+                elif gone and pressed:
+                    letgo(next(iter(gone))[0], pressed)
                 keep = None if not state["slots"] else "-di" if any(OPEN_SCREEN & set(x["needs"]) for x in state["slots"]) else "-i"
                 if state["slots"] or state["queue"]:
                     wanted = t
@@ -693,6 +724,8 @@ def main(argv):
                         raise Refused("You are not in the queue.")
                     if find(state, me, "offers"):
                         take(state, me, time.time())
+                        if "screen" in find(state, me, "slots")["needs"]:
+                            letgo(last_out(state))
                         break
                 time.sleep(1)
             answer(load(), me)
@@ -702,6 +735,8 @@ def main(argv):
                     if not beating(state, t):
                         raise Refused("s4s is not watching for the owner right now. Ask again.")
                     take(state, me, t)
+                    if "screen" in find(state, me, "slots")["needs"]:
+                        letgo(last_out(state))
                 elif verb == "extend":
                     extend(state, me, seconds(rest[0]) if rest else usage("extend needs a time: s4s extend 3m"), t)
                 elif verb == "snooze":
@@ -709,7 +744,10 @@ def main(argv):
                 elif verb == "down":
                     down(state, me, int(rest[0]) if rest and rest[0].isdigit() and int(rest[0]) else 1)
                 else:
+                    slot = find(state, me, "slots")
                     release(state, me, t)
+                    if slot and "screen" in slot["needs"] and not (state["owner"] or {}).get("here"):
+                        letgo(me)
             answer(state, me)
     else:
         usage(f"unknown verb: {verb}")

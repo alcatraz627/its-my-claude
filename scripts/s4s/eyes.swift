@@ -5,12 +5,43 @@
 //
 // `look` instead takes one picture, says `face` or `nobody`, and keeps nothing. s4s runs it only when the owner has
 // switched the camera on. `look ask` is that switch: it may put up macOS's own question.
+//
+// `letgo` lets go of the modifier keys the Mac thinks are down, or only of the ones named, and says which they were.
+// A program that pressed ⌘ and never let go leaves it down for whoever clicks next, the owner included.
+// The listener says `keys cmd` when a program holds one, and `keys` alone once none does.
 import AVFoundation
 import CoreGraphics
 import Foundation
 import Vision
 
 setvbuf(stdout, nil, _IOLBF, 0)
+
+// ── the keys ──
+
+let modifiers: [(name: String, mask: CGEventFlags, codes: [CGKeyCode])] = [
+    ("cmd", .maskCommand, [55, 54]), ("shift", .maskShift, [56, 60]), ("option", .maskAlternate, [58, 61]),
+    ("control", .maskControl, [59, 62]), ("fn", .maskSecondaryFn, [63]),
+]
+func down() -> [String] {
+    let flags = CGEventSource.flagsState(.combinedSessionState).union(CGEventSource.flagsState(.hidSystemState))
+    return modifiers.filter { flags.contains($0.mask) }.map(\.name)
+}
+if CommandLine.arguments.dropFirst().first == "letgo" {
+    let only = CommandLine.arguments.dropFirst(2)
+    let held = down().filter { only.isEmpty || only.contains($0) }
+    for key in modifiers where held.contains(key.name) {
+        for code in key.codes {
+            guard let up = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: false) else { continue }
+            up.flags = []
+            up.post(tap: .cghidEventTap)
+            usleep(20_000)
+        }
+    }
+    let left = held.isEmpty ? [] : down().filter(held.contains)
+    print(held.joined(separator: " "))
+    if !left.isEmpty { print("still " + left.joined(separator: " ")) }
+    exit(left.isEmpty ? 0 : 1)
+}
 
 // ── one look ──
 
@@ -79,12 +110,24 @@ let nudges: [CGEventType] = [.mouseMoved, .leftMouseDragged, .rightMouseDragged,
 let mask = (deliberate + nudges).reduce(CGEventMask(0)) { $0 | (1 << $1.rawValue) }
 var tap: CFMachPort?
 
+/// The modifier keys a program is holding. One the owner touches is theirs again.
+var programs: Set<String> = []
+func note(_ event: CGEvent, person: Bool) {
+    let code = CGKeyCode(event.getIntegerValueField(.keyboardEventKeycode))
+    guard let key = modifiers.first(where: { $0.codes.contains(code) }) else { return }
+    let was = programs
+    if !person && event.flags.contains(key.mask) { programs.insert(key.name) } else { programs.remove(key.name) }
+    if programs != was { print((["keys"] + programs.sorted()).joined(separator: " ")) }
+}
+
 let seen: CGEventTapCallBack = { _, type, event, _ in
     if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
         if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
-    } else if isPerson(event.getIntegerValueField(.eventSourceUnixProcessID)) {
+    } else {
         // Input made by a program carries that program's number; a real key or mouse carries none.
-        say(deliberate.contains(type) ? "act" : "move")
+        let person = isPerson(event.getIntegerValueField(.eventSourceUnixProcessID))
+        if type == .flagsChanged { note(event, person: person) }
+        if person { say(deliberate.contains(type) ? "act" : "move") }
     }
     return Unmanaged.passUnretained(event)
 }

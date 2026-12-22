@@ -74,6 +74,7 @@ An agent's own clicks are told from the owner's by the program number macOS puts
 - An offer waits 5 minutes for `take`, `snooze` (once, 5 minutes at most), `down` or `release`. Unanswered, you go last; unanswered twice, you are out.
 - `extend` works only in the last tenth of the turn, or its last minute if that is longer. A turn is 30 minutes at most in all.
 - The owner coming back, a locked screen, your end time or your own process ending closes the turn. For the first two you are first in the queue for the time that was left. The owner coming back ends only turns that need them away.
+- Let go of every modifier key you press. When the screen changes hands `s4s` releases any still down (⌘ ⇧ ⌥ ⌃ fn) and logs who left them as `keys_left_down`. With the owner back it releases only what a program holds.
 - When `holds` says no, touch nothing more. With `whole` you have 2 minutes to finish the step without the screen while the others wait; then `s4s release`.
 - Leave it as you found it: the front app, the clipboard and the volume. s4s does not do this for you.
 
