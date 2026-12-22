@@ -16,7 +16,7 @@ stale_after_days: 365
 
 65 rules in `rules/`: 36 scoped, 29 always-on.
 DERIVED from each rule's frontmatter; regenerate with `bash ~/.claude/scripts/rules-index.sh`.
-Regenerated 2026-12-22 15:57.
+Regenerated 2026-12-22 20:11.
 
 ## Scoped rules: not in your context
 
