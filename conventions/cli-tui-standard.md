@@ -1,5 +1,5 @@
 ---
-brief: The owner's standard for command-line and terminal-UI tools (the z- family in zcmd and anything like it), written as rules with a reason, a real snippet and a check each, ending in a 74-row audit checklist whose commands run as copied and which says which rows a machine already checks. Load it before building, reviewing or auditing a CLI or TUI.
+brief: The owner's standard for command-line and terminal-UI tools (the z- family in zcmd and anything like it), written as rules with a reason, a real snippet and a check each, ending in a 78-row audit checklist whose commands run as copied and which says which rows a machine already checks. Load it before building, reviewing or auditing a CLI or TUI.
 triggers:
   - topic:cli-standard
   - topic:cli-audit
@@ -506,10 +506,10 @@ No output from an `rg` check means no match.
 | 28 | Empty and error states show a message row | open the screen on an empty scratch store | no |
 | 29 | With no terminal the screen falls back to plain text and nothing waits | returns before 20 s with exit 0 (124 means it hung) | no |
 | 30 | Header and rows are under 55 characters, nothing cut with `··` | read both prints | no |
-| 31 | A destructive verb confirms through `tui_confirm`; no terminal means no, and `-y` is what lets it run headless | nothing deleted | no |
+| 31 | A destructive verb confirms through `tui_confirm`; Enter means No, no terminal means no, and `-y` is what lets it run headless | nothing deleted | no |
 | 32 | A dangerous verb refuses without `-y`, even at a terminal | read the verb, try it on a scratch store | no |
 | 33 | `--dry-run` shows every step and changes nothing, and a test proves it | the files are unchanged afterwards | no |
-| 34 | Removal uses `trash`; tools that call `ps` or `lsof` front-load PATH | read each hit | no |
+| 34 | Removal uses `trash` (a tool's own temp files may use `rm`); tools that call `ps` or `lsof` front-load PATH | read each hit | no |
 | 35 | Stored text is never run unseen | each hit is text the person typed, or is shown and confirmed first | no |
 | 36 | A change to a file the owner keeps is one added line, after a backup, on a yes | read the connect step and its test | no |
 | 37 | State lives under `~/.local/state/zcmd/` (own subfolder only for several files), never in the repo | every hit is a declared exception | no |

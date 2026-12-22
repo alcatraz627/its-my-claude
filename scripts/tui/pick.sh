@@ -125,15 +125,17 @@ EOF
   done
 }
 
-# tui_confirm PROMPT: destructive-action gate. Returns 0=yes, 1=no. With no tty
+# tui_confirm PROMPT [yes]: destructive-action gate. Returns 0=yes, 1=no. Enter means No, unless the
+# caller passes "yes" for a step that loses nothing. With no tty
 # it returns 1 (safe default = NO; a confirm must never auto-yes headless).
 tui_confirm() {
-  local prompt="${1:-Proceed?}"
+  local prompt="${1:-Proceed?}" enter=false
+  [ "${2:-}" = yes ] && enter=true
   if tui_have_tty && tui_have gum; then
     local rc
     # gum reads its answer from stdin when it can; a caller inside `while read ... done <<<` would
     # lose its remaining rows to it and get "no" without a key press, so ask the terminal itself.
-    gum confirm "$prompt" </dev/tty; rc=$?
+    gum confirm --default="$enter" "$prompt" </dev/tty; rc=$?
     stty sane 2>/dev/null || true
     return "$rc"
   elif tui_have_tty; then

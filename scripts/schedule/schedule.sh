@@ -1843,13 +1843,13 @@ _i_add_wizard() {
   esac
   tui_read_tty -p "command (shell to run): " cmd || return 0; [ -n "$cmd" ] || { warn "cancelled"; return 0; }
   tui_read_tty -p "description (calendar note, optional): " desc || desc=""
-  tui_confirm "Add a Calendar companion event?" || nocal=1
+  tui_confirm "Add a Calendar companion event?" yes || nocal=1
   local -a argv=()
   while IFS= read -r line; do argv+=("$line"); done < <(_i_compose_add_args "$name" "$mode" "$when" "$dow" "$cmd" "$desc" "$nocal")
   [ "${#argv[@]}" -gt 0 ] || { warn "nothing to create"; return 0; }
   say; say "${BLD}Preview (PLANNED):${RST}"
   cmd_add "${argv[@]}" --dry-run
-  if tui_confirm "Create this schedule?"; then cmd_add "${argv[@]}"; else warn "cancelled"; fi
+  if tui_confirm "Create this schedule?" yes; then cmd_add "${argv[@]}"; else warn "cancelled"; fi
   _i_pause
 }
 

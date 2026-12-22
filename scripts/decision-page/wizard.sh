@@ -172,7 +172,7 @@ if [ "$DRY" = 1 ]; then
   echo "(dry run: nothing submitted)"
   exit 0
 fi
-if ! tui_confirm "send this to the session?"; then
+if ! tui_confirm "send this to the session?" yes; then
   echo "not sent. Re-run when ready, or answer it in bfb: file://$HOME/.claude/assets/decision-pages/$SLUG/"
   exit 1
 fi
