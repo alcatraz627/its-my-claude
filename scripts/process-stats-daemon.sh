@@ -51,10 +51,11 @@ trap 'cleanup; exit 0' TERM INT HUP
 
 # ── Pacing ──
 
-# due <name> <seconds>: true at most once in that many seconds.
+# due <name> <seconds>: true at most once in that many seconds. A time still to
+# come means the clock was set back, so it counts as due.
 due() {
   local v="_at_$1"
-  (( _NOW - ${!v:-0} >= $2 )) || return 1
+  (( _NOW - ${!v:-0} >= $2 || _NOW < ${!v:-0} )) || return 1
   printf -v "$v" '%s' "$_NOW"
 }
 
@@ -172,11 +173,15 @@ find_cwd() {
 
 # One git command answers the branch, what is changed, ahead and behind, and
 # the stash. It takes no lock, so it never gets in the way of a commit.
-branch=""; is_repo=0; GIT_LINES=""
+branch=""; is_repo=0; GIT_LINES=""; git_skip=0
 read_git() {
-  local line changed=0 ahead="" behind="" stash=0 out
+  (( git_skip > 0 )) && { git_skip=$(( git_skip - 1 )); return; }
+  local line changed=0 ahead="" behind="" stash=0 out code=0 was="$branch"
+  out=$(cd "$cwd" 2>/dev/null && timeout 3 git --no-optional-locks status --porcelain=v2 --branch --show-stash --untracked-files=no 2>/dev/null) || code=$?
+  # Too slow is not clean: what was last known stands, and the next look waits a minute.
+  (( code == 124 )) && { git_skip=$(( 60 / git_every )); return; }
   branch=""; GIT_LINES=""
-  out=$(cd "$cwd" 2>/dev/null && timeout 3 git --no-optional-locks status --porcelain=v2 --branch --show-stash --untracked-files=no 2>/dev/null) || { is_repo=0; return; }
+  (( code == 0 )) || { is_repo=0; return; }
   is_repo=1
   while IFS= read -r line; do
     case "$line" in
@@ -189,6 +194,8 @@ read_git() {
   done <<< "$out"
   GIT_LINES="git_uncommitted=${changed}"$'\n'"git_stash=${stash}"
   [[ -n "$ahead" ]] && GIT_LINES+=$'\n'"git_ahead=${ahead}"$'\n'"git_behind=${behind}"
+  # Another branch has another pull request and another age.
+  [[ "$branch" == "$was" ]] || { _at_pr=0; _at_age=0; }
 }
 
 on_side_branch() { [[ -n "$branch" && "$branch" != "main" && "$branch" != "master" ]]; }
@@ -403,7 +410,10 @@ while :; do
   # helper once fed its figures to a stranger for days.
   stats=$(ps -o %cpu=,%mem=,rss=,command= -p "$TARGET_PID" 2>/dev/null) || break
   [[ "$stats" == *claude* ]] || break
-  first "$PID_FILE"; [[ "$REPLY" == "$$" ]] || break
+  # Another helper's pid means it took over. No pid at all means macOS cleared old
+  # files out of /tmp, as it does after three days, so it is written again.
+  first "$PID_FILE"
+  if [[ -z "$REPLY" ]]; then echo "$$" > "$PID_FILE"; elif [[ "$REPLY" != "$$" ]]; then break; fi
   read -r cpu mem rss _ <<< "$stats"
 
   # Is the session doing anything?
@@ -413,7 +423,8 @@ while :; do
   [[ "$mark" != "$seen" ]] && { seen="$mark"; seen_at=$_NOW; }
   if (( _NOW - seen_at > 60 )); then tick=$IDLE_TICK; git_every=45; else tick=$TICK; git_every=10; fi
 
-  due cwd 90 && find_cwd
+  was_cwd="$cwd"; due cwd 90 && find_cwd
+  [[ "$cwd" == "$was_cwd" ]] || { _at_git=0; git_skip=0; _at_pr=0; _at_age=0; }
   due git "$git_every" && read_git
   was_alias="$alias"; who_am_i
   [[ "$alias" != "$was_alias" ]] && _at_mail=0
