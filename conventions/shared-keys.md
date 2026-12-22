@@ -28,18 +28,19 @@ This is the only shared list. An app's own guide holds only its extra keys and i
 
 | To | Web page | Mac app |
 |---|---|---|
-| Find or go to anything in the app | ⌘K | ⌘K |
+| Find, go to or do anything in the app | ⌘K | ⌘K |
 | Find in this view | ⌘F, or `/` when not typing | ⌘F |
 | Move in a list | ↑ ↓, also `j` `k` | ↑ ↓ |
 | Open the selected row | Enter | Enter |
 | Close, or go back one step | Esc | Esc |
-| Change view | `1` to `9` (the browser keeps ⌘1 to ⌘9) | ⌘1 to ⌘9 |
-| Previous and next place or folder | `[` and `]` | ⌘[ and ⌘] |
+| Pick the nth thing on this screen: a view, a tab, an option | `1` to `9` (the browser keeps ⌘1 to ⌘9) | ⌘1 to ⌘9 |
+| Previous and next tab or place | `[` and `]` | ⌘[ and ⌘] |
 | New item | `n` (the browser keeps ⌘N) | ⌘N |
-| Send, submit, apply | ⌘Enter | ⌘Enter |
+| Send or submit what is being typed | ⌘Enter | ⌘Enter |
+| Undo the last action, while its Undo is on screen | ⌘Z | ⌘Z |
 | Save | ⌘S | ⌘S |
-| Settings | ⌘, or `,` | ⌘, |
-| Show the keys | ⌘/ or `?` | ⌘/ |
+| Settings | `,` (⌘, too, where the browser passes it on) | ⌘, |
+| Show the keys | `?` or ⌘/ | ⌘/ |
 | Dark or light | `t` | system |
 | Bigger, smaller, normal size | ⌘+ ⌘− ⌘0 (the browser's own zoom counts) | ⌘+ ⌘− ⌘0 |
 
@@ -78,9 +79,9 @@ Run these in the real app, in this order. Each takes a few seconds.
 
 | App | Still to change |
 |---|---|
-| Frontdesk | Marking a card done has no Undo |
+| Frontdesk | Marking a card done has no Undo; whether Chrome passes ⌘, to the page is untested |
 | Switchboard | Esc in search drops the words in one press, except on Notes; matches are not marked; ⌘N, ⌘[ and ⌘] are free |
 | sys-monitor | The first match is not selected, so Enter does nothing until an arrow; ⌘K, ⌘/ and the size keys are free; ⌘G changes view, where Mac apps use it for the next match |
-| bfb | Settings answers `,` but not ⌘, and the key map `?` but not ⌘/ |
+| bfb | Esc in the listing filter and in find on a page clears and leaves in one press; the best match is not shown as selected in the filter or the search window; tips do not open on keyboard focus; ⌘/ is free |
 
 Remove a row when its app matches. Sources: each app's own key table (Frontdesk `web/app.js` `KEYS`, bfb `src/keymap.ts`, Switchboard `Sources/Actions.swift` `KeyTable`, sys-monitor `Shell/PanelKeys.swift`).
