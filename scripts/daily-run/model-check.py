@@ -2,11 +2,13 @@
 """Says when a model family we use has a newer version, or a new family appears.
 
 Asks lm what the Gemini key and the GPT login offer, and compares that with the models lm is set
-to use. Claude models are not checked: Claude Code's own names (opus, sonnet) follow new versions
-by themselves. Prints one line per finding, or one line saying everything is current. Exit 1 when
-a provider could not be asked, so a silent failure never reads as "nothing new".
+to use. Claude Code's own names (opus, sonnet) follow new versions by themselves, but the effort level
+saved for the old version does not, so `claude` checks that. Prints one line per finding, or one line
+saying everything is current. Exit 1 when a provider could not be asked, so a silent failure never
+reads as "nothing new".
 
   model-check.py            look now (the first-Tuesday job runs this)
+  model-check.py claude     only: did a Claude model run lately that has no effort level saved? (daily)
 """
 import json
 import os
@@ -46,7 +48,35 @@ def findings(provider, listed, offered, seen):
     return out
 
 
+def unset_claude():
+    """One line for each Claude model that ran in the last few days with no effort level of its own in settings."""
+    with open(os.environ.get("MODEL_CHECK_SETTINGS") or os.path.expanduser("~/.claude/settings.json")) as f:
+        s = json.load(f)
+    saved, usual = s.get("modelSettings") or {}, s.get("effortLevel") or "its default"
+    ran = {}
+    with open(os.environ.get("MODEL_CHECK_RUNS") or os.path.expanduser("~/.claude/telemetry/sessions.jsonl")) as f:
+        for line in f.readlines()[-400:]:
+            try:
+                row = json.loads(line)
+            except ValueError:
+                continue
+            ran.update(row.get("models") or {})
+            ran.update((row.get("subagents") or {}).get("by_model") or {})
+    out = []
+    for name in sorted(n for n in ran if n.startswith("claude-") and n not in saved):
+        kin = sorted(k for k in saved if re.sub(r"[-\d.]+$", "", k) == re.sub(r"[-\d.]+$", "", name))
+        # Only a version newer than one the owner has set: an old model run on purpose is not a gap.
+        if kin and name > kin[-1]:
+            level = saved[kin[-1]].get("effortLevel")
+            out.append("Claude: %s runs at %s effort; %s is set to %s. Add it to modelSettings in ~/.claude/settings.json" % (name, usual, kin[-1], level))
+    return out
+
+
 def main():
+    if sys.argv[1:] == ["claude"]:
+        lines = unset_claude()
+        print("\n".join(lines) or "Every Claude model in use has its own effort level.")
+        return 1 if lines else 0
     try:
         with open(SEEN) as f:
             seen = json.load(f)

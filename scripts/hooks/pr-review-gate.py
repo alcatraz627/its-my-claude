@@ -279,6 +279,23 @@ def dispositions(ref, sha):
             for row in ledger_rows(ref) if row.get("sha") == sha}
 
 
+FILE_REF = re.compile(r"`?([\w./@\[\]()-]+\.\w{1,6}):\d+")
+
+
+def files_back_again(ref, pr):
+    """{file: reviews} for each file this review flags that at least two earlier reviews of the PR flagged too."""
+    seen = {}
+    rows = [(sha, t) for sha, found in pr.get("reviews", {}).items() for _, t in found]
+    rows += [(str(r.get("sha") or ""), r.get("finding") or "") for r in ledger_rows(ref)]
+    now = [(pr["review_sha"], t) for _, t in pr["findings"]]
+    for sha, text in rows + now:
+        m = FILE_REF.search(text)
+        if m and sha:
+            seen.setdefault(m.group(1), set()).add(sha[:7])
+    flagged = {m.group(1) for _, t in now if (m := FILE_REF.search(t))}
+    return {f: len(seen[f]) for f in sorted(flagged) if len(seen[f]) >= 3}
+
+
 def ledger_rows(ref):
     """Every answer recorded for this PR, in the order given."""
     try:
@@ -438,7 +455,14 @@ def check_pr(k, info, st, sid, headless, notes):
                     f"Do not start another fix-and-review round. Put these findings to the owner once: one line each with your "
                     f"recommendation ({SELF} summary {k} lists them), then let them decide which, if any, to fix. "
                     f"This is the last time the gate raises them."), "round-cap", head7
-        return (f"{k}: Clanky's review of {head7} has {len(missing)} finding(s) with no disposition:\n{lines}\n"
+        # A third flag on one file is usually one defect found again, so another patch there buys another round.
+        back = {f: n for f, n in files_back_again(ref, pr).items() if not st["noted"].get(f"{k}:back:{f}")}
+        for f in back:
+            st["noted"][f"{k}:back:{f}"] = 1
+        again = ("" if not back else "\nBefore another patch: " + ", ".join(f"{f} is flagged in review {n}" for f, n in back.items())
+                 + ". Choose one for it and say which: redesign that part so the whole kind of defect goes, promise less in the PR, "
+                   "or accept the limit and record why.")
+        return (f"{k}: Clanky's review of {head7} has {len(missing)} finding(s) with no disposition:\n{lines}{again}\n"
                 f"Read each one, act, then record it: {SELF} dispose {k} \"N=<{'|'.join(DISPOSITIONS)}>:<one-line reason>\" ...\n"
                 f"Then give the owner {SELF} summary {k} (one line per finding)."), "dispose", head7
     if pr.get("mergeable") == "CONFLICTING":

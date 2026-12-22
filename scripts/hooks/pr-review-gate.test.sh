@@ -96,6 +96,12 @@ if extra.startswith("rounds"):
         comments.insert(1, {"body": "<!-- pr-claude:review -->\n## Clanky's Review\n"
             f"### ⚠️ 1. [`old{i}.py:1`](https://x) · `gone`\n\nAn earlier concern {i}.\n"
             f"<!-- pr-claude:review:sha={i + 1:07d} -->"})
+if extra.startswith("again"):
+    # N earlier reviews that each flagged a.py, the file the current review flags.
+    for i in range(int(extra[5:])):
+        comments.insert(1, {"body": "<!-- pr-claude:review -->\n## Clanky's Review\n"
+            f"### ⚠️ 1. [`a.py:{40 + i}`](https://x) · `again`\n\nAn earlier concern {i}.\n"
+            f"<!-- pr-claude:review:sha={i + 1:07d} -->"})
 if extra == "stood-down":
     comments.append({"body": f"\U0001F99E> `/claude-bot review`\n\nReview stood down on `{head[:7]}`: Claude usage exhausted; the next run overwrites this"})
 if extra == "paused":
@@ -530,6 +536,15 @@ fixture "t" "abc1234def" "abc1234" rounds3
 out=$(stop s60)
 check "round 4 of 4 still asks for dispositions" "$out" "2 finding(s) with no disposition"
 check_not "and is not the cap message" "$out" "round limit"
+check_not "three reviews of different files are not one file coming back" "$out" "Before another patch"
+track s60b "git push" "https://github.com/versable-git/demo/pull/7"
+fixture "t" "abc1234def" "abc1234" again1
+check_not "a second flag on a file is still ordinary" "$(stop s60b)" "Before another patch"
+fixture "t" "abc1235def" "abc1235" again2
+track s60c "git push" "https://github.com/versable-git/demo/pull/7"
+out=$(stop s60c)
+check "a third review flagging one file asks for a different kind of answer" "$out" "Before another patch: a.py is flagged in review 3"
+check_not "and names only the file that came back" "$out" "b.md is flagged"
 track s61 "git push" "https://github.com/versable-git/demo/pull/7"
 fixture "t" "abc1234def" "abc1234" rounds4
 out=$(stop s61)

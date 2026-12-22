@@ -20,7 +20,8 @@ class Day(unittest.TestCase):
         self.state = self.t + "/state"
         self.ran = self.t + "/ran"
         stub = self.t + "/inbox.py"
-        open(stub, "w").write("import sys, json\nopen(%r, 'a').write(json.dumps(sys.argv[1:]) + '\\n')\n" % (self.t + "/inbox"))
+        # It keeps every call, and answers `list` with whatever a test left in inbox-has.
+        open(stub, "w").write("import sys, json, os\nopen(%r, 'a').write(json.dumps(sys.argv[1:]) + '\\n')\nh = %r\nif sys.argv[1] == 'list' and os.path.exists(h): print(open(h).read())\n" % (self.t + "/inbox", self.t + "/inbox-has"))
         sched = self.t + "/schedule.sh"
         open(sched, "w").write('printf "%%s\\n" "$*" >> "%s/sched"\n[ ! -f "%s/refuse" ]\n' % (self.t, self.t))
         self.env = {**os.environ, "DAILY_RUN_STATE": self.state, "DAILY_RUN_JOBS": self.t + "/jobs.json",
@@ -72,7 +73,14 @@ class Day(unittest.TestCase):
         self.jobs({"name": "good"})
         self.go("2026-12-17T11:00")
         self.go("2026-12-17T19:00")
-        self.assertEqual(len(self.inbox()), 1)
+        self.assertEqual(len([m for m in self.inbox() if m[0] == "add"]), 1)
+
+    def test_a_new_days_message_clears_the_older_ones_and_nothing_else(self):
+        self.jobs({"name": "good"})
+        json.dump([{"id": "m1", "key": "daily-run-2026-12-15", "done_at": None}, {"id": "m2", "key": "daily-run-2026-12-14", "done_at": "2026-12-14T12:00"},
+                   {"id": "m3", "key": "weekly-session", "done_at": None}, {"id": "m4", "key": "daily-run-2026-12-17", "done_at": None}], open(self.t + "/inbox-has", "w"))
+        self.go("2026-12-17T11:00")
+        self.assertEqual([m for m in self.inbox() if m[0] == "done"], [["done", "m1"]])
 
     def test_the_same_failure_twice_does_not_reopen_a_read_message(self):
         self.jobs({"name": "bad", "run": "exit 3"})
@@ -249,6 +257,50 @@ class Day(unittest.TestCase):
         code, said = check()
         self.assertEqual(code, 1)
         self.assertIn("GPT: could not ask", said)
+
+
+    def test_a_new_claude_model_with_no_effort_level_is_named(self):
+        settings, runs = self.t + "/settings.json", self.t + "/runs.jsonl"
+        json.dump({"effortLevel": "medium", "modelSettings": {"claude-opus-5-6": {"effortLevel": "high"}}}, open(settings, "w"))
+
+        def check(row):
+            open(runs, "w").write(json.dumps(row) + "\n")
+            r = subprocess.run([sys.executable, HERE + "/model-check.py", "claude"], capture_output=True, text=True,
+                               env={**os.environ, "MODEL_CHECK_SETTINGS": settings, "MODEL_CHECK_RUNS": runs})
+            return r.returncode, r.stdout
+
+        # An older model run on purpose is not a gap.
+        self.assertEqual(check({"models": {"claude-opus-5-6": 3, "claude-opus-4-8": 1}})[0], 0)
+        code, said = check({"models": {}, "subagents": {"by_model": {"claude-opus-5-7": 2}}})
+        self.assertEqual(code, 1)
+        self.assertIn("claude-opus-5-7 runs at medium effort; claude-opus-5-6 is set to high", said)
+
+    def test_a_wait_says_whether_other_work_was_ready(self):
+        log, store, tx = self.t + "/waits.jsonl", self.t + "/store", self.t + "/tx.jsonl"
+        os.mkdir(store)
+        hook = [sys.executable, HERE + "/../hooks/wait-log.py"]
+        env = {**os.environ, "WAIT_LOG": log, "KEEPWARM_TASK_STORE": store, "WAIT_LOG_END": "2999-01-01"}
+
+        def stop(tasks, status="running", **more):
+            for i, t in enumerate(tasks):
+                json.dump({"id": str(i), "subject": "task %d" % i, **t}, open("%s/%d.json" % (store, i), "w"))
+            job = {"status": status, "command": "make build", "description": "build"}
+            subprocess.run(hook, input=json.dumps({"session_id": "s" * 8, "transcript_path": tx, "background_tasks": [job]}),
+                           text=True, env={**env, **more}, check=True)
+            return [json.loads(x)["label"] for x in open(log)] if os.path.exists(log) else []
+
+        busy, held = {"status": "in_progress"}, {"status": "pending", "blockedBy": ["0"]}
+        self.assertEqual(stop([busy], status="completed"), [])          # nothing is running, so it is not a wait
+        self.assertEqual(stop([busy, held], WAIT_LOG_END="2000-01-01"), [])   # the two weeks are over
+        self.assertEqual(stop([busy, held]), ["nothing ready"])
+        self.assertEqual(stop([busy, held, {"status": "pending"}]), ["nothing ready", "ready"])
+        rows = [json.loads(x) for x in open(log)]
+        rows[0]["ts"], rows[1]["ts"] = "2026-12-22T01:00:00+00:00", "2026-12-22T03:00:00+00:00"
+        open(log, "w").write("\n".join(map(json.dumps, rows)))
+        open(tx, "w").write("".join('{"type":"user","timestamp":"2026-12-22T%s:00.000Z"}\n' % t for t in ("00:30", "01:30", "05:00")))
+        said = subprocess.run(hook + ["report"], capture_output=True, text=True, env=env).stdout
+        self.assertRegex(said, r"ready +1 waits +2\.0 h")
+        self.assertRegex(said, r"nothing ready +1 waits +0\.5 h")
 
 
 if __name__ == "__main__":

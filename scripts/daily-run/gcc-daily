@@ -399,6 +399,14 @@ def tell(at, jobs, ran):
         return
     if title.endswith("failed") or " failed and " in title:
         call("unsnooze", key)     # a snoozed message must not hide a new failure
+    # Only the newest day waits: an earlier day's message is answered by today's.
+    try:
+        waiting = json.loads(call("list", "--all", "--json").stdout or "[]")
+    except ValueError:
+        waiting = []
+    for m in waiting:
+        if not m.get("done_at") and (m.get("key") or "").startswith("daily-run-") and m["key"] != key:
+            call("done", m["id"])
     write_json(STATE + "/told.json", {key: stamp})
 
 

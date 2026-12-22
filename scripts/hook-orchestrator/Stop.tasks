@@ -21,6 +21,9 @@
 # Rotate WAL if oversized
 ~/.claude/scripts/rotation/rotate-wal.sh
 
+# Was other work ready when this session stopped to wait? Ends by itself on 2027-01-05.
+python3 ~/.claude/scripts/hooks/wait-log.py
+
 # Turn-end cleanup (turn-state files, etc)
 ~/.claude/scripts/session-mgmt/turn-end-cleanup.sh
 

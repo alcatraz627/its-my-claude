@@ -1213,8 +1213,8 @@ def hibernating(sid):
     return bool(mod and mod.hibernating(sid))
 
 
-def task_rows(sid):
-    """The session's task rows as (status, subject), or None when there is no list to read."""
+def task_list(sid):
+    """The session's tasks as Claude Code stores them, or None when there is no list to read."""
     store = os.environ.get("KEEPWARM_TASK_STORE")
     if not store:
         try:
@@ -1227,10 +1227,17 @@ def task_rows(sid):
         try:
             with open(p) as f:
                 row = json.load(f)
-            rows.append((row.get("status"), str(row.get("subject") or "a task without a name")))
-        except (OSError, ValueError, AttributeError):
+        except (OSError, ValueError):
             continue
+        if isinstance(row, dict):
+            rows.append(row)
     return rows or None
+
+
+def task_rows(sid):
+    """The session's task rows as (status, subject), or None when there is no list to read."""
+    rows = task_list(sid)
+    return rows and [(r.get("status"), str(r.get("subject") or "a task without a name")) for r in rows]
 
 
 def work_left(sid):

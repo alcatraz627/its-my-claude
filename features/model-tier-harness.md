@@ -13,7 +13,7 @@ related:
   - features/local-models.md
 tier: 2
 category: features
-updated: 2026-12-18
+updated: 2026-12-22
 stale_after_days: 180
 ---
 
@@ -65,12 +65,10 @@ no-signal→silent, muted→silent).
 | Stream | Written by | Reviewed |
 |---|---|---|
 | `logs/model-dispatch.jsonl` | the hook | tier-telemetry-review |
-| `logs/image-reads.jsonl` | `hooks/log-image-reads.sh` (PostToolUse · Read; `est_tokens ≈ w·h/750`; mute `.no-image-read-log`) | image-tools-review |
+| `logs/image-reads.jsonl` | `hooks/log-image-reads.sh` (PostToolUse · Read; `est_tokens ≈ w·h/750`; mute `.no-image-read-log`) | by hand |
 | `~/Code/local-models/logs/{q,see,fleet,gem}-history.jsonl` | the lm suite | lm weekly self-audit + both reviews |
 
-Scheduled (gcc-schedule, calendar-visible): **image-tools-review** one-shot Tue
-2026-07-28 15:00 · **tier-telemetry-review** one-shot Tue 2026-08-04 15:00. Both run
-`scripts/image-tools-review.sh`, which digests every stream above over a 21-day window.
+Both one-shot reviews ran in July and August 2026; nothing re-reads these streams on a schedule now.
 
 ## The other lanes: Gemini, GPT and local models
 
@@ -86,6 +84,17 @@ The full policy, with each tool's flags, is `~/Code/local-models/docs/routing.md
 **Handing off review rounds.** A Fable or Opus main does not clear small findings itself. It
 gives the open findings to one Sonnet seat, runs `gcc-gh watch <pr>` in the background, and
 reads the result once. After two rounds on the same small edge, it stops and fixes the cause.
+
+## What each choice falls back to
+
+| Where a model is picked | First | Then | Set in |
+|---|---|---|---|
+| The main agent, and every headless `claude -p` job | the model asked for | newest Opus, then newest Sonnet; never Fable. The first choice is tried again each turn | `fallbackModel` in `settings.json` |
+| A Claude sub-agent | its pin | the same chain | the same setting |
+| Effort of a Claude model | its own `modelSettings` row | the general `effortLevel`. A new version has no row, so the daily run names it (`model-check.py claude`) | `settings.json` |
+| A review | Codex | Gemini, a Sonnet seat, Opus only when the work demands it. Each outside lane is probed first; a gated Codex is skipped | `review-lane.py pick` |
+| Codex and Gemini model names in that review | the owner's `review.*` policy | `TIERS` in `review-lane.py` | policy store |
+| A Gemini, GPT or local seat | its pin | none by itself: `seat run` fails and writes no output, and the parent sends a Sonnet seat | the parent |
 
 **When a lane is down**, say so in the reply and use a Sonnet seat. Never call a model's own
 binary: the `lm` wrapper carries the limits, logs and session names.
