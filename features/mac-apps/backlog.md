@@ -56,6 +56,7 @@ gcc::mac".
 | 16 | Bring the kit copies of Switchboard, i-dream and Dictation up to date | Each lacks `OutsideClick` at least. The other four match the kit's commit `4456681` | `scripts/kit-sync.sh <app root>` in the kit |
 | 17 | `BoxPanel` module: a non-activating panel people type in | Four faults no picture shows: the box opens without the cursor, a typed space then presses a focused button, ⌘Z and ⌘V do nothing, and a right click on selected words shows macOS's own menu | local-models `dictation/app/windows.swift` `Panel` (`takeCursor`, `edit`, `sendEvent`, `words(at:)`) |
 | 18 | A time limit on every command an app runs | Without one, a command that hangs leaves the app waiting for ever, with no word of it on screen | local-models `dictation/app/dictate.swift` `answer` |
+| 20 | Five sizes and theme variants in `SettingsKit.Foot` | `settings.md` "Size" and "Theme variants" ask for them and the kit has three sizes and no variants | i-dream `tools/widget2/Sources/SettingsWindow.swift` `PickStrip`, `LookArt`; `Sources/Kit.swift` `UIScale` |
 | 19 | Search in `SettingsKit.Shell` | `settings.md` draws a search box and the kit's shell has none, so an app with search builds its own sidebar | local-models `dictation/app/pages.swift` `Finder`, `Matches` |
 
 Needs the owner: a GitHub home for `claude-mac-kit`. The repo on this Mac is the only copy.

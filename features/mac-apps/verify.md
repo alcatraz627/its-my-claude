@@ -205,7 +205,7 @@ Every app meets every row. The audit behind it, with a file:line per verdict:
 | Main window | One window, tabs or sidebar, opens under the pointer | `windows.md` |
 | Floating window | Its edge is `ResizeEdge`: caught 10 pt outside the card, glows before the press | `windows.md` |
 | Settings window | System Settings layout, appearance options, update row | `windows.md`, `setup.md` |
-| Settings contents | About page last in the sidebar (release notes, links, places, update check), size and appearance at the foot, a preview on each page that changes something visible | `settings.md` |
+| Settings contents | About page last in the sidebar (release notes, links, places, update check), five text sizes and light or dark at the foot, with a drawing for each theme variant if there are any, a preview on each page that changes something visible | `settings.md` |
 | Banner | Its own picture, used by no other app, that follows a reading and answers the pointer | `settings.md` |
 | Menu bar icon | Rest on it: the card opens. Click it twice: the panel opens, closes and stays closed | `recipes.md` R3, `windows.md` |
 | Sidebar header card | Every sidebar of pages opens with a non-clickable card: app icon, name, one-line subtitle; in Settings the icon is drawn from live data | `windows.md`, `settings.md` |

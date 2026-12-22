@@ -59,6 +59,18 @@ values from the token file.
    the first data lands.
 6. **Hold the last list, dimmed, while a fresh one is measured.** Blanking to a
    "measuring" message on every open reads as a flicker.
+7. **A pick is one mark that travels.** In a sidebar, tabs or a row of choices, one highlight
+   slides from the old choice to the new at `slow`. Two highlights fading in and out say less.
+   It does not travel the first time it is placed. SwiftUI: `matchedGeometryEffect`; on a page,
+   one element moved by `transform` that outlives the redrawn buttons.
+8. **Leaving is faster than arriving.** The owner has already decided; do not make them watch.
+9. **A figure counts up only when it changes later**, never on every open.
+10. **Motion is never the only sign.** The state still reads with it off: colour, a ring, a word.
+11. **Leave out** confetti, tilting cards, a pulsing badge, a count-up on every load, and two
+    movements on one element. vb tried or refused each of these.
+
+Rules 7 to 11 came from vb's motion work on 2026-12-23
+(`packages/ui/docs/motion.md` in versable-builder), kept to this page's two speeds. First used in i-dream.
 
 ## What it costs
 

@@ -37,7 +37,9 @@ passes its pages, its icon and its banner. Shortest worked example:
 │ ▣ page       │ └──────────────────────────────┘ │
 │ ▣ About      │ controls, scroll under it        │
 │              │                                  │
-│ ◐ ☀ ☾   AAA │                                  │
+│ ▧ ▨ ▩ ▦      │                                  │
+│ A A A A A    │                                  │
+│ ☀   ☾   ◐    │                                  │
 └──────────────┴──────────────────────────────────┘
 ```
 
@@ -47,7 +49,7 @@ passes its pages, its icon and its banner. Shortest worked example:
 |---|---|---|
 | About page, last in the sidebar | Hero (live icon, name, one line, version, Check for updates), what the app itself costs, link tiles, what's new, places on disk with copy and show, one line about the Mac | `About`, given `Facts`; `UpdateButton`, or the app's own updater |
 | Live header card | The app's own icon redrawn from live data, name, version, the app's own banner | `Header`; the icon and the banner are the app's |
-| Sidebar foot | Appearance (System, Light, Dark) as three icons; size as three letters A | `Foot`, `LookPicker`, `SizePicker` |
+| Sidebar foot | Top to bottom: the theme variants as drawings, if the app has any; five text sizes as letters A, each at its own size; Light, Dark, System as icons. It never scrolls away | `Foot`, `LookPicker`, `SizePicker` (still three sizes, no variants: `backlog.md` row 20) |
 | Preview above the controls | The thing the page changes, on the app's own data, answering at once | The app's own drawing code |
 
 Search is not in the kit's shell yet (`backlog.md` row 19). sys-monitor has it, in its own copy
@@ -117,14 +119,61 @@ as before. NTFSUtil's banner in a test window, on a busy Mac: the app used 0.00%
 core in two readings. The window server's share was lost in its own noise (53% to 67% of a core,
 with and without the banner).
 
+## Theme variants
+
+For an app with more than one theme (owner, 2026-12-23: "in the sidebar bottom also show icon
+preview tab buttons for different theme presets", "a thumbnail svg-esque art, bonus points if it
+animates"). Worked example: i-dream, `tools/widget2/web/engine/sidebar.js`, `look-art.js` and
+`web/themes/<look>/thumb-light.svg`
+
+- **Every variant is one button in the sidebar foot, in every window that has a sidebar**, with
+  text size and light or dark under it. Never a dropdown, never only a page in Settings.
+- **The button is a drawing of what the theme is about**, not a colour swatch or a tiny
+  screenshot: an open book, a constellation, contour lines, a culture dish. One SVG a scheme,
+  about 48 by 30, in the theme's own colours, kept in the theme's folder, so the dashboard and
+  Settings show the same file.
+- **It rests, and one part of it moves once** when pointed at or picked: the page turns, the
+  stars join up. No loop. Give the moving part a class in the SVG and animate it from the
+  stylesheet, so Reduce Motion covers it. An `NSImage` cannot do this; there the drawing only rises a little.
+- The picked one has a ring that travels from the old choice to the new.
+- **A dice** at the head of the row picks another variant at random, never the one in use.
+  Settings has "New look each time": roll when the window opens, before the page is made, so
+  nobody sees it change.
+- Look at every variant in light and dark before calling it done. A page reads well in the one
+  you built in and fails in the others.
+
 ## Size
+
+**Five sizes, as buttons: XS S M L XL, medium the default.** No slider, no dropdown, not three
+(owner, 2026-12-23). ⌘+ and ⌘− step through them and ⌘0 goes back to medium.
+
+**Text takes the whole step and the rest takes a share of it.** One factor on everything makes
+headings shout and margins eat the window at the large end. With `step = 1.125` and `n` from -1
+(XS) to 3 (XL), S being the size the app was drawn at:
+
+| Part | Factor | XS | S | M | L | XL |
+|---|---|---|---|---|---|---|
+| Text | `step^n` | 0.89 | 1 | 1.13 | 1.27 | 1.42 |
+| Icons | `step^(0.8n)` | 0.91 | 1 | 1.10 | 1.21 | 1.33 |
+| Headings, large figures | `step^(0.75n)` | 0.92 | 1 | 1.09 | 1.19 | 1.30 |
+| Spacing, corners, charts, sidebar width | `step^(0.6n)` | 0.93 | 1 | 1.07 | 1.15 | 1.24 |
+
+An app drawn at medium puts `n = 0` there. In SwiftUI, `12.sp` for a distance and `12.ic` for an
+icon (i-dream `Sources/Kit.swift` `UIScale`); on a page, the window's zoom carries spacing and
+type is set against it (`web/engine/sizes.js`).
+
+**A new size keeps the reader's place.** Note where the selected row, or the first row in view,
+sits on the screen; put it back after the new layout. Test it with a long page scrolled halfway.
+
+The older apps have three sizes on one factor, as below. Move one over when its Settings window is next worked on.
+
 
 `scaleEffect` fails: it stretches a finished drawing, blurs text and leaves the window at its
 old size (`~/Code/Claude/sys-monitor/docs/15-zoom.md`, seven attempts). What works is one
-factor on every measurement:
+factor for each kind of measurement:
 
 - Write `12.pt`, a computed property that multiplies by the factor in use (`UISize.swift`).
-  Small 0.9, medium 1, large 1.2.
+  sys-monitor has small 0.9, medium 1 and large 1.2, on everything.
 - Set the factor in the setting's `willSet`, before SwiftUI hears of the change, and put
   `.id(size)` on the root so every view is made again.
 - Windows and panels re-take their size, minimum and maximum. A height the owner dragged is
