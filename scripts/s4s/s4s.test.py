@@ -32,16 +32,24 @@ def refused(do):
     return ""
 
 
+CLASH = {("screen", "still"), ("apps", "screen"), ("heavy", "heavy,emulator"), ("sound,screen", "sound")}
+APART = {("screen", "emulator"), ("screen", "heavy"), ("screen", "sound"), ("unlocked", "unlocked"), ("whole,heavy", "whole,screen")}
+
+
 def person(here=False, last=T - 9999):
     return {"here": here, "last": last, "locked": False}
 
 
-def desk(*names, secs=600, here=False):
+def desk(*names, secs=600, here=False, needs=None):
     """A state with these agents waiting, in order, and nobody at the counter."""
     state = {**s.fresh(), "owner": person(here)}
     for n, name in enumerate(names, 1):
-        s.ask(state, name, n, secs, "test", T - 60)
+        s.ask(state, name, n, secs, "test", T - 60, needs=(needs or {}).get(name, "screen").split(","))
     return state
+
+
+def who(notes):
+    return [w for w, _ in notes]
 
 
 def run(state, t, dead=()):
@@ -53,6 +61,8 @@ def held(secs=600):
     run(state, T)
     s.take(state, "lm", T)
     return state
+
+
 
 
 # The owner.
@@ -79,35 +89,35 @@ expect("a call that keeps the screen on counts as here, however long the hands a
 
 # Turns.
 state = desk("lm", "dream", here=True)
-expect("nobody is offered the screen while the owner is here", run(state, T) == [] and not state["offer"])
+expect("nobody is offered the screen while the owner is here", run(state, T) == [] and not state["offers"])
 state["owner"]["here"] = False
 told = run(state, T)
-expect("once they are away the first in the queue is told, and only the first", [w for w, _ in told] == ["lm"] and run(state, T + 1) == [])
+expect("once they are away the first in the queue is told, and only the first", who(told) == ["lm"] and run(state, T + 1) == [])
 expect("the second cannot jump in", "not your turn" in refused(lambda: s.take(state, "dream", T)))
 s.take(state, "lm", T)
-expect("a turn runs from when it is taken", state["slot"]["end"] == T + 600 and [e["who"] for e in state["queue"]] == ["dream"])
+expect("a turn runs from when it is taken", state["slots"][0]["end"] == T + 600 and [e["who"] for e in state["queue"]] == ["dream"])
 expect("the end cannot move early in the turn", "Too early" in refused(lambda: s.extend(state, "lm", 120, T + 500)))
 s.extend(state, "lm", 120, T + 545)
-expect("in the last tenth it can", state["slot"]["end"] == T + 720)
+expect("in the last tenth it can", state["slots"][0]["end"] == T + 720)
 expect("but never past the longest turn", "at most" in refused(lambda: s.extend(state, "lm", 1200, T + 700)))
 told = run(state, T + 720)
-expect("at the end the holder is told to stop and the next agent gets its offer", [w for w, _ in told] == ["lm", "dream"] and not state["slot"])
+expect("at the end the holder is told to stop and the next agent gets its offer", who(told) == ["lm", "dream"] and not state["slots"])
 
 state = held()
 told = run(state, T + 5, dead={1})
-expect("a holder that died frees the screen for the next", not state["slot"] and [w for w, _ in told] == ["dream"])
+expect("a holder that died frees the screen for the next", not state["slots"] and who(told) == ["dream"])
 
 state = held()
 state["owner"]["here"] = True
 told = run(state, T + 100)
-expect("the owner coming back ends the turn and offers it to nobody", [w for w, _ in told] == ["lm"] and not state["slot"] and not state["offer"])
+expect("the owner coming back ends the turn and offers it to nobody", who(told) == ["lm"] and not state["slots"] and not state["offers"])
 expect("the holder that was cut off is first again, for the time it had left", state["queue"][0]["who"] == "lm" and state["queue"][0]["secs"] == 500)
 expect("and it is told why it no longer holds the screen", "owner is back" in refused(lambda: s.mine(state, "lm")))
 
 state = held()
 state["owner"]["locked"] = True
 run(state, T + 1)
-expect("a locked screen ends the turn", not state["slot"])
+expect("a locked screen ends the turn", not state["slots"])
 state = desk("lm")
 del state["owner"]["locked"]
 expect("nothing is handed out before the listener has reported once", run(state, T) == [])
@@ -117,9 +127,9 @@ state = desk("lm", "dream")
 run(state, T)
 expect("a snooze is five minutes at most", "At most" in refused(lambda: s.snooze(state, "lm", 301, T)))
 s.snooze(state, "lm", 120, T)
-expect("while one snoozes the next is offered the screen", [w for w, _ in run(state, T + 1)] == ["dream"])
+expect("while one snoozes the next is offered the screen", who(run(state, T + 1)) == ["dream"])
 s.release(state, "dream", T + 2)
-expect("the one that snoozed is asked again when its time is up", run(state, T + 60) == [] and [w for w, _ in run(state, T + 121)] == ["lm"])
+expect("the one that snoozed is asked again when its time is up", run(state, T + 60) == [] and who(run(state, T + 121)) == ["lm"])
 expect("and cannot snooze the same turn twice", "already" in refused(lambda: s.snooze(state, "lm", 60, T + 122)))
 state = desk("lm", "dream", "sm")
 run(state, T)
@@ -128,13 +138,59 @@ expect("moving down lets one agent go first", [e["who"] for e in state["queue"]]
 state = desk("lm", "dream")
 run(state, T)
 told = run(state, T + 300)
-expect("an offer nobody answers goes to the next, and the silent one goes last", [w for w, _ in told] == ["lm", "dream"] and [e["who"] for e in state["queue"]] == ["dream", "lm"])
+expect("an offer nobody answers goes to the next, and the silent one goes last", who(told) == ["lm", "dream"] and [e["who"] for e in state["queue"]] == ["dream", "lm"])
 expect("a turn is thirty minutes at most", "at most" in refused(lambda: s.ask(desk(), "lm", 1, 1801, "x", T)))
+
+# What a turn needs.
+both = lambda pair: [x.split(",") for x in pair]  # noqa: E731
+expect("needs that share the desk, the sound, the emulator or the load clash, either way round",
+       all(s.clash(*both(p)) and s.clash(*both(p[::-1])) for p in CLASH))
+expect("and the others do not", not any(s.clash(*both(p)) for p in APART))
+state = desk("lm", "clanky", "dream", needs={"clanky": "heavy"})
+expect("a heavy job starts beside a screen job, and a second screen job waits", who(run(state, T)) == ["lm", "clanky"])
+state = desk("clanky", "lm", here=True, needs={"clanky": "heavy"})
+expect("a job that never touches the desk does not wait for the owner to leave", who(run(state, T)) == ["clanky"])
+s.take(state, "clanky", T)
+state["owner"].update(here=True, locked=True)
+expect("nor does it stop when they come back or lock the screen", run(state, T + 10) == [] and s.mine(state, "clanky"))
+state = desk("a", "b", "c", needs={"a": "emulator", "b": "emulator,screen", "c": "screen"})
+run(state, T)
+s.take(state, "a", T)
+expect("the one kept out by somebody else is not overtaken by those behind it", run(state, T + 1) == [])
+expect("and is told who is ahead and for how long", s.ahead(state, s.find(state, "b"), T + 60) == (["a"], 540))
+state = desk("lm", "dream", needs={"lm": "screen,whole"})
+run(state, T)
+s.take(state, "lm", T)
+told = run(state, T + 600)
+expect("a step that must not be cut keeps the next one out when time is up", who(told) == ["lm"] and "Finish the step" in told[0][1])
+expect("until its holder says it is done", (s.release(state, "lm", T + 630), who(run(state, T + 631)))[1] == ["dream"])
+state = desk("lm", "dream", needs={"lm": "screen,whole"})
+run(state, T)
+s.take(state, "lm", T)
+run(state, T + 600)
+expect("or for two minutes at most", run(state, T + 719) == [] and who(run(state, T + 721)) == ["dream"])
+expect("an unknown need is refused with the known ones", "Known: screen" in refused(lambda: s.ask(desk(), "lm", 1, 60, "x", T, needs=["gpu"])))
+old = {**s.fresh(), "slot": None, "offer": None, "queue": [{"who": "lm", "pid": 1, "secs": 600, "why": "x"}], "owner": person()}
+expect("a place in the queue of the first version is kept", who(run(s.moved(old), T)) == ["lm"])
+mixed = {**held(), "slot": None, "offer": None}
+expect("and an agent still running it cannot wipe a turn", s.moved(mixed)["slots"][0]["who"] == "lm")
+# Lines as this Mac printed them on 22 December.
+MIC = """   pid 538(coreaudiod): [0x0004b06e00018048] 00:02:18 PreventUserIdleSystemSleep named: "com.apple.audio.BuiltInMicrophoneDevice.context.preventuseridlesleep"
+\tCreated for PID: %d.
+\tResources: audio-in BuiltInMicrophoneDevice
+"""
+AWAKE = """   pid 31200(Switchboard): [0x0004a0e700059717] 01:08:33 PreventUserIdleDisplaySleep named: "Switchboard: Keep Screen On"
+   pid 5604(caffeinate): [0x0004acc40005a32c] 00:00:04 PreventUserIdleDisplaySleep named: "caffeinate command-line tool"
+\tDetails: caffeinate asserting on behalf of Process ID 5527
+"""
+expect("an app with the microphone open is named", "ython is using the microphone" in (s.watching(AWAKE + MIC % os.getpid()) or ""))
+expect("a call that keeps the screen on is named, and the keep-awake tools are not", s.watching(AWAKE) is None
+       and s.watching(AWAKE + AWAKE.replace("Switchboard", "zoom.us")) == "zoom.us keeps the screen on")
 
 # One whole turn through the command itself.
 tmp = tempfile.mkdtemp()
 with open(os.path.join(tmp, "eyes"), "w") as f:
-    f.write("#!/bin/bash\necho open\nwhile sleep 0.3; do [ -f %s/typing ] && echo act; done\n" % tmp)
+    f.write("#!/bin/bash\n[ \"$1\" = look ] && { [ -f %s/face ] && echo face || echo nobody; exit; }\necho open\nwhile sleep 0.3; do [ -f %s/typing ] && echo act; done\n" % (tmp, tmp))
 with open(os.path.join(tmp, "claude-ipc"), "w") as f:
     f.write('#!/bin/bash\n[ "$1" = peers ] && echo \'{"peers": [{"alias": "one", "sessionId": "s1", "pid": %d}, {"alias": "two", "sessionId": "s2", "pid": %d}]}\' || echo "$@" >> %s/told\n' % (os.getpid(), os.getpid(), tmp))
 with open(os.path.join(tmp, "ioreg"), "w") as f:
@@ -145,8 +201,8 @@ for name in ("eyes", "claude-ipc", "ioreg", "pmset"):
     os.chmod(os.path.join(tmp, name), 0o755)
 
 
-def cli(who, *words):
-    env = {**os.environ, "S4S_STATE": os.path.join(tmp, "state"), "S4S_EYES": os.path.join(tmp, "eyes"),
+def cli(who, *words, state="state"):
+    env = {**os.environ, "S4S_STATE": os.path.join(tmp, state), "S4S_EYES": os.path.join(tmp, "eyes"),
            "PATH": tmp + ":" + os.environ["PATH"], "CLAUDE_CODE_SESSION_ID": {"one": "s1", "two": "s2"}[who]}
     p = subprocess.run([sys.executable, os.path.join(HERE, "s4s"), *words], capture_output=True, text=True, env=env, timeout=30)
     return p.returncode, p.stdout + p.stderr
@@ -156,7 +212,7 @@ try:
     code, out = cli("one", "ask", "--for", "10m", "--why", "first")
     expect("with the owner away the first to ask has it at once", code == 0 and "Yours until" in out)
     code, out = cli("two", "ask", "--for", "10m", "--why", "second")
-    expect("the second is queued and told who has it", code == 0 and "Queued, number 1: one has it" in out)
+    expect("the second is queued and told who is ahead and for how long", code == 0 and "Queued: after one, about 10m" in out)
     begun = time.time()
     ok = cli("one", "holds")[0] == 0
     expect("the holder may go on, quickly enough to ask before every key", ok and time.time() - begun < 0.5)
@@ -164,13 +220,28 @@ try:
     cli("one", "release")
     code, out = cli("two", "wait")
     expect("released, it goes to the one waiting", code == 0 and "Yours until" in out and cli("two", "holds")[0] == 0)
+    expect("an agent cannot switch the camera on", cli("two", "camera", "on")[0] == 1)
     open(os.path.join(tmp, "typing"), "w").close()
     time.sleep(8)
     code, out = cli("two", "holds")
     expect("the owner typing for a few seconds takes it away", code == 1 and "owner is back" in out)
     with open(os.path.join(tmp, "told")) as f:
         expect("and the holder is sent a message saying so", "--to two" in f.read())
-finally:
+    os.remove(os.path.join(tmp, "typing"))
     with open(os.path.join(tmp, "state", "state.json")) as f:
-        os.kill(json.load(f)["watch"]["pid"], 15)
+        os.kill(json.load(f)["watch"]["pid"], 9)
+    code, out = cli("one", "ask", "--for", "5m", "--needs", "heavy", "--why", "x")
+    expect("a watcher that died is replaced by the next to ask, at once", code == 0 and "Yours until" in out)
+    # Another desk, with the camera on: idle for long enough, but somebody is sitting there reading.
+    os.makedirs(os.path.join(tmp, "camera"))
+    for path in ("camera/camera-on", "face"):
+        open(os.path.join(tmp, path), "w").close()
+    code, out = cli("one", "ask", "--for", "5m", "--why", "x", state="camera")
+    expect("a face in front of the camera holds back a turn that was about to start", code == 0 and "Queued: when the owner is away" in out)
+    code, out = cli("two", "ask", "--for", "5m", "--needs", "heavy", "--why", "x", state="camera")
+    expect("but not one that leaves the desk alone", code == 0 and "Yours until" in out)
+finally:
+    for state in ("state", "camera"):
+        with open(os.path.join(tmp, state, "state.json")) as f:
+            os.kill(json.load(f)["watch"]["pid"], 15)
 finish()

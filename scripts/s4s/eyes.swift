@@ -2,10 +2,56 @@
 //
 // Prints one word a line: `act` for typing, clicking or scrolling, `move` for the pointer, `locked` or `open`
 // for the screen, and `blind` when macOS will not let it listen. It never reads which key was pressed.
+//
+// `look` instead takes one picture, says `face` or `nobody`, and keeps nothing. s4s runs it only when the owner has
+// switched the camera on. `look ask` is that switch: it may put up macOS's own question.
+import AVFoundation
 import CoreGraphics
 import Foundation
+import Vision
 
 setvbuf(stdout, nil, _IOLBF, 0)
+
+// ── one look ──
+
+final class Look: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
+    let session = AVCaptureSession()
+    var frames = 0
+
+    /// The first frames are dark while the camera settles, so a later one is looked at.
+    func captureOutput(_ output: AVCaptureOutput, didOutput buffer: CMSampleBuffer, from connection: AVCaptureConnection) {
+        frames += 1
+        guard frames == 12, let pixels = CMSampleBufferGetImageBuffer(buffer) else { return }
+        let faces = VNDetectFaceRectanglesRequest()
+        try? VNImageRequestHandler(cvPixelBuffer: pixels).perform([faces])
+        print(faces.results?.isEmpty == false ? "face" : "nobody")
+        exit(0)
+    }
+
+    func start() {
+        let found = AVCaptureDevice.DiscoverySession(deviceTypes: [.external, .builtInWideAngleCamera], mediaType: .video, position: .unspecified).devices
+        guard let camera = found.first(where: { !$0.isSuspended }), let input = try? AVCaptureDeviceInput(device: camera), session.canAddInput(input) else { print("no camera"); exit(1) }
+        let output = AVCaptureVideoDataOutput()
+        output.setSampleBufferDelegate(self, queue: DispatchQueue(label: "look"))
+        session.addInput(input)
+        session.addOutput(output)
+        session.startRunning()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 6) { print("no picture"); exit(1) }
+    }
+}
+
+if CommandLine.arguments.dropFirst().first == "look" {
+    let one = Look()
+    switch AVCaptureDevice.authorizationStatus(for: .video) {
+    case .authorized: one.start()
+    case .notDetermined where CommandLine.arguments.contains("ask"):
+        AVCaptureDevice.requestAccess(for: .video) { yes in DispatchQueue.main.async { if yes { one.start() } else { print("refused"); exit(1) } } }
+    default: print("not allowed"); exit(1)
+    }
+    RunLoop.main.run()
+}
+
+// ── who touches the Mac ──
 
 var last: [String: Double] = [:]
 /// At most four lines a second for each word, so a fast typist costs nothing.
