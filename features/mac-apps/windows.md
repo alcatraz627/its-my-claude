@@ -39,7 +39,7 @@ Rules, each with its check:
 | A floating window with no title bar (a desk window) resizes by `ResizeEdge`, never by `.resizable` alone | Move the pointer to an edge on the real screen: the edge glows before the press |
 | Settings offers appearance (System, Light, Dark) and size at the foot of its sidebar, an About page, a live header card and previews: `settings.md` | Flip each and screenshot |
 
-Two click faults that no picture shows:
+Three click faults that no picture shows:
 
 - A click on the app's own menu bar icon also reaches a global mouse monitor on newer systems.
   A panel that closes on outside clicks then closes on the press and opens again on the release.
@@ -47,6 +47,10 @@ Two click faults that no picture shows:
   `Shell/PanelController.swift`, `pointerIsOnIcon`).
 - A tap gesture can miss the first click after the panel opens. Put
   `.allowsWindowActivationEvents(true)` on the panel's root view (macOS 15 and later).
+- With a second window open for typing, the panel no longer has the keyboard, and macOS spends
+  the next press on giving it back. Override `sendEvent` in every window that holds buttons and
+  call `makeKey()` before a left press when `!isKeyWindow` (switchboard-mac
+  `Sources/AnchoredPanel.swift`, `takeKeyboard`).
 
 ### The resize edge
 
@@ -66,6 +70,8 @@ let window = NSPanel(contentRect: ResizeEdge.windowFrame(for: cardFrame), styleM
 window.contentView = edge                            // borderless, without .resizable
 ```
 
+- The window's own shadow goes while the glow shows, or macOS outlines the glow in black.
+  `ResizeEdge` does this by itself, for a window that has a shadow.
 - The window is 10 pt larger than the card on every side. Save, place and compare
   `contentFrame(for:)`, never `window.frame`, or each launch grows the window.
 - The clear margin takes presses only because `ignoresMouseEvents` is set to `false`
