@@ -79,9 +79,9 @@ Run these in the real app, in this order. Each takes a few seconds.
 
 | App | Still to change |
 |---|---|
-| Frontdesk | Marking a card done has no Undo; whether Chrome passes ⌘, to the page is untested |
+| Frontdesk | Whether Chrome passes ⌘, to the page is untested |
 | Switchboard | Results on the open tab stay above an exact name found elsewhere. The four checks above are still to be pressed by hand |
+| i-dream | Settings is a page in the dashboard, not a window of its own. The four checks pass with real key presses in a headless browser, and are still to be pressed in the app itself |
 | sys-monitor | Matches in 1.6.2. Every key was driven through the live panel out of sight, and is still to be pressed on a real keyboard |
-| bfb | Esc in the listing filter and in find on a page clears and leaves in one press; the best match is not shown as selected in the filter or the search window; tips do not open on keyboard focus; ⌘/ is free |
 
-Remove a row when its app matches. Sources: each app's own key table (Frontdesk `web/app.js` `KEYS`, bfb `src/keymap.ts`, Switchboard `Sources/Actions.swift` `KeyTable`, sys-monitor `Shell/PanelKeys.swift`).
+Remove a row when its app matches. Sources: each app's own key table (Frontdesk `web/app.js` `KEYS`, bfb `src/keymap.ts`, Switchboard `Sources/Actions.swift` `KeyTable`, sys-monitor `Shell/PanelKeys.swift`, i-dream `tools/widget2/web/engine/keys.js` and `Sources/App.swift`).
