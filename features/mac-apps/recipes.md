@@ -58,18 +58,22 @@ Check: read every state's icon in `--snapshot`.
 ## R3. Hover card on the status item
 
 Add an `NSTrackingArea` to `statusItem.button` and implement the two callbacks
-on the owner (a plain `NSObject` controller works, and the callbacks must be
-exposed to Objective-C). audio-doctor, ntfsutil and switchboard-mac do this.
+on the owner. A plain `NSObject` controller works only with the selector names
+spelled out: macOS calls `mouseEntered:`, and a bare `@objc` on
+`mouseEntered(with:)` exports `mouseEnteredWith:`. That compiles, then every
+hover throws an error AppKit swallows, and the card never opens (i-dream,
+Switchboard and Audio Doctor all had it, 2026-12-22). A subclass of
+`NSResponder` that overrides the method needs nothing extra.
 
 ```swift
 button.addTrackingArea(NSTrackingArea(rect: .zero,
     options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self, userInfo: nil))
 
-@objc func mouseEntered(with e: NSEvent) { /* open the card after the delay */ }
-@objc func mouseExited(with e: NSEvent) { /* start the linger timer */ }
+@objc(mouseEntered:) func mouseEntered(with e: NSEvent) { /* open the card after the delay */ }
+@objc(mouseExited:) func mouseExited(with e: NSEvent) { /* start the linger timer */ }
 ```
 
-Switchboard declares both the same way (`Sources/Hover.swift:175`).
+i-dream declares both this way (`tools/widget2/Sources/App.swift`).
 
 - A second tracking area on the card keeps it open while the pointer is on it;
   close after a short linger so crossing the gap does not close it. Audio
@@ -78,7 +82,9 @@ Switchboard declares both the same way (`Sources/Hover.swift:175`).
 - Use `NSVisualEffectView` with `.toolTip` material (`design.md`), and guard on
   "menu not open" so hover and click do not fight.
 
-Check: rest on the icon on the real screen; move onto the card; it stays.
+Check: rest on the icon on the real screen; move onto the card; it stays. Then
+this prints nothing for your app:
+`/usr/bin/log show --last 5m --predicate 'eventMessage CONTAINS "_dispatchMouseEntered"'`
 
 ## R4. View-based menu items do not send their action on a click
 
