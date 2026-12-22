@@ -12,7 +12,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { execFileSync } from "node:child_process";
 
-const POST_ROUTES = ["/api/dp-submit/", "/api/dp-seen/", "/api/dp-compose/", "/api/dp-parse/", "/api/dp-captures/"];
+const POST_ROUTES = ["/api/dp-submit/", "/api/dp-seen/", "/api/dp-compose/", "/api/dp-parse/", "/api/dp-captures/", "/api/dp-hear/"];
 
 function tailnetIp(): { ip: string | null; why: string } {
   for (const bin of ["/opt/homebrew/bin/tailscale", "/usr/local/bin/tailscale",

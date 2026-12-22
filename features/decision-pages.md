@@ -195,6 +195,7 @@ bfb draws the boxes and owns the store; its reference is "Recordings and files" 
 | Read what was given | `<page>/captures/index.json`: `takes` (id, n, file, kind, mime, seconds, line, prompt), `texts` by box id |
 | The files | `<page>/captures/<id>/<n>.<ext>`, served at `/dp/<slug>/captures/<id>/<n>.<ext>` |
 | Over http | `POST /api/dp-captures/<slug>` with `{"do": "list\|add\|drop\|text", "id", …}` runs bfb's `native/dp_captures.py`; same-origin pages only, 45 MB a file, never logged |
+| Speak | `POST /api/dp-hear/<slug>` runs bfb's `native/hear.py`, which turns speech into words on this Mac. Same rules as above; it writes nothing in the page's folder |
 | In the answer | filled boxes only, after the section lines. An empty box is nothing given, never agreement |
 | Private | a person's voice. The folder ignores itself in git; never copy a take into a report or send it to an outside model without the owner's word |
 

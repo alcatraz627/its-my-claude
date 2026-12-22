@@ -43,6 +43,7 @@ eq "tailnet: POST from the page's own origin works" "$(code -X POST -H "Origin: 
 eq "tailnet: compose from the page's own origin works" "$(code -X POST -H "Origin: $T" -H 'content-type: application/json' -d '{}' "$T/api/dp-compose/$SLUG")" 200
 
 eq "tailnet: a box can be read from the page's own origin" "$(code -X POST -H "Origin: $T" -d '{"do":"list"}' "$T/api/dp-captures/$SLUG")" 200
+eq "tailnet: the listener is reachable from the page's own origin" "$(code -X POST -H "Origin: $T" -d '[]' "$T/api/dp-hear/$SLUG")" 400
 eq "tailnet: a box is closed to a foreign Origin" "$(code -X POST -H 'Origin: http://evil.example' -d '{"do":"list"}' "$T/api/dp-captures/$SLUG")" 403
 
 eq "loopback: / opens on the Waiting view"         "$(code "$L/?view=waiting")" 200

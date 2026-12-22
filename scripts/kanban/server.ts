@@ -46,8 +46,12 @@ const classicPage = () => new Response(fs.readFileSync(path.join(HERE, "decision
 // the classic decision.html stays reachable at ?view=classic, and ?view=bfb
 // still works for links handed out before the cutover. bfb owns these files.
 const BFB_DP_WEB = path.join(os.homedir(), "Code/better-file-browser/assets/dp-web");
-// What a person records or attaches on a decision page is read and written by bfb's own script.
-const BFB_CAPTURES = process.env.BFB_CAPTURES ?? path.join(os.homedir(), "Code/better-file-browser/native/dp_captures.py");
+// What a person records, attaches or says on a decision page is handled by bfb's own scripts.
+const BFB_NATIVE = path.join(os.homedir(), "Code/better-file-browser/native");
+const BFB_SCRIPTS = [
+  { route: "/api/dp-captures/", file: process.env.BFB_CAPTURES ?? path.join(BFB_NATIVE, "dp_captures.py"), inPage: true },
+  { route: "/api/dp-hear/", file: process.env.BFB_HEAR ?? path.join(BFB_NATIVE, "hear.py"), inPage: false },
+];
 const CAPTURE_BODY_MOST = 62 * 1024 * 1024; // a 45 MB file, a third larger as base64
 const CAPTURE_TYPES: Record<string, string> = {
   ".webm": "audio/webm", ".m4a": "audio/mp4", ".mp4": "audio/mp4", ".ogg": "audio/ogg", ".mp3": "audio/mpeg", ".wav": "audio/wav",
@@ -1557,26 +1561,27 @@ const server = Bun.serve({
       return json({ state: dpParse(body.answer, cfg) });
     }
 
-    // Recordings, files and typed words for a page's boxes. The body is a person's
-    // voice: it goes to the script and is never logged. The folder is chosen here,
-    // whatever the request says.
-    if (req.method === "POST" && p.startsWith("/api/dp-captures/")) {
+    // Recordings, files and typed words for a page's boxes, and speech into words.
+    // The body is a person's voice: it goes to bfb's script and is never logged. Where
+    // a box is kept is chosen here, whatever the request says.
+    const script = req.method === "POST" ? BFB_SCRIPTS.find((x) => p.startsWith(x.route)) : undefined;
+    if (script) {
       if (!ownHost(req) || req.headers.get("origin") !== `http://${req.headers.get("host")}`)
-        return json({ code: "refused", message: "only a page served here can add to its boxes" }, 403);
-      const dir = dpDirOf(decodeURIComponent(p.slice("/api/dp-captures/".length)).replace(/\/+$/, ""));
+        return json({ code: "refused", message: "only a page served here can use this" }, 403);
+      const dir = dpDirOf(decodeURIComponent(p.slice(script.route.length)).replace(/\/+$/, ""));
       if (!dir) return json({ error: "unknown slug" }, 404);
       const raw = await req.text();
       if (raw.length > CAPTURE_BODY_MOST) return json({ code: "notes_too_big", message: "over 45 MB" }, 413);
       let ask: any = null;
       try { ask = JSON.parse(raw); } catch {}
       if (!ask || typeof ask !== "object" || Array.isArray(ask)) return json({ code: "notes_bad_args", message: "send a JSON request" }, 400);
-      const run = Bun.spawn(["python3", BFB_CAPTURES],
-        { stdin: new Blob([JSON.stringify({ ...ask, root: dir })]), stdout: "pipe", stderr: "ignore" });
+      const run = Bun.spawn(["python3", script.file],
+        { stdin: new Blob([script.inPage ? JSON.stringify({ ...ask, root: dir }) : raw]), stdout: "pipe", stderr: "ignore" });
       const said = await new Response(run.stdout).text();
       const code = await run.exited;
       let out: any = null;
       try { out = JSON.parse(said); } catch {}
-      if (!out) return json({ code: "dp_failed", message: "the recorder script did not answer" }, 500);
+      if (!out) return json({ code: "dp_failed", message: "bfb's script did not answer" }, 500);
       return json(out, code ? 400 : 200);
     }
 
