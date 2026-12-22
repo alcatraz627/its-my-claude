@@ -7,6 +7,7 @@ import importlib.machinery
 import importlib.util
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -32,8 +33,8 @@ def refused(do):
     return ""
 
 
-CLASH = {("screen", "still"), ("apps", "screen"), ("heavy", "heavy,emulator"), ("sound,screen", "sound")}
-APART = {("screen", "emulator"), ("screen", "heavy"), ("screen", "sound"), ("unlocked", "unlocked"), ("whole,heavy", "whole,screen")}
+CLASH = {("screen", "still"), ("apps", "screen"), ("heavy", "heavy,emulator"), ("mic,screen", "mic"), ("mic", "speaker"), ("webcam", "webcam")}
+APART = {("screen", "emulator"), ("screen", "heavy"), ("screen", "mic,speaker"), ("mic", "webcam"), ("speaker", "webcam"), ("unlocked", "unlocked"), ("whole,heavy", "whole,screen")}
 
 
 def person(here=False, last=T - 9999):
@@ -143,7 +144,7 @@ expect("a turn is thirty minutes at most", "at most" in refused(lambda: s.ask(de
 
 # What a turn needs.
 both = lambda pair: [x.split(",") for x in pair]  # noqa: E731
-expect("needs that share the desk, the sound, the emulator or the load clash, either way round",
+expect("needs that share the desk, the sound, the webcam, the emulator or the load clash, either way round",
        all(s.clash(*both(p)) and s.clash(*both(p[::-1])) for p in CLASH))
 expect("and the others do not", not any(s.clash(*both(p)) for p in APART))
 state = desk("lm", "clanky", "dream", needs={"clanky": "heavy"})
@@ -174,6 +175,16 @@ old = {**s.fresh(), "slot": None, "offer": None, "queue": [{"who": "lm", "pid": 
 expect("a place in the queue of the first version is kept", who(run(s.moved(old), T)) == ["lm"])
 mixed = {**held(), "slot": None, "offer": None}
 expect("and an agent still running it cannot wipe a turn", s.moved(mixed)["slots"][0]["who"] == "lm")
+state = desk("lm", "dream", "sm", needs={"lm": "mic", "dream": "webcam", "sm": "screen"})
+expect("an agent can hold only the microphone while others hold the webcam and the screen", who(run(state, T)) == ["lm", "dream", "sm"])
+for one in ("mic", "speaker", "webcam"):
+    state = desk("lm", here=True, needs={"lm": one})
+    expect(f"the {one} waits for the owner to leave", run(state, T) == [])
+state = desk("lm", needs={"lm": "devices,mic"})
+expect("one word asks for all of them", state["queue"][0]["needs"] == ["mic", "speaker", "webcam"])
+older = {**desk("lm"), "slots": [{"who": "sm", "needs": ["sound"]}]}
+expect("a turn asked for as sound before they were split still holds both", s.moved(older)["slots"][0]["needs"] == ["mic", "speaker"])
+
 # Lines as this Mac printed them on 22 December.
 MIC = """   pid 538(coreaudiod): [0x0004b06e00018048] 00:02:18 PreventUserIdleSystemSleep named: "com.apple.audio.BuiltInMicrophoneDevice.context.preventuseridlesleep"
 \tCreated for PID: %d.
@@ -184,6 +195,12 @@ AWAKE = """   pid 31200(Switchboard): [0x0004a0e700059717] 01:08:33 PreventUserI
 \tDetails: caffeinate asserting on behalf of Process ID 5527
 """
 expect("an app with the microphone open is named", "ython is using the microphone" in (s.watching(AWAKE + MIC % os.getpid()) or ""))
+os.makedirs(os.path.join(tmp := tempfile.mkdtemp(), "Sound.appex"))
+os.symlink("/bin/sleep", os.path.join(tmp, "Sound.appex", "Sound"))
+meter = subprocess.Popen([os.path.join(tmp, "Sound.appex", "Sound"), "30"])
+expect("the level meter of an open Sound settings page is nobody", s.watching(MIC % meter.pid) is None)
+expect("and does not hide an app that listens at the same time", "ython is using" in (s.watching(MIC % meter.pid + MIC % os.getpid()) or ""))
+meter.kill()
 expect("a call that keeps the screen on is named, and the keep-awake tools are not", s.watching(AWAKE) is None
        and s.watching(AWAKE + AWAKE.replace("Switchboard", "zoom.us")) == "zoom.us keeps the screen on")
 
@@ -201,10 +218,13 @@ for name in ("eyes", "claude-ipc", "ioreg", "pmset"):
     os.chmod(os.path.join(tmp, name), 0o755)
 
 
+shutil.copy(os.path.join(HERE, "s4s"), tmp)
+
+
 def cli(who, *words, state="state"):
     env = {**os.environ, "S4S_STATE": os.path.join(tmp, state), "S4S_EYES": os.path.join(tmp, "eyes"),
            "PATH": tmp + ":" + os.environ["PATH"], "CLAUDE_CODE_SESSION_ID": {"one": "s1", "two": "s2"}[who]}
-    p = subprocess.run([sys.executable, os.path.join(HERE, "s4s"), *words], capture_output=True, text=True, env=env, timeout=30)
+    p = subprocess.run([sys.executable, os.path.join(tmp, "s4s"), *words], capture_output=True, text=True, env=env, timeout=30)
     return p.returncode, p.stdout + p.stderr
 
 
@@ -232,6 +252,14 @@ try:
         os.kill(json.load(f)["watch"]["pid"], 9)
     code, out = cli("one", "ask", "--for", "5m", "--needs", "heavy", "--why", "x")
     expect("a watcher that died is replaced by the next to ask, at once", code == 0 and "Yours until" in out)
+    cli("one", "release")
+    with open(os.path.join(tmp, "state", "state.json")) as f:
+        pid = json.load(f)["watch"]["pid"]
+    children = lambda: subprocess.run(["pgrep", "-P", str(pid), "-f", "eyes"], capture_output=True, text=True).stdout  # noqa: E731
+    before = children()
+    os.utime(os.path.join(tmp, "s4s"), (1, 1))
+    time.sleep(4)
+    expect("a new version takes over by itself once nobody holds a turn", before and children() and children() != before)
     # Another desk, with the camera on: idle for long enough, but somebody is sitting there reading.
     os.makedirs(os.path.join(tmp, "camera"))
     for path in ("camera/camera-on", "face"):

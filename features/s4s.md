@@ -1,5 +1,5 @@
 ---
-brief: s4s (screen share slots) lets agents take turns with this Mac's screen, sound, Android emulator and heavy load, the first two while the owner is away, without asking them each time. Read before any real click, key or focus change, and before a long heavy run.
+brief: s4s (screen share slots) lets agents take turns with this Mac's screen, microphone, speakers, webcam, Android emulator and heavy load, without asking the owner each time. Read before any real click, key or focus change, any recording or playback, and any long heavy run.
 reader: agent
 triggers:
   - tool:s4s
@@ -22,6 +22,7 @@ A turn names what it needs and when it ends. Turns that clash never run together
 ```bash
 s4s ask --for 10m --why "menu hover test"   # yours at once, or your place in the queue
 s4s wait                                    # queued: run it in the background; it ends when the turn is yours
+s4s ask --for 3m --needs mic --why "record a test phrase"      # only what you need, not the screen
 s4s ask --for 8m --needs heavy --why "full test run"
 s4s holds                                   # before EVERY click, key or focus change; exit 1 = stop
 s4s release                                 # done early
@@ -36,11 +37,17 @@ s4s release                                 # done early
 | `screen` | Mouse, keyboard, what is in front | `screen`, `still`, `apps` | Owner away, screen unlocked |
 | `still` | The desktop left alone by everyone else | `screen`, `still`, `apps` | Owner away |
 | `apps` | Opening or restarting an app | `screen`, `still`, `apps` | Owner away |
-| `sound` | Microphone or speakers | `sound` | Owner away |
+| `mic` | Recording, with nobody else making sound | `mic`, `speaker` | Owner away |
+| `speaker` | Playing sound out loud | `speaker`, `mic` | Owner away |
+| `webcam` | The camera | `webcam` | Owner away |
 | `emulator` | The Android emulator, one at a time | `emulator` | |
 | `heavy` | Most of the memory or processor: builds, full suites, large models, or a measurement that needs the Mac quiet | `heavy` | |
 | `unlocked` | An unlocked screen, touching nothing | | Screen unlocked |
 | `whole` | A step that must not be cut in half, such as an install | | |
+
+`sound` is short for `mic,speaker`, and `devices` for `mic,speaker,webcam`. Ask for the fewest that do the job: a turn on the microphone alone runs beside somebody else's turn on the screen.
+
+A turn does not give macOS's own permission for the microphone or camera. If a question for that comes up, only the owner can answer it: release the turn and ask them. When a turn on a device ends, stop the recording or the sound at once, since an open microphone reads as the owner being here.
 
 An agent that could run but for somebody else keeps its place against those behind it.
 
@@ -76,7 +83,7 @@ An agent's own clicks are told from the owner's by the program number macOS puts
 
 ## How it runs
 
-`scripts/s4s/s4s` holds the rules; `scripts/s4s/eyes.swift` reports input. The first `ask` starts one watcher, which ends 10 minutes after nobody holds or waits. There is no login item. It listens with the leave of the terminal that asked (Input Monitoring), so an agent whose terminal lacks it is refused. If the watcher stops, `holds` says no.
+`scripts/s4s/s4s` holds the rules; `scripts/s4s/eyes.swift` reports input. The first `ask` starts one watcher, which ends 10 minutes after nobody holds or waits. There is no login item. It listens with the leave of the terminal that asked (Input Monitoring), so an agent whose terminal lacks it is refused. If the watcher stops, `holds` says no. After a change to `s4s` the watcher restarts itself on the new version once nobody holds a turn.
 
 Tests: `python3 ~/.claude/scripts/s4s/s4s.test.py`
 

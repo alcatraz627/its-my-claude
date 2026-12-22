@@ -34,6 +34,7 @@ SNOOZE_MAX = 300
 SLOT_MAX = 1800
 LINGER = 600         # how long the watcher stays with nobody waiting
 STALE = 15           # a watcher that has not written for this long is taken for dead
+METER = "/Sound.appex/"     # the level meter of System Settings, Sound, which runs for as long as that page is open
 KEEP_ON = {"caffeinate", "Switchboard", "powerd", "WindowServer", "coreaudiod"}  # these keep the screen on with nobody watching it
 
 
@@ -41,14 +42,18 @@ NEEDS = {
     "screen": "the mouse, the keyboard and what is in front",
     "still": "the desktop left alone by everyone else",
     "apps": "opens or restarts an app",
-    "sound": "the microphone or the speakers",
+    "mic": "the microphone, with nobody else making sound",
+    "speaker": "the speakers",
+    "webcam": "the camera",
     "unlocked": "the screen unlocked",
     "emulator": "the Android emulator",
     "heavy": "most of the memory or the processor",
     "whole": "a step that must not be cut in half",
 }
 DESK = {"screen", "still", "apps"}       # any two of these disturb each other
-HANDS_OFF = DESK | {"sound"}             # only while the owner is away
+SOUND = {"mic", "speaker"}               # what one plays, another's microphone records
+HANDS_OFF = DESK | SOUND | {"webcam"}    # only while the owner is away
+SEVERAL = {"sound": ["mic", "speaker"], "devices": ["mic", "speaker", "webcam"]}
 OPEN_SCREEN = {"screen", "unlocked"}     # no use behind the lock
 CLOSING = 120                            # a holder with a step that must not be cut keeps others out this long
 
@@ -107,7 +112,12 @@ def clash(one, other):
     """What two turns would fight over. Empty when they can run side by side."""
     one, other = set(one), set(other)
     both = (one & other) - {"unlocked", "whole"}
-    return both | (one & DESK if other & DESK else set())
+    return both.union(*(one & group for group in (DESK, SOUND) if other & group))
+
+
+def spelled(needs):
+    """The needs one by one, with a word for several of them written out."""
+    return list(dict.fromkeys(n for need in needs for n in SEVERAL.get(need, [need])))
 
 
 def shut(owner, needs):
@@ -217,9 +227,10 @@ def ask(state, me, pid, secs, why, t, sid=None, needs=("screen",)):
         raise Refused(f"You already have a turn until {clock(find(state, me, 'slots')['end'])}. Release it first.")
     if not 0 < secs <= SLOT_MAX:
         raise Refused(f"A turn is at most {span(SLOT_MAX)}. Split the work.")
+    needs = spelled(needs)
     unknown = [n for n in needs if n not in NEEDS]
     if unknown or not set(needs) - {"whole"}:
-        raise Refused(f"{', '.join(unknown) or 'whole alone'} is not a need. Known: {', '.join(NEEDS)}")
+        raise Refused(f"{', '.join(unknown) or 'whole alone'} is not a need. Known: {', '.join([*NEEDS, *SEVERAL])}")
     entry = find(state, me)
     if entry:
         entry.update(secs=secs, why=why, pid=pid, sid=sid, needs=list(needs))
@@ -286,6 +297,8 @@ def moved(state):
         state["ended"] = {who: x for who, x in state["ended"].items() if isinstance(x, dict)}
         for e in state["slots"] + state["queue"]:
             e.setdefault("needs", ["screen"])
+    for e in state["slots"] + state["queue"] + state["closing"]:
+        e["needs"] = spelled(e["needs"])
     return state
 
 
@@ -347,7 +360,10 @@ def watching(listing=None):
             continue
         if "audio-in" in one and "BlackHole" not in one:
             pid = re.search(r"Created for PID: (\d+)", one)
-            name = pid and os.path.basename(subprocess.run(["ps", "-o", "comm=", "-p", pid.group(1)], capture_output=True, text=True).stdout.strip())
+            path = subprocess.run(["ps", "-o", "comm=", "-p", pid.group(1)], capture_output=True, text=True).stdout.strip() if pid else ""
+            if METER in path:
+                continue
+            name = os.path.basename(path)
             return f"{name or 'an app'} is using the microphone"
         if m.group(2) == "PreventUserIdleDisplaySleep" and m.group(1) not in KEEP_ON:
             return f"{m.group(1)} keeps the screen on"
@@ -380,7 +396,11 @@ def tell(who, text):
 
 
 def watch():
-    """Runs until nobody has held or waited for ten minutes. Started by the first agent that asks."""
+    """Runs until nobody has held or waited for ten minutes. Started by the first agent that asks.
+
+    Returns True when s4s itself has changed and nobody holds a turn, so the new version can take over.
+    """
+    version = os.path.getmtime(os.path.realpath(__file__))
     os.makedirs(STATE_DIR, exist_ok=True)
     only = open(os.path.join(STATE_DIR, "watch.lock"), "w")
     try:
@@ -433,6 +453,8 @@ def watch():
                 kept = keep
             if t - wanted > LINGER:
                 return
+            if not state["slots"] and os.path.getmtime(os.path.realpath(__file__)) != version:
+                return True
             if words:
                 time.sleep(0.2)
     finally:
@@ -552,16 +574,18 @@ VERBS
 
 NEEDS (screen when none is given; two turns that clash never run together)
   screen still apps      the desk: any two of these clash
-  sound emulator heavy   each clashes with itself
+  mic speaker            clash with each other too: one would record the other
+  webcam emulator heavy  each clashes with itself
   unlocked               waits while the screen is locked
   whole                  a step that must not be cut: 2m to finish it
+  sound, devices         short for mic,speaker and mic,speaker,webcam
 
 OPTIONS
   --as NAME         your claude-ipc name, when s4s cannot tell
   --json            with status
 
 RULES
-  Away: no input for 5m, and no call or film. Only the desk and sound need it.
+  Away: no input for 5m, and no call or film. Desk, sound and webcam wait for it.
   Back: typing, clicking or scrolling for over 5s. A nudged mouse is not back.
 """
 EXAMPLES = """s4s examples
@@ -576,7 +600,9 @@ A whole turn
 Beside other work
   s4s ask --for 8m --needs heavy --why "full test run"
   s4s ask --for 20m --needs emulator,heavy --why "csync on Android"
-  s4s ask --for 10m --needs screen,sound,whole --why "install, then dictate"
+  s4s ask --for 3m --needs mic --why "record a test phrase"
+  s4s ask --for 5m --needs devices --why "video call test page"
+  s4s ask --for 10m --needs screen,mic,whole --why "install, then dictate"
 
 Not a good time
   s4s snooze 3m
@@ -605,7 +631,8 @@ def main(argv):
     elif verb == "examples":
         print(EXAMPLES, end="")
     elif verb == "--__watch":
-        watch()
+        if watch():
+            os.execv(sys.executable, [sys.executable, os.path.realpath(__file__), "--__watch"])
     elif verb == "status":
         state = load()
         print(json.dumps(state)) if options.get("json") else show(state, t)
