@@ -5,15 +5,14 @@ triggers:
   - topic:macos-menubar
   - topic:macos-process-sampling
   - tool:claude-instances
-  - phrase:"widgetkit"
-  - phrase:"desktop widget"
   - phrase:"hover popover"
 related:
   - features/mac-apps/README.md
   - features/mac-apps/perf.md
+  - features/mac-apps/widgets.md
 tier: 3
 category: features
-updated: 2026-12-11
+updated: 2026-12-22
 stale_after_days: 180
 ---
 
@@ -122,34 +121,9 @@ Code: sys-monitor `Sampling/RestrictedProcessReader.swift`; evidence in
 
 ## R6. A WidgetKit widget without Xcode
 
-The command line tools include the WidgetKit SDK. Working recipe:
-`~/Code/Claude/sys-monitor/Widget/build-widget.sh`
-
-- Compile with `swiftc -parse-as-library -application-extension`, link with
-  `-Xlinker -e -Xlinker _NSExtensionMain`.
-- The bundle is `App.app/Contents/PlugIns/Name.appex`. Its Info.plist needs
-  `CFBundlePackageType` `XPC!` and `NSExtensionPointIdentifier`
-  `com.apple.widgetkit-extension`.
-- The extension must be sandboxed. Sign it with its entitlements first, then
-  the app that contains it.
-- Put it in the installed copy only; two bundles with the same widget both
-  register.
-- Compile the app's sampler sources into the extension so both share one
-  formula.
-- macOS refreshes a widget every few minutes at best; show only figures that
-  stay true that long.
-- A sandboxed widget cannot list processes. Figures derived from processes
-  (a "top process" row) have to come from the app, which writes them where the
-  extension reads them.
-
-Check: `pluginkit -m -v -i <extension bundle id>`. Registration does not prove
-the widget appears: gallery visibility is a separate check, open the widget
-gallery on the real screen and look for it. Open as of 2026-11-12: with an
-ad-hoc signature `chronod` registers the extension, then logs "purging instead
-because we shouldn't cache it", and whether the widget still shows in the
-gallery was not confirmed (UNCONFIRMED). Read
-`/usr/bin/log show --last 3m --predicate 'process == "chronod"'` after an
-install before believing a widget shipped.
+The command line tools are enough, with an ad-hoc signature. The whole method,
+the budget, the signing trap and the proof steps are in
+`features/mac-apps/widgets.md`
 
 ## R7. A helper binary the kernel refuses
 

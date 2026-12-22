@@ -46,7 +46,7 @@ quarantine cleared once.
   of a core to 0.4% (`features/mac-apps/perf.md`).
 - **Reading other processes without entitlements.**
   `Sampling/RestrictedProcessReader.swift` reads `ps` and `top`.
-- **A WidgetKit widget built without Xcode.** `Widget/`, see `features/mac-apps/recipes.md` R6.
+- **A WidgetKit widget built without Xcode.** `Widget/`, see `features/mac-apps/widgets.md`
 
 ## Read first
 

@@ -12,11 +12,12 @@ triggers:
   - phrase:"mac app"
 related:
   - features/mac-apps/verify.md
+  - features/mac-apps/widgets.md
   - conventions/visual-design.md
   - conventions/ui-variant-ideation.md
 tier: 2
 category: features
-updated: 2026-12-11
+updated: 2026-12-22
 stale_after_days: 120
 ---
 
@@ -54,6 +55,7 @@ each row a quote or a NOT OPENED line.
 | Words on screen, tooltips, waits, errors | `copy.md` |
 | CPU, wakeups, memory | `perf.md` |
 | An audit or review | `verify.md` (the floor checklist), plus every file its rows link |
+| A desktop widget | `widgets.md`, `design.md`, `perf.md` |
 | A specific AppKit problem | `recipes.md` |
 
 The files:
@@ -71,7 +73,8 @@ The files:
 | `viz.md` | Graphs, charts, sparklines, cluster maps |
 | `copy.md` | State lines, tooltips, errors, the loading ladder |
 | `verify.md` | Headless against live, the floor checklist, tests, the read-receipt check |
-| `recipes.md` | Numbered AppKit recipes: badge, hover card, menu rows, process reading, WidgetKit |
+| `widgets.md` | Desktop widgets: cost, feeding, signing, drawing, proof, and the next ones to build |
+| `recipes.md` | Numbered AppKit recipes: badge, hover card, menu rows, process reading |
 
 ## The floor, not the ceiling
 

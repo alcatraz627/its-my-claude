@@ -77,6 +77,7 @@
 | `features/notices.md` | The owner's messages to every agent: saved ones each session hears once until they end, one-offs for sessions running now | `topic:owner-message`, `tool:notices.py`, `phrase:"[owner message]"` |
 | `features/leftovers.md` | Big or temporary things an agent made, each with a date and a project; past the date a session there is asked to check it | `topic:leftovers`, `tool:leftovers.py`, `phrase:"[leftover]"` |
 | `features/mac-apps/README.md` | Mac menu bar app guide set: start here. Index of setup, kit (ClaudeMacKit, being built), windows, design, keyboard, motion, flair, perf, viz, copy, verify and recipes; per-app intent; the read-receipt rule | `topic:macos-menubar`, `topic:appkit`, `topic:swift-app`, `tool:claude-instances` |
+| `features/mac-apps/widgets.md` | Desktop widgets (WidgetKit) without Xcode: cost, feeding, signing, drawing, proof, and the next ones to build | `topic:macos-widgets`, `phrase:"desktop widget"` |
 | `features/macos-menubar-widget.md` | Moved: stub mapping the old section numbers to `features/mac-apps/` | `topic:macos-menubar` |
 | `features/mac-app-ntfsutil.md` | NTFSUtil: NTFS read-write mounting app and CLI; anchored translucent panel, root helper | `tool:ntfsutil` |
 | `features/mac-app-audio-doctor.md` | Audio Doctor: keeps sound on preferred devices; AnchoredPanel, hover card, Theme | `tool:audio-doctor` |
