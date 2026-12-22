@@ -274,4 +274,39 @@ with tempfile.TemporaryDirectory() as d:
     expect("the reaper drops the dead wrap record and keeps the live one", sorted(os.listdir(reaper.WRAPS)) == ["%d.json" % os.getpid()])
 reaper.SCREENS, reaper.WRAPS, reaper.SESSIONS = keep
 
+# daemon: macOS may take 30 s to start the new one, and a restart must neither call that dead nor report the old one
+import contextlib, io  # noqa: E402
+calls, ticks = [], []
+
+
+def fake_launchctl(*args):
+    calls.append(args[0])
+    return subprocess.CompletedProcess(args, 0, "", "")
+
+
+def fake_state():
+    """The old daemon (pid 1) until launchd is asked for a restart, then nothing for a while, then pid 2."""
+    if not calls:
+        return {"state": {"pid": 1}, "alive": True, "fresh": True}
+    ticks.append(1)
+    return {"state": {"pid": 1 if len(ticks) < 4 else 2}, "alive": len(ticks) == 1 or len(ticks) >= 4, "fresh": True}
+
+
+def daemon(sub):
+    said = io.StringIO()
+    with contextlib.redirect_stdout(said):
+        zrecover.cmd_daemon([sub])
+    return said.getvalue()
+
+
+held = (zrecover.launchctl, zrecover.daemon_state)
+zrecover.launchctl, zrecover.daemon_state = fake_launchctl, fake_state
+expect("daemon restart waits for the new daemon and names it", "restarted, pid 2" in daemon("restart") and len(ticks) == 4)
+calls.clear()
+expect("daemon start leaves a running daemon alone", "already running, pid 1" in daemon("start") and calls == [])
+zrecover.daemon_state = lambda: {"state": None, "alive": False, "fresh": False}
+said = daemon("status")
+expect("a loaded daemon between starts reads as starting, not dead", "starting" in said and "no live daemon" not in said)
+zrecover.launchctl, zrecover.daemon_state = held
+
 finish()

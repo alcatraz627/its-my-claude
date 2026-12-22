@@ -1000,11 +1000,34 @@ def target():
     return f"gui/{os.getuid()}/{LABEL}"
 
 
+def is_loaded():
+    return launchctl("print", target()).returncode == 0
+
+
+# macOS leaves up to 30 s between two starts of the same agent, so a restart is not over when the old one is gone.
+START_WAIT_S = 45
+
+
+def wait_for_daemon(old_pid=None):
+    """Wait until a daemon other than `old_pid` is running, and say which. Exits 1 if none comes."""
+    end = time.time() + START_WAIT_S
+    told = False
+    while time.time() < end:
+        st = daemon_state()
+        if st["alive"] and st["state"]["pid"] != old_pid:
+            return st["state"]["pid"]
+        if not told and time.time() > end - START_WAIT_S + 2:
+            print(C.d("  waiting for macOS to start it, up to 30 s"), flush=True)
+            told = True
+        time.sleep(0.3)
+    die(f"the daemon did not start in {START_WAIT_S} s", "zrecover doctor", 1)
+
+
 def cmd_daemon(a):
     sub = a[0] if a else "status"
     if sub == "status":
         dm = daemon_state()
-        loaded = launchctl("print", target()).returncode == 0
+        loaded = is_loaded()
         if "--json" in a:
             out_json({"loaded": loaded, "plist": PLIST, "plist_exists": os.path.exists(PLIST), **dm})
             return
@@ -1015,25 +1038,34 @@ def cmd_daemon(a):
             print(f"  running pid {st['pid']}, up {ago(st['started'])}, last tick {ago(st['last_tick'])} ago, "
                   f"last scan {ago(st['last_scan'])} ago, {st['grants']} grant(s)"
                   + ("" if dm["fresh"] else C.r("  STALE")))
+        elif loaded:
+            print(C.y("  starting") + C.d("  macOS waits up to 30 s between starts"))
         else:
             print(C.r("  no live daemon") + C.d("  → zrecover daemon start"))
         print(C.d(f"  log {reaper.LOG}"))
     elif sub == "start":
         if not os.path.exists(PLIST):
             die("no plist", "zrecover daemon install", 1)
-        r = launchctl("bootstrap", f"gui/{os.getuid()}", PLIST)
-        if r.returncode and "already" not in r.stderr.lower():
-            die(r.stderr.strip() or "bootstrap failed", code=1)
-        print("started")
+        if os.getuid() == 0:
+            die("run it without sudo: the daemon belongs to your login", "zrecover daemon start", 1)
+        was = daemon_state()
+        if was["alive"]:
+            print(f"already running, pid {was['state']['pid']}")
+            return
+        # Loading an agent that is already loaded fails with a bare "Input/output error"; a loaded one only needs its start.
+        r = launchctl("kickstart", target()) if is_loaded() else launchctl("bootstrap", f"gui/{os.getuid()}", PLIST)
+        if r.returncode:
+            die(r.stderr.strip() or "it could not be started", code=1)
+        print(f"started, pid {wait_for_daemon()}")
     elif sub == "stop":
         launchctl("bootout", target())
         print("stopped (back on `zrecover daemon start` or next login)")
     elif sub == "restart":
+        was = daemon_state()
         r = launchctl("kickstart", "-k", target())
         if r.returncode:
             die(r.stderr.strip() or "kickstart failed", "zrecover daemon start", 1)
-        time.sleep(1.2)
-        cmd_daemon(["status"])
+        print(f"restarted, pid {wait_for_daemon(was['state']['pid'] if was['state'] else None)}")
     elif sub == "install":
         write_plist()
         launchctl("bootstrap", f"gui/{os.getuid()}", PLIST)
