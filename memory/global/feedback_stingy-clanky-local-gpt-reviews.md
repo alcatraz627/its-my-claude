@@ -14,6 +14,6 @@ Be stingy with Clanky PR reviews. Do not start one per push or per fix round. Lo
 **Update, owner, 2026-12-22 (replaces the 2026-12-17 "no more opus reviewers", said in a tight week):** Opus is great at reviews and is never banned. "it's a general appetite and limit policy buddy not a block. I love my opus review tigers, I just don't have enough food for them sometimes". What bothers the owner is using it when the week is tight, using it where it is not needed, and not being asked when limits are tight.
 
 - Week roomy: use Opus for reviews that need judgment.
-- Week tight (past about 80%): Sonnet or Codex sol high, and ask the owner before an Opus seat.
+- Week tight (past about 80%; past 95% through 2027-01-05, the owner's number for the doubled weeks): Sonnet or Codex sol high, and ask the owner before an Opus seat.
 - **Through 2027-01-05 the weekly allowance is doubled, and the owner wants Opus used as much as possible.**
 - An astra pass still needs the owner to name it.

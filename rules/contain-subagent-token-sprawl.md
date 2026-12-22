@@ -26,7 +26,7 @@ Before a workflow or a fleet: does this decompose into N genuinely independent u
 - Prefer read-only investigation plus inline apply to a mutating fleet.
 - Every dispatch prompt carries the scope-close clause (`rules/subagent-dispatch-prompt.md`); TaskStop a verified agent.
 - **Never stop a seat that has started and not delivered** (owner, 2026-12-17), even on a wrong model, brief or plan: take its file, change the next dispatch. Only the owner's word or active damage stops one.
-- **Opus reviews follow the budget, never a ban** (owner, 2026-12-22). Roomy week: Opus where judgment matters. Past 80%: Sonnet or Codex sol; Opus needs the owner's yes.
+- **Opus reviews follow the budget, never a ban** (owner, 2026-12-22). Roomy week: Opus where judgment matters. Past 80% (95% through 2027-01-05, a doubled week): Sonnet or Codex sol; Opus needs the owner's yes.
 - **A Fable or Opus main never waits in the foreground on a PR review or its checks** (owner, 2026-12-04): `gcc-gh watch <pr>` in the background, never `review wait`, `ci --wait` or a sleep loop. Small review fixes go to one Sonnet seat. Enforced: `wait.foreground`.
 - Ultracode raises the ceiling; it mandates nothing for a trivial task.
 

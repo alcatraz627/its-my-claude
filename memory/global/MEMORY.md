@@ -6,7 +6,7 @@
 - [User Profile](user_profile.md): Terminal-first macOS developer; vim-style nav; prefers CLI tools and dark mode
 
 ## Feedback: PR Reviews
-- [Stingy with Clanky; Opus reviews by budget](feedback_stingy-clanky-local-gpt-reviews.md): few Clanky rounds; Opus reviews are welcome, doubled week through 2027-01-05 so use Opus freely; past 80% of the week use Sonnet or sol and ask first (owner 2026-12-22)
+- [Stingy with Clanky; Opus reviews by budget](feedback_stingy-clanky-local-gpt-reviews.md): few Clanky rounds; Opus reviews are welcome, doubled week through 2027-01-05 so use Opus freely; past 95% of the week (80% after that date) use Sonnet or sol and ask first (owner 2026-12-22)
 - [Clanky local trigger](feedback_clanky-local-trigger.md): start Clanky reviews with local clanky-review.py; a /claude-bot review PR comment is discouraged, not banned <!-- for: ~/Code/Versable, ~/Code/_wt -->
 - [PR title: start from pr-title.py](feedback_pr-title-start-from-tool.md): run the tool before gh pr create and edit its title; never hand-roll first; tags are free (owner 2026-12-03)
 

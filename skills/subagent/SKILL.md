@@ -77,7 +77,7 @@ Name the shape from the goal. A goal with two shapes is two seats.
 | Shape | The seat's job | Model | Effort |
 |---|---|---|---|
 | build | change files toward a stated end | sonnet (opus when the spec is thin) | high |
-| review | find what is wrong in work it did not do | opus when the week is roomy and the call needs judgment (`review-lane.py pick --need opus`); else sonnet or codex sol; ask before opus past 80% of the week | high |
+| review | find what is wrong in work it did not do | opus when the week is roomy and the call needs judgment (`review-lane.py pick --need opus`); else sonnet or codex sol; ask before opus past 80% of the week (95% through 2027-01-05) | high |
 | judge | rule on a claim or options, without the author's reasoning | opus | medium |
 | plan | produce a plan or design call, one file | opus | medium |
 | research | bring back evidence from outside the tree | sonnet | high |

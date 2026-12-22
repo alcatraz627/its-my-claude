@@ -77,7 +77,7 @@ The plan tightens by itself:
   runs at a time, and at the brake none start.
 - **Team size.** More seats than Biggest team allows gets a note to merge some.
 
-Reviews follow the same appetite. Opus is welcome while the week is roomy; past 80% of the week they go to
+Reviews follow the same appetite. Opus is welcome while the week is roomy; past 80% of the week (95% through 2027-01-05) they go to
 Sonnet or Codex, and an Opus seat needs your yes first (`rules/contain-subagent-token-sprawl.md`).
 
 ## Pacing: when agents spend
