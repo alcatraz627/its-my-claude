@@ -31,8 +31,8 @@
       "what": "No commit, pull request or comment carries an AI signature or a claude.ai link.",
       "escape": "touch ~/.claude/.no-commit-signature-gate",
       "run": "~/.claude/scripts/hooks/guard-commit-signature.sh",
-      "tools": "^Bash$",
-      "when": "\\bgit\\b|\\bgh\\b",
+      "tools": "^(Bash|mcp__github__(create_pull_request|update_issue|create_issue|add_issue_comment|create_pull_request_review|merge_pull_request|create_or_update_file|push_files|create_repository))$",
+      "when": "\\bgit\\b|\\bgh\\b|api\\.github\\.com",
       "timeout": 20
     },
     {

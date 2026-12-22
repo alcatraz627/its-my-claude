@@ -196,6 +196,7 @@ quiet "at off the gate says nothing" "$(hook "$RED" 'gh pr merge 7 -R versable-g
 stub() { printf '#!/usr/bin/env bash\n%s\n' "$2" > "$T/$1"; chmod +x "$T/$1"; }
 stub deny 'echo "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"the title has no tag\"}}"'
 stub exit2 'echo "the body is a wall of text" >&2; exit 2'
+stub decision 'echo "{\"decision\":\"block\",\"reason\":\"pushing to main is off\"}"'
 stub note 'echo "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"additionalContext\":\"seven images is a lot\"}}"'
 stub crash 'exit 1'
 stub rewrite 'jq -c "{hookSpecificOutput:{hookEventName:\"PreToolUse\",permissionDecision:\"allow\",updatedInput:(.tool_input | .command += \" --tagged\"),additionalContext:\"added a tag\"}}"'
@@ -210,6 +211,8 @@ rows() {
   done
   jq -n --argjson c "$list" '{checks:$c}' > "$T/rows.json"
 }
+rows 'push.main decision block'
+held "a script that answers decision:block holds the call" "$(hook "$CLEAN" 'git push origin main' GCC_GH_TABLE="$T/rows.json")" "pushing to main is off"
 rows 'pr.title deny block' 'gh.prose exit2 block' 'pr.shots note block'
 out=$(hook "$CLEAN" 'gh pr create --fill' GCC_GH_TABLE="$T/rows.json")
 held "two refusals come back as one refusal" "$out" "2 checks hold this call"

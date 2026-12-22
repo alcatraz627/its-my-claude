@@ -494,7 +494,7 @@ def run_row(row, inp):
     """Run one check's script on the tool call. Returns (refusal, note, updated tool_input); each may be None.
 
     A script speaks as any PreToolUse hook does: exit 2 with words on stderr refuses, as does a
-    JSON deny; additionalContext is a note; updatedInput rewrites the call. Anything else,
+    JSON deny or a top-level "decision": "block"; additionalContext is a note; updatedInput rewrites the call. Anything else,
     a crash included, says nothing, as it would if the script were registered by itself.
     """
     argv = [os.path.expanduser(a) for a in shlex.split(row["run"])]
@@ -506,9 +506,12 @@ def run_row(row, inp):
     if r.returncode == 2:
         return (r.stderr.strip() or "refused, with no reason given"), None, None
     try:
-        out = json.loads(r.stdout).get("hookSpecificOutput") or {}
+        said = json.loads(r.stdout)
+        out = said.get("hookSpecificOutput") or {}
     except (ValueError, AttributeError):
         return None, None, None
+    if said.get("decision") == "block":
+        return said.get("reason") or "refused, with no reason given", out.get("additionalContext"), None
     if out.get("permissionDecision") == "deny":
         return out.get("permissionDecisionReason") or "refused, with no reason given", out.get("additionalContext"), None
     return None, out.get("additionalContext"), out.get("updatedInput")
