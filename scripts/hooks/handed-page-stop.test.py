@@ -7,7 +7,8 @@ HOOK = os.environ.get("HANDED_PAGE_HOOK", os.path.join(os.path.dirname(os.path.a
 tmp = tempfile.mkdtemp(prefix="handed-")
 PAGES = {"/good": '<a href="/fine">a</a><a href="#top">b</a><a href="https://example.invalid/x">c</a><a href="/logout">d</a>', "/fine": "ok",
          "/bad": '<a href="/fine">a</a><a href="/gone">b</a>', "/deep": '<a href="/bad">list</a>', "/guarded": '<a href="/private">a</a>',
-         "/drawn": '<script>document.body.innerHTML = "<a href=/gone>x</a>"</script>', "/dp/week/": "<script></script>", "/dp/fine/": "<script></script>"}
+         "/drawn": '<script>document.body.innerHTML = "<a href=/gone>x</a>"</script>', "/dp/week/": "<script></script>", "/dp/fine/": "<script></script>",
+         "/dp/seen/": "<script>fetch('/api/seen', {method: 'POST'})</script>"}
 asked = []
 
 
@@ -20,6 +21,8 @@ class Site(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(("<html><body>" + PAGES.get(self.path, "")).encode())
 
+    do_POST = do_GET
+
     def log_message(self, *a):
         pass
 
@@ -30,6 +33,8 @@ AT = f"http://127.0.0.1:{site.server_port}"
 for slug, to in (("week", "/dp/week/page.html"), ("fine", "/fine")):   # the recorded case: the write-up was never rendered
     os.makedirs(os.path.join(tmp, slug))
     json.dump({"intro": f"The full write-up: {AT}{to} ."}, open(os.path.join(tmp, slug, "config.json"), "w"))
+os.makedirs(os.path.join(tmp, "seen"))
+json.dump({"intro": "No links here."}, open(os.path.join(tmp, "seen", "config.json"), "w"))
 passed = failed = 0
 
 
@@ -48,6 +53,8 @@ check("the same dead link is named once a session", None, f"The page is ready: {
 check("a dead link one page further in is found", "/gone: HTTP 404", f"Open [the list]({AT}/deep).")
 check("a decision page whose write-up was never made is held", "/dp/week/page.html: HTTP 404", f"The decision page is ready: {AT}/dp/week/")
 check("one whose write-up is there passes", None, f"The decision page is ready: {AT}/dp/fine/")
+check("a decision page with no links passes", None, f"The decision page is ready: {AT}/dp/seen/")
+check("and is not marked as opened by the owner", None, "nothing to open") if "/api/seen" not in asked else check("marked as opened", "", "x")
 check("a page with every link alive passes", None, f"The page is ready: {AT}/good")
 check("and no address that acts was opened", None, "nothing to open") if "/logout" not in asked else check("signed out while checking", "", "x")
 check("a page behind a sign-in is not a dead one", None, f"Ready: {AT}/guarded")

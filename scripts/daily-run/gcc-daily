@@ -413,15 +413,19 @@ def tell(at, jobs, ran):
             print("gcc-daily: the inbox did not take the message: %s" % (r.stderr or r.stdout).strip()[:200], file=sys.stderr)
             return
         call("unsnooze", key)     # a snoozed message must not hide a new failure
-    # An earlier day's message is answered by today's, and today's own by a pass that fixed it.
+    # An earlier day's message is answered by today's, and today's own by a pass that fixed it. A job that failed before
+    # and has only been held or waiting since is not fixed, so its message stays.
+    states = {j["name"]: r["state"] for j, r in rows}
+    owed = [n for n, s in states.items() if s == "failed" or (n in unseen.get("owed", []) and s not in ("done", "paused"))]
+    unfixed = any(states[n] != "failed" for n in owed)
     try:
         waiting = json.loads(call("list", "--all", "--json").stdout or "[]")
     except ValueError:
         waiting = []
     for m in waiting:
-        if not m.get("done_at") and (m.get("key") or "").startswith("daily-run-") and (m["key"] != key or not failed):
+        if not m.get("done_at") and (m.get("key") or "").startswith("daily-run-") and (m["key"] != key or not failed) and not unfixed:
             call("done", m["id"])
-    write_json(STATE + "/told.json", {key: stamp})
+    write_json(STATE + "/told.json", {key: stamp, "owed": owed})
 
 
 def next_try(at):

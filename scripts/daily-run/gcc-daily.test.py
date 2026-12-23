@@ -82,6 +82,18 @@ class Day(unittest.TestCase):
         self.go("2026-12-17T11:00")
         self.assertEqual([m for m in self.inbox() if m[0] == "done"], [["done", "m1"], ["done", "m4"]])
 
+    def test_a_failure_stays_open_until_that_job_has_run(self):
+        self.jobs({"name": "paid", "model": True, "run": "test -f %s/fixed" % self.t})
+        self.go("2026-12-17T19:00")
+        json.dump([{"id": "m1", "key": "daily-run-2026-12-17", "done_at": None}], open(self.t + "/inbox-has", "w"))
+        self.usage(95, at="2026-12-18T11:00")
+        self.go("2026-12-18T11:00")
+        self.assertEqual((self.rec()["paid"]["state"], [m for m in self.inbox() if m[0] == "done"]), ("held", []))
+        self.usage(40, at="2026-12-19T11:00")
+        open(self.t + "/fixed", "w").close()
+        self.go("2026-12-19T11:00")
+        self.assertEqual([m for m in self.inbox() if m[0] == "done"], [["done", "m1"]])
+
     def test_the_same_failure_twice_does_not_reopen_a_read_message(self):
         self.jobs({"name": "bad", "run": "exit 3"})
         self.go("2026-12-17T11:00")

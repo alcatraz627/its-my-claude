@@ -10,7 +10,7 @@ Stop hook. For up to three local pages named in the final reply (localhost, 127.
 an .html file) it reads the page and the pages it links to, and follows their links on
 the same server: two steps, under ninety addresses, three seconds in all. A handed page that
 builds its links in the browser is drawn first, in Playwright's own headless build, never
-the owner's Chrome. A decision page's links are read from its config. A page that does
+the owner's Chrome. A decision page's links are read from its config and it is never drawn. A page that does
 not answer, or a link that gives 404, 410 or a server error, is listed back. It only
 reads, and leaves alone any address that could do something (sign out, delete, run).
 
@@ -41,6 +41,8 @@ STATE = os.environ.get("HANDED_PAGE_STATE", "/tmp")
 # Most addresses read at each step: the pages handed over, what they link to, what those link to.
 PAGES, STEPS, SECONDS, ONE_READ = 3, (3, 25, 60), 3.0, 1.5
 PAGE = re.compile(r"(?:https?://(?:localhost|127\.0\.0\.1)(?::\d+)?(?:/[^\s)\]>\"'`|*]*)?|file:///[^\s)\]>\"'`|*]+\.html?(?:#[^\s)\]>\"'`|*]*)?)", re.I)
+# A decision page tells its server the owner has opened it as soon as it is drawn, so it is never drawn here.
+DECISION = re.compile(r"https?://[^/]+/dp/([\w.-]+)/?(?:\?.*)?$")
 HREF = re.compile(r"""<a\b[^>]*?\bhref\s*=\s*["']([^"'#][^"']*)["']""", re.I)
 ACTS = re.compile(r"(log-?out|sign-?out|delete|remove|run|start|stop|restart|kill|clear|reset|toggle|approve|dismiss|send|undo)(?![a-z])", re.I)
 SAID = re.compile(r"\b(40[34]|50\d|dead|broken|down|unreachable|not (?:running|up|loading|served|there)|isn.?t (?:running|up)"
@@ -84,7 +86,7 @@ def drawn(url):
 
 def config_links(url):
     """The local addresses in a decision page's config, as link tags: the page itself is drawn from that file."""
-    m = re.match(r"https?://[^/]+/dp/([\w.-]+)/?(?:\?.*)?$", url)
+    m = DECISION.match(url)
     try:
         with open(os.path.join(DECISIONS, m.group(1), "config.json")) as f:
             return "".join(f'<a href="{html.escape(u.rstrip(".,;:"))}">' for u in PAGE.findall(f.read().replace("\\n", "\n")))
@@ -126,7 +128,7 @@ def dead_links(pages):
                         dead.append((url, problem, on))
                     elif text and depth < 2:
                         text += config_links(url)
-                        if on is None and url.startswith("http") and "<script" in text and not links(url, text):
+                        if on is None and url.startswith("http") and not DECISION.match(url) and "<script" in text and not links(url, text):
                             began = time.monotonic()
                             text = drawn(url)
                             end += time.monotonic() - began    # drawing has its own limit
