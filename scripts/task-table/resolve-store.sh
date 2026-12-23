@@ -233,6 +233,11 @@ if created:
             print(f"resolved by: task-assertion, {sum(1 for v in owners.values() if len(v) == 1)} of {len(created)} created subjects found only in {only}", file=sys.stderr)
         print("ASSERT " + only.replace("session-", ""))
         sys.exit(0)
+    # A finished task's file is cleared away. None of this session's own left means its
+    # list is done, and somebody else's list is not the next one.
+    if not owners:
+        print("FINISHED")
+        sys.exit(0)
 
 subs = {_unescape(s)[:60] for s in re.findall(r'"subject":"((?:[^"\\]|\\.){12,60})', blob)}
 if len(subs) < 2: sys.exit(1)          # too little evidence to be decisive
@@ -261,6 +266,14 @@ PY
 )
 HOW="content-match"
 case "$OUT" in ASSERT\ *) HOW="task-assertion"; OUT="${OUT#ASSERT }" ;; esac
+if [ "$OUT" = FINISHED ]; then
+  if [ -n "$SELF" ]; then
+    [ "$EXPLAIN" = 1 ] && echo "resolved by: live session id names a store (empty; every task this session made is finished)" >&2
+    printf '%s' "$SELF"; exit 0
+  fi
+  echo "resolve-store: session ${LIVE8} finished every task it made, so its list is empty." >&2
+  exit 4
+fi
 if [ -n "$OUT" ] && [ -d "$TASKS/session-$OUT" ]; then
   [ "$NO_CACHE" = 0 ] && { mkdir -p "$CACHE" 2>/dev/null && printf '%s' "$OUT" > "$CACHE/$LIVE8" 2>/dev/null && printf '%s' "$HOW" > "$CACHE/$LIVE8.by" 2>/dev/null || true; }
   printf '%s' "$TASKS/session-$OUT"; exit 0
@@ -288,7 +301,8 @@ SAME=""
 for d in "$TASKS"/session-*/; do
   d="${d%/}"; [ -s "$d/.project" ] || continue
   [ "$(cat "$d/.project")" = "$PROOT" ] || continue
-  [ -n "$(ls "$d"/*.json 2>/dev/null)" ] || continue
+  # A list nobody touched for a week belongs to work that ended, not to whoever comes next.
+  [ -n "$(find "$d/" -name '*.json' -mtime -7 2>/dev/null)" ] || continue
   SAME="$SAME $(basename "$d")"
 done
 # Exactly ONE populated store stamped with this project is a decisive answer,

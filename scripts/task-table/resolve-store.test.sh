@@ -283,6 +283,20 @@ mkdir -p "$SB/.claude/tasks/session-cccc3333"
 out=$(cd "$SB/proj" && HOME="$SB" CLAUDE_CODE_SESSION_ID=cccc3333-0000-0000-0000-000000000000 bash "$R" 2>/tmp/rs-stamp-err); rc=$?
 [ "$rc" = 4 ] && ok "two stamped stores still refuse (rc 4)" || bad "two stamped stores: rc $rc out=$out"
 grep -q 'scripts/task-table/task-table.sh --pin' /tmp/rs-stamp-err && ok "the refusal names the full path to pin" || bad "refusal still bare: $(grep -m1 'Pin it' /tmp/rs-stamp-err)"
+
+echo "== a list is never borrowed by a session that finished its own, nor lent after a week (i-dream, 2026-12-23) =="
+rm -rf "$SB/.claude/tasks-pins" "$SB/.claude/tasks/session-bbbb2222"
+DSID=dddd4444-0000-0000-0000-000000000000
+mkdir -p "$SB/.claude/projects/-proj"
+printf '{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","name":"TaskCreate","input":{"subject":"a task that is done and cleared away"}}]}}\n' > "$SB/.claude/projects/-proj/$DSID.jsonl"
+out=$(cd "$SB/proj" && HOME="$SB" CLAUDE_CODE_SESSION_ID=$DSID bash "$R" 2>/tmp/rs-stamp-err); rc=$?
+[ "$rc" = 4 ] && grep -q "finished every task" /tmp/rs-stamp-err && ok "a session that finished its own list gets nobody else's" || bad "finished list: rc $rc out=$out"
+out=$(cd "$SB/proj" && HOME="$SB" CLAUDE_CODE_SESSION_ID=eeee5555-0000-0000-0000-000000000000 bash "$R" 2>/dev/null); rc=$?
+[ "$rc" = 0 ] && ok "a new session still picks up the project's fresh list" || bad "fresh list: rc $rc"
+rm -rf "$SB/.claude/tasks-pins"
+touch -t 202609180000 "$SB"/.claude/tasks/session-aaaa1111/*.json
+out=$(cd "$SB/proj" && HOME="$SB" CLAUDE_CODE_SESSION_ID=eeee5555-0000-0000-0000-000000000000 bash "$R" 2>/dev/null); rc=$?
+[ "$rc" = 4 ] && ok "a list untouched for a week is not lent" || bad "old list: rc $rc out=$out"
 rm -rf "$SB" /tmp/rs-stamp-err 2>/dev/null || true
 
 rm -f /tmp/rs-test-err /tmp/rs-test-bare /tmp/rs-as-err 2>/dev/null || true
