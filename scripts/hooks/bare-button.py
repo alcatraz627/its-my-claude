@@ -65,9 +65,18 @@ def unread(src):
 
 def can_be_nothing(value):
     """Whether a prop's value is, or can come out as, nothing: `""`, `{undefined}`, `{on ? "x" : undefined}`, `{on && "x"}`."""
-    v = re.sub(r"([\"'`])(?:\\.|(?!\1)[^\\])+\1", "words", value)
+    v = re.sub(r"([\"'`])((?:\\.|(?!\1)[^\\])*)\1", lambda m: "words" if m[2] else m[0], value)
     v = re.sub(r"^\{\s*|\s*\}$", "", v)
     return v == "" or bool(re.search(r"^%s$|[?:]\s*%s" % (NOTHING, NOTHING), v)) or ("&&" in v and "?" not in v)
+
+
+def read_spread(text, props):
+    """Add what a spread written out in place gives, `{...(big ? { size: "lg" } : {})}`. False when it cannot be read."""
+    sides = re.findall(r"\{[^{}]*\}", text)
+    each = [{k: v.strip() for k, v in re.findall(r"([A-Za-z]\w*)\s*:\s*(\"[^\"]*\"|'[^']*'|[^,}]+)", s)} for s in sides]
+    for key in {k for e in each for k in e}:
+        props.setdefault(key, "{on ? %s}" % " : ".join(e.get(key, "undefined") for e in each))
+    return bool(sides)
 
 
 def tags(src, name):
@@ -79,8 +88,10 @@ def tags(src, name):
         props, i = {}, m.end()
         while i < len(src) and src[i] != ">":
             if src[i] == "{":
-                props["..."] = "spread"
-                i = value_end(src, i) + 1
+                end = value_end(src, i)
+                if "..." in src[i:end] and not read_spread(src[i + 1:end], props):
+                    props["..."] = "spread"
+                i = end + 1
                 continue
             key = re.match(r"[A-Za-z_][\w-]*", src[i:i + 80])
             if not key:
@@ -101,7 +112,8 @@ def tags(src, name):
 def missing(props, boxed_by_default):
     """What a neutral boxed button lacks: a list, empty when it has both, None when it is not one."""
     variant = props.get("variant", '"solid"' if boxed_by_default and "..." not in props and not re.search("quiet|new|icon", props.get("presets", "")) else "")
-    if not re.search("outline|solid", variant):
+    # Props spread in from elsewhere may bring all it needs.
+    if "..." in props or not re.search("outline|solid", variant):
         return None
     preset = props.get("presets", props.get("preset", ""))
     colour = props.get("color")

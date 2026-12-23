@@ -93,6 +93,9 @@ bare "an empty tooltip is none" says new/a.tsx '<Button variant="solid" Icon="In
 bare "a tooltip with only a side is none" says new/a.tsx '<Button variant="solid" Icon="Info" tooltipProps={{ placement: "right" }} content="Save" />'
 bare "a colour that can be missing is none" says new/a.tsx '<Button variant="outline" color={danger ? "error" : undefined} content="Save" />'
 bare "spaces round the equals sign" says new/a.tsx '<Button variant = "outline" content="Save" />'
+bare "an empty tooltip on the first side" says new/a.tsx '<Button variant="outline" Icon="Save" tooltip={on ? "" : "Keeps it"} content="Save" />'
+bare "a box written inside a spread" says new/a.tsx '<Button {...(send ? { variant: "outline" } : { variant: "solid", color: "primary" })} Icon="Save" content="Save" />'
+bare "props spread from elsewhere are trusted" silent new/a.tsx '<Button variant="outline" {...rest} />'
 bare "a preset that brings its own tooltip" silent new/a.tsx '<Button variant="outline" presets="refresh" />'
 bare "a colour worked out elsewhere is one" silent new/a.tsx '<Button variant="outline" color={tone} content="Save" />'
 bare "a button in a string is not drawn" silent new/a.tsx "const s = '<Button variant=\"outline\" />';"
