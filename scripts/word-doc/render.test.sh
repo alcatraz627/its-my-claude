@@ -8,8 +8,9 @@ T=$(mktemp -d)
 pass=0; fail=0
 ok()   { pass=$((pass+1)); echo "  ok    $1"; }
 bad()  { fail=$((fail+1)); echo "  FAIL  $1"; }
-has()  { if printf '%s' "$2" | rg -q -- "$1"; then ok "$3"; else bad "$3 (wanted /$1/)"; fi; }
-lacks(){ if printf '%s' "$2" | rg -q -- "$1"; then bad "$3 (found /$1/)"; else ok "$3"; fi; }
+# A here-string, not a pipe: rg stops at the first match, and under pipefail the cut-off printf reads as no match.
+has()  { if rg -q -- "$1" <<< "$2"; then ok "$3"; else bad "$3 (wanted /$1/)"; fi; }
+lacks(){ if rg -q -- "$1" <<< "$2"; then bad "$3 (found /$1/)"; else ok "$3"; fi; }
 lacksP(){ printf '%s' "$2" | rg -q -P -- "$1"; rc=$?; if [ $rc -eq 1 ]; then ok "$3"; elif [ $rc -eq 0 ]; then bad "$3 (found /$1/)"; else bad "$3 (pattern error)"; fi; }
 
 echo "# good fixture renders"
@@ -24,7 +25,9 @@ for s in CalloutNote CalloutTip CalloutWarning CalloutImportant Diagram SourceCo
   has "w:val=\"$s\"" "$doc" "document uses style $s"
 done
 has 'w:br w:type="page"' "$doc" "page break emitted for \\newpage"
-has 'w:anchor="summary"' "$doc" "TOC entry links to a heading anchor"
+# pandoc has changed how it names a heading, so the link is checked against the headings, not against a name.
+target=$(rg -o 'w:hyperlink w:anchor="(_?summary)"' -r '$1' <<< "$doc" | head -1)
+has "w:name=\"${target:-none}\"" "$doc" "TOC entry links to a heading anchor"
 has 'w:tblStyle w:val="Table"' "$doc" "tables use the Table style"
 grids=$(printf '%s' "$doc" | tr -d '\n' | rg -o '<w:tblGrid>.*?</w:tblGrid>' | head -1)
 lacksP '(<w:gridCol w:w="([0-9]+)" />)(<w:gridCol w:w="\2" />){2}' "$grids" "pipe-table columns are sized from content, not equal"
@@ -37,9 +40,9 @@ has 'CalloutNoteHead' "$sty" "ruled callouts: head style present"
 has '<w:rPrDefault><w:rPr><w:rFonts[^/]*/><w:color w:val="222B36"' "$(unzip -p "$T/full.docx" word/styles.xml | tr -d '\n')" "ink colour lives in docDefaults (theme.json ink)"
 has 'footer1.xml' "$(unzip -l "$T/full.docx")" "footer part present"
 has 'NUMPAGES' "$(unzip -p "$T/full.docx" word/footer1.xml)" "footer has page N of M"
-has 'w:pgSz w:h="16838" w:w="11906"' "$doc" "A4 by default"
+has '<w:pgSz (w:h="16838" w:w="11906"|w:w="11906" w:h="16838")' "$doc" "A4 by default"
 out=$(python3 "$HERE/render.py" "$HERE/fixtures/full.md" -o "$T/letter.docx" --paper letter --look harbor 2>&1)
-has 'w:pgSz w:h="15840" w:w="12240"' "$(unzip -p "$T/letter.docx" word/document.xml)" "--paper letter"
+has '<w:pgSz (w:h="15840" w:w="12240"|w:w="12240" w:h="15840")' "$(unzip -p "$T/letter.docx" word/document.xml)" "--paper letter"
 out=$(python3 "$HERE/render.py" "$HERE/fixtures/full.md" -o "$T/font.docx" --font-body Georgia --font-mono "JetBrains Mono" --accent 6B2D5C --look harbor 2>&1)
 has 'w:ascii="Georgia"' "$(unzip -p "$T/font.docx" word/styles.xml)" "--font-body lands in styles"
 has 'w:ascii="JetBrains Mono"' "$(unzip -p "$T/font.docx" word/styles.xml)" "--font-mono lands in styles"

@@ -50,9 +50,9 @@ class Env:
         with open(os.path.join(d, "crons"), "a") as f:
             f.write(hashlib.sha1(prompt.encode()).hexdigest()[:16] + "\n")
 
-    def set(self, pct, reset_in_min=200, agents=2, stale=False):
+    def set(self, pct, reset_in_min=200, agents=2, stale=False, resets_at=None):
         with open(self.limits, "w") as f:
-            json.dump({"5h": {"pct": pct}, "resets_at": str(int(time.time() + reset_in_min * 60))}, f)
+            json.dump({"5h": {"pct": pct}, "resets_at": resets_at or str(int(time.time() + reset_in_min * 60))}, f)
         if stale:
             old = time.time() - 4000
             os.utime(self.limits, (old, old))
@@ -192,7 +192,8 @@ def wake_min(sid):
 
 check("they come back six minutes apart, nearest done first", [wake_min(s) for s in (NEAR, FAR, NOLIST)] == [3, 9, 15],
       str([wake_min(s) for s in (NEAR, FAR, NOLIST)]))
-F.set(92, reset_in_min=90, agents=0)
+# The same window, so the same reset to the second: a place is kept per window.
+F.set(92, resets_at=json.load(open(F.limits))["resets_at"], agents=0)
 F.live(NEAR, FAR, NOLIST)
 F.todo(FAR, 0, 7)
 c = ctx(F.run(["hook-post"], {"session_id": NEAR}))

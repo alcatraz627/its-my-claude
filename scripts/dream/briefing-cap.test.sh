@@ -41,13 +41,15 @@ H=$(mktemp -d); mkdir -p "$H/.claude/atone/derived" "$H/.claude/hooks" "$H/.clau
 long="Before doing the thing, check the other thing carefully and read the file again and again until you are sure it is right and then continue"
 {
   for s in old-slug mid-slug new-slug fourth-slug; do
-    case $s in old-slug) ts=2026-10-10T10:00:00Z;; mid-slug) ts=2026-10-12T10:00:00Z;; new-slug) ts=2026-10-14T10:00:00Z;; *) ts=2026-10-11T10:00:00Z;; esac
+    # Days ago, because the block lists the last two weeks only.
+    case $s in old-slug) ago=8;; mid-slug) ago=4;; new-slug) ago=1;; *) ago=6;; esac
+    ts=$(date -u -v-${ago}d +%Y-%m-%dT%H:%M:%SZ)
     for i in 1 2 3; do jq -nc --arg s "$s" --arg t "$ts" --arg p "$long" '{ts:$t,slug:$s,precheck:$p}'; done
   done
 } > "$H/.claude/atone/derived/.events-view.jsonl"
 ins=$(env HOME="$H" INJECT_TEST=1 INJECT_SID=cap-test-1 ATONE_BUDGET="${ATONE_BUDGET:-500}" bash "$INS" | jq -r '.additionalContext')
 a=$(printf '%s' "$ins" | wc -m | tr -d ' ')
-[ "$a" -le 500 ] && ok "atone block held to 500 ($a chars)" || ko "atone block is $a chars"
+[ "$a" -le 500 ] && [ "$a" -gt 100 ] && ok "atone block held to 500 ($a chars)" || ko "atone block is $a chars"
 small=$(env HOME="$H" INJECT_TEST=1 INJECT_SID=cap-test-1 ATONE_BUDGET=250 bash "$INS" | jq -r ".additionalContext" | wc -m | tr -d " ")
 [ "$small" -le 250 ] && ok "a 250 budget drops rows to fit ($small chars)" || ko "budget not applied ($small chars at 250)"
 first=$(printf '%s' "$ins" | rg -o "^- [a-z-]+" | head -1)

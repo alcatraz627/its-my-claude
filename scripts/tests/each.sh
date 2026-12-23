@@ -6,7 +6,9 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 2
 export HOOK_TEST=1
 one() {
   local out
-  case "$1" in *.py) out=$(python3 "$1" 2>&1 </dev/null) ;; *) out=$(bash "$1" 2>&1 </dev/null) ;; esac && { echo "ok   $1"; return 0; }
+  # A test that needs packages says so in its own "Run: uv run --with ..." line.
+  local with; with=$(sed -n 's/^Run: \(uv run .*\) python3 .*/\1/p' "$1" | head -1)
+  case "$1" in *.py) out=$($with python3 "$1" 2>&1 </dev/null) ;; *) out=$(bash "$1" 2>&1 </dev/null) ;; esac && { echo "ok   $1"; return 0; }
   echo "RED  $1"; printf '%s\n' "$out" | rg -i -m 6 'fail|error|ko ' | sed 's/^/       /'
   return 1
 }
