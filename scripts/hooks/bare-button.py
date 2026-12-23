@@ -76,8 +76,10 @@ def read_spread(text, props):
     each = [{k: v.strip() for k, v in re.findall(r"([A-Za-z]\w*)\s*:\s*(\"[^\"]*\"|'[^']*'|[^,}]+)", s)} for s in sides]
     if len(each) == 1 and re.search(r"&&|\|\||\?", text):
         each.append({})
+    # The condition is kept, so props that change together can be read together.
+    on = re.split(r"\?|&&|\|\|", re.sub(r"^[\s(]*\.\.\.[\s(]*", "", text))[0].strip()
     for key in {k for e in each for k in e}:
-        props.setdefault(key, "{on ? %s}" % " : ".join(e.get(key, "undefined") for e in each))
+        props.setdefault(key, "{%s}" % each[0][key] if len(each) == 1 else "{%s ? %s}" % (on, " : ".join(e.get(key, "undefined") for e in each)))
     return bool(sides)
 
 
@@ -115,8 +117,34 @@ def tags(src, name):
         yield props, words, m.start(), i + 1
 
 
+def two_sides(value):
+    """`{on ? "a" : "b"}` or `{on && "a"}` as (condition, value when on, value when off); None for anything longer."""
+    one = r"(\"[^\"]*\"|'[^']*'|[\w.]+)"
+    v = (value or "").strip()
+    m = re.fullmatch(r"\{\s*([^?:&|]+?)\s*\?\s*%s\s*:\s*%s\s*\}" % (one, one), v) or re.fullmatch(r"\{\s*([^?:&|]+?)\s*&&\s*%s\s*\}" % one, v)
+    if not m:
+        return None
+    on, yes, no = m[1], m[2], m[3] if m.lastindex == 3 else "undefined"
+    return (on[1:].strip(), no, yes) if on.startswith("!") else (on, yes, no)
+
+
 def missing(props, boxed_by_default, words=""):
     """What a neutral boxed button lacks: a list, empty when it has both, None when it is not one."""
+    # A toggle that is solid primary when on and plain text when off is judged once per state, never on a mix of the two.
+    toggle = two_sides(props.get("variant"))
+    if toggle:
+        for side in (1, 2):
+            now = {}
+            for key, value in props.items():
+                both = two_sides(value)
+                if not both or both[0] != toggle[0]:
+                    now[key] = value
+                elif both[side] != "undefined":
+                    now[key] = "{%s}" % both[side]
+            lacks = missing(now, boxed_by_default, words)
+            if lacks:
+                return lacks
+        return None
     variant = props.get("variant", '"solid"' if boxed_by_default and "..." not in props and not re.search("quiet|new|icon", props.get("presets", "")) else "")
     # Props spread in from elsewhere may bring all it needs.
     if "..." in props or not re.search("outline|solid", variant):
@@ -176,14 +204,28 @@ def after(tool, file):
     return src, spans
 
 
+def inside_tooltips(src):
+    """(start, end) of what sits between each Tooltip's two tags: a button there has its tip from it."""
+    edges = [(end, True) for _, _, _, end in tags(src, "Tooltip") if src[end - 2] != "/"]
+    edges += [(m.start(), False) for m in re.finditer(r"</Tooltip\s*>", src)]
+    spans, opened = [], []
+    for at, start in sorted(edges):
+        if start:
+            opened.append(at)
+        elif opened:
+            spans.append((opened.pop(), at))
+    # An edit can hold the opening tag alone.
+    return spans + [(at, len(src)) for at in opened]
+
+
 def bare(src, spans, boxed_by_default=False):
     """[(line, label, what is missing)] for the bare buttons the given parts of the file touch."""
-    wrapped = [end for _, _, _, end in tags(src, "Tooltip")]
+    wrapped = inside_tooltips(src)
     out = []
     for props, words, start, end in tags(src, "Button"):
         if not any(start < b and end > a for a, b in spans):
             continue
-        if any(t <= start and not src[t:start].strip() for t in wrapped):
+        if any(a <= start < b for a, b in wrapped):
             props = {**props, "tooltip": "wrapped"}
         lacks = missing(props, boxed_by_default, words)
         if lacks:
