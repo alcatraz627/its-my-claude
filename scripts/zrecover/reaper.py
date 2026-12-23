@@ -228,8 +228,10 @@ def is_main_app(cmd):
 
 
 def is_agent(cmd):
-    """True for a Claude or Codex session itself, as opposed to what it started."""
-    return os.path.basename(cmd.split(" ", 1)[0]) in ("claude", "codex")
+    """True for a Claude or Codex session itself, as opposed to what it started. Claude's own file
+    is named for its version, so one started by its full path has a number for a name."""
+    exe = cmd.split(" ", 1)[0]
+    return os.path.basename(exe) in ("claude", "codex") or "/claude/versions/" in exe
 
 
 def started_by_agent(pid):

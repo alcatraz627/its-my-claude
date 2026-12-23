@@ -1035,6 +1035,8 @@ s.step()
 expect("and comes back with the next", 31 in lowered(s))
 reaper.started_by_agent = real_mark
 
+expect("a session started by its versioned path is a session, and a file it reads is not",
+       reaper.is_agent("/Users/x/.local/share/claude/versions/2.1.354 -p --model sonnet") and not reaper.is_agent("/bin/cat /Users/x/.local/share/claude/versions/a"))
 claim = lambda at, **rec: reaper.mine_claim(rec, None, at)
 both = {"now": {"from": 0, "until": None}, "later": {"from": 100, "until": 200}}
 expect("a booking waits for its time and shows beside the claim that holds",
