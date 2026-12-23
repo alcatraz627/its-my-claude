@@ -110,6 +110,9 @@ expect("under pressure a testing browser goes before an ordinary app",
        [a["pid"] for a in acts if a["action"] == "kill"] == [3003])
 acts = scan("engineering", 1, [proc(3005, NODE, 9.0)])
 expect("a server over its cap is killed", [a["action"] for a in acts] == ["kill"])
+CUTOUT = "/Users/x/Code/imagine-kit/.sam3/venv/bin/python serve.py"
+expect("the cut-out model has room a dev server does not", not scan("engineering", 1, [proc(3007, CUTOUT, 11.8)])
+       and [a["action"] for a in scan("engineering", 1, [proc(3008, CUTOUT, 17.0)])] == ["kill"])
 expect("no warning for protected apps unless a profile asks",
        not scan("engineering", 1, [proc(3006, CLAUDE_APP, 20.0)]))
 

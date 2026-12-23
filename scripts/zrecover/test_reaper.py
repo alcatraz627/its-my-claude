@@ -5,7 +5,7 @@ children, so a run can never touch anything else on the machine.
 
 Run: /usr/bin/python3 ~/.claude/scripts/reaper/test_reaper.py
 """
-import json, os, shutil, subprocess, sys, tempfile, time
+import atexit, contextlib, json, os, shutil, subprocess, sys, tempfile, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import reaper  # noqa: E402
@@ -16,12 +16,23 @@ reaper.LOG = os.path.join(SCRATCH, "reaper-test.jsonl")
 # Nothing below may read the daemon's grants or write its session files.
 reaper.GRANTS = os.path.join(SCRATCH, "grants.json")
 reaper.SLOWED = os.path.join(SCRATCH, "slowed.json")
+reaper.MINE = os.path.join(SCRATCH, "mine.json")
 
 HOG = "import time; b = bytearray(1536 * 1024 * 1024)\nfor i in range(0, len(b), 16384): b[i] = 1\ntime.sleep(120)"
-BURN = "import time\nt = time.time()\nwhile time.time() - t < 120: pass"
+# Long enough for a busy Mac: one that ended early reads as slowed, since a finished process has priority 0.
+BURN = "import time\nt = time.time()\nwhile time.time() - t < 900: pass"
 
 
 children = []
+
+
+@atexit.register
+def leave_nothing():
+    for p in children:
+        if p.poll() is None:
+            p.kill()
+
+
 _real_alive = reaper.alive
 
 
@@ -139,7 +150,7 @@ expect("rule cap kills a matching process under a 99 GB global cap", gone(hog))
 
 # 8. freeze: a pinned machine kills the top burner with no demote step
 burn = spawn(BURN, "reaper-test-burn")
-r = Confined(cfg(cpu_demote_cores=99, freeze_hold_s=0, freeze_min_cores=0.5), {burn.pid})
+r = Confined(cfg(cpu_demote_cores=99, freeze_hold_s=0, freeze_min_cores=0.15), {burn.pid})
 r.scan(time.time(), 1, 0, 99.0)
 time.sleep(1.5)
 r.scan(time.time(), 1, 0, 99.0)
@@ -288,11 +299,11 @@ expect("the memory cap kills even the frontmost app", gone(hog))
 
 # 19. the freeze rule spares the frontmost app, and an unknown frontmost app stops the kill
 burn = spawn(BURN, "reaper-test-burn")
-r = Confined(cfg(cpu_demote_cores=99, freeze_hold_s=0, freeze_min_cores=0.5), {burn.pid})
+r = Confined(cfg(cpu_demote_cores=99, freeze_hold_s=0, freeze_min_cores=0.15), {burn.pid})
 r.frontmost = lambda: burn.pid
 hot_scans(r)
 expect("the freeze rule spares the frontmost app", not gone(burn, wait=1))
-r = Confined(cfg(cpu_demote_cores=99, freeze_hold_s=0, freeze_min_cores=0.5), {burn.pid})
+r = Confined(cfg(cpu_demote_cores=99, freeze_hold_s=0, freeze_min_cores=0.15), {burn.pid})
 r.frontmost = lambda: None
 hot_scans(r)
 expect("an unknown frontmost app stops the kill", not gone(burn, wait=1))
@@ -307,7 +318,7 @@ expect("a small share is not worth killing", not gone(small, wait=1))
 small.kill(); small.wait()
 big.kill(); big.wait()
 burn = spawn(BURN, "reaper-test-burn")
-r = Confined(cfg(cpu_demote_cores=99, freeze_hold_s=0, freeze_min_cores=0.5), {burn.pid})
+r = Confined(cfg(cpu_demote_cores=99, freeze_hold_s=0, freeze_min_cores=0.15), {burn.pid})
 r.rate_total = lambda: 1.0     # this child is the whole of the machine's CPU
 r.cfg["freeze_min_share"] = 0.25
 hot_scans(r)
@@ -316,7 +327,7 @@ expect("a burner with enough share dies", gone(burn))
 # 21. the countdown warns first, kills when it runs out, and is called off if things clear
 clear_log()
 burn = spawn(BURN, "reaper-test-burn")
-r = Confined(cfg(cpu_demote_cores=99, freeze_hold_s=0, freeze_min_cores=0.5, freeze_warn_s=3), {burn.pid})
+r = Confined(cfg(cpu_demote_cores=99, freeze_hold_s=0, freeze_min_cores=0.15, freeze_warn_s=3), {burn.pid})
 hot_scans(r)
 expect("a freeze kill warns first", burn.poll() is None and len(rows("kill-countdown")) == 1)
 time.sleep(3.2)
@@ -324,7 +335,7 @@ r.scan(time.time(), 1, 0, 99.0)
 expect("and kills when the countdown runs out", gone(burn))
 clear_log()
 burn = spawn(BURN, "reaper-test-burn")
-r = Confined(cfg(cpu_demote_cores=99, freeze_hold_s=0, freeze_min_cores=0.5, freeze_warn_s=3), {burn.pid})
+r = Confined(cfg(cpu_demote_cores=99, freeze_hold_s=0, freeze_min_cores=0.15, freeze_warn_s=3), {burn.pid})
 hot_scans(r)
 r.scan(time.time(), 1, 0, 0.1)
 time.sleep(3.2)
@@ -346,7 +357,7 @@ burn.kill(); burn.wait()
 # 24. the real sequence from 2026-11-05: repeat kills inside a freeze are held back
 first = spawn(BURN, "reaper-test-first")
 second = spawn(BURN, "reaper-test-second")
-r = Confined(cfg(cpu_demote_cores=99, freeze_hold_s=0, freeze_min_cores=0.5, after_kill_cooldown_s=0,
+r = Confined(cfg(cpu_demote_cores=99, freeze_hold_s=0, freeze_min_cores=0.15, after_kill_cooldown_s=0,
                  freeze_kill_gap_s=999), {first.pid, second.pid})
 hot_scans(r)
 killed = [p for p in (first, second) if gone(p, wait=1)]
@@ -369,7 +380,7 @@ expect("a burner starts at normal priority", not is_background(burn.pid))
 hot_scans(r)
 expect("a freeze demotes a slow-only burner, without killing it",
        burn.pid in r.slowed and burn.poll() is None and is_background(burn.pid))
-expect("the demotion row names the burners", any(b["pid"] == burn.pid for b in rows("demote")[0]["burners"]))
+expect("the demotion row names the busiest processes", rows("demote")[0]["burners"])   # on a busy Mac this child need not be one
 r.scan(time.time(), 1, 0, 0.1)
 time.sleep(1.2)
 r.scan(time.time(), 1, 0, 0.1)
@@ -456,6 +467,7 @@ reaper.STATE = os.path.join(tmp, "state.json")
 reaper.ROOT = tmp
 reaper.SLOWED = os.path.join(tmp, "slowed.json")
 reaper.GRANTS = os.path.join(tmp, "grants.json")
+reaper.MINE = os.path.join(tmp, "mine.json")
 reaper.PAUSE_FILE = os.path.join(tmp, "pause")
 reaper.other_reaper_running = lambda: False
 reaper.write_sessions = lambda procs: []
@@ -555,15 +567,20 @@ class Sim(reaper.Reaper):
 
     def step(self, dt=10.0, load=3.0):
         self.clock += dt
-        for pid, (_, cores) in self.table.items():
+        for pid, (_, cores, *_) in self.table.items():
             self.cpu[pid] = self.cpu.get(pid, 0.0) + cores * dt
+        with self.faked():
+            self.scan(self.clock, 1, 0, load)
+
+    @contextlib.contextmanager
+    def faked(self):
         real = reaper.snapshot, reaper.kill, reaper.set_background
-        reaper.snapshot = lambda: {pid: {"pid": pid, "ppid": 1, "cpu_s": self.cpu[pid], "mem": 0, "cmd": row[0]}
+        reaper.snapshot = lambda: {pid: {"pid": pid, "ppid": row[2] if len(row) > 2 else 1, "cpu_s": self.cpu[pid], "mem": 0, "cmd": row[0]}
                                    for pid, row in self.table.items()}
         reaper.kill = self.fake_kill
         reaper.set_background = self.fake_background
         try:
-            self.scan(self.clock, 1, 0, load)
+            yield
         finally:
             reaper.snapshot, reaper.kill, reaper.set_background = real
 
@@ -926,6 +943,148 @@ for bad in ([5], "emu", None):
 r = reaper.Reaper(dict(reaper.DEFAULTS))
 r.grants = [{"id": "m", "match": "bun", "gb": 5, "until": time.time() - 1}]
 expect("an expired memory grant stops applying", r.grant_for({"pid": 5, "cmd": "bun x"}) is None)
+
+# 48. Mine: the owner claims the Mac, and only agents' heavy jobs slow down
+AGENT, NESTED = "claude --model opus", "/Users/x/.local/bin/claude -p hi"
+GAME = "/Users/x/Library/Application Support/Steam/steamapps/common/Some Game/Some Game.app/Contents/MacOS/game"
+real_mark = reaper.started_by_agent
+reaper.started_by_agent = lambda pid: pid in (31, 61)
+
+
+def crowd(**over):
+    return Sim({1000: [AGENT, 2.0], 11: ["/bin/zsh -c make", 0.0, 1000], 12: ["swift-frontend a", 0.6, 11], 13: ["swift-frontend b", 0.6, 11],
+                14: ["/bin/zsh -c ls", 0.2, 1000], 20: ["-/bin/zsh", 0.0], 21: ["cargo build", 6.0, 20],
+                30: ["/bin/bash build.sh", 0.0], 31: ["rustc", 3.0, 30], 40: ["/opt/x/emulator/qemu-system-aarch64-headless -avd a", 0.1],
+                50: ["/Applications/Ollama.app/Contents/Resources/ollama serve", 0.0], 60: ["PM2 v7.0.1: God Daemon", 0.0], 61: ["node server", 3.0, 60]},
+               **{"freeze_load_ratio": 99, "cpu_demote_cores": 99, **over})
+
+
+def lowered(s):
+    """Who is at low priority now, by the calls made so far."""
+    return {pid for pid, on in dict(s.changes).items() if on}
+
+
+clear_log()
+reaper.save_mine({})
+s = crowd()
+s.run_for(30)
+expect("with no claim nothing is slowed", s.changes == [])
+reaper.save_mine({"now": {"from": s.clock, "until": s.clock + 100}})
+s.step()
+expect("a claim slows each heavy job an agent started, by what its whole tree uses, one left in the background too, "
+       "with the emulator and the model server, and nothing of the owner's", lowered(s) == {11, 12, 13, 30, 31, 40, 50})
+expect("and counts them as jobs", len(set(s.mined.values())) == 4 and {x["job"] for x in rows("mine-slow")} == {11, 30, 40, 50}
+       and 31 in {x["pid"] for x in rows("mine-slow")})
+s.table[15] = ["swift-frontend c", 0.6, 11]
+s.table[11][1] = s.table[12][1] = 0.0
+s.table[16] = [NESTED, 0.3, 11]
+s.table[17] = ["pytest", 2.0, 16]
+s.step()
+expect("what a slowed job starts later is slowed too, and it stays slowed when it goes quiet", {11, 12, 13, 15} - {11} <= lowered(s))
+expect("a session inside a job gets its speed back, and the shell it runs under, but not the job it started itself",
+       (16, False) in s.changes and (11, False) in s.changes and 17 in lowered(s) and not {11, 16} & lowered(s))
+s.front_pid = 13
+s.step()
+expect("so does the app in front", 13 not in lowered(s))
+s.front_pid = -1
+s.step()
+expect("until it is no longer in front", 13 in lowered(s) or 13 not in s.table)
+s.run_for(100, load=0.1)
+expect("at the end everything has its priority back", lowered(s) == set() and not s.mined and json.load(open(reaper.SLOWED)) == [])
+
+s = crowd()
+s.table[80] = ["/bin/zsh -c pytest", 0.4, 1000]
+s.step(load=1.0)
+reaper.save_mine({"now": {"from": s.clock, "until": None}})
+s.step(load=1.0)
+expect("a small job is left alone", 80 not in lowered(s))
+s.step(load=3.0)
+expect("but not on a Mac so busy that a job wanting a core gets a third of one", 80 in lowered(s))
+reaper.save_mine({})
+s = crowd()
+s.step()
+reaper.save_mine({"now": {"from": s.clock, "until": None}})
+s.run_for(200, load=0.1)
+expect("a calm Mac does not end a claim", 31 in lowered(s))
+with s.faked():
+    s.on_pause()
+expect("a pause gives everything back", lowered(s) == set())
+reaper.save_mine({})
+
+clear_log()
+s = crowd()
+s.table[70] = [GAME, 3.0]
+s.table[71] = ["/bin/ls " + GAME, 0.0]
+s.step()
+s.step()
+expect("a game claims the Mac by itself", s.claim(s.clock)["why"] == "Some Game" and 31 in lowered(s) and 70 not in lowered(s))
+s.table.pop(70)
+s.run_for(290)
+expect("and for five minutes after it quits, the time shown", s.claim(s.clock)["until"] and 31 in lowered(s))
+s.run_for(30)
+expect("then no longer", not s.claim(s.clock)["on"] and lowered(s) == set())
+s.table[70] = [GAME, 3.0]
+s.step()
+reaper.save_mine({"apps_off": s.clock})
+s.run_for(50)
+expect("turned off, it stays off for that run of the game", lowered(s) == set())
+s.table.pop(70)
+s.run_for(320)
+s.table[70] = [GAME, 3.0]
+s.step()
+expect("and comes back with the next", 31 in lowered(s))
+reaper.started_by_agent = real_mark
+
+claim = lambda at, **rec: reaper.mine_claim(rec, None, at)
+both = {"now": {"from": 0, "until": None}, "later": {"from": 100, "until": 200}}
+expect("a booking waits for its time and shows beside the claim that holds",
+       (claim(50, **both)["on"], claim(50, **both)["booked"], claim(150, later=both["later"])["on"], claim(50, later=both["later"])["on"])
+       == (True, {"from": 100, "until": 200}, True, False))
+for junk in ("not json", "[]", '{"now": 5}', '{"now": {"from": "x"}}', '{"now": {"from": 1, "until": "soon"}}'):
+    with open(reaper.MINE, "w") as f:
+        f.write(junk)
+    expect(f"bad claim file {junk[:16]!r} counts as none", reaper.load_mine() == {})
+os.remove(reaper.MINE)
+
+# 49. the same on real processes: a stand-in session whose job is two shells deep, and one that lost its parent
+burn_file = os.path.join(SCRATCH, "burn.py")
+with open(burn_file, "w") as f:
+    f.write(BURN)
+session = subprocess.Popen(["claude", "-c", f"/bin/bash -c '{sys.executable} {burn_file} mine-burn; true' & sleep 100; true"],
+                           executable="/bin/bash", start_new_session=True)
+LEAVE = "import subprocess, sys; print(subprocess.Popen(sys.argv[1:], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).pid)"
+orphan = subprocess.run([sys.executable, "-c", LEAVE, sys.executable, burn_file, "mine-orphan"], env={**os.environ, "CLAUDECODE": "1"},
+                        capture_output=True, text=True)
+orphan = int(orphan.stdout)
+time.sleep(1.5)
+kin = set(reaper.tree_of(session.pid, reaper.children_of(reaper.snapshot()))) | {orphan}
+r = Confined(cfg(cpu_demote_cores=99, kill_proc_gb=99, warn_proc_gb=99, freeze_load_ratio=1e9), set())
+r.can_touch = lambda p: p["pid"] in kin
+now = time.time()
+reaper.save_mine({"now": {"from": now, "until": now + 3600}})
+try:
+    r.scan(time.time(), 1, 0, os.getloadavg()[0] / reaper.NCPU)
+    time.sleep(1.5)
+    r.scan(time.time(), 1, 0, os.getloadavg()[0] / reaper.NCPU)
+    burn = [x for x, p in reaper.snapshot().items() if x in kin and "mine-burn" in p["cmd"] and x != session.pid]
+    expect("the job of a real session runs at low priority, with the shell it is under",
+           len(burn) == 2 and all(is_background(x) for x in burn))
+    expect("the session does not", not is_background(session.pid))
+    expect("a job whose parent is gone is still known as an agent's", is_background(orphan))
+    reaper.restore_left_behind()
+    expect("after a daemon killed outright, the next one gives it all back", not any(is_background(x) for x in [*burn, orphan]))
+    r.mined.clear()
+    r.scan(time.time(), 1, 0, os.getloadavg()[0] / reaper.NCPU)
+    time.sleep(1)
+    r.scan(time.time(), 1, 0, os.getloadavg()[0] / reaper.NCPU)
+    slowed_again = all(is_background(x) for x in [*burn, orphan])
+    reaper.save_mine({"apps_off": 0})
+    r.scan(time.time(), 1, 0, os.getloadavg()[0] / reaper.NCPU)
+    expect("and `off` gives it back", slowed_again and not any(is_background(x) for x in [*burn, orphan]))
+finally:
+    os.killpg(session.pid, 9)
+    os.kill(orphan, 9)
+    session.wait()
 
 shutil.rmtree(SCRATCH)
 

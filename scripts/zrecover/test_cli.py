@@ -255,6 +255,46 @@ with open(reaper.PAUSE_FILE, "w") as f:
 expect("an expired pause file reads as not paused and is removed",
        reaper.paused_until() is None and not os.path.exists(reaper.PAUSE_FILE))
 
+# mine, on scratch files, with a daemon that is only said to be there
+keep = (reaper.MINE, reaper.ROOT, reaper.read_state, zrecover.daemon_state)
+with tempfile.TemporaryDirectory() as d:
+    reaper.MINE, reaper.ROOT = os.path.join(d, "mine.json"), d
+    reaper.read_state = lambda: {"mine": {"game": None, "slowed": 3}}
+    zrecover.daemon_state = lambda: {"alive": True}
+
+    def mine(*words):
+        said = io.StringIO()
+        sys.argv = ["zrecover", "mine", *words]
+        with contextlib.redirect_stdout(said):
+            zrecover.cmd_mine(list(words))
+        return said.getvalue().strip()
+
+    state = lambda: json.loads(mine("--json"))
+    expect("asking for the state claims nothing", state() == {"on": False, "why": None, "from": None, "until": None, "booked": None, "slowed": 0})
+    mine()
+    expect("mine holds until it is turned off, and counts the jobs", state()["on"] and state()["until"] is None and state()["slowed"] == 3)
+    mine("1h")
+    expect("a second one takes the first one's place", 3590 < state()["until"] - time.time() <= 3600)
+    mine("1h", "--at", "22:00")
+    got = state()
+    expect("one booked for later stands beside it", got["on"] and got["booked"]["until"] - got["booked"]["from"] == 3600 and got["booked"]["from"] > time.time())
+    mine("off")
+    expect("off ends the one that holds and keeps the booking", not state()["on"] and state()["booked"])
+    expect("off again takes the booking away", mine("off") == "Off" and state()["booked"] is None)
+    for bad, code in ((["soon"], 2), (["1h", "--at", "25:00"], 2), (["1h", "2h"], 2), (["0m"], 2)):
+        try:
+            mine(*bad)
+            expect(f"mine {' '.join(bad)} is refused", False)
+        except SystemExit as e:
+            expect(f"mine {' '.join(bad)} is refused, and claims nothing", e.code == code and not state()["on"] and state()["booked"] is None)
+    zrecover.daemon_state = lambda: {"alive": False}
+    try:
+        mine("1h")
+        expect("with no daemon a claim is refused", False)
+    except SystemExit as e:
+        expect("with no daemon a claim is refused", e.code == 1 and not state()["on"])
+reaper.MINE, reaper.ROOT, reaper.read_state, zrecover.daemon_state = keep
+
 # screens: a wrap record left by a session that is gone is not called live
 import zrecover  # noqa: E402
 keep = (reaper.SCREENS, reaper.WRAPS, reaper.SESSIONS)

@@ -13,7 +13,7 @@ sys.path.insert(0, HERE)
 import reaper  # noqa: E402
 import sessions as sess  # noqa: E402
 
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 SELF = "zrecover"
 MIN_MATCH_CHARS = 4
 LABEL = "com.alcatraz.zrecover"
@@ -157,6 +157,7 @@ def help_main():
     row("allow --match RE|--pid N --gb G|--class C [--for 2h]", f"temporary cap (max {cfg['grant_max_gb']} GB) or class")
     row("grants [--json] · revoke <id|all>", "list or end grants")
     row("pause [--for 1h] · resume", "idle the reaper; a pause with no --for holds until resume")
+    row("mine [1h] [--at 22:00] · mine off · mine --json", "claim the Mac: agents' heavy jobs slow down")
     row("rules [--json]", "globals and per-app rules in force")
     row("protect list|add|rm <name>", "names the reaper never touches")
     row("profile list|show [name]|use <name>|clear", "named caps, rules and protected apps for this Mac")
@@ -239,6 +240,9 @@ def examples(only=""):
     if want("steer"):
         sec("STEER  " + C.d("zrecover examples steer"))
         ex("zrecover allow --match Frostpunk --gb 30 --for 4h --note game", "a game may use 30 GB for 4 hours")
+        ex("zrecover mine 1h", "the Mac is yours for an hour; agents slow down")
+        ex("zrecover mine 1h --at 22:00", "the same, booked")
+        ex("zrecover mine off", "done early")
         ex("zrecover pause --for 30m", "a benchmark you do not want interrupted")
         ex("zrecover protect add 'Final Cut'", "then: zrecover daemon restart")
         ex("zrecover config set kill_proc_gb 20", "then: zrecover daemon restart")
@@ -287,7 +291,7 @@ def cmd_status(a):
     grants = active_grants()
     dm = daemon_state()
     if "--json" in a:
-        out_json({"readings": rd, "daemon": dm, "grants": grants,
+        out_json({"readings": rd, "daemon": dm, "grants": grants, "mine": mine_state(),
                   "top_mem": sorted(rows, key=lambda p: -p["mem"])[:10],
                   "top_cpu": sorted(rows, key=lambda p: -p["cores"])[:10]})
         return
@@ -302,6 +306,9 @@ def cmd_status(a):
               + ("" if dm["fresh"] else C.r("  STALE heartbeat")))
     else:
         print(C.r("  daemon not running") + C.d("   → zrecover daemon start"))
+    m = mine_state()
+    if m["on"] or m["booked"]:
+        print(f"  {mine_line(m)}")
     print(C.d(f"  caps warn {cfg['warn_proc_gb']}G kill {cfg['kill_proc_gb']}G · cpu >{cfg['cpu_demote_cores']}c "
               f"{cfg['cpu_demote_after_s']}s demote, {cfg['cpu_kill_after_s']}s kill · freeze load/ncpu>"
               f"{cfg['freeze_load_ratio']} {cfg['freeze_hold_s']}s"))
@@ -562,6 +569,68 @@ def cmd_resume(_a):
         print("resumed")
     except FileNotFoundError:
         print("not paused")
+
+
+def mine_state():
+    """The claim on the Mac as it stands, with how many jobs the daemon has slowed for it."""
+    st = (reaper.read_state() or {}).get("mine") or {}
+    claim = reaper.mine_claim(reaper.load_mine(), st.get("game"), time.time())
+    return {**claim, "slowed": st.get("slowed", 0) if claim["on"] else 0}
+
+
+def mine_line(m):
+    clock = lambda t: time.strftime("%H:%M", time.localtime(t))
+    parts = []
+    if m["on"]:
+        parts.append(C.y("Mine") + (f" until {clock(m['until'])}" if m["until"] else "")
+                     + (f" · {m['why']}" if m["why"] != "owner" else ""))
+        parts.append(f"{m['slowed']} slowed")
+    if m["booked"]:
+        b = m["booked"]
+        parts.append(f"booked {clock(b['from'])}" + (f" to {clock(b['until'])}" if b["until"] else ""))
+    return " · ".join(parts) or "Off"
+
+
+def cmd_mine(a):
+    """The owner claims the Mac: agents' heavy jobs run at low priority until it is given back."""
+    at = opt(a, "--at")
+    words = [x for i, x in enumerate(a) if not x.startswith("-") and (i == 0 or a[i - 1] != "--at")]
+    if len(words) > 1 or ("--at" in a and not at):
+        die("usage: zrecover mine [TIME] [--at HH:MM] | off | --json", "zrecover mine 1h --at 22:00", 2)
+    word, now, rec = (words or [None])[0], time.time(), reaper.load_mine()
+    if word == "off":
+        if at:
+            die("off takes no --at", "zrecover mine off", 2)
+        # Ends the claim that holds now. With none, it takes the booking away.
+        if mine_state()["on"]:
+            rec = {**{k: c for k, c in rec.items() if k in ("now", "later") and c["from"] > now}, "apps_off": now}
+        else:
+            rec.pop("later", None)
+            rec.pop("now", None)
+        reaper.save_mine(rec)
+    elif word or at or "--json" not in a:
+        dm = daemon_state()
+        if not dm["alive"]:
+            die("the daemon is not running, so nothing would slow down", "zrecover daemon start", 1)
+        lasts = parse_duration(word) if word not in (None, "on") else None
+        if lasts == 0:
+            die("a claim lasts longer than nothing", "zrecover mine 1h", 2)
+        begins = now
+        if at:
+            m = re.fullmatch(r"([01]?\d|2[0-3]):([0-5]\d)", at)
+            if not m:
+                die(f"bad time {at!r}", "use 22:00", 2)
+            d = time.localtime(now)
+            begins = next(t for t in (time.mktime((d.tm_year, d.tm_mon, d.tm_mday + n, int(m[1]), int(m[2]), 0, 0, 0, -1))
+                                      for n in (0, 1)) if t > now)
+        rec["later" if at else "now"] = {"from": begins, "until": begins + lasts if lasts else None}
+        reaper.save_mine(rec)
+        if reaper.paused_until() is not None:
+            print("zrecover is paused: zrecover resume", file=sys.stderr)
+        began = time.time()
+        while not at and time.time() - began < 4 and not mine_state()["slowed"]:
+            time.sleep(0.25)     # one scan, so the answer says what was slowed
+    out_json(mine_state()) if "--json" in a else print(mine_line(mine_state()))
 
 
 GLOBAL_KEYS = ("warn_proc_gb", "kill_proc_gb", "pressure_warn_hold_s", "pressure_min_target_gb",
@@ -1197,6 +1266,7 @@ def cmd_test(a):
 COMMANDS = {
     "status": cmd_status, "plan": cmd_plan, "top": cmd_top, "explain": cmd_explain, "log": cmd_log,
     "allow": cmd_allow, "revoke": cmd_revoke, "grants": cmd_grants, "pause": cmd_pause, "resume": cmd_resume,
+    "mine": cmd_mine,
     "rules": cmd_rules, "protect": cmd_protect, "config": cmd_config, "profile": cmd_profile,
     "run": cmd_run, "sessions": cmd_sessions, "restore": cmd_restore, "screens": cmd_screens, "screen": cmd_screen,
     "bundle": cmd_bundle, "attach": cmd_attach, "end": cmd_end,
@@ -1213,7 +1283,7 @@ SNAPSHOT_FLAGS = {"--from", "--reconstruct", "--before", "--hours"}
 FLAGS = {
     "status": set(), "plan": set(), "top": {"-n", "--by"}, "explain": set(),
     "log": {"-n", "--kind", "--follow"}, "allow": {"--match", "--pid", "--gb", "--class", "--for", "--note"},
-    "revoke": set(), "grants": set(), "pause": {"--for"}, "resume": set(), "rules": set(),
+    "revoke": set(), "grants": set(), "pause": {"--for"}, "mine": {"--at"}, "resume": set(), "rules": set(),
     "protect": set(), "config": set(), "profile": set(), "sessions": {"--detail"},
     "restore": {"--detail", "--only", "--open", "--dry-run"} | SNAPSHOT_FLAGS,
     "screens": set(), "screen": set(), "bundle": set(), "daemon": set(), "doctor": set(),
@@ -1222,7 +1292,7 @@ FLAGS = {
 
 # Options that take the next word as their value; that word is never checked as
 # an option itself, so `--note '-- done'` and `--match -foo` keep working.
-VALUE_FLAGS = {"-n", "--by", "--kind", "--match", "--pid", "--gb", "--class", "--for", "--note",
+VALUE_FLAGS = {"-n", "--at", "--by", "--kind", "--match", "--pid", "--gb", "--class", "--for", "--note",
                "--only", "--from", "--before", "--hours"}
 
 

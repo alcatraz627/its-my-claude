@@ -6,6 +6,9 @@ triggers:
   - topic:memory-pressure
   - topic:runaway-process
   - topic:crash-recovery
+  - topic:heavy-work
+  - phrase:"zrecover mine"
+  - phrase:"claim the mac"
   - phrase:"system crashed"
   - phrase:"mac is slow"
   - phrase:"who killed"
@@ -16,7 +19,7 @@ related:
   - features/local-models.md
 tier: 2
 category: features
-updated: 2026-12-22
+updated: 2026-12-23
 stale_after_days: 180
 ---
 
@@ -146,6 +149,7 @@ daemon's cost is the 10 s scan, about 65 ms, which comes to about 0.3% of one co
 |---|---|---|---|
 | ollama | `ollama`, `llama-server`, `mlx_vlm`, `mlx_lm` | 20 GB | globals |
 | steam | `steam_osx`, `Steam Helper`, anything under `Steam/steamapps/` | warn 10, kill 16 GB | over 6 cores for 30 s, kill 120 s later |
+| cutout | the image cut-out model, `imagine-kit/.sam3/` (`engineering` only) | 16 GB | globals |
 | servers | `node`, `bun`, `python` (any case), `next-server`, `uvicorn`, `vite`, `tsx`, `ts-node` | 8 GB | over 4 cores for 60 s, kill 180 s later |
 
 Never touched: processes of another user, executables under system paths, and
@@ -154,6 +158,33 @@ Dock, launchd, sshd, pm2, tmux, the guards themselves). Children of a protected
 process are not protected. "Footprint" is Activity Monitor's Memory column
 (resident plus compressed), read through libproc; RSS undercounts a leaking
 process once the compressor holds it.
+
+### Mine: the owner claims the Mac
+
+While the Mac is claimed, agents' heavy jobs run at low priority. Nothing waits, pauses or stops.
+
+```
+zrecover mine                 # until turned off
+zrecover mine 1h              # or 45m; replaces the claim that holds
+zrecover mine 1h --at 22:00   # booked, beside a claim that holds now
+zrecover mine off             # ends the claim that holds; with none, drops the booking
+zrecover mine --json          # reads only
+```
+
+`--json`: `on`, `why` (`owner`, or the game's name), `from`, `until` (null: until off), `booked` (`from`, `until`, or null), `slowed` (jobs now). Times are epoch seconds.
+
+| | |
+|---|---|
+| Slowed | Each job an agent started whose whole process tree uses `mine_min_cores` (0.75, about one full thread) or more, divided by the load per core on an overloaded Mac, the emulator, and local model servers (`mine_also`). It stays slowed until the end, and so does what it starts |
+| Known as an agent's by | Its parent, a `claude` or `codex` process. One whose parent has exited: `CLAUDECODE` or `CODEX_THREAD_ID` in its environment |
+| Never slowed | The sessions, the app in front, pm2's services, apps in `/Applications`, anything started from the owner's own terminal |
+| By itself | A game under `Steam/steamapps/common/` running, until `mine_app_linger_s` (300) after it quits. `zrecover mine off` holds for that run of the game. More apps: `zrecover config set mine_apps '["…"]'`, the whole list, where `(?P<name>…)` is what is shown |
+| How | The call `taskpolicy -b -p` makes, on every process of the tree. Processor, disk and network, not the graphics chip. On a busy Mac a slowed job does about a quarter of its work |
+| Speed | Starts, ends and new processes: the next scan, 2 s while claimed. A game is noticed within 10 s |
+| Given back | At the end, on `off`, on pause, when the daemon stops, and by the next daemon after a crash (`slowed.json`) |
+| Log | `mine`, `mine-slow` (one row a job), `mine-end` |
+
+State: `~/.claude/zrecover/mine.json`. Why there is no queue: `~/.claude/assets/reports/20261223-heavy-queue/plan.md`
 
 ### Grants: more memory for one run, without losing the desktop
 
@@ -229,7 +260,7 @@ command, exit codes are 0 ok / 1 failed / 2 usage, `-h` on any command.
 | Group | Commands |
 |---|---|
 | watch | `status` · `plan` (dry-run: what it would do now) · `top [-n N] [--by mem\|cpu]` · `explain <pid\|regex>` (verdict + effective limits) · `log [N] [--kind kill,demote] [--follow]` |
-| steer | `allow` · `grants` · `revoke <id\|all>` · `pause [--for 1h]` · `resume` · `rules` · `protect list\|add\|rm` · `config show\|get\|set\|unset\|path\|edit` |
+| steer | `mine [1h] [--at 22:00]` · `mine off` · `allow` · `grants` · `revoke <id\|all>` · `pause [--for 1h]` · `resume` · `rules` · `protect list\|add\|rm` · `config show\|get\|set\|unset\|path\|edit` |
 | recover | `run -- <cmd>` · `sessions [--detail]` · `restore [--open] [--only 1,3] [--dry-run] [--detail] [--from FILE] [--reconstruct --before T --hours H]` · `bundle list\|show\|now` · `screens` · `screen <pid\|alias\|latest>` |
 | maintain | `daemon status\|start\|stop\|restart\|install\|uninstall` · `doctor` (17 checks, exit 1 on any) · `test [--no-claude]` · `examples` · `help <crash\|slow\|big\|alias>` · `version` |
 

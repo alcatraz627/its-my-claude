@@ -12,6 +12,7 @@
   {"name": "steam", "match": "steam_osx|Steam Helper|/Steam/steamapps/",
    "warn_proc_gb": 10, "kill_proc_gb": 16, "cpu_demote_cores": 6,
    "cpu_demote_after_s": 30, "cpu_kill_after_s": 120, "pressure_first": true},
+  {"name": "cutout", "match": "/imagine-kit/\\.sam3/", "kill_proc_gb": 16, "pressure_first": true},
   {"name": "servers", "match": "(?i)^(node|bun|python3?|next-server|uvicorn|vite|tsx|ts-node)\\b",
    "kill_proc_gb": 8, "cpu_demote_cores": 4, "cpu_demote_after_s": 60,
    "cpu_kill_after_s": 180, "pressure_first": true}

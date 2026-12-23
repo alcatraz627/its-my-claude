@@ -23,6 +23,7 @@ PROFILES = os.path.join(HERE, "profiles")
 ROOT = os.path.expanduser("~/.claude/zrecover")
 GRANTS = os.path.join(ROOT, "grants.json")
 SLOWED = os.path.join(ROOT, "slowed.json")
+MINE = os.path.join(ROOT, "mine.json")
 SESSIONS =os.path.join(ROOT, "sessions.json")
 LAST_BOOT = os.path.join(ROOT, "last-boot.json")
 STATE = os.path.join(ROOT, "daemon.json")
@@ -73,6 +74,16 @@ DEFAULTS = {
     # grant_max_gb, and the pressure and freeze rules still apply, which is what
     # keeps the desktop alive when a granted process grows anyway.
     "grant_max_gb": 48,
+    # Mine (`zrecover mine`): while the owner claims the Mac, agents' heavy jobs run at low priority.
+    "mine_min_cores": 0.75,      # a job counts as heavy when its whole process tree uses this much. Divided by the load per core when over 1
+    "mine_apps": [               # one of these running claims the Mac by itself; <name> is what is shown
+        r"^/(?:(?! /).)*/Steam/steamapps/common/(?P<name>[^/]+)/",
+    ],
+    "mine_app_linger_s": 300,    # ...and for this long after it quits
+    "mine_also": [               # slowed whoever started them: the emulator and local model servers
+        r"^(?:(?! [/-]).)*?(?:^|/)(?:qemu-system-[\w-]+|ollama|llama[-_]server)(?=\s|$)",
+        r"(?i)^\S*python\S*\s.*(?:mlx_lm|mlx_vlm|/imagine-kit/\.sam3/)",
+    ],
     "sessions_every_s": 30,      # live-session snapshot cadence for `zrecover restore`
     "screens_keep_days": 14,
     "bundle_every_s": 900,       # resume bundle (markdown, one place to resume from)
@@ -216,6 +227,48 @@ def is_main_app(cmd):
     return _MAIN_APP.match(cmd) is not None
 
 
+def is_agent(cmd):
+    """True for a Claude or Codex session itself, as opposed to what it started."""
+    return os.path.basename(cmd.split(" ", 1)[0]) in ("claude", "codex")
+
+
+def started_by_agent(pid):
+    """Whether a process carries the mark agents leave in what they start. It outlives the shell
+    that started it, so a build left in the background still has it. Apple's own programs hide theirs."""
+    mib, size = (ctypes.c_int * 3)(1, 49, pid), ctypes.c_size_t(1 << 20)   # CTL_KERN, KERN_PROCARGS2
+    buf = ctypes.create_string_buffer(size.value)
+    if _libc.sysctl(mib, 3, buf, ctypes.byref(size), None, ctypes.c_size_t(0)) != 0:
+        return False
+    raw = buf.raw[:size.value]
+    return b"\0CLAUDECODE=" in raw or b"\0CODEX_THREAD_ID=" in raw
+
+
+def tree_of(pid, kids, stop=lambda pid: False):
+    """A process and everything under it, leaving out any branch `stop` names."""
+    out = [pid]
+    for one in out:
+        out += [k for k in kids.get(one, []) if not stop(k)]
+    return out
+
+
+def children_of(procs):
+    kids = {}
+    for pid, p in procs.items():
+        kids.setdefault(p["ppid"], []).append(pid)
+    return kids
+
+
+def patterns(raw):
+    """The usable patterns of a hand-edited list. A bad one must not stop the watchdog."""
+    out = []
+    for x in raw if isinstance(raw, list) else []:
+        try:
+            out.append(re.compile(x))
+        except (re.error, TypeError):
+            log({"action": "pattern-ignored", "reason": repr(x)[:120]})
+    return out
+
+
 def frontmost_pid():
     """The pid of the app in front of the owner, or None if macOS will not say."""
     try:
@@ -266,11 +319,17 @@ class Reaper:
         self.warn_since = None    # wall when pressure "warn" began
         self.last_kill = 0.0
         self.last_scan = 0.0
+        self.scanned_at = None    # when the last scan's processor times were read
         self.killed = set()       # pids killed this scan, so no later rule re-targets them
         self.freeze_since = None  # wall when load first crossed freeze_load_ratio
         self.front_cache = None   # this scan's frontmost app lookup, wrapped so "unknown" is cached too
         self.rules = [(r, re.compile(r["match"])) for r in cfg.get("rules", [])]
         self.grants, self.grants_mtime = [], None
+        self.mined = {}           # pid -> its job's first pid, everything slowed because the owner claimed the Mac
+        self.spared = set()       # pids inside a slowed job given normal priority: a session, or the app in front
+        self.claimed = False      # whether the last scan ran under a claim
+        self.game = None          # {name, from, quit}: the app that claims the Mac by itself
+        self.games, self.also = patterns(cfg.get("mine_apps")), patterns(cfg.get("mine_also"))
         self.last_sessions = 0.0
         self.last_bundle = 0.0
 
@@ -474,7 +533,7 @@ class Reaper:
         min_cores = self.cfg["cpu_demote_cores"]
         for pid, cores in self.rates_all.items():
             p = procs.get(pid)
-            if (p is None or pid in self.slowed or self.slow_refused.get(pid, 0) > self.now
+            if (p is None or pid in self.slowed or pid in self.mined or self.slow_refused.get(pid, 0) > self.now
                     or cores < min_cores or not self.can_touch(p)):
                 continue
             cls = self.process_class(p)
@@ -535,7 +594,7 @@ class Reaper:
             os.makedirs(os.path.dirname(SLOWED), exist_ok=True)
             tmp = SLOWED + ".tmp"
             with open(tmp, "w") as f:
-                json.dump(list(self.slowed), f)
+                json.dump([*self.slowed, *self.mined], f)
             os.replace(tmp, SLOWED)
         except OSError:
             pass
@@ -544,6 +603,120 @@ class Reaper:
         """Give everything back when the daemon leaves or is paused, one try each."""
         for pid in list(self.slowed):
             self.restore(pid, reason)
+        self.mine_end(snapshot() if self.mined else {}, reason)
+
+    # Mine: the owner has claimed the Mac
+    def claim(self, now):
+        return mine_claim(load_mine(), self.game, now)
+
+    def watch_games(self, procs, now):
+        """Notice an app that claims the Mac by itself, and the time it quit."""
+        name = next((m.groupdict().get("name") or short(p["cmd"], 40) for p in procs.values()
+                     for m in (rx.match(p["cmd"]) for rx in self.games) if m), None)
+        if name:
+            if not self.game:
+                self.game = {"from": now}
+            self.game.update(name=name, quit=None)
+        elif self.game:
+            self.game["quit"] = self.game["quit"] or now
+            self.game["until"] = self.game["quit"] + self.cfg["mine_app_linger_s"]
+            if now >= self.game["until"]:
+                self.game = None
+
+    def heavy_jobs(self, procs, kids, elapsed, load_ratio):
+        """The jobs to slow, by first pid: what an agent started that uses about a core in all,
+        and the emulator and model servers whoever started them."""
+        # On a Mac with three times the work it can do, a job that wants a core gets a third of one.
+        enough = self.cfg["mine_min_cores"] / max(1.0, load_ratio)
+        def cores(tree):
+            # A process first seen in this scan did all its work since the last one.
+            return sum(self.rates_all.get(x, procs[x]["cpu_s"] / elapsed) for x in tree)
+
+        agents = {pid for pid, p in procs.items() if is_agent(p["cmd"])}
+        jobs = {}
+        for pid, p in procs.items():
+            if pid in agents or pid in self.me or pid in self.mined:
+                continue
+            orphan = p["ppid"] == 1
+            if any(rx.search(p["cmd"]) for rx in self.also):
+                jobs[pid] = tree_of(pid, kids, agents.__contains__)
+            elif p["ppid"] in agents or orphan:
+                # pm2 and tmux hold the owner's own work too, and an app is never an agent's job.
+                if orphan and (is_main_app(p["cmd"]) or self.process_class(p) == "protected"):
+                    continue
+                tree = tree_of(pid, kids, agents.__contains__)
+                if cores(tree) >= enough and (not orphan or any(map(started_by_agent, tree))):
+                    jobs[pid] = tree
+        return agents, jobs
+
+    def mine_scan(self, procs, now, elapsed, load_ratio):
+        """While the owner has claimed the Mac, keep agents' heavy jobs at low priority. A job stays
+        slowed until the claim ends, however little it uses by then. Nothing is paused or stopped."""
+        self.watch_games(procs, now)
+        claim = self.claim(now)
+        for pid in [x for x in self.mined if x not in procs]:
+            del self.mined[pid]
+        self.spared &= set(procs)
+        if self.dry:
+            return
+        if not claim["on"]:
+            if self.claimed:
+                self.mine_end(procs, "the Mac was given back")
+            self.claimed = False
+            return
+        if not self.claimed:
+            log({"action": "mine", "reason": f"claimed by {claim['why']}"})
+        self.claimed = True
+        kids = children_of(procs)
+        agents, jobs = self.heavy_jobs(procs, kids, elapsed, load_ratio)
+        front = self.front_app(procs)
+        # A session, and the shell or holder between it and the job it is part of, stays at full speed.
+        keep = set(agents)
+        for pid in agents:
+            up = procs[pid]["ppid"]
+            while up in procs and up not in keep:
+                keep.add(up)
+                up = procs[up]["ppid"]
+        keep |= {pid for pid, p in procs.items()
+                 if self.is_front(p, front) or (front is None and app_root(p["cmd"]))}
+        slow = {}
+        for root, tree in jobs.items():
+            slow.update({pid: root for pid in tree if pid not in self.mined})
+        for pid, root in list(self.mined.items()):      # what a slowed job has started since
+            slow.update({x: root for x in tree_of(pid, kids, agents.__contains__) if x not in self.mined})
+        slow = {pid: root for pid, root in slow.items() if pid not in keep and self.can_touch(procs[pid])}
+        if slow:
+            # Recorded first, as in slow_down: a stop can land halfway.
+            for pid in slow:
+                self.slowed.pop(pid, None)
+            self.spared -= set(slow)
+            self.mined.update(slow)
+            self.save_slowed()
+            for pid in slow:
+                set_background(pid, True)
+            for root in set(slow.values()) & set(jobs):
+                # The job's first process is mostly a shell. The busiest one says what the job is.
+                p = procs[max(jobs[root], key=lambda x: self.rates_all.get(x, 0))]
+                log({"action": "mine-slow", "pid": p["pid"], "job": root, "mem_gb": round(p["mem"] / GB, 2),
+                     "cmd": p["cmd"][:240], "reason": f"the Mac is claimed by {claim['why']}"})
+        # Whatever a slowed parent starts is slow from birth, so these are given theirs back.
+        for pid in keep - self.spared:
+            if pid in self.mined or procs[pid]["ppid"] in self.mined:
+                self.mined.pop(pid, None)
+                self.spared.add(pid)
+                set_background(pid, False)
+
+    def mine_end(self, procs, reason):
+        """Give every job its priority back, with what it started since the last scan."""
+        if not self.mined:
+            return
+        kids, jobs = children_of(procs), len(set(self.mined.values()))
+        for pid in {x for one in self.mined for x in tree_of(one, kids)} - set(self.demoted_at):
+            set_background(pid, False)
+        self.mined.clear()
+        self.spared.clear()
+        self.save_slowed()
+        log({"action": "mine-end", "jobs": jobs, "reason": reason})
 
     def on_pause(self):
         """Stand down while paused: give back what was slowed, drop countdowns and start any
@@ -551,7 +724,7 @@ class Reaper:
         paused tick, so a restore taskpolicy refuses gets one try, not a notice every 2 s."""
         self.pending.clear()
         self.freeze_since = None
-        if self.slowed and not self.pause_tried:
+        if (self.slowed or self.mined) and not self.pause_tried:
             self.restore_all("zrecover is paused")
         self.pause_tried = True
 
@@ -607,6 +780,9 @@ class Reaper:
         self.front_cache = None
         self.asked = set()
         self.procs = procs
+
+        elapsed = max(0.5, now - self.scanned_at) if self.scanned_at else 1e12   # a first scan has nothing to compare with
+        self.scanned_at = now
 
         # cpu rate per process since the last scan, measured first so every row can name the burners
         self.rates_all, prev_t = {}, {}
@@ -729,6 +905,7 @@ class Reaper:
 
         self.end_countdowns(procs)
         self.restore_slowed(procs, now, load_ratio)
+        self.mine_scan(procs, now, elapsed, load_ratio)
 
         if now - self.last_sessions >= c["sessions_every_s"]:
             self.last_sessions = now
@@ -756,16 +933,54 @@ class Reaper:
         elif not warn:
             self.warn_since = None
         urgent = pressure is not None and pressure >= 4
-        if urgent or warn or now - self.last_scan >= self.cfg["scan_every_s"]:
+        if urgent or warn or self.claimed or self.claim(now)["on"] or now - self.last_scan >= self.cfg["scan_every_s"]:
             self.last_scan = now
             self.scan(now, pressure, swap, load_ratio)
 
 
 # side effects
 def set_background(pid, on):
-    """Lower a process to background priority, or give its normal priority back."""
-    return subprocess.run(["taskpolicy", "-b" if on else "-B", "-p", str(pid)],
-                          capture_output=True).returncode == 0
+    """Lower a process to background priority, or give its normal priority back. The same call
+    `taskpolicy -b -p` makes; its children already running keep theirs, and new ones start with it."""
+    return _libc.setpriority(4, pid, 0x1000 if on else 0) == 0   # PRIO_DARWIN_PROCESS, PRIO_DARWIN_BG
+
+
+def load_mine():
+    """The owner's claims on the Mac: `now` and `later`, each {from, until}, and when they last sent an app's claim away."""
+    try:
+        with open(MINE) as f:
+            rec = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    number = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool)
+    good = lambda c: isinstance(c, dict) and number(c.get("from")) and (c.get("until") is None or number(c["until"]))
+    rec = rec if isinstance(rec, dict) else {}
+    out = {k: rec[k] for k in ("now", "later") if good(rec.get(k))}
+    return {**out, "apps_off": rec["apps_off"]} if number(rec.get("apps_off")) else out
+
+
+def save_mine(rec):
+    os.makedirs(ROOT, exist_ok=True)
+    tmp = MINE + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(rec, f)
+    os.replace(tmp, MINE)
+
+
+def mine_claim(rec, game, now):
+    """Whether the Mac is claimed at this moment, by whom and until when, and what is booked for later."""
+    own = [rec[k] for k in ("now", "later") if k in rec]
+    ends = lambda c: float("inf") if c["until"] is None else c["until"]
+    live = [c for c in own if c["from"] <= now < ends(c)]
+    booked = min((c for c in own if c["from"] > now), key=lambda c: c["from"], default=None)
+    out = {"on": False, "why": None, "from": None, "until": None,
+           "booked": {"from": booked["from"], "until": booked["until"]} if booked else None}
+    if live:
+        c = max(live, key=ends)
+        out.update({"on": True, "why": "owner", "from": c["from"], "until": c["until"]})
+    elif game and game["from"] > rec.get("apps_off", 0) and now < (game.get("until") if game.get("quit") else float("inf")):
+        out.update({"on": True, "why": game["name"], "from": game["from"], "until": game["until"] if game.get("quit") else None})
+    return out
 
 
 def alive(pid):
@@ -784,8 +999,10 @@ def restore_left_behind():
     try:
         with open(SLOWED) as f:
             pids = json.load(f)
-        for pid in pids if isinstance(pids, list) else []:
-            if isinstance(pid, int) and pid > 1 and alive(pid):
+        pids = [x for x in pids if isinstance(x, int) and x > 1 and alive(x)] if isinstance(pids, list) else []
+        kids = children_of(snapshot()) if pids else {}
+        for pid in dict.fromkeys(x for one in pids for x in tree_of(one, kids)):
+            if alive(pid):
                 log({"action": "restore", "pid": pid, "ok": set_background(pid, False),
                      "reason": "left slowed by the last daemon"})
     except FileNotFoundError:   # the normal case: nothing was left behind
@@ -1191,6 +1408,11 @@ def run(cfg, dry_run, once):
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     if not dry_run:
         restore_left_behind()
+    # A game that was running before a restart is the same run, so an `off` for it still holds.
+    was = (read_state() or {}).get("mine") or {}
+    game = was.get("game")
+    if isinstance(game, dict) and {"name", "from", "quit"} <= set(game) and isinstance(game["from"], (int, float)):
+        r.game = game
     started = time.time()
     lateness =TickLateness(cfg["lateness_log_every_s"], cfg["lateness_alert_s"])
     try:
@@ -1211,7 +1433,8 @@ def run(cfg, dry_run, once):
                 write_state({"pid": os.getpid(), "started": started, "last_tick": now, "last_scan": r.last_scan,
                              "paused_until": None if until in (None, float("inf")) else until,
                              "paused": until is not None, "dry_run": dry_run, "grants": len(r.grants),
-                             "warn_since": r.warn_since, "freeze_since": r.freeze_since})
+                             "warn_since": r.warn_since, "freeze_since": r.freeze_since,
+                             "mine": {"game": r.game, "slowed": len(set(r.mined.values()))}})
             except OSError:
                 pass
             # Only the sleep is timed, so a slow scan is not mistaken for a stuck machine.
