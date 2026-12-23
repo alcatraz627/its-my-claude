@@ -127,9 +127,8 @@ future blocked ones. In order:
   (/bloop-grade), HARDENING gets targeted verification, POLISH a smoke run.
   A gate-skipped 4 AM delivery is the failure this skill exists to prevent;
   verification is never in the shed order.
-- **Glanceable state:** keep tab-title showing T-minus + on/off-track status
-  (`~/.claude/scripts/tab-title/tab-title.sh`), so a passing glance costs
-  zero turns.
+- **Glanceable state:** the tab title shows working, stuck or finished by
+  itself. T-minus and on or off track go in the state block below.
 
 ## The Deadline state block (in the workspace doc)
 

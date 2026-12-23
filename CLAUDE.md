@@ -91,14 +91,9 @@ On non-trivial, multi-file or agentic work, default to **plan, implement, review
 
 When writing a `.md`, `.html` or `.txt` file that humans will read or other agents will parse, NEVER pipe a draft through a TTY renderer (`gum_table`, `gum_panel`, `bat`, `glow`, `mdcat`, etc.) and save the rendered output as source. The renderer's output is for terminals, and source files need source syntax. Write source syntax (markdown tables: `| col | col |\n|---|---|`) and let the renderer run at view time. The saved file shows the slip in three ways: every line indented 2 spaces, `…` characters inside tables, and fixed-width column alignment in supposedly flowing prose. After writing, **render-check your own output** with `glow file.md` or `bat -l md file.md`. The 10-second check catches missing frontmatter, a broken H1 and gum output saved as source. Graduated from atone `ascii-art-tables-instead-of-gum-tools` (S2, 4×) and the RCA-quality incident of 2026-05-16.
 
-### Signal session state via tab title (optional, ergonomic)
+### Tab title
 
-Glanceable state in the Ghostty tab title. Driver: `~/.claude/scripts/tab-title/tab-title.sh` (run it bare for full help). A PreToolUse hook auto-derives `mode`.
-
-- **`status <ok|warning|error|idle|info|blocked>`** sets the result indicator. Set it after a tool result lands or when blocked on external action.
-- **`intent <noun>`** names the session-level kind of work, set once when the topic is clear. **`focus "<1-3 word sub-task>"`** names the current sub-task (`focus --clear` when it ends).
-
-Full guide: `features/tab-title.md`.
+Hooks set the Ghostty tab: one symbol for the state, one short name. When the owner has to do something the hooks cannot see (a login, a switch), run `bash ~/.claude/scripts/tab-title/tab-title.sh state needs`; it holds until the next message. Guide: `features/tab-title.md`
 
 ---
 

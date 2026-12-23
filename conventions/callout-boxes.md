@@ -31,9 +31,13 @@ and moves anything copyable under the box.
 ```
 ┌─ 💾 core-dump · cdump-kwarm-4e ───────────────────────────────────────── 13:05 ──
 │
-│  ➡️ next  look at the gcc-mods dumped row after a real /core-dump with /hub on
-│  🟠 you   OK to remove snippets/
-│  🟡 note  the keep-warm box change is unseen on a real wake
+│  🟠 Needs you       OK to remove snippets/
+│  🟡 Waiting on you  Update csync
+│                     Close 7 answered cards
+│  🟢 Done            The dumped row in the band
+│                     Copy lines under the box
+│  ⏳ Not finished    Keep-warm's box: built, not seen on a real wake
+│  ➡️ Next            Look at the dumped row after a real /core-dump
 │
 └─ 📋 ① after /clear here  ② in a new terminal ─────────────────────────────────────
 
@@ -50,9 +54,12 @@ clo -n cdump-kwarm-4e "/catchup at /Users/alcatraz627/.claude/_20261028-polish-c
    owner skips a hunk of text with no indicator, so each row is
    `<marker> <label>  <text>`, labels padded to one column, wrapped text
    indented under its own value. Markers are two-column emoji so the columns
-   line up: ➡️ next · 🟠 you (waits on the owner) · 🟢 done · 🟡 note ·
+   line up: ➡️ next · 🟠 you (an agent is stuck on the owner) · 🟡 later
+   (for the owner, not blocking) · 🟢 done · 🟡 note ·
    🔴 blocked · 🔵 info · 🟣 juror · 🔗 ref · ⏳ wait. A row's label can
-   differ from its role (`--row blocked:slip`).
+   differ from its role (`--row blocked:slip`). Rows in a row with the same
+   role and label are one group: the label prints once, and a done group
+   stops at eight and counts the rest.
 3. **A blank rail line pads the top and bottom of the rows.** It makes them
    read as a list rather than a paragraph glued to the rules.
 4. **The header's right end carries attributes, the bottom rule carries at

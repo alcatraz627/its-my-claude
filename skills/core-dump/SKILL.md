@@ -721,7 +721,7 @@ one whose result you will read. A watcher job left running with no expect entry 
 its report held, and the result never wakes the session. Skip it when nothing is
 worth collecting. It only opens the gate for that wake; it never
 keeps the session warm. Pings are decided separately (owner, 2026-12-11). Name it in
-the box's `note` row when you set one.
+the box's `info:Note` row when you set one.
 
 finalize's render lands in tool output, which the TUI collapses, so the owner sees
 the closing record only when the reply carries it (owner, 2026-10-26). Close with
@@ -729,14 +729,30 @@ one 💾 dump box pasted into the reply in a code fence:
 
 ```bash
 bash ~/.claude/scripts/box/box.sh dump "<session id>" --attr "<dump time, e.g. 13:05>" \
-  --row next "<the Resume Contract next action>" \
-  --row you "<owner gate; drop the row when nothing waits>" \
-  --row note "<the one caveat that matters; drop when none>" \
+  --row "you:Needs you" "<blocking: a login, an answer>" \
+  --row "later:Waiting on you" "<not blocking: an app to update>" \
+  --row "done:Done" "<one finished thing>" \
+  --row "wait:Not finished" "<one open thing: its state>" \
+  --row "next:Next" "<the Resume Contract next action>" \
   --foot "📋 ① after /clear here  ② in a new terminal  ③ into bfb's Resumes" \
   --copy "/catchup at <absolute checkpoint path>" \
   --copy "clo -n <session name> \"/catchup at <absolute checkpoint path>\"" \
   --copy "zbfb session 'clo -n <session name> \"/catchup at <absolute checkpoint path>\"'"
 ```
+
+The rows are the session's status list, ordered by who has to move (owner,
+2026-12-23). Give one `--row` per item and repeat the flag for the next one; the box
+prints each label once. Leave out a group with nothing in it.
+
+- **Needs you** stops an agent: a login, an approval, an answer it cannot work
+  without. **Waiting on you** does not: an app to update, cards to close. If the
+  owner can walk away and the work goes on, it is Waiting on you.
+- **Done** is what the session finished, in the owner's words, largest first, from
+  the Task list and Agent Actions. Pass them all: the box stops at eight and counts
+  the rest, and the checkpoint path below it holds the full list.
+- **Not finished** gives the state in a few words ("built, not live").
+- About eight words an item. No ids, commit names or test counts.
+- A caveat the owner must know goes in one `info:Note` row, before Next.
 
 The three `--copy` lines print bare under the box so the owner can select any one
 whole (`python3 ~/.claude/scripts/checkpoint/resume_lines.py show <name> <path>` prints

@@ -2,7 +2,7 @@
 # Each task receives the Stop hook input JSON via stdin.
 
 # Refresh tab title at end-of-turn
-~/.claude/scripts/update-tab-title.sh
+python3 ~/.claude/scripts/tab-title/title.py hook stop
 
 # Generate session summary
 ~/.claude/scripts/session-mgmt/session-summary.sh

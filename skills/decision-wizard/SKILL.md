@@ -182,8 +182,8 @@ the end-of-form field. Parse them leniently.
 ## Subsystem links (do these on handoff, since they are cheap and they compound)
 
 - **tab-title**: on handoff, signal you are blocked on the user:
-  `~/.claude/scripts/tab-title/tab-title.sh status blocked` and
-  `… focus "awaiting your call"`; clear the focus when the answer lands.
+  `~/.claude/scripts/tab-title/tab-title.sh state needs`. It clears itself when
+  the answer lands. If other work goes on meanwhile, use `state yours`.
 - **statusline**: `pending add`/`clear` already feeds the statusline's
   "decision waiting" chip (it reads the ledger directly). Keep the ledger honest
   and the chip stays honest.

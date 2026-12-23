@@ -102,7 +102,7 @@
 | `features/claudew.md` | Plugin-based claude CLI wrapper | `tool:claudew`, `topic:rate-limit-recovery` |
 | `features/shell-memory.md` | shell-mem shell history + BG processes (renamed from diy-mem in mig 0014) | `tool:shell-mem`, `topic:shell-history` |
 | `features/fiber-snatcher.md` | React/Next.js dev-app debugging daemon | `tool:fiber-snatcher`, `topic:react-debugging` |
-| `features/tab-title.md` | Modular Ghostty tab-title composer: mode / intent / base / focus / status slots | `tool:tab-title`, `topic:terminal-title` |
+| `features/tab-title.md` | The Ghostty tab: one symbol for the session's state, one short name; `tab-title.sh state needs` by hand | `tool:tab-title`, `topic:terminal-title` |
 | `features/local-models.md` | Local-model CLI suite: q (quick LLM), imagine (image gen), see (VLM), lm / warm | `tool:lm`, `topic:local-models`, `topic:ollama` |
 | `~/Code/local-models/docs/model-notes.md` + `docs/model-runs/` | Track record of off-lane model runs (non-Claude seats, Claude in a rare role); read before a model pick, file after one | `topic:model-tier`, `phrase:"which model"` |
 | `features/tmp-jail.md` | Session-scoped /tmp write-jail; hook-gated, user-lifted only | `topic:tmp-jail`, `phrase:"only write to tmp"` |
@@ -264,7 +264,7 @@ Workspace tool outside zcmd: **`vgit`** (`~/Code/Versable/_tools/git-prune/vgit-
 | `assets/static/easing-lab/` | Tool | Easing lab: tune an idle rise along a curved path (and optional hover) on a real image, shape cubic-bezier or multi-point linear() curves, copy the CSS. Open `index.html`; README covers controls, CSS model, rebuild | Tuning a CSS animation's easing or path, an idle float, a hover that jumps, or a motion that reads as a loop |
 | `conventions/animation-guide.md` | Convention | Animation guide for any medium. You derive your own homework and checks. It also covers forms, sourced numbers, content variants and off-states | Any animation job: a sketch, a loader, a banner, a GIF |
 | `assets/static/statusline-features.md` | Reference | 30 statusline features with implementation status | Adding statusline widgets or evaluating external tools |
-| `scripts/update-tab-title.sh` | Stop | Updates terminal tab title after session | Debugging tab title behavior |
+| `scripts/tab-title/title.py` | SessionStart, UserPromptSubmit, PreToolUse, PermissionRequest, Stop, StopFailure | Writes the tab's symbol and short name | Debugging tab title behavior |
 | `scripts/session-mgmt/session-summary.sh` | Stop | Generates session summary on exit | Debugging session-end behavior |
 | `scripts/cost-alert.sh` | Stop | Cost velocity alerts with ring buffer | Debugging cost tracking |
 | `scripts/diff-preview.sh` | PostToolUse (Edit\|Write) | Shows inline diff preview after edits | Debugging diff display |

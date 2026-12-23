@@ -23,6 +23,7 @@ SELF=$(readlink -f "${BASH_SOURCE[0]}" 2>/dev/null || printf '%s' "${BASH_SOURCE
 SELF_DIR=$(cd "$(dirname "$SELF")" && pwd)
 VOCAB="${BOX_VOCAB:-$SELF_DIR/vocab.tsv}"
 WIDTH="${BOX_WIDTH:-84}"
+DONE_MAX=8
 
 die() {
   printf 'box: %s\n' "$1" >&2
@@ -38,6 +39,7 @@ role_marker() {
   case "$1" in
     next)    printf '➡️' ;;
     you)     printf '🟠' ;;
+    later)   printf '🟡' ;;
     done)    printf '🟢' ;;
     note)    printf '🟡' ;;
     blocked) printf '🔴' ;;
@@ -48,7 +50,7 @@ role_marker() {
     *)       return 1 ;;
   esac
 }
-ROLES="next you done note blocked info juror ref wait"
+ROLES="next you later done note blocked info juror ref wait"
 
 box_kinds() { awk -F'\t' '!/^#/ && $5=="box" {printf "%s ", $1}' "$VOCAB" 2>/dev/null; }
 tag_kinds() { awk -F'\t' '!/^#/ && $5=="tag" {printf "%s ", $1}' "$VOCAB" 2>/dev/null; }
@@ -135,6 +137,8 @@ compose  box <kind> <name> --row <role>[:<label>] "<text>"... [--attr "…"] [--
          legacy: --body "…" (unmarked lines), --kv "k:v", --action "…" (= --row next)
 tag      box tag <kind> "<text>"     tag-tier kinds never grow rails
 skeleton box <kind> --template
+groups   rows in a row with the same role and label print the label once;
+         a done group stops at 8 and says how many more there are
 rules    one marker per row · ~6 rows, past that digest and --ref the file ·
          commands and paths go under the box with --copy / --ref, never inside it
 EOF
@@ -206,7 +210,7 @@ render_box() {
   fi
   [ -n "$KV" ] && emit_kv "$KV" "$V"
 
-  local i n=${#ROWS[@]} lw=0 r role lab text w
+  local i n=${#ROWS[@]} lw=0 r role lab text w prev='' seen=0 left
   for ((i = 0; i < n; i++)); do
     lab=$(printf '%s' "${ROWS[$i]}" | cut -f2)
     w=${#lab}; [ "$w" -gt "$lw" ] && lw=$w
@@ -216,10 +220,21 @@ render_box() {
     role=$(printf '%s' "$r" | cut -f1)
     lab=$(printf '%s' "$r" | cut -f2)
     text=$(printf '%s' "$r" | cut -f3-)
+    if [ "$role	$lab" = "$prev" ]; then seen=$((seen + 1)); else seen=1; prev="$role	$lab"; fi
+    # A long done list hides what waits on the reader, so it is cut and counted.
+    if [ "$role" = done ] && [ "$seen" -gt "$DONE_MAX" ]; then
+      left=0
+      while [ "$i" -lt "$n" ] && [ "$(printf '%s' "${ROWS[$i]}" | cut -f1,2)" = "$prev" ]; do
+        left=$((left + 1)); i=$((i + 1))
+      done
+      i=$((i - 1))
+      text="and $left more"
+    fi
     local mk lead pad
     mk=$(role_marker "$role")
     lead=$(printf '%s  %s %-*s  ' "$V" "$mk" "$lw" "$lab")
     pad=$(printf '%s  %*s' "$V" $((3 + lw + 2)) '')
+    [ "$seen" -gt 1 ] && lead="$pad"
     wrap_indent "$text" "$lead" "$pad" $((WIDTH - 3 - 3 - lw - 2))
   done
   printf '%s\n' "$V"

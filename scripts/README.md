@@ -51,7 +51,7 @@ Scripts that stay at the top level have high reference counts and/or are registe
 | `cost-alert.sh` | Stop: cost velocity alerts |
 | `pending-proposals.sh` | Reminder for open proposals |
 | `process-stats-daemon.sh` | Background: Claude CPU/MEM stats for statusline |
-| `update-tab-title.sh` | Stop: tab title from session state |
+| `tab-title/title.py` | The terminal tab: state symbol and short name |
 | `test-hooks.sh` / `test-status-hook.sh` | Test harnesses |
 
 ---

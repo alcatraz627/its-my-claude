@@ -150,23 +150,28 @@ old render was a raw tool-output dump the TUI truncated). Compose it with
 
 ```bash
 bash ~/.claude/scripts/box/box.sh catchup "<checkpoint name>" --attr "dumped <age> · <N> done" \
-  --row done "<the done list in one line, as of dump>" \
-  --row next "<next action>" \
-  --row you "<owner gate; drop the row when nothing waits>" \
+  --row "you:Needs you" "<blocking: a login, an answer>" \
+  --row "later:Waiting on you" "<not blocking: an app to update>" \
+  --row "done:Done" "<one finished thing, as of dump>" \
+  --row "wait:Not finished" "<one open thing: its state>" \
+  --row "next:Next" "<next action>" \
   --row note:drift "<branch, dirty, commits since>" \
   --row info:auth "<verbatim grant · target now; drop when none>" \
   --ref "<absolute checkpoint path>"
 ```
 
-Keep it to about six rows; anything past that (the full done list, every
-fence) goes in plain lines under the box. The Phase 4 line says what you are
+The first five groups are the same list core-dump closed with, brought up to date
+(owner, 2026-12-23): one `--row` per item, the label prints once, an empty group is
+left out, Done stops at eight by itself. What counts as Needs you and as Waiting on
+you: core-dump's SKILL.md, Phase 4. Every fence past the ones shown goes in plain
+lines under the box. The Phase 4 line says what you are
 starting, so the box carries no "say stop" hint. The trace.sh render
 (`~/.claude/scripts/render/trace.sh <data.json> --kind catchup`) stays available
 for the long form when the owner asks for it.
 
 What the lines hold (keys in REFERENCE §3.1):
 
-1. `done`: up to six short lines from gather's done list, "as of dump" unless
+1. `done`: short lines from gather's done list, "as of dump" unless
    re-checked.
 2. `next_action`: one imperative sentence. `standing_auth` and `blocked_on` render
    as its fence line.

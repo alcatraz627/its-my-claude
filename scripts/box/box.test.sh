@@ -39,6 +39,14 @@ ok "an unknown role is refused" "$?" "1"
 bash "$B" dump s1 </dev/null >/dev/null 2>&1
 ok "an empty box is refused" "$?" "1"
 
+group=$(bash "$B" dump s1 --row "you:Needs you" "answer" --row "later:Waiting on you" "phone" --row "later:Waiting on you" "cards" \
+  --row "done:Done" d1 --row "done:Done" d2 --row "done:Done" d3 --row "done:Done" d4 --row "done:Done" d5 --row "done:Done" d6 \
+  --row "done:Done" d7 --row "done:Done" d8 --row "done:Done" d9 --row "done:Done" d10 --row "next:Next" "go")
+ok "a repeated label prints once" "$(printf '%s\n' "$group" | rg -c 'Waiting on you')" "1"
+ok "the second row of a group sits under the first" "$(printf '%s\n' "$group" | rg -c '^│                     cards$')" "1"
+ok "a done list stops at eight and counts the rest" "$(printf '%s\n' "$group" | rg -c '(d8|and 2 more)$')" "2"
+ok "the cut items are gone and the next group still prints" "$(printf '%s\n' "$group" | rg -c '(d9|d10|➡️ Next            go)$')" "1"
+
 legacy=$(bash "$B" landing l1 --body "goal: g" --action "read it")
 ok "--action renders as a next row" "$(printf '%s\n' "$legacy" | rg -c '^│  ➡️ next  read it$')" "1"
 ok "--body renders unmarked" "$(printf '%s\n' "$legacy" | rg -c '^│  goal: g$')" "1"
