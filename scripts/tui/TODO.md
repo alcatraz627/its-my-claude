@@ -5,16 +5,13 @@
 Open work on the terminal-UI kit in this folder. Each item says what it is, why it is wanted, and the first step.
 Guides: `~/.claude/conventions/tui-handbook.md`, `tui-screen.md` and `tui-traps.md` beside it.
 
-## 1. `lm hear` takes the new parts
-
-- **What:** it uses `tuikit.look`, `clicked`, `layout` and the find box, as `zterminal` now does. It belongs to the `lm` repo.
-- **Why:** it was built before those parts and still assumes a dark terminal and a wide window.
-- **First step:** `smoke.sh --size 80x24,150x44 --image /tmp/x -- lm hear`, and read the light picture.
+Nothing open.
 
 ## Done
 
 | Date | What |
 |---|---|
+| 2026-12-23 | `lm hear browse` and `live` take `look`, `clicked` and `layout`, and `/` finds a run |
 | 2026-12-23 | `zterminal look`, `banner` and `inbox` read on a light terminal, answer clicks and `/`, and move the pane with the window |
 | 2026-12-23 | Every picker in `pick.sh` takes its colours from `tui_pick_look`, so `gcc-schedule -i` and the rest read on a light terminal |
 | 2026-12-23 | `zcmd doctor` starts every owned tool through its installed link and names those that fail |
