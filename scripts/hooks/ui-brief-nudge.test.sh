@@ -79,6 +79,7 @@ printf '{"dependencies":{"@versable-git/ui":"0.8.6"}}' > "$K/new/package.json"
 printf '{"dependencies":{"@versable-git/ui":"^0.2.2"}}' > "$K/old/package.json"
 printf '{"dependencies":{}}' > "$K/none/package.json"
 printf 'const a = (\n  <Button variant="outline" Icon="Edit" content="Edit" />\n);\n' > "$K/new/there.tsx"
+printf 'const a = (\n  <Button\n  variant="outline"\n  Icon="Save"\n  tooltip="Keeps it"\n  content="Save"\n  />\n);\n' > "$K/new/cut.tsx"
 F="ui-brief-test-f-$$"; SAYS="BARE NEUTRAL BUTTON"
 bare() { piece "$1" "$2" "$SAYS" "$(write "$F" "$K/$3" "$4" "${5:-}" | "$HOOK")"; }
 bare "an outline button with nothing" says new/a.tsx '<Button variant="outline" content="Save" />'
@@ -88,6 +89,15 @@ bare "Icon={null} is no way out" says new/a.tsx '<Button variant="outline" Icon=
 bare "a box with both passes" silent new/a.tsx '<Button variant="outline" Icon="Save" tooltip="Keeps it for next time" content="Save" />'
 bare "a reason that may be empty is no tooltip" says new/a.tsx '<Button variant="outline" Icon="Save" disabledReason={why} content="Save" />'
 bare "a written-out reason is one" silent new/a.tsx '<Button variant="outline" Icon="Save" disabledReason="Name the file first" content="Save" />'
+bare "an empty tooltip is none" says new/a.tsx '<Button variant="solid" Icon="Info" tooltip="" content="Save" />'
+bare "a tooltip with only a side is none" says new/a.tsx '<Button variant="solid" Icon="Info" tooltipProps={{ placement: "right" }} content="Save" />'
+bare "a colour that can be missing is none" says new/a.tsx '<Button variant="outline" color={danger ? "error" : undefined} content="Save" />'
+bare "spaces round the equals sign" says new/a.tsx '<Button variant = "outline" content="Save" />'
+bare "a preset that brings its own tooltip" silent new/a.tsx '<Button variant="outline" presets="refresh" />'
+bare "a colour worked out elsewhere is one" silent new/a.tsx '<Button variant="outline" color={tone} content="Save" />'
+bare "a button in a string is not drawn" silent new/a.tsx "const s = '<Button variant=\"outline\" />';"
+bare "a button in a comment is not drawn" silent new/a.tsx '{/* <Button variant="outline" /> */}'
+bare "a deleted tooltip is seen" says new/cut.tsx '' $'  tooltip="Keeps it"\n'
 bare "the quiet look passes" silent new/a.tsx '<Button variant="text" shade Icon="Save" content="Save" />'
 bare "a coloured box passes" silent new/a.tsx '<Button variant="outline" color="primary" content="Save" />'
 bare "a plain Button is quiet on a new kit" silent new/a.tsx '<Button Icon="Save" content="Save" />'

@@ -14,7 +14,7 @@ import re
 import sys
 
 CODE = (".tsx", ".jsx")
-COLOUR = re.compile(r"primary|secondary|accent|info|success|warning|error")
+NOTHING = r"(?:undefined|null|false|\"\"|''|``)"
 KIT = "@versable-git/ui"
 
 
@@ -39,9 +39,43 @@ def value_end(src, i):
     return len(src)
 
 
+def unread(src):
+    """The strings and comments of a file, as (start, end): a tag written inside one is not drawn."""
+    spans, i = [], 0
+    while i < len(src):
+        c, two, end = src[i], src[i:i + 2], None
+        if two == "/*":
+            end = src.find("*/", i + 2)
+        elif two == "//" and src[i - 1:i] != ":":
+            end = src.find("\n", i + 2)
+        elif c == "`":
+            end = value_end(src, i)
+        elif c == '"' or (c == "'" and not re.match(r"\w", src[i - 1:i])):
+            end = value_end(src, i)
+            # A quote mark in the words between two tags closes on no line of its own.
+            if end == len(src) or "\n" in src[i:end]:
+                end = None
+        if end is not None:
+            end = len(src) if end == -1 else end
+            spans.append((i, end))
+            i = end
+        i += 1
+    return spans
+
+
+def can_be_nothing(value):
+    """Whether a prop's value is, or can come out as, nothing: `""`, `{undefined}`, `{on ? "x" : undefined}`, `{on && "x"}`."""
+    v = re.sub(r"([\"'`])(?:\\.|(?!\1)[^\\])+\1", "words", value)
+    v = re.sub(r"^\{\s*|\s*\}$", "", v)
+    return v == "" or bool(re.search(r"^%s$|[?:]\s*%s" % (NOTHING, NOTHING), v)) or ("&&" in v and "?" not in v)
+
+
 def tags(src, name):
     """Every <name ...> tag: its props as written, its first words, and where it starts and ends."""
+    hidden = unread(src)
     for m in re.finditer(r"<%s(?=[\s/>])" % name, src):
+        if any(a < m.start() < b for a, b in hidden):
+            continue
         props, i = {}, m.end()
         while i < len(src) and src[i] != ">":
             if src[i] == "{":
@@ -53,9 +87,10 @@ def tags(src, name):
                 i += 1
                 continue
             i += key.end()
-            if src[i:i + 1] == "=" and i + 1 < len(src):
-                end = value_end(src, i + 1)
-                props[key.group()] = src[i + 1:end + 1]
+            equals = re.compile(r"\s*=\s*").match(src, i)
+            if equals and equals.end() < len(src):
+                end = value_end(src, equals.end())
+                props[key.group()] = src[equals.end():end + 1]
                 i = end + 1
             else:
                 props[key.group()] = "true"
@@ -70,11 +105,19 @@ def missing(props, boxed_by_default):
         return None
     preset = props.get("presets", props.get("preset", ""))
     colour = props.get("color")
-    if (COLOUR.search(colour) and "neutral" not in colour) if colour else re.search("new|delete|save", preset):
+    # A colour worked out elsewhere is taken as one; only a value that says neutral, or can be nothing, is not.
+    if ("neutral" not in colour and not can_be_nothing(colour)) if colour else re.search("new|delete|save", preset):
         return None
     icon = props["Icon"] != "{null}" if "Icon" in props else re.search("new|add|edit|delete|save|download|back|refresh|rerun|copy", preset)
-    # A reason worked out at run time is empty while the button works, so only a written-out one counts.
-    tip = "tooltip" in props or "tooltipProps" in props or re.fullmatch(r"""\{?["'][^"']+["']\}?""", props.get("disabledReason", ""))
+    own, rich, why = props.get("tooltip"), props.get("tooltipProps"), props.get("disabledReason", "")
+    tip = (
+        (own and not can_be_nothing(own))
+        # Props written out in place count only when one of them is something to read.
+        or (rich and (not re.match(r"\{\s*\{", rich) or re.search(r"\b(title|terms|render|footer)\b|\.\.\.", rich)))
+        # A reason worked out at run time is empty while the button works, so only a written-out one counts.
+        or re.fullmatch(r"""\{?["'][^"']+["']\}?""", why)
+        or (not own and re.search("add|refresh|rerun", preset))
+    )
     return [w for w, there in (("icon", icon), ("tooltip", tip)) if not there]
 
 
