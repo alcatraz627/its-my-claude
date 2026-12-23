@@ -26,6 +26,9 @@ STATE = os.path.join(STATE_DIR, "state.json")
 LOG = os.path.join(STATE_DIR, "log.jsonl")
 EYES = os.path.join(STATE_DIR, "gcc-s4s-eyes")
 CAMERA = os.path.join(STATE_DIR, "camera-on")     # the owner's switch, off until they set it
+GO = os.path.join(STATE_DIR, "hand-over")         # the owner has said they are leaving; the watcher takes it from here
+LIGHT = os.path.join(HERE, "light", "build.sh")   # the menu bar light
+DARK = os.path.join(STATE_DIR, "light-off")
 
 AWAY_AFTER = 300     # no input for this long, and the owner is away
 BACK_RUN = 5         # typing, clicking or scrolling for longer than this, and they are back
@@ -34,6 +37,7 @@ ANSWER_IN = 300      # an unanswered turn goes to the next agent after this
 SNOOZE_MAX = 300
 SLOT_MAX = 1800
 RUN_MAX = 5400       # for one command under s4s run that touches nothing of the owner's
+AHEAD_MAX = 12 * 3600  # how far ahead a turn can be booked
 LINGER = 600         # how long the watcher stays with nobody waiting
 STALE = 15           # a watcher that has not written for this long is taken for dead
 METER = "/Sound.appex/"     # the level meter of System Settings, Sound, which runs for as long as that page is open
@@ -65,7 +69,7 @@ class Refused(Exception):
 
 
 def fresh():
-    return {"slots": [], "offers": [], "closing": [], "queue": [], "ended": {}, "owner": None, "watch": None}
+    return {"slots": [], "offers": [], "closing": [], "queue": [], "ended": {}, "owner": None, "watch": None, "made": None}
 
 
 # ── the owner: here or away ──────────────────────────────────────────────
@@ -183,7 +187,7 @@ def step(state, t, alive):
     # In order of the queue. One that could run but for somebody else keeps its place against those behind it.
     taken = [(x["who"], x["needs"]) for x in state["slots"] + state["closing"]] + [(o["who"], find(state, o["who"])["needs"]) for o in state["offers"]]
     for entry in list(state["queue"]):
-        if find(state, entry["who"], "offers") or entry.get("after", 0) > t or shut(owner, entry["needs"]):
+        if find(state, entry["who"], "offers") or max(entry.get("after") or 0, entry.get("from") or 0) > t or shut(owner, entry["needs"]):
             continue
         free = not any(who != entry["who"] and clash(entry["needs"], needs) for who, needs in taken)
         taken.append((entry["who"], entry["needs"]))
@@ -204,7 +208,7 @@ def ahead(state, entry, t):
             names.append(x["who"])
             wait = max(wait, x["end"] - t)
     for x in state["queue"][:state["queue"].index(entry)]:
-        if clash(entry["needs"], x["needs"]):
+        if clash(entry["needs"], x["needs"]) and (x.get("from") or 0) <= t:
             names.append(x["who"])
             wait += x["secs"]
     return names, wait
@@ -225,7 +229,15 @@ def offered(state, me):
     return find(state, me)
 
 
-def ask(state, me, pid, secs, why, t, sid=None, needs=("screen",), command=False):
+def credit(state, line, names, t):
+    """An agent pressed something: say which, and whether it has a turn on the screen. Any other program is left out."""
+    _, chain, program = line.split(" ", 2)
+    who = next((names[int(pid)] for pid in chain.split(",") if int(pid) in names), None)
+    if who:
+        state["made"] = {"who": who, "by": program, "at": t, "turn": any(x["who"] == who and "screen" in x["needs"] for x in state["slots"])}
+
+
+def ask(state, me, pid, secs, why, t, sid=None, needs=("screen",), command=False, at=None):
     if find(state, me, "slots"):
         raise Refused(f"You already have a turn until {clock(find(state, me, 'slots')['end'])}. Release it first.")
     needs = spelled(needs)
@@ -236,12 +248,15 @@ def ask(state, me, pid, secs, why, t, sid=None, needs=("screen",), command=False
     unknown = [n for n in needs if n not in NEEDS]
     if unknown or not set(needs) - {"whole"}:
         raise Refused(f"{', '.join(unknown) or 'whole alone'} is not a need. Known: {', '.join([*NEEDS, *SEVERAL])}")
+    if at and not 0 < at - t <= AHEAD_MAX:
+        raise Refused(f"A turn can be booked up to {AHEAD_MAX // 3600} hours ahead.")
     entry = find(state, me)
     if entry:
         entry.update(secs=secs, why=why, pid=pid, sid=sid, needs=list(needs), most=most, command=command)
+        entry["from"] = at
         state["offers"] = [o for o in state["offers"] if o["who"] != me]     # it may ask for more than it was offered
     else:
-        state["queue"].append({"who": me, "pid": pid, "sid": sid, "secs": secs, "why": why, "needs": list(needs), "most": most, "command": command, "at": t, "now": t + 5})
+        state["queue"].append({"who": me, "pid": pid, "sid": sid, "secs": secs, "why": why, "needs": list(needs), "most": most, "command": command, "at": t, "now": t + 5, "from": at})
 
 
 def take(state, me, t):
@@ -440,6 +455,23 @@ def last_out(state):
     return max(state["ended"], key=lambda who: state["ended"][who]["at"], default=None)
 
 
+def agents():
+    """The process number of every agent claude-ipc knows, with its name."""
+    try:
+        peers = json.loads(subprocess.run(["claude-ipc", "peers"], capture_output=True, text=True, timeout=5).stdout).get("peers", [])
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return {}
+    return {p["pid"]: p["alias"] for p in peers if p.get("pid")}
+
+
+def shine():
+    """Put the light in the menu bar. It is built the first time, reads the state by itself and leaves when nothing is on."""
+    if "S4S_STATE" in os.environ or os.path.exists(DARK) or not os.path.exists(LIGHT):
+        return
+    with open(os.path.join(STATE_DIR, "light.err"), "w") as err:
+        subprocess.Popen(["bash", LIGHT], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=err, start_new_session=True)
+
+
 def tell(who, text):
     subprocess.Popen(["claude-ipc", "send", "--source", "s4s", "--to", who, "--wake", "[s4s] " + text],
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -459,6 +491,7 @@ def watch():
         return
     listener = subprocess.Popen(listener_command(), stdout=subprocess.PIPE, bufsize=0)
     awake, kept, wanted, busy, asked, looked, pressed = None, None, time.time(), None, 0, 0, []
+    names, named, lit = {}, 0, 0
     owner = {"here": True, "last": time.time() - idle()}
     tail = b""
     try:
@@ -482,6 +515,12 @@ def watch():
                     pressed = w.split()[1:]     # what a program holds down now
                 sense(owner, w, t)
             tick(owner, t, busy)
+            if os.path.exists(GO):
+                os.remove(GO)
+                owner.update(here=False, act=None)
+            made = [w for w in words if w.startswith("by ")]
+            if made and t - named > 30:
+                names, named = agents(), t
             # The camera only ever says "still here", and only when a turn is about to start.
             before = load()
             if os.path.exists(CAMERA) and not owner["here"] and t - looked > 60 and not any(HANDS_OFF & set(x["needs"]) for x in before["slots"]) \
@@ -491,6 +530,9 @@ def watch():
                     owner.update(here=True, last=t, busy="the camera saw somebody")
             with held() as state:
                 state["owner"], state["watch"] = owner, {"pid": os.getpid(), "beat": t}
+                for w in made:
+                    credit(state, w, names, t)
+                stray = state["made"] and not state["made"]["turn"] and t - state["made"]["at"] < 60
                 had = on_screen(state)
                 notes = step(state, t, alive)
                 gone, new = had - on_screen(state), on_screen(state) - had
@@ -508,6 +550,9 @@ def watch():
                     wanted = t
             for who, text in notes:
                 tell(who, text)
+            if (state["slots"] or state["queue"] or stray) and t - lit > 60:
+                lit = t
+                shine()
             if keep != kept:
                 if awake:
                     awake.terminate()
@@ -635,6 +680,16 @@ def carry(me, command):
         return 130
 
 
+def moment(word, t):
+    """A time to start: 18:30, the next one there is, or a wait such as 45m."""
+    m = re.fullmatch(r"([01]?\d|2[0-3]):([0-5]\d)", word)
+    if not m:
+        return t + seconds(word)
+    day = time.localtime(t)
+    at = time.mktime((day.tm_year, day.tm_mon, day.tm_mday, int(m.group(1)), int(m.group(2)), 0, 0, 0, -1))
+    return at if at > t else time.mktime((day.tm_year, day.tm_mon, day.tm_mday + 1, int(m.group(1)), int(m.group(2)), 0, 0, 0, -1))
+
+
 def seconds(word):
     m = re.fullmatch(r"(\d+)(s|m)?", word)
     if not m:
@@ -690,6 +745,8 @@ def load_line():
 def waits(state, entry, t):
     if find(state, entry["who"], "offers"):
         return "their turn"
+    if (entry.get("from") or 0) > t:
+        return f"booked for {clock(entry['from'])}"
     if entry.get("after", 0) > t:
         return f"snoozed to {clock(entry['after'])}"
     names, wait = ahead(state, entry, t)
@@ -709,11 +766,12 @@ EXAMPLES
   s4s ask --for 8m --needs heavy --why "full test run"
   s4s wait                                    run in the background; ends when it is your turn
   s4s holds && cliclick c:200,300             check before every click or key
+  s4s ask --for 10m --at 18:30 --why "widget round"   book it; the owner sees it coming
   s4s release                                 done early: the next agent is told
 
 VERBS
   status            who holds it, who waits, owner here or away (the default)
-  ask               --for TIME --why TEXT [--needs LIST]; at most 30m
+  ask               --for TIME --why TEXT [--needs LIST] [--at 18:30 or 45m]; at most 30m
   run               --for TIME --why TEXT [--needs LIST] -- COMMAND: wait, run it, release
   wait              block until it is your turn, then take it
   take              accept your turn
@@ -723,6 +781,8 @@ VERBS
   down [N]          let N agents go first (1)
   release           give it back, or leave the queue
   stop              for the owner: end the turn and empty the queue
+  go                for the owner: hand the Mac over now, with no 5 minute wait
+  light on|off      for the owner: the menu bar light
   camera on|off     for the owner: one look for a face before a turn starts
   examples          worked commands
 
@@ -771,7 +831,7 @@ def main(argv):
     argv, command = (argv[:argv.index("--")], argv[argv.index("--") + 1:]) if "--" in argv else (argv, [])
     args = iter(argv)
     for a in args:
-        if a in ("--for", "--why", "--as", "--needs"):
+        if a in ("--for", "--why", "--as", "--needs", "--at"):
             options[a[2:]] = next(args, None) or usage(f"{a} needs a value")
         elif a == "--json":
             options["json"] = True
@@ -818,6 +878,21 @@ def main(argv):
             raise Refused("Your time is up.")
         nudge = state["owner"].get("nudge", 0)
         print(f"yes, {span(slot['end'] - t)} left" + (f", nudged {span(t - nudge)} ago" if t - nudge < 30 else ""))
+    elif verb == "go":
+        if session():
+            raise Refused("Only the owner says they are leaving.")
+        os.makedirs(STATE_DIR, exist_ok=True)
+        open(GO, "w").close()
+        print("Handed over. Typing or clicking for a few seconds takes it back")
+    elif verb == "light":
+        if rest[:1] == ["off"]:
+            open(DARK, "w").close()
+            subprocess.run(["pkill", "-x", "gcc-s4s-light"])
+        elif rest[:1] == ["on"]:
+            with contextlib.suppress(FileNotFoundError):
+                os.remove(DARK)
+            shine()
+        print("Light off" if os.path.exists(DARK) else "Light on")
     elif verb == "camera":
         if session():
             raise Refused("Only the owner switches the camera on or off, from their own terminal.")
@@ -871,8 +946,8 @@ def main(argv):
             rouse()
             with held() as state:
                 ask(state, me, pid, seconds(options["for"]), options["why"], t, session(),
-                    [n for n in options.get("needs", "screen").replace(" ", "").split(",") if n])
-            while time.time() - t < 4 and not find(load(), me, "slots"):
+                    [n for n in options.get("needs", "screen").replace(" ", "").split(",") if n], at=moment(options["at"], t) if options.get("at") else None)
+            while not options.get("at") and time.time() - t < 4 and not find(load(), me, "slots"):
                 time.sleep(0.2)
             answer(load(), me)
         elif verb == "wait":
@@ -907,7 +982,8 @@ def answer(state, me):
     if slot:
         print(f"Yours until {clock(slot['end'])}, for {', '.join(slot['needs'])}. Run s4s holds before every click or key, and s4s release when done.")
     elif entry:
-        print(f"Queued: {waits(state, entry, time.time())}. Run s4s wait in the background.")
+        booked = (entry.get("from") or 0) > time.time()
+        print(f"Booked for {clock(entry['from'])}. Go on with other work; you are told when it is your turn." if booked else f"Queued: {waits(state, entry, time.time())}. Run s4s wait in the background.")
     else:
         print("Released")
 

@@ -40,7 +40,6 @@ gcc::mac".
 |---|---|---|---|
 | 1 | First click, in the apps not tried by hand | The icon click is fixed in five apps; i-dream was not checked, and Dictation has no icon. Whether a row's first click counts was tried by hand only in Switchboard and sys-monitor | `windows.md` "Three click faults"; the kit's `OutsideClick`; switchboard-mac `Sources/Kit.swift` `ScaledRoot` |
 | 2 | `SidePopup` module | Rule and schedule editors open beside the panel, the row stays in sight | switchboard-mac `Sources/SidePopup.swift`; it leans on Switchboard's kit parts, so split the window from the look |
-| 3 | `AnchoredPanel` module | Every app hand-copies the panel under the icon, and each copy has had its own click faults | switchboard-mac `Sources/AnchoredPanel.swift`, ntfsutil `app/Sources/StatusPanel.swift` |
 | 4 | `KeyMap` module | One key set, rebinding and the key list, in place of six copies | `keyboard.md`; switchboard-mac `Sources/Keys.swift`, `Sources/KeyBinds.swift` |
 | 5 | `Search`, `CommandPalette` modules | Same search behaviour everywhere | `keyboard.md`; switchboard-mac `Sources/Actions.swift` |
 | 6 | `Tokens`, `Motion` modules | Colour, type, spacing and durations from one place | `design.md`, `motion.md`; switchboard-mac `Sources/DesignKit.swift`, `Sources/Motion.swift` |
@@ -60,6 +59,7 @@ gcc::mac".
 
 | Date | What | Where |
 |---|---|---|
+| 2026-12-23 | `HangingPanel` (was row 3) | claude-mac-kit 0.5.0; Audio Doctor, NTFSUtil, Xenon Doctor, the s4s light. Switchboard and i-dream have their own until they sync |
 | 2026-12-23 | `SingleInstance` and `KitCommand` (were rows 9 and 18) | claude-mac-kit `c539edf`; Audio Doctor, NTFSUtil, Xenon Doctor. sys-monitor keeps its own two, which also know a headless run |
 | 2026-12-23 | One signing certificate for the apps (was row 21), so macOS keeps its permissions across builds | claude-mac-kit `Widget/sign.sh`, `scripts/signing-cert.sh`; Audio Doctor, NTFSUtil, sys-monitor; `setup.md` |
 | 2026-12-23 | A GitHub home for the kit, a repo of its own | https://github.com/alcatraz627/claude-mac-kit |

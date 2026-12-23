@@ -25,8 +25,11 @@ s4s wait                                    # queued: run it in the background; 
 s4s ask --for 3m --needs mic --why "record a test phrase"      # only what you need, not the screen
 s4s run --for 8m --needs heavy --why "full test run" -- bun test      # one command: waits, runs it, gives the turn back
 s4s holds                                   # before EVERY click, key or focus change; exit 1 = stop
+s4s ask --for 10m --at 18:30 --why "widget round"   # book it for later, up to 12 hours ahead
 s4s release                                 # done early
 ```
+
+A booking holds up nobody before its time. The owner sees it in the menu bar for the last 2 hours, so book a screen turn as soon as you know you will need one.
 
 ## Needs
 
@@ -67,6 +70,23 @@ A turn won while the owner is away is their go, a blanket one (owner, 2026-12-22
 
 It covers use of the Mac. Deleting, sending, buying and publishing keep their own rules. Screenshots, headless browsers and tests that take no focus need no turn.
 
+## The light
+
+While anybody holds or waits, a light sits in the menu bar (`scripts/s4s/light/`). It shows which things are in use, and its panel says who, why, until when, and what comes in the next 2 hours.
+
+| It looks like | Meaning |
+|---|---|
+| A glowing coal with symbols | An agent has the mouse and keys, microphone, speakers, camera, apps or emulator. One ring goes out for each press it makes |
+| A dashed outline | A turn is coming: its time when booked, a walking figure when it waits for the owner to leave |
+| A faint chip | Heavy work only |
+| Red | An agent is clicking or typing with no turn. Shown for a minute, with the program it used |
+
+**Hand over now** in the panel, or `s4s go`, is the owner saying they are leaving: the next turn starts without the 5 minutes. Only the owner can.
+
+The watcher starts it and it quits by itself, so there is no login item. It is built on this Mac the first time. `s4s light off` keeps it away. It reads `state.json` once a second and costs about 0.1% of a core.
+
+An agent that never asks is seen only while the watcher runs, which is while anybody holds or waits and for 10 minutes after.
+
 ## Here and away
 
 | | |
@@ -106,11 +126,11 @@ From the first night, each seen for real:
 
 `scripts/s4s/s4s` holds the rules; `scripts/s4s/eyes.swift` reports input. The first `ask` starts one watcher, which ends 10 minutes after nobody holds or waits. There is no login item. It listens with the leave of the terminal that asked (Input Monitoring), so an agent whose terminal lacks it is refused. If the watcher stops, `holds` says no. After a change to `s4s` the watcher restarts itself on the new version once nobody holds a turn.
 
-Tests: `python3 ~/.claude/scripts/s4s/s4s.test.py`
+Tests: `python3 ~/.claude/scripts/s4s/s4s.test.py`. The light: `gcc-s4s-light --self-test`, and `--snapshot DIR` draws every state on dark, light, warm and cool menu bars (the program is in `~/.claude/state/s4s/Agent Light.app`)
 
 ## Not built
 
-- Nothing stops an agent that never asks. A check on the tools that click and type would.
+- Nothing stops an agent that never asks. The light shows it while the watcher runs. A check on the tools that click and type would do both, always.
 - `heavy` is a promise between agents. `status` shows who breaks it; nothing stops them.
 - Whether the owner's phone is near is not read.
 - The screen is never unlocked by an agent, on purpose.

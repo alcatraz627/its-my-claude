@@ -121,6 +121,23 @@ let nudges: [CGEventType] = [.mouseMoved, .leftMouseDragged, .rightMouseDragged,
 let mask = (deliberate + nudges).reduce(CGEventMask(0)) { $0 | (1 << $1.rawValue) }
 var tap: CFMachPort?
 
+/// Which program made this input, and the programs that started it, nearest first: `by 812,790,50 cliclick`.
+/// s4s knows the agents among those numbers, so it can tell one that clicks from any other program.
+func sayMaker(_ pid: Int64) {
+    let now = ProcessInfo.processInfo.systemUptime
+    if now - (last["by"] ?? 0) < 0.25 { return }
+    last["by"] = now
+    var chain: [Int32] = [], at = Int32(pid), name = [CChar](repeating: 0, count: 256)
+    proc_name(at, &name, 256)
+    while at > 1, chain.count < 24 {
+        chain.append(at)
+        var info = proc_bsdinfo()
+        guard proc_pidinfo(at, PROC_PIDTBSDINFO, 0, &info, Int32(MemoryLayout<proc_bsdinfo>.size)) > 0 else { break }
+        at = Int32(info.pbi_ppid)
+    }
+    print("by \(chain.map(String.init).joined(separator: ",")) \(String(cString: name))")
+}
+
 /// The modifier keys a program is holding. One the owner touches is theirs again.
 var programs: Set<String> = []
 func note(_ event: CGEvent, person: Bool) {
@@ -139,6 +156,7 @@ let seen: CGEventTapCallBack = { _, type, event, _ in
         let person = isPerson(event.getIntegerValueField(.eventSourceUnixProcessID))
         if type == .flagsChanged { note(event, person: person) }
         if person { say(deliberate.contains(type) ? "act" : "move") }
+        else if deliberate.contains(type) { sayMaker(event.getIntegerValueField(.eventSourceUnixProcessID)) }
     }
     return Unmanaged.passUnretained(event)
 }

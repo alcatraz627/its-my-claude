@@ -186,6 +186,27 @@ expect("one word asks for all of them", state["queue"][0]["needs"] == ["mic", "s
 older = {**desk("lm"), "slots": [{"who": "sm", "needs": ["sound"]}]}
 expect("a turn asked for as sound before they were split still holds both", s.moved(older)["slots"][0]["needs"] == ["mic", "speaker"])
 
+# Booked for later.
+state = desk("dream")
+s.ask(state, "lm", 1, 600, "x", T, at=T + 3600)
+state["queue"].reverse()
+expect("a booked turn waits for its time and holds up nobody before it", who(run(state, T + 10)) == ["dream"] and s.ahead(state, s.find(state, "dream"), T + 10) == ([], 0))
+expect("and says when it is", s.waits(state, s.find(state, "lm"), T + 10) == f"booked for {s.clock(T + 3600)}")
+s.release(state, "dream", T + 20)
+expect("at its time the agent is told", run(state, T + 3599) == [] and who(run(state, T + 3601)) == ["lm"])
+expect("twelve hours ahead is the most", "12 hours" in refused(lambda: s.ask(desk(), "lm", 1, 60, "x", T, at=T + 13 * 3600)))
+noon = time.mktime((2026, 12, 23, 12, 0, 0, 0, 0, -1))
+expect("a time already past today means tomorrow", s.moment("18:30", noon) == noon + 6.5 * 3600 and s.moment("11:00", noon) == noon + 23 * 3600 and s.moment("45m", noon) == noon + 2700)
+
+# Who pressed it.
+state = held()
+s.credit(state, "by 812,790,50 cliclick", {50: "lm", 60: "vb"}, T + 1)
+expect("a click is put down to the agent whose program made it, with its turn", state["made"] == {"who": "lm", "by": "cliclick", "at": T + 1, "turn": True})
+s.credit(state, "by 900,60,1 Google Chrome", {50: "lm", 60: "vb"}, T + 2)
+expect("one made by an agent with no turn says so", state["made"]["who"] == "vb" and not state["made"]["turn"])
+s.credit(state, "by 901,1 Dictation", {50: "lm", 60: "vb"}, T + 3)
+expect("a program that is no agent's is left out", state["made"]["who"] == "vb")
+
 # Lines as this Mac printed them on 22 December.
 MIC = """   pid 538(coreaudiod): [0x0004b06e00018048] 00:02:18 PreventUserIdleSystemSleep named: "com.apple.audio.BuiltInMicrophoneDevice.context.preventuseridlesleep"
 \tCreated for PID: %d.
@@ -241,8 +262,8 @@ for desk_name in ("s4s", "s4s-run", "s4s-camera"):
 
 
 def cli(who, *words, state="state"):
-    env = {**os.environ, "S4S_STATE": os.path.join(tmp, state), "S4S_EYES": os.path.join(tmp, "eyes"),
-           "PATH": tmp + ":" + os.environ["PATH"], "CLAUDE_CODE_SESSION_ID": {"one": "s1", "two": "s2"}[who]}
+    env = {**{k: v for k, v in os.environ.items() if k != "CODEX_THREAD_ID"}, "S4S_STATE": os.path.join(tmp, state), "S4S_EYES": os.path.join(tmp, "eyes"),
+           "PATH": tmp + ":" + os.environ["PATH"], "CLAUDE_CODE_SESSION_ID": {"one": "s1", "two": "s2", "owner": ""}[who]}
     p = subprocess.run([sys.executable, os.path.join(tmp, "s4s" if state == "state" else "s4s-" + state), *words], capture_output=True, text=True, env=env, timeout=30)
     return p.returncode, p.stdout + p.stderr
 
@@ -340,6 +361,15 @@ try:
     with open(os.path.join(tmp, "told")) as f:
         expect("and the holder is sent a message saying so", "--to two" in f.read())
     os.remove(os.path.join(tmp, "typing"))
+    code, out = cli("one", "ask", "--for", "5m", "--at", "45m", "--needs", "mic", "--why", "x")
+    expect("a turn can be booked while the owner is here", code == 0 and "Booked for" in out)
+    cli("one", "release")
+    expect("an agent cannot say the owner is leaving", cli("two", "go")[0] == 1)
+    cli("owner", "go")
+    time.sleep(2.5)
+    code, out = cli("two", "take")
+    expect("the owner can, and the one waiting has it at once", code == 0 and "Yours until" in out)
+    cli("two", "release")
     with open(os.path.join(tmp, "state", "state.json")) as f:
         os.kill(json.load(f)["watch"]["pid"], 9)
     code, out = cli("one", "ask", "--for", "5m", "--needs", "heavy", "--why", "x")

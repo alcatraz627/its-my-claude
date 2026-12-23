@@ -25,7 +25,7 @@ stale_after_days: 60
 | Why apps copy it, and why it is a repo of its own | `~/Code/Claude/claude-mac-kit/docs/decisions.md` |
 
 Code an app ships goes in the kit. How the apps should look and behave is guidance for agents and stays
-in this folder. Nothing in `~/.claude` runs the kit's code, so there is no link between the two folders.
+in this folder. There is no link between the two folders. The one Mac program inside `~/.claude`, the light of `s4s`, keeps a copy of the kit like every other app.
 
 Before writing code against a name below, check it exists in `Sources/ClaudeMacKit/`. If it does not, it
 is not built: copy the file listed under "Modules not built yet".
@@ -57,8 +57,9 @@ is not built: copy the file listed under "Modules not built yet".
 | `Motion` | Named durations, the default spring, reduced-motion gate | `motion.md` | not built yet |
 | `Search`, `CommandPalette` | ⌘F find with match stepping; ⌘K palette of every action and place | `keyboard.md` | not built yet |
 | `SettingsKit` | Everything inside a Settings window | `settings.md` | built, without search |
+| `HangingPanel` | The panel under the icon, with its backdrop | `windows.md` | built |
 | `OutsideClick` | A panel that closes on a click elsewhere and not on its icon | `windows.md` | built |
-| `SettingsWindow`, `Dashboard`, `Panel` | The window kinds as scaffolds | `windows.md` | not built yet |
+| `SettingsWindow`, `Dashboard` | The window kinds as scaffolds | `windows.md` | not built yet |
 | `LoadingLadder`, `HintLine`, `Tooltip` | Waits, the panel hint line, tooltip shape | `copy.md` | not built yet |
 | `Graph` | Force layout, cluster hulls, zoom and pan, drawn with Canvas | `viz.md` | not built yet |
 | `Headless` | `--dump`, `--snapshot`, `--self-test` wiring | `verify.md` | not built yet |
@@ -79,7 +80,6 @@ Rules for the package itself:
 |---|---|
 | Design tokens | `~/Code/Claude/switchboard-mac/Sources/DesignKit.swift`, `Sources/Palette.swift`, `PT` in `Sources/PolicyPanel.swift`. Rules: `docs/dev/design-kit.md` (read before adding a colour or size) |
 | Theme file shape | `~/Code/Claude/audio-doctor/Sources/audio-doctor/UI/Theme.swift` |
-| Anchored panel | ntfsutil `app/Sources/StatusPanel.swift` (`PanelSurface`, `AnchoredPanel`); switchboard-mac `Sources/AnchoredPanel.swift` (`VisualEffect` is in the kit) |
 | Key routing and palette | switchboard-mac `Sources/Keys.swift`, `Sources/Actions.swift` (their router and tables are separate, see `keyboard.md`) |
 | Menu rows | `MenuRowView`, `ClosureMenuItem` in switchboard's DesignKit |
 | Hint line | xenon-doctor `UI/Panel.swift` (`hoverHint`); i-dream `HoverHelp` |
