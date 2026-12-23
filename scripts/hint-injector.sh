@@ -58,8 +58,9 @@ _cap_hinter() {
     fi
 }
 
-# Run each hinter, collect non-empty output
-HINTS=""
+# They share nothing, so all of them run at once and the prompt waits for the slowest, not the sum.
+SAID=$(mktemp -d "${TMPDIR:-/tmp}/hinters.XXXXXX") || exit 0
+trap 'rm -rf "$SAID"' EXIT
 for hinter in "$HINTER_DIR"/*.sh; do
     [[ -f "$hinter" ]] || continue
     [[ -x "$hinter" ]] || continue
@@ -69,8 +70,15 @@ for hinter in "$HINTER_DIR"/*.sh; do
     # to 2026-09-05). Guard: scripts/hint-injector.test.sh
     [[ "$hinter" == *.test.sh ]] && continue
 
-    # Run hinter (time-capped), feed prompt via stdin
-    hint=$(echo "$PROMPT" | _cap_hinter "$hinter" || true)
+    echo "$PROMPT" | _cap_hinter "$hinter" > "$SAID/$(basename "$hinter")" &
+done
+wait
+
+# Read back in the order of their names, which is the order the hints are shown in.
+HINTS=""
+for hinter in "$SAID"/*.sh; do
+    [[ -s "$hinter" ]] || continue
+    hint=$(<"$hinter")
     if [[ -n "$hint" ]]; then
         # One fire row per hinter that spoke, so a hint's reach is countable and
         # can be paired with its heed rows. Named without the sort prefix

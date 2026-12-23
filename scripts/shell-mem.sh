@@ -18,7 +18,6 @@
 #   mark-done-bash: PostToolUse[BashOutput]: record completion
 #   pre-compact-shell: PreCompact: snapshot active shell state
 #   session-end-shell: Stop: finalize session log
-#   inject-shell-state: UserPromptSubmit: inject recent context
 #
 # Subcommands (utilities):
 #   shell-log-active: list active background commands

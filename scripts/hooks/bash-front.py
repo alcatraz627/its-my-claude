@@ -20,9 +20,7 @@ import json
 import os
 import re
 import signal
-import subprocess
 import sys
-import tempfile
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -159,6 +157,9 @@ def guards(table=TABLE):
 
 def start(row, raw):
     """Files, not pipes: a guard that leaves a job behind must not hold the answer open."""
+    # Loaded here because they are a third of the wait, and a plain command starts no guard.
+    import subprocess
+    import tempfile
     out, err = tempfile.TemporaryFile(), tempfile.TemporaryFile()
     stdin = tempfile.TemporaryFile()
     stdin.write(raw)
@@ -167,6 +168,7 @@ def start(row, raw):
 
 
 def finish(job, began):
+    import subprocess
     row, p, out, err = job
     try:
         code = p.wait(max(0.1, row.get("timeout", 60) - (time.monotonic() - began)))

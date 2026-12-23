@@ -51,5 +51,13 @@ rows() { jq -r --arg h "$1" 'select(.kind=="warn" and .hook_id==$h and .action==
 [ "$(rows noexec)" = 0 ] && ok "a skipped hinter logs no fire row" \
                           || bad "a skipped hinter logged $(rows noexec) fire rows"
 
+# The first hinter waits for a mark only the last one leaves, so it can answer only if they run together.
+printf '#!/usr/bin/env bash\nfor i in {1..18}; do [ -e "%s" ] && echo FIRST-MARK && exit; sleep 0.1; done\n' "$TMP_HOME/last" > "$TMP_HOME/.claude/hinters/31-first.sh"
+printf '#!/usr/bin/env bash\ntouch "%s"\necho LAST-MARK\n' "$TMP_HOME/last" > "$TMP_HOME/.claude/hinters/32-last.sh"
+chmod 755 "$TMP_HOME/.claude/hinters/31-first.sh" "$TMP_HOME/.claude/hinters/32-last.sh"
+out=$(printf '{"prompt":"hello","session_id":"inj-both"}' | HOME="$TMP_HOME" WARN_LOG_STORE="$STORE" HOOK_TEST=1 bash "$INJECTOR" 2>&1 || true)
+case "$out" in *FIRST-MARK*LAST-MARK*) ok "hinters run together, and are shown in the order of their names" ;;
+                *) bad "hinters run together, and are shown in the order of their names (output: $out)" ;; esac
+
 echo "---- pass=$pass fail=$fail ----"
 [[ $fail -eq 0 ]]

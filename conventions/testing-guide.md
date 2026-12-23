@@ -124,4 +124,6 @@ Small tools stop at core and logic.
 - A stand-in differs from the real thing. Keep one check on the real one, in `full`.
 - Test the command with no flags. Every test of one tool passed `-m`, so its default stayed broken for two days.
 - A break that does not compile proves nothing: any check goes red.
+- A break that makes a loop endless hangs until the time limit, and looks like a slow suite. Break the condition's result, not its exit.
+- A copy of the repo in the temp folder fails tests of anything that treats temp paths as scratch. Run those in the real repo before believing the red.
 - Tests write to a temporary home. One suite loaded a large model because it read the owner's own setting.

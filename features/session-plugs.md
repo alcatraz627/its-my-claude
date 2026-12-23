@@ -62,7 +62,6 @@ sync-todos pull).
 | api-recovery-nudge | inject | conditional (post-API-error turn) | none | self-limiting (transcript) |
 | persona-suggest | inject | conditional | persona mute files | personas/usage/events.jsonl |
 | hint-injector | inject | conditional (autocorrect / hinters) | per-hinter mutes | hinter pipeline logs |
-| shell-mem inject-shell-state | inject | conditional (recent shell ctx) | none | shell-logs/ |
 
 ## Compaction
 
