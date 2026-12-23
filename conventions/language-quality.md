@@ -213,6 +213,21 @@ A status is a word, a chip, a dot or a number. It is never a sentence that narra
 | state as a sentence | `case 'sent': return 'Sent to … Not seen yet.'` beside a word table | reuse the state word; put detail in a tooltip only if it adds a fact |
 | second person | "your", "we" in a product that bans them | per product: a `.ui-copy.json` with `"ban_person_words": true` at the repo root turns it on |
 
+### An alert is the issue and where to look
+
+Owner, 23 Dec 2026, on a red menu reading "1 thing broken / Details below / Gates not proven": "The issue isn't the notice its the use of so many fucking words when the color and text should say what it is, you coulda just said what is the issue and what to look at". It covers every badge, headline, notification, banner and error state.
+
+| Rule | Wrong | Right |
+|---|---|---|
+| The issue in two to five words, the place under it | "1 thing broken", "Details below" | "Daily read didn't run", "Runs" |
+| The colour says how bad, the words never do | red "Something needs attention" | red "Queue stuck" |
+| Red means it stopped working for the owner | red for an overdue agent chore, a long session, a muted mic, one slow read | a note, grey, or nothing |
+| No count above a list of one | "1 issue" over the issue | the issue |
+| Nothing happened, so show nothing | "All 15 done" as a waiting message | no message |
+| An unread value is left out | "memory 0%" when the read failed | the row is missing |
+
+Before shipping one, make it happen, look at the picture, and answer from that alone: what is wrong, and where do I look? A test that only checks the healthy state proves nothing here: i-dream's own test demanded the false red. A sweep that night found 34 more across nine tools: `/Users/alcatraz627/Code/Claude/i-dream/.claude/output/20261223-false-alarms/sweep.md`.
+
 ### The ONE-thing rule for tips and hints
 
 A tip, a hover line or a subtitle says one thing: the fact that matters most and that the screen does not already show. If there is no such fact, show nothing.
