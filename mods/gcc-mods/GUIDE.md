@@ -71,7 +71,7 @@ The pane is not read while it is closed. The Context tab refreshes with the othe
 
 ## Clicking a file link
 
-On or off, a reply that holds file links is drawn by the mod, so a plain click on one of those links opens the file itself in Chrome (`file:///...`), where better-file-browser draws it. No local server is involved. A picture (png, jpg, gif, webp, heic, tiff, bmp, svg) is shown selected in Finder instead (`open -R`). Off counts too, because a file link left to the engine opens as raw text in its own viewer. The browser is `BROWSER` in `hooks/register.tsx`. Web links stay the engine's, and a ctrl, alt or cmd click still goes to the engine's own viewer, which the mods API cannot turn off.
+On or off, the mod draws every row that names a file: a reply with file links, the Write, Update, Edit Notebook and Read rows, and the files an agent sends. A plain click on one of those links opens the file itself in Chrome (`file:///...`), where better-file-browser draws it. No local server is involved. A picture (png, jpg, gif, webp, heic, tiff, bmp, svg) is shown selected in Finder instead (`open -R`). Off counts too, because a file link left to the engine opens as raw text in its own viewer. The browser is `BROWSER` in `hooks/register.tsx`. Web links stay the engine's, and a ctrl, alt or cmd click still goes to the engine's own viewer, which the mods API cannot turn off.
 
 ## Record boxes
 

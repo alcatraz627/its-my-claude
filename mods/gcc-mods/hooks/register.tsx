@@ -12,7 +12,7 @@ import type { EngineInterface, Register, UiPressArgument } from 'claude-code'
 import type { Catchup, Decide, DecideSet, Desk, DeskCard, DeskCards, FileRow, FileSrc, SidePage, GoalView, GoalsSnap, Images, Mail, McpRow, Meter, ModRow, Msg, Picture, Place, Preset, Seat, Side, SideTab, SideTask, TaskRow } from '../types'
 import {
   CLAUDE_BIN, DP_REG, DP_URL, FILES_LEDGER, GCC, HOME, IMAGE_ID, LOGS, PATH_RE, PICTURE_GROUPS, pictureFrom, SIDE_ID, SIDE_TABS, TRAIL_RE, VIEWS,
-  BAR_COLS, abs, absPathOf, ago, agoPhrase, appendWire, betterSrc, emptyDeskCards, fileRows, filesView, mailRows, mergeFiles, normalizeLedger, parsePinArgs, pathOfHref, pathsIn, pinPath, placesFrom, projectName, rootOf, unpinPath, resumeLines, alignRows, blockBar, clip, contextCategoryRows, topMemoryFiles, costFrom, cut, deliveryStateOf, dur, emptyDecide, emptyIdle, emptyImages, emptyMail, emptyMeter, emptySide, estTokens, fileSize, firstLine, goalCounts, headOf, hookScripts, human, IMAGE_NAME_RE, imageNumsOf, initialView, isImagePath, isNewMail, isSideTab, isoWeek, jsonOr, linkFor, mcpFileMap, mergeFires, modNameOf, modRows, outputPathIn, overviewItems, parseMcpList, plural, pluginCost, pluginRows, serverCost, sharePct, sid8, summarizeFires, switchesOf, taskView, tilde,
+  BAR_COLS, abs, absPathOf, ago, agoPhrase, appendWire, betterSrc, emptyDeskCards, fileRowOf, fileRows, filesView, mailRows, mergeFiles, normalizeLedger, parsePinArgs, pathOfHref, pathsIn, pinPath, placesFrom, projectName, rootOf, unpinPath, resumeLines, sentFileRows, alignRows, blockBar, clip, contextCategoryRows, topMemoryFiles, costFrom, cut, deliveryStateOf, dur, emptyDecide, emptyIdle, emptyImages, emptyMail, emptyMeter, emptySide, estTokens, fileSize, firstLine, goalCounts, headOf, hookScripts, human, IMAGE_NAME_RE, imageNumsOf, initialView, isImagePath, isNewMail, isSideTab, isoWeek, jsonOr, linkFor, mcpFileMap, mergeFires, modNameOf, modRows, outputPathIn, overviewItems, parseMcpList, plural, pluginCost, pluginRows, serverCost, sharePct, sid8, summarizeFires, switchesOf, taskView, tilde,
 } from './lib'
 import type { El, FoundFile, Ledger, MailRow, PinScope, Switches, WireRow } from './lib'
 import { deskGet, deskLine, deskView, emptyDesk, deskTurnEnded, deskTurnStarted, refreshDesk, refreshDeskRecent, startDeskPoll } from './desk'
@@ -411,8 +411,9 @@ async function rewritePaths($: $T, text: string, cwd: string): Promise<string> {
     for (const span of spans) {
       if (span.startsWith('`') && span.endsWith('`') && span.length > 2) {
         const inner = span.slice(1, -1)
-        const bare = inner.replace(TRAIL_RE, '')
-        if (/^(~|\.{0,2}\/|[\w-]+\/)/.test(bare) && !/\s/.test(bare) && bare.includes('/')) {
+        // A line number stays beside the link: `src/a.ts:12` opens src/a.ts.
+        const bare = inner.replace(TRAIL_RE, '').replace(/(?::\d+(?:-\d+)?)+$/, '')
+        if (/^(~|\/|[\w.@+%-]+\/)/.test(bare) && !/\s/.test(bare) && bare.includes('/')) {
           const full = await resolvePath($, bare, cwd)
           built.push(full ? '[' + tilde(full) + '](' + linkFor(full) + ')' + inner.slice(bare.length) : span)
         } else built.push(span)
@@ -1972,11 +1973,44 @@ export const register: Register = (on, options) => {
       // engine's, and so does a ctrl, alt or cmd click.
       const { Box, Text, Markdown } = $.ui.resolve(e) as El
       return (
-        <Box key={'am-' + e.requestId} flexDirection="row" columnGap={1}>
+        <Box key={'am-' + e.requestId} flexDirection="row" columnGap={1} marginTop={1}>
           <Text>{e.props.isFirstOfReply ? '⏺' : ' '}</Text>
           <Box flexDirection="column" flexGrow={1} flexShrink={1}>
             <Markdown key={'am-md-' + e.requestId} text={rewritten} pressableLinks={hrefs} onLinkPress={(link: { href: string }) => openFileLink($, link.href)} />
           </Box>
+        </Box>
+      )
+    })
+
+    // A click on the path in a tool's own row opens the engine's viewer beside the chat,
+    // so the rows that name a file are drawn here with a link of ours.
+    for (const tool of ['Write', 'Edit', 'NotebookEdit', 'Read'] as const) {
+      on('ui.render', { component: 'ToolUse', props: { tool } }, async ($, e, next) => {
+        fire('ui.render.ToolUse.' + tool)
+        const line = e.props.isRunning ? null : fileRowOf(tool, e.props.input, await cwdOf($))
+        if (!line) return next(e)
+        const { Box, Text, Markdown } = $.ui.resolve(e) as El
+        return (
+          <Box key={'tu-' + e.requestId} flexDirection="row" columnGap={1} marginTop={1}>
+            <Text color={e.props.isErrored ? 'red' : 'green'}>⏺</Text>
+            <Markdown key={'tu-md-' + e.requestId} text={line.text} pressableLinks={[line.href]} onLinkPress={(link: { href: string }) => openFileLink($, link.href)} />
+          </Box>
+        )
+      })
+    }
+
+    on('ui.render', { component: 'ToolResult', props: { tool: 'SendUserFile' } }, async ($, e, next) => {
+      fire('ui.render.ToolResult.SendUserFile')
+      const rows = e.props.isErrored ? [] : sentFileRows(e.props.output, await cwdOf($))
+      if (!rows.length) return next(e)
+      const { Box, Text, Markdown } = $.ui.resolve(e) as El
+      const caption = (e.props.output as { caption?: string }).caption
+      return (
+        <Box key={'sf-' + e.requestId} flexDirection="column" marginTop={1} paddingLeft={caption ? 0 : 2}>
+          {caption ? <Text>{'⏺ ' + caption}</Text> : null}
+          {rows.map((r, i) => (
+            <Markdown key={'sf-md-' + i + '-' + e.requestId} text={(caption ? '  ' : '') + r.text} pressableLinks={[r.href]} onLinkPress={(link: { href: string }) => openFileLink($, link.href)} />
+          ))}
         </Box>
       )
     })

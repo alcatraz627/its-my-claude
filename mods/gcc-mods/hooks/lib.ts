@@ -118,10 +118,10 @@ export function goalCounts(snap: GoalsSnap | null) {
   }
 }
 
-// A path-looking token: home-relative, absolute under the usual roots, or a
-// gcc-shaped relative path. The boundary before it keeps URLs out.
+// A path-looking token: home-relative, absolute, or relative with a folder in it, which
+// the caller checks on disk. The boundary before it keeps URLs out.
 export const PATH_RE =
-  /(^|[\s(\[{'"<])((?:~|\.\.?)?\/(?:[\w.@+%-]+\/)*[\w.@+%-]+|(?:scripts|skills|assets|features|rules|conventions|docs|src|hooks|adapters|lib|tests?|config|i-dream|atone|goals|checkpoints|kanban|personas|shared|widgets|logs|rules-provenance|session-notes)\/(?:[\w.@+%-]+\/)*[\w.@+%-]+)/g
+  /(^|[\s(\[{'"<])((?:~|\.\.?)?\/(?:[\w.@+%-]+\/)*[\w.@+%-]+|(?:[\w.@+%-]+\/)+[\w.@+%-]+)/g
 export const TRAIL_RE = /[.,;:)\]'"]+$/
 
 // Mail: only what the broker has not yet put in front of the agent is news.
@@ -139,7 +139,7 @@ export function isNewMail(m: Msg, enabledAt: number): boolean {
 }
 
 // Every path opens natively as a file, notes included; the OS default handler decides.
-export const linkFor = (full: string) => 'file://' + encodeURI(full).replace(/#/g, '%23').replace(/\?/g, '%3F')
+export const linkFor = (full: string) => 'file://' + encodeURI(full).replace(/#/g, '%23').replace(/\?/g, '%3F').replace(/\(/g, '%28').replace(/\)/g, '%29')
 
 // The images a draft names, in order and without repeats.
 export function imageNumsOf(draft: string): number[] {
@@ -749,6 +749,39 @@ export function pathOfHref(href: string): string | null {
   } catch {
     return null
   }
+}
+
+// A file as a tool row names it: relative inside the session's folder, else from home.
+function fileLinkIn(path: string, cwd: string): { link: string; href: string } {
+  const full = path.startsWith('/') || path.startsWith('~') ? abs(path) : cwd + '/' + path
+  const name = within(full, cwd) && full !== cwd ? full.slice(cwd.replace(/\/$/, '').length + 1) : tilde(full)
+  const href = linkFor(full)
+  return { link: '[' + name.replace(/([\\[\]*_`])/g, '\\$1') + '](' + href + ')', href }
+}
+
+const ROW_NAME: Record<string, string> = { Write: 'Write', Edit: 'Update', NotebookEdit: 'Edit Notebook', Read: 'Read' }
+
+// The row of a tool that works on one file, or null when its input names none.
+export function fileRowOf(tool: string, input: unknown, cwd: string): { text: string; href: string } | null {
+  const i = (input ?? {}) as { file_path?: unknown; notebook_path?: unknown; offset?: unknown; limit?: unknown; pages?: unknown }
+  const path = i.file_path ?? i.notebook_path
+  if (typeof path !== 'string' || !path) return null
+  const { link, href } = fileLinkIn(path, cwd)
+  const from = typeof i.offset === 'number' ? i.offset : 1
+  const part = typeof i.pages === 'string' ? ' · pages ' + i.pages : typeof i.limit === 'number' ? ' · lines ' + from + '-' + (from + i.limit - 1) : from > 1 ? ' · from line ' + from : ''
+  return { text: '**' + (ROW_NAME[tool] ?? tool) + '**(' + link + part + ')', href }
+}
+
+// One row per file an agent sent.
+export function sentFileRows(output: unknown, cwd: string): { text: string; href: string }[] {
+  const files = ((output ?? {}) as { attachments?: { path?: unknown; size?: unknown; isImage?: unknown; upload_error?: unknown }[] }).attachments
+  if (!Array.isArray(files)) return []
+  return files.flatMap(f => {
+    if (typeof f.path !== 'string' || !f.path) return []
+    const { link, href } = fileLinkIn(f.path, cwd)
+    const size = typeof f.size === 'number' ? ' (' + fileSize(f.size) + ')' : ''
+    return [{ text: '› ' + link + size + (f.upload_error ? ' · upload failed' : ''), href }]
+  })
 }
 
 

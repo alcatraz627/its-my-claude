@@ -1755,6 +1755,43 @@ describe('the side pane', () => {
       expect((await m.find({ type: 'Markdown' }))?.props.pressableLinks).toEqual([HREF])
     })
 
+    test('a relative path that exists is ours too, whatever its folder, and a line number stays outside the link', async ($, on) => {
+      const w = world(on)
+      w.exists.add(CWD + '/.claude/output/page.html')
+      w.exists.add(CWD + '/sub/a.ts')
+      await $.classic.SessionStart({ source: 'startup' })
+      const md = await (await reply($, 'See .claude/output/page.html, `sub/a.ts:12`, sub/a.ts:7 and and/or.')).find({ type: 'Markdown' })
+      expect(md?.props.pressableLinks).toEqual(['file://' + CWD + '/.claude/output/page.html', 'file://' + CWD + '/sub/a.ts'])
+      expect(md?.props.text).toContain('):12, [')
+      expect(md?.props.text).toContain('and/or.')
+    })
+
+    test('a click on the path in a tool row opens the file in Chrome, with the mod off too', async ($, on) => {
+      const w = world(on)
+      await $.classic.SessionStart({ source: 'startup' })
+      for (const [tool, name] of [['Write', 'Write'], ['Edit', 'Update'], ['Read', 'Read']]) {
+        const id = 'tu' + ++seq
+        const m = await $.ui.mount({ plugin: 'gcc-mods', surface: 'terminal', component: 'ToolUse', requestId: id, props: { tool_use_id: id, tool, input: { file_path: FILE }, isRunning: false, isErrored: false, isInterrupted: false } as any })
+        expect((await m.find({ type: 'Markdown' }))?.props.text).toContain('**' + name + '**([')
+        await m.press({ key: 'tu-md-' + id, link: { href: HREF } })
+      }
+      expect(opened(w)).toEqual(Array(3).fill(['open', '-a', 'Google Chrome', HREF]))
+    })
+
+    test('a click on a file an agent sent opens it in Chrome, or shows a picture in Finder', async ($, on) => {
+      const w = world(on)
+      await $.classic.SessionStart({ source: 'startup' })
+      const sent = (id: string, attachments: unknown[]) => $.ui.mount({ plugin: 'gcc-mods', surface: 'terminal', component: 'ToolResult', requestId: id, props: { tool_use_id: id, tool: 'SendUserFile', output: { attachments }, isErrored: false } as any })
+      const page = { path: '/tmp/a (1)/big.html', size: 1258291, isImage: false }
+      const m = await sent('sf1', [page])
+      expect((await m.find({ type: 'Markdown' }))?.props.text).toBe('› [/tmp/a (1)/big.html](file:///tmp/a%20%281%29/big.html) (1.2 MB)')
+      await m.press({ key: 'sf-md-0-sf1', link: { href: 'file:///tmp/a%20%281%29/big.html' } })
+      expect(opened(w)).toEqual([['open', '-a', 'Google Chrome', 'file:///tmp/a%20%281%29/big.html']])
+      const pic = await sent('sf2', [{ path: PIC, size: 1, isImage: true }])
+      await pic.press({ key: 'sf-md-0-sf2', link: { href: 'file://' + PIC } })
+      expect(opened(w).at(-1)).toEqual(['open', '-R', PIC])
+    })
+
     test('a reply with no file link is left to the engine', async ($, on) => {
       world(on)
       await $.classic.SessionStart({ source: 'startup' })
