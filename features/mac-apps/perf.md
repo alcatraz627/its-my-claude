@@ -83,9 +83,32 @@ Three readings that mislead (sys-monitor, 2026-12-22):
   may report no change.
 - IOReport's CPU energy channels read zero on macOS 27.2 with an M5.
 
-Planned: `mac-perf-check.sh <app>` will run 60 s of `top` and powermetrics and
-print one line per state. It does not exist yet; until it does, run the
-commands above.
+## An app is slow or hot: find out why
+
+One command, about 30 s, read only:
+
+```bash
+python3 ~/Code/Claude/claude-mac-kit/tools/perf-check.py "Audio Doctor"            # nothing open
+python3 ~/Code/Claude/claude-mac-kit/tools/perf-check.py "Audio Doctor" --limit 2  # its window open
+```
+
+It prints which copy is running, CPU second by second, wakeups, memory, and the app's usual and dearest
+hour of the past day. Over the limit it exits 1 and names the app's busiest functions. Then:
+
+| It says | Usual cause | Fix |
+|---|---|---|
+| `steady`, nothing open | A loop still drawing in a closed or covered window: `repeatForever`, `TimelineView`, `Canvas` | "A closed panel still costs CPU" below |
+| `steady`, only while something is open | The window measuring itself or a chart redrawing each frame | Core Animation layers; ask for the size once a reading |
+| `every N s`, and each tick is dear | The timer reads more than the icon needs | Two-tier sampling, "Rules" below |
+| `bursts` that follow the Mac's load | A system subscription that reports every program (sys-monitor's was the network one) | Hold it only while the panel is open |
+| Low CPU, many wakeups | A poll, often of the pointer | Tracking areas; a tolerance on each timer |
+| Memory that grows and never falls | Digits animated with `.numericText()`, or a `Canvas` left behind | Plain digits; layers |
+| All fine now, but a dear hour in the past day | Something that only happens then | `cost.json` has CPU for each hour; compare the hour with what was open, installed or tested |
+| The app hangs, CPU near 0 | The main thread waiting on macOS or a command | "Nothing that can wait on macOS" below; `sample <pid> 5` while it hangs |
+
+Run it three times for a closed app: never opened, opened and closed, opened and closed at once. To
+prove a fix, run the old and the new build at the same moment, twice: on a busy Mac one run can differ
+from the next by two points.
 
 ## A closed panel still costs CPU unless you stop feeding it
 

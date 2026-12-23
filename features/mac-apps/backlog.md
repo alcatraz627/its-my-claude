@@ -46,6 +46,7 @@ gcc::mac".
 
 | Date | What | Where |
 |---|---|---|
+| 2026-12-23 | One command that says what an app costs and which function is doing it | claude-mac-kit `tools/perf-check.py`; `perf.md` "An app is slow or hot" |
 | 2026-12-23 | Kit copies of i-dream and Dictation up to date (part of row 16) | i-dream signs with `app_sign` and uses `SingleInstance`. It keeps its own panel, which also closes when another app comes forward. Dictation keeps the certificate it had, because a new one would ask the owner for both permissions again. It has five sizes, and its size is kept by name |
 | 2026-12-23 | sys-monitor on `SettingsKit` (half of row 7) | sys-monitor `Settings/`; its own sidebar, search, size, About, release notes and update check are gone |
 | 2026-12-23 | `KitMotion` (half of row 6) | claude-mac-kit 0.7.0; sys-monitor, Audio Doctor, NTFSUtil, Xenon Doctor. NTFSUtil moved with Reduce Motion on until then |
