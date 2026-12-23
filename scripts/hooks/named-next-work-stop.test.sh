@@ -77,6 +77,9 @@ printf '%s' "$out" | rg -q '"decision":"block"' && ok "a closing offer after a p
 runb() { jq -cn --arg tp "$1" --arg s "sess-$2" '{transcript_path:$tp, session_id:$s, background_tasks:[{status:"running", command:"cargo test"}]}' | bash "$HOOK" 2>/dev/null; }
 out=$(runb "$T/h.jsonl" h2)
 printf '%s' "$out" | rg -q 'background job is still running' && ok "a closing offer while its own job runs blocks as an idle wait (C7 ruling)" || bad "an offer over a running job passed: $out"
+tx "$T/h3.jsonl" $'Two things are open.\n\nTell me whether to keep the test machine.\n\nI\'ll start item 1 next unless you\'d rather redirect.'
+out=$(runb "$T/h3.jsonl" h3)
+printf '%s' "$out" | rg -q 'background job is still running' && ok "a question about something else does not excuse work it could start (C22)" || bad "an offer beside a question passed: $out"
 
 # The declared default: "If no reply: <action>" or "If no reply: hold, <why>" (D1, 2026-11-26).
 export KEEPWARM_PY="$HERE/../keepwarm/keepwarm.py"

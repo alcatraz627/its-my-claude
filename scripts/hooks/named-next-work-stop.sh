@@ -132,9 +132,10 @@ fi
 # as waiting for a yes that was never needed. It has to name work to begin:
 # "I'll keep the default unless you say otherwise" reports a choice already
 # made. A quoted line is someone else's words.
+starts_own=""
 tail3=$(printf '%s\n' "$text" | rg -v '^\s*(>.*)?$' | tail -n 3)
 if [ -z "$shape" ] && printf '%s' "$tail3" | rg -qi "\bI(.ll| will| am going to|.m going to)\s+(now\s+|then\s+|next\s+)?(start|begin|continue|proceed|pick up|move on|plan|tackle|take|do|run|merge|go ahead|work on|build|implement|write)\b[^\n]{0,160}\bunless you\b"; then
-  shape="offer"
+  shape="offer"; starts_own=1
 fi
 # The same hand-back worded as the owner's preference: "If you'd rather it read well
 # inline, I can redraw it" (cc59de35 L188, then idle wakes and "why did you wait").
@@ -166,7 +167,8 @@ fi
 if [ -n "$idle_jobs" ]; then
   case "$shape" in
     ""|offer|nothingwaits)
-      [ "$asks" = 1 ] && exit 0
+      # A question about something else does not excuse work the reply says it could start (C22).
+      [ "$asks" = 1 ] && [ -z "$starts_own" ] && exit 0
       [ -z "$decl_kind" ] && shape="idlewait" ;;
   esac
 elif hook_background_live "$input"; then
