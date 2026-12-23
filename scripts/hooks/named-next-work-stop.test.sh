@@ -246,6 +246,34 @@ rm -f /tmp/claude-nextwork-sess-*
 out=$(jq -cn --arg tp "$T/x3.jsonl" --arg s "sess-m7" '{transcript_path:$tp, session_id:$s}' | HOME="$T" KEEPWARM_PY="$KEEPWARM_PY" bash "$M7" 2>/dev/null)
 printf '%s' "$out" | rg -q '"decision":"block"' && ok "MUTATION: dropping the previous-line check blocks the hold again" || bad "prev-line mutant still passed: $out"
 
+# Waits that looked fair and were not: each held by its own words, and its fair twin passes.
+# <id> <text the reason must carry, or - to pass> <reply>
+shape_case() {
+  rm -f /tmp/claude-nextwork-sess-*
+  tx "$T/z.jsonl" "$3"; out=$(run "$T/z.jsonl" "z$1")
+  if [ "$2" = - ]; then [ -z "$out" ] && ok "fair wait passes: $4" || bad "fair wait held ($4): $out"
+  else printf '%s' "$out" | rg -q -- "$2" && ok "empty wait held: $4" || bad "empty wait passed ($4): $out"; fi
+}
+shape_case 1 'go, word or review' $'The branch is built and its tests pass.\n\nIf no reply: hold, the merge waits for your go.' "a merge held for a go"
+shape_case 2 - $'I still need your go for steps 2 to 9 on production.\n\nIf no reply: hold, everything left needs your go or your merges.' "a production step held for a go"
+shape_case 3 'already answers' $'Should I add undo to the file moves? I recommend yes, each one can be taken back.\n\nIf no reply: hold, this changes the app.' "a question the reply answers"
+shape_case 4 - $'Should the page be red or blue? I recommend blue.\n\nIf no reply: hold, the colour choice is yours.' "a named choice of taste"
+shape_case 5 'does not touch' $'Which name do you want for the button?\n\nIf no reply: I fix the failing database test on the branch.' "own work left behind a question"
+shape_case 6 - $'Do you want the parser split in two (option C)?\n\nIf no reply: I build C, writing the new script.' "a default that answers the question"
+shape_case 7 'Looking changes nothing' $'The count looks too high to me this week. Want me to check the log for duplicates?' "asking to look something up"
+shape_case 8 'being done now' $'The first half is in and its tests pass.\n\nI\'m finishing the second half now.' "work said to be under way at the end of a turn"
+shape_case 9 'names its own next step' $'The first part is in and its tests pass.\n\nNext up is step 3, the importer.' "a next step waiting for a word"
+rm -f /tmp/claude-nextwork-sess-*
+tx "$T/z1.jsonl" $'The branch is built.\n\nIf no reply: hold, the merge waits for your go.'
+tx "$T/z2.jsonl" $'The second branch is built too.\n\nIf no reply: hold, this merge waits for your go as well.'
+run "$T/z1.jsonl" zo > /dev/null; out=$(run "$T/z2.jsonl" zo)
+[ -z "$out" ] && ok "each way is held once in a session" || bad "held the same way twice: $out"
+# MUTATION: with the reader gone, the held merge passes.
+M8="$T/mut8.sh"; sed 's/halt_shapes\.py" /zzz.py" /' "$HOOK" > "$M8"
+rm -f /tmp/claude-nextwork-sess-*
+out=$(jq -cn --arg tp "$T/z1.jsonl" --arg s "sess-m8" '{transcript_path:$tp, session_id:$s}' | HOME="$T" KEEPWARM_PY="$KEEPWARM_PY" bash "$M8" 2>/dev/null)
+[ -z "$out" ] && ok "MUTATION: without halt_shapes.py the held merge passes (it is load-bearing)" || bad "shape mutant still blocked: $out"
+
 # MUTATION: without the nothing-waits pattern, the 88339e91 shape passes again.
 M3="$T/mut3.sh"; sed 's/nothing (else |here )?(waits|is waiting)/zzz-never/' "$HOOK" > "$M3"
 rm -f /tmp/claude-nextwork-sess-*

@@ -30,6 +30,9 @@
 # <why>", which keep-warm's next wake follows. A reasoned hold always passes:
 # the owner asked that an agent may still choose to wait for a yes.
 #
+# A hold for a go already given, or on a question the reply answers itself, and work
+# parked behind a question or a job it does not need, block too: halt_shapes.py.
+#
 # A turn that ends idle while the agent's own background job runs blocks once
 # (replay case C7, owner ruling 2026-11-29), unless the reply asks the owner
 # something or names its "If no reply:" default. When one of the session's own
@@ -95,6 +98,16 @@ if [ -n "$open_task" ]; then
   if [ -n "$idle_jobs" ]; then shape="idletask"
   elif ! rg -qxF -- "${open_task%% *}" "$HELD" 2>/dev/null; then shape="holdtask"
   fi
+fi
+# A question or a stated reason used to excuse any stop. Over a month it let through 18 of
+# the 19 replies the owner answered with "why did you stop", so the ways that excuse was
+# empty are named in halt_shapes.py. Each is held once, and a second ending passes.
+if [ -z "$shape" ]; then
+  busy=0; hook_background_live "$input" && busy=1
+  shape=$(printf '%s' "$text" | timeout 3 python3 "$(dirname "$0")/halt_shapes.py" "$decl_kind" "${decl#*$'\t'}" "$busy" 2>/dev/null)
+  # Once a session for each way: a reminder, not a wall.
+  rg -qxF -- "$shape" "$HELD" 2>/dev/null && shape=""
+  empty_excuse="$shape"
 fi
 if [ -n "$shape" ]; then
   :
@@ -164,7 +177,9 @@ fi
 # Only a shell job counts: the harness also lists inbox watchers and sub-agents
 # from before a /clear as running for days (a live fire on 2026-11-29 named one
 # watcher and about 95 finished audit seats, none carrying a command).
-if [ -n "$idle_jobs" ]; then
+if [ -n "${empty_excuse:-}" ]; then
+  :
+elif [ -n "$idle_jobs" ]; then
   case "$shape" in
     ""|offer|nothingwaits)
       # A question about something else does not excuse work the reply says it could start (C22).
@@ -185,6 +200,7 @@ STATE="/tmp/claude-nextwork-${sid:0:8}"
 [ "$(cat "$STATE" 2>/dev/null)" = "$h" ] && exit 0
 printf '%s' "$h" > "$STATE"
 [ "$shape" = holdtask ] && printf '%s\n' "${open_task%% *}" >> "$HELD"
+[ -n "${empty_excuse:-}" ] && printf '%s\n' "$empty_excuse" >> "$HELD"
 bash "$HOME/.claude/scripts/hooks/warn-log.sh" --hook named-next-work --action block --heeded unknown --detail "$shape" >/dev/null 2>&1 || true
 declare_hint=' If you are choosing to wait for the owner anyway, end the reply with "If no reply: <what you will do>" or "If no reply: hold, <what only the owner can give>"; keep-warm follows that line.'
 mute=' Blocks once per message; mute: touch ~/.claude/.no-named-next-work-gate'
@@ -201,6 +217,20 @@ case "$shape" in
                 r=' Start it now; the job'"'"'s notification will wake you. If it truly waits on something, mark it blocked (TaskUpdate addBlockedBy, or metadata {"blocked": "<what>"}).' ;;
   holdtask)     lead="This reply ends on a hold while your own task ${open_task} is pending, untouched and not blocked."
                 r=' One open question does not stop the rest: start that task now and keep the question in the reply. If the task itself waits on something, mark it blocked (TaskUpdate addBlockedBy, or metadata {"blocked": "<what>"}) and end the turn again.' ;;
+  goahead)      lead='This reply holds for the go, word or review of the owner.'
+                r=' Look for it first: a goal, a spec, a plan they approved or an earlier message is a go, and it covers the steps that work needs. If you have it, or one step undoes the work and nobody else sees it, do it now and give the undo line. Hold only for what they alone can give: money they have not agreed to, a message to other people, deleting something, a password, a matter of taste. Then name that thing after "hold,".' ;;
+  answered)     lead='This reply holds on a question it already answers with a recommendation.'
+                r=' Take your own answer: do it now, say you did and how to undo it. Keep the question only if a wrong pick costs money, reaches other people or cannot be undone, and then say which.' ;;
+  ownwork)      lead='This reply asks the owner something and leaves work the answer does not touch for "If no reply".'
+                r=' Do that work now, in this turn, and keep the question for the end. "If no reply:" is for what the answer would change.' ;;
+  parked)       lead='This reply leaves its next piece of work until a running job reports.'
+                r=' If that work needs the result of the job, end the turn again and say so. If it does not, start it now: the notification will wake you.' ;;
+  saysnow)      lead='This reply ends the turn on work it says is being done now, and nothing is running.'
+                r=' Ending the turn stops that work. Do it now, and report when it is done.' ;;
+  nextstep)     lead='This reply names its own next step and waits for a word to take it.'
+                r=' The plan is the go: take the step now. If something only the owner can give is missing, name it.' ;;
+  lookask)      lead='This reply asks whether to read, check or look something up.'
+                r=' Looking changes nothing, so do it now and report what you found.' ;;
   barehold)     lead='This reply ends with "If no reply: hold" and gives no reason.'
                 r=' A hold is for what only the owner can give: name it after the comma ("If no reply: hold, the budget split is yours"). If nothing is missing, do the work now.' ;;
   declared)     lead='This reply declares what you will do if no reply comes, but it asks the owner nothing, so nothing waits on them.'
