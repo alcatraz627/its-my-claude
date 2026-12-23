@@ -46,15 +46,13 @@ gcc::mac".
 | 6 | `Tokens`, `Motion` modules | Colour, type, spacing and durations from one place | `design.md`, `motion.md`; switchboard-mac `Sources/DesignKit.swift`, `Sources/Motion.swift` |
 | 7 | Move sys-monitor and Switchboard onto `SettingsKit` | Both built these parts before the kit had them, so a fix has to be made twice | `settings.md`; sys-monitor `Settings/`. Needs row 19 first |
 | 8 | `Rehearsal` module | Finds faults that need a sequence, with no mouse or keyboard taken | sys-monitor `Preview/Rehearsal.swift`, `verify.md` last section |
-| 9 | `SingleInstance` module | A second launch shows the first | ntfsutil `takeSingleInstanceLock` |
 | 10 | `Headless` module | `--dump`, `--snapshot`, `--self-test` wired once | `verify.md` |
 | 11 | `LoadingLadder`, `HintLine`, `Tooltip` modules | Waits and tips in one shape | `copy.md` |
 | 12 | `Dashboard` scaffold, `Graph` module | i-dream's window and its cluster map, for the next app that needs one | `windows.md`, `viz.md` |
 | 13 | `mac-live-check.sh <app>` | The live Dock round is a page of steps done by hand | `verify.md` "The live round" |
 | 15 | Text editor, card, sidebar list, logging view, crash recovery | Planned 2026-12-03, no app is waiting on them | `kit.md` |
-| 16 | Bring the kit copies of Switchboard, i-dream and Dictation up to date, and sign them with `app_sign` | Each lacks `OutsideClick` and `Widget/sign.sh` at least. Dictation gains most: it asks for the microphone, and an ad hoc build asks again | `scripts/kit-sync.sh <app root>` in the kit |
+| 16 | Bring the kit copies of Switchboard, i-dream and Dictation up to date, and sign them with `app_sign` | Each lacks `OutsideClick`, `SingleInstance`, `KitCommand` and `Widget/sign.sh` at least. Switchboard's own `Command` is where `KitCommand` came from, so it can drop that copy; Dictation's `answer` still has no limit. Dictation gains most: it asks for the microphone, and an ad hoc build asks again | `scripts/kit-sync.sh <app root>` in the kit |
 | 17 | `BoxPanel` module: a non-activating panel people type in | Four faults no picture shows: the box opens without the cursor, a typed space then presses a focused button, ⌘Z and ⌘V do nothing, and a right click on selected words shows macOS's own menu | local-models `dictation/app/windows.swift` `Panel` (`takeCursor`, `edit`, `sendEvent`, `words(at:)`) |
-| 18 | A time limit on every command an app runs | Without one, a command that hangs leaves the app waiting for ever, with no word of it on screen | local-models `dictation/app/dictate.swift` `answer` |
 | 20 | Five sizes and theme variants in `SettingsKit.Foot` | `settings.md` "Size" and "Theme variants" ask for them and the kit has three sizes and no variants | i-dream `tools/widget2/Sources/SettingsWindow.swift` `PickStrip`, `LookArt`; `Sources/Kit.swift` `UIScale` |
 | 19 | Search in `SettingsKit.Shell` | `settings.md` draws a search box and the kit's shell has none, so an app with search builds its own sidebar | local-models `dictation/app/pages.swift` `Finder`, `Matches` |
 
@@ -62,6 +60,7 @@ gcc::mac".
 
 | Date | What | Where |
 |---|---|---|
+| 2026-12-23 | `SingleInstance` and `KitCommand` (were rows 9 and 18) | claude-mac-kit `c539edf`; Audio Doctor, NTFSUtil, Xenon Doctor. sys-monitor keeps its own two, which also know a headless run |
 | 2026-12-23 | One signing certificate for the apps (was row 21), so macOS keeps its permissions across builds | claude-mac-kit `Widget/sign.sh`, `scripts/signing-cert.sh`; Audio Doctor, NTFSUtil, sys-monitor; `setup.md` |
 | 2026-12-23 | A GitHub home for the kit, a repo of its own | https://github.com/alcatraz627/claude-mac-kit |
 | 2026-12-23 | `TopBar`: Settings and About as tabs of the app's one window | claude-mac-kit; Audio Doctor 0.3, NTFSUtil 1.5, Xenon Doctor 0.7; `windows.md` |

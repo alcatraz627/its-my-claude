@@ -33,6 +33,8 @@ approved proposal
 | `OutsideClick` | Closes a panel on a click elsewhere, the app's own window included, and leaves a click on the app's own icon to the icon. Use: `windows.md` |
 | `SettingsKit.TopBar` | Banner, tabs and Settings pages along the top, for an app with one window of its own. `CostChip` and `FirstFocus` come with it. Use: `windows.md` |
 | `WidgetHost` | The app's side of its desktop widgets: publish, redraw within a budget, hear a button, survive an update. Use: `widgets.md` |
+| `SingleInstance` | A second launch shows the first and leaves. `claim(in:)` before anything is built, `whenAsked` once the app can show itself. The lock is named for the bundle id, so a dev copy runs beside the real app |
+| `KitCommand` | Runs a command with a limit that is not optional; ends one that ignores being stopped, and one that leaves a helper holding its output |
 | `AppCost` | What an app costs, as sys-monitor measured it. Use: `perf.md` |
 | `Widget/` (synced to `Vendor/ClaudeMacWidget`) | `build.sh` builds the extension without Xcode, `WidgetParts.swift` is what widgets are drawn with, `sign.sh` signs the app so macOS keeps its permissions (`setup.md`) |
 
@@ -89,7 +91,7 @@ copying was fine and drift acceptable.
 | `DockPresence` | Joins the Dock and ⌘Tab while a window is open, per the setting, default OFF; `decorate(window)` for the title-bar icon | `windows.md` | built |
 | `VisualEffect` | The translucent backdrop | `design.md` | built |
 | `ResizeEdge` | An edge that can be caught and glows | `windows.md` | built |
-| `SingleInstance` | A second launch shows the first and exits; spares headless runs | `windows.md` | not built yet |
+| `SingleInstance` | A second launch shows the first and exits; headless runs do not call it | `windows.md` | built |
 | `KeyMap` | The shared key set, rebinding, the Settings key list, hold-⌘ hints, one registry the router also reads | `keyboard.md` | not built yet |
 | `Tokens` | Colour roles, type scale, spacing, radii, materials, three densities | `design.md` | not built yet |
 | `Motion` | Named durations, the default spring, reduced-motion gate | `motion.md` | not built yet |
