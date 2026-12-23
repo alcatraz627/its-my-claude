@@ -266,7 +266,7 @@ expect("and it can be made longer up to its own limit", not refused(lambda: s.ex
 # One whole turn through the command itself.
 tmp = tempfile.mkdtemp()
 with open(os.path.join(tmp, "eyes"), "w") as f:
-    f.write("#!/bin/bash\n[ \"$1\" = look ] && { [ -f %s/face ] && echo face || echo nobody; exit; }\n[ \"$1\" = pointer ] && { echo \"$@\" >> %s/pointer; echo 100.0 200.0; exit; }\n[ \"$1\" = letgo ] && { echo \"$@\" >> %s/letgo; [ -f %s/down ] && cat %s/down; exit; }\necho open\nwhile sleep 0.3; do [ \"${S4S_STATE##*/}\" = state ] || continue; [ -f %s/pressed ] && { echo keys cmd; rm %s/pressed; }; [ -f %s/typing ] && echo act; done\n" % ((tmp,) * 8))
+    f.write("#!/bin/bash\n[ \"$1\" = look ] && { [ -f %s/face ] && echo face || echo nobody; exit; }\n[ \"$1\" = pointer ] && { echo \"$@\" >> %s/pointer; echo 100.0 200.0; exit; }\n[ \"$1\" = letgo ] && { echo \"$@\" >> %s/letgo; [ -f %s/down ] && cat %s/down; exit; }\necho open\nwhile sleep 0.3; do kill -0 $PPID 2>/dev/null || exit; [ \"${S4S_STATE##*/}\" = state ] || continue; [ -f %s/pressed ] && { echo keys cmd; rm %s/pressed; }; [ -f %s/typing ] && echo act; done\n" % ((tmp,) * 8))
 with open(os.path.join(tmp, "claude-ipc"), "w") as f:
     f.write('#!/bin/bash\n[ "$1" = peers ] && echo \'{"peers": [{"alias": "one", "sessionId": "s1", "pid": %d}, {"alias": "two", "sessionId": "s2", "pid": %d}]}\' || echo "$@" >> %s/told\n' % (os.getpid(), os.getpid(), tmp))
 with open(os.path.join(tmp, "ioreg"), "w") as f:
@@ -431,4 +431,6 @@ finally:
     for state in ("state", "run", "camera"):
         with open(os.path.join(tmp, state, "state.json")) as f:
             os.kill(json.load(f)["watch"]["pid"], 15)
+time.sleep(1.5)
+expect("no stand-in outlives its watcher", not subprocess.run(["pgrep", "-f", os.path.join(tmp, "eyes")], capture_output=True, text=True).stdout)
 finish()
