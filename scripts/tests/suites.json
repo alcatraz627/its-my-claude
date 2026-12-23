@@ -1,0 +1,185 @@
+{
+ "note": "The gcc's own checks. python3 ~/.claude/scripts/suites/suites.py changed --repo ~/.claude/scripts. Kanban is mothballed and left out; zrecover/test_reaper.py runs only under load.",
+ "suites": [
+  {
+   "name": "front door",
+   "run": "bash tests/each.sh hooks/bash-front.test.py hooks/stop-arbiter.test.py hooks/settings-registration.test.sh hooks/shellparse.test.py",
+   "set": "core",
+   "count": "(\\d+) test files passed",
+   "when": [
+    "scripts/hooks/**",
+    "settings.json"
+   ],
+   "proves": "every guard is wired, and a command or a finished turn meets the right ones"
+  },
+  {
+   "name": "no harm",
+   "run": "bash tests/each.sh safe-delete.test.sh hooks/guard-secret-file-read.test.sh hooks/guard-system-dir-writes.test.sh hooks/guard-git-push.test.sh hooks/guard-policy.test.sh",
+   "set": "core",
+   "count": "(\\d+) test files passed",
+   "when": [
+    "scripts/hooks/**",
+    "scripts/safe-delete.sh"
+   ],
+   "proves": "deletes, secrets, system folders, pushes and the owner's switches stay guarded"
+  },
+  {
+   "name": "resume",
+   "run": "bash tests/each.sh checkpoint/finalize.test.sh checkpoint/resume-gather.test.sh",
+   "set": "core",
+   "count": "(\\d+) test files passed",
+   "when": [
+    "scripts/checkpoint/**"
+   ],
+   "proves": "a session can be put down and picked up with nothing lost"
+  },
+  {
+   "name": "all hooks",
+   "run": "bash tests/each.sh hooks block-nested-claude.test.sh hint-injector.test.sh cli-gating",
+   "set": "hooks",
+   "count": "(\\d+) test files passed",
+   "when": [
+    "scripts/hooks/**",
+    "scripts/cli-gating/**"
+   ],
+   "proves": "each hook speaks on its own cases and stays quiet on the others"
+  },
+  {
+   "name": "terminal kit",
+   "run": "bash tests/each.sh tui",
+   "set": "terminal",
+   "count": "(\\d+) test files passed",
+   "when": [
+    "scripts/tui/**"
+   ],
+   "proves": "the shared pickers, keys and checks for terminal tools"
+  },
+  {
+   "name": "z-tools",
+   "run": "bash tests/each.sh zreclaim zrecover/test_cli.py zrecover/test_profiles.py zrecover/test_sessions.py zrecover/test_split.py zrecover/test_wrap.py usage-flame gcc-hub",
+   "set": "terminal",
+   "count": "(\\d+) test files passed",
+   "when": [
+    "scripts/zreclaim/**",
+    "scripts/zrecover/**",
+    "scripts/usage-flame/**",
+    "scripts/gcc-hub/**"
+   ],
+   "proves": "the owner's commands that live here"
+  },
+  {
+   "name": "goals",
+   "run": "bash tests/each.sh goal goals/tests task-table sync-todos",
+   "set": "goals",
+   "count": "(\\d+) test files passed",
+   "when": [
+    "scripts/goal/**",
+    "scripts/goals/**",
+    "scripts/task-table/**",
+    "scripts/sync-todos/**"
+   ],
+   "proves": "goals, rows and the task table say what is true"
+  },
+  {
+   "name": "checkpoints",
+   "run": "bash tests/each.sh checkpoint session-mgmt session-state keepwarm startup wal rotation",
+   "set": "sessions",
+   "count": "(\\d+) test files passed",
+   "when": [
+    "scripts/checkpoint/**",
+    "scripts/session-mgmt/**",
+    "scripts/session-state/**",
+    "scripts/keepwarm/**",
+    "scripts/startup/**",
+    "scripts/wal/**",
+    "scripts/rotation/**"
+   ],
+   "proves": "dumps, compaction, keeping warm and the logs around a session"
+  },
+  {
+   "name": "agents",
+   "run": "bash tests/each.sh seats agents review-lane group s4s magi pr-links pr-scour pr gcc-gh",
+   "set": "agents",
+   "count": "(\\d+) test files passed",
+   "when": [
+    "scripts/seats/**",
+    "scripts/agents/**",
+    "scripts/review-lane/**",
+    "scripts/group/**",
+    "scripts/s4s/**",
+    "scripts/magi/**",
+    "scripts/pr-links/**",
+    "scripts/pr-scour/**",
+    "scripts/pr/**",
+    "scripts/gcc-gh/**"
+   ],
+   "proves": "helpers, reviews, screen turns and GitHub work"
+  },
+  {
+   "name": "owner",
+   "run": "bash tests/each.sh pol policy.test.sh decision-page box daily-run usage usage-stats.test.py directions schedule quiz owner-signals",
+   "set": "owner",
+   "count": "(\\d+) test files passed",
+   "when": [
+    "scripts/pol/**",
+    "scripts/decision-page/**",
+    "scripts/box/**",
+    "scripts/daily-run/**",
+    "scripts/usage/**",
+    "scripts/schedule/**"
+   ],
+   "proves": "what the owner reads, sets or is asked"
+  },
+  {
+   "name": "the rest",
+   "run": "bash tests/each.sh debris deck dev-servers dream facts gcc-topic gdoc ledger leftovers linear shell-mem smoothness statusline style suites telemetry wake word-doc tests",
+   "set": "full",
+   "count": "(\\d+) test files passed",
+   "when": [
+    "scripts/debris/**",
+    "scripts/deck/**",
+    "scripts/dev-servers/**",
+    "scripts/dream/**",
+    "scripts/facts/**",
+    "scripts/gcc-topic/**",
+    "scripts/gdoc/**",
+    "scripts/ledger/**",
+    "scripts/leftovers/**",
+    "scripts/linear/**",
+    "scripts/shell-mem/**",
+    "scripts/smoothness/**",
+    "scripts/statusline/**",
+    "scripts/style/**",
+    "scripts/suites/**",
+    "scripts/telemetry/**",
+    "scripts/wake/**",
+    "scripts/word-doc/**",
+    "scripts/tests/**"
+   ],
+   "proves": "everything else with a test"
+  }
+ ],
+ "breaks": [
+  {
+   "name": "rm is refused",
+   "file": "scripts/hooks/shell-scan.py",
+   "find": "if a[0] in (\"rm\", \"unlink\")",
+   "replace": "if a[0] in (\"unlink\",)",
+   "suite": "no harm"
+  },
+  {
+   "name": "the front door starts every guard it cannot judge",
+   "file": "scripts/hooks/bash-front.py",
+   "find": "        picked = rows\n",
+   "replace": "        picked = []\n",
+   "suite": "front door"
+  },
+  {
+   "name": "a refusal beats an allow",
+   "file": "scripts/hooks/bash-front.py",
+   "find": "\"ask\": 2, \"defer\": 3, \"deny\": 4",
+   "replace": "\"ask\": 2, \"defer\": 3, \"deny\": 0",
+   "suite": "front door"
+  }
+ ]
+}

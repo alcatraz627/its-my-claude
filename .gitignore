@@ -199,3 +199,6 @@ subconscious/dreams/insight-feedback.jsonl
 scripts/task-table/fixtures/session-*.json
 scripts/task-table/fixtures/session-*.golden.txt
 scripts/alignment-checks/fixtures/*.txt
+
+# Shell guards that name a private project (bash-front.py reads this beside the shared table).
+scripts/hooks/bash-guards.local.json

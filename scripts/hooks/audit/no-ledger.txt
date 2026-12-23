@@ -32,3 +32,4 @@ scripts/tool-counter.sh                   a measured counter
 scripts/usage/usage5h.py                  logs to the usage record
 subconscious/hooks/pre-tool-use.sh        i-dream logs to firings.jsonl
 subconscious/hooks/user-prompt-hint.sh    i-dream logs to firings.jsonl
+scripts/hooks/bash-front.py  starts the shell guards and passes on what they say; each guard logs its own row

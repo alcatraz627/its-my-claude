@@ -91,5 +91,7 @@ with open(os.path.expanduser("~/.claude/settings.json")) as f:
 expect("the arbiter is registered and not async", any("stop-arbiter.py" in c for c in stop_cmds))
 for line in real:
     name = next(os.path.basename(p) for p in line.split() if p.endswith((".sh", ".py")))
-    expect("%s runs only through the arbiter" % name, not any(name in c for c in stop_cmds))
+    # A gate is its script and its verb: keepwarm.py's hook-idle is a background job, not the hook-stop gate.
+    gate = line[line.index(name):].split("|")[0].strip()
+    expect("%s runs only through the arbiter" % gate, not any(gate in c for c in stop_cmds))
 finish()

@@ -32,6 +32,10 @@ def registered(settings):
         for line in f:
             if not line.startswith("#"):
                 found.update(os.path.expanduser(t) for t in line.split() if t.endswith((".sh", ".py")))
+    # Guards that the shell front door starts are registered in its table.
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "bash-guards.json")) as f:
+        for guard in json.load(f)["guards"]:
+            found.update(os.path.expanduser(t) for t in guard["run"].split()[:2] if t.endswith((".sh", ".py")))
     return found
 
 

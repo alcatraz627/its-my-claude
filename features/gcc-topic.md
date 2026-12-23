@@ -28,7 +28,9 @@ It exists for the checks. Over a month of such asks agents usually found one rig
 
 | Topic | Other names | The end note can see its check |
 |---|---|---|
-| `cli` | tui, terminal | lint or smoke test ran |
+| `cli` | terminal | lint or smoke test ran |
+| `tui` | terminal-ui, fzf | smoke test ran |
+| `tools` | ztools, z-tools | no |
 | `pr` | pull-request | `gcc-gh preflight` ran |
 | `ui` | design, screen | a picture was read |
 | `variants` | ideation, options | a picture was read (one is enough; it cannot count variants) |
@@ -36,9 +38,12 @@ It exists for the checks. Over a month of such asks agents usually found one rig
 | `mac` | mac-app, menubar | `standards.py audit` ran |
 | `repo` | git-repo, github-repo, new-project | `standards.py audit` ran |
 | `page` | html, dashboard, report | `check_page.py` ran |
+| `test` | testing, suites | no |
 | `writing` | docs, prose | `prose-lint.py` ran |
 | `plan` | spec, analysis | no |
 | `models` | model | no |
+| `lm` | local-models, dictation, speech | no |
+| `s4s` | screen-slots | no |
 
 ## How it works
 

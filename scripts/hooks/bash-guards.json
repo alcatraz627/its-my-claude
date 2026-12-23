@@ -1,0 +1,31 @@
+{
+ "_doc": "Guards bash-front.py may start before a shell command. 'words' is a pattern looked for in the command (any case), 'test' names a function in bash-front.py, 'always' starts it on every command. Words may be broader than what the guard looks for, never narrower. Guards that name a private project go in bash-guards.local.json, same shape, which git ignores. After a change: bash-front.test.py, then bash-front-replay.py for the guard that changed.",
+ "guards": [
+  {"run": "~/.claude/scripts/hooks/guard-ghostty.sh", "words": "ghostty|\\bkill\\b"},
+  {"run": "~/.claude/scripts/hooks/browser-ttl-nudge.sh", "words": "playwright|puppeteer|selenium|chromedriver|--headless|--remote-debugging", "timeout": 5},
+  {"run": "~/.claude/scripts/hooks/guard-repo-visibility.sh", "words": "\\bgh\\s+repo\\b"},
+  {"run": "python3 ~/.claude/scripts/hooks/quoted-text-is-not-a-command.py", "test": "quoted_mention"},
+  {"run": "python3 ~/.claude/scripts/hooks/allow-claude-ipc.py", "words": "claude-ipc|gcloud|wrangler|terraform|kubectl|vercel|\\bcurl\\b"},
+  {"run": "~/.claude/scripts/safe-delete.sh", "words": "\\brm\\b|\\bunlink\\b|-delete\\b"},
+  {"run": "~/.claude/scripts/gcc-gh/gcc-gh hook", "test": "gcc_gh", "timeout": 360},
+  {"run": "~/.claude/scripts/hooks/guard-owner-keys.sh", "test": "in_owner_keys"},
+  {"run": "~/.claude/scripts/cli-gating/gate-cli-actions.sh", "words": "render|vercel|gh\\s|\\sgh|aws\\s"},
+  {"run": "~/.claude/scripts/hooks/block-curl-post-auth.sh", "words": "\\bcurl\\b"},
+  {"run": "~/.claude/scripts/prefer-ripgrep.sh", "test": "grep_or_heed"},
+  {"run": "~/.claude/scripts/hooks/guard-env-dump.sh", "words": "\\benv\\b|\\bprintenv\\b|\\bset\\b|\\bexport\\b|\\bdeclare\\b|\\btypeset\\b|\\bpm2\\b|\\bps\\b|\\bdocker\\b|\\bgcloud\\b|\\bssh\\b"},
+  {"run": "~/.claude/scripts/hooks/guard-rg-replace-bundle.sh", "words": "\\brg\\b[\\s\\S]*(?<![A-Za-z0-9_-])-[A-Za-z]*r"},
+  {"run": "~/.claude/scripts/hooks/guard-zsh-path-var.sh", "words": "\\bpath\\b"},
+  {"run": "~/.claude/scripts/hooks/guard-cd-relative-path.sh", "words": "\\bcd\\b"},
+  {"run": "~/.claude/scripts/hooks/guard-command-chaining.sh", "words": "[;&|]"},
+  {"run": "~/.claude/scripts/block-nested-claude.sh", "test": "nested"},
+  {"run": "~/.claude/scripts/hooks/guard-extension-root.sh", "words": "(?<![A-Za-z0-9])_"},
+  {"run": "~/.claude/scripts/protect-atone-raw.sh", "words": "atone/(events|judgments|rca)"},
+  {"run": "~/.claude/scripts/hooks/guard-policy.sh", "words": "(^|[^A-Za-z0-9_-])(gh|wrangler|vercel|gcloud|imagine|mflux-generate[a-z-]*|see|lm)([^A-Za-z0-9_-]|$)"},
+  {"run": "~/.claude/scripts/hooks/guard-policy-store.sh", "words": "pol\\.sh|policy|leans\\.json|notices\\.json|when\\.py|when(\\.answers)?\\.json|\\.lock|pace|\\.(previous|last)\\.tmp"},
+  {"run": "~/.claude/scripts/hooks/tmp-jail-guard.sh", "test": "jailed"},
+  {"run": "~/.claude/scripts/hooks/guard-dev-server-port.sh", "words": "\\sdev\\b|:dev\\b|\\bvite\\b|\\bnext\\s+start\\b|\\bwebpack\\s+serve\\b|http\\.server\\b|\\bserve\\b|\\buvicorn\\b|\\bflask\\s+run\\b"},
+  {"run": "python3 ~/.claude/scripts/hooks/guard-db-target.py", "words": "\\balembic\\b|\\bpsql\\b|\\bpgcli\\b|\\bmysql\\b|\\bmariadb\\b|\\busql\\b"},
+  {"run": "bash /Users/alcatraz627/.claude/subconscious/hooks/pre-tool-use.sh", "test": "dream_note"},
+  {"run": "python3 ~/.claude/scripts/hooks/guard-seat-spend.py", "words": "codex-gcc|review-lane\\.py", "timeout": 10}
+ ]
+}
