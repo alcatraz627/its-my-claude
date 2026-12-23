@@ -9,6 +9,8 @@ python3 ~/.claude/scripts/hooks/pr-review-gate.py stop
 ~/.claude/scripts/hooks/guard-absence-claim.sh
 ~/.claude/scripts/hooks/declared-ready-stop.sh
 ~/.claude/scripts/hooks/ui-callouts-gate.sh
+python3 ~/.claude/scripts/hooks/open-concern-stop.py
+python3 ~/.claude/scripts/hooks/handed-page-stop.py
 python3 ~/.claude/scripts/hooks/bare-button.py stop
 python3 ~/.claude/scripts/hooks/ui-verified-stop.py
 python3 ~/.claude/scripts/hooks/ui-states-stop.py

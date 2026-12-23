@@ -6,3 +6,4 @@ scripts/hooks/speculative-atone-stop.sh   reads when the owner last typed, from 
 scripts/sync-todos/stop-sync.sh           rebuilds the task list from the transcript's tool calls
 scripts/keepwarm/keepwarm.py              reads token usage, turn times and job-creation tool calls
 scripts/hooks/gcc-topic-stop.py           reads the turn's tool calls, to see whether a topic's check ran
+scripts/hooks/bare-button.py              reads which files the turn's commands wrote, not the reply
