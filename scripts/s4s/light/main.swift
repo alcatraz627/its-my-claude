@@ -105,7 +105,10 @@ final class Light: NSObject, NSApplicationDelegate {
     /// The owner's own verbs, `stop` and `go`.
     private func tell(_ verb: String) {
         let s4s = home.appendingPathComponent(".claude/scripts/s4s/s4s").path
-        DispatchQueue.global(qos: .userInitiated).async { _ = KitCommand.run("/usr/bin/env", ["python3", s4s, verb], limit: 10, environment: ["PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:\(home.path)/.local/bin", "HOME": home.path]) }
+        var given = ["PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:\(home.path)/.local/bin", "HOME": home.path]
+        // A light started on another folder, as a test does, speaks to that one.
+        given["S4S_STATE"] = ProcessInfo.processInfo.environment["S4S_STATE"]
+        DispatchQueue.global(qos: .userInitiated).async { [given] in _ = KitCommand.run("/usr/bin/env", ["python3", s4s, verb], limit: 10, environment: given) }
     }
 }
 
