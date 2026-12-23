@@ -26,6 +26,7 @@
   {"run": "~/.claude/scripts/hooks/guard-dev-server-port.sh", "words": "\\sdev\\b|:dev\\b|\\bvite\\b|\\bnext\\s+start\\b|\\bwebpack\\s+serve\\b|http\\.server\\b|\\bserve\\b|\\buvicorn\\b|\\bflask\\s+run\\b"},
   {"run": "python3 ~/.claude/scripts/hooks/guard-db-target.py", "words": "\\balembic\\b|\\bpsql\\b|\\bpgcli\\b|\\bmysql\\b|\\bmariadb\\b|\\busql\\b"},
   {"run": "bash /Users/alcatraz627/.claude/subconscious/hooks/pre-tool-use.sh", "test": "dream_note"},
-  {"run": "python3 ~/.claude/scripts/hooks/guard-seat-spend.py", "words": "codex-gcc|review-lane\\.py", "timeout": 10}
+  {"run": "python3 ~/.claude/scripts/hooks/guard-seat-spend.py", "words": "codex-gcc|review-lane\\.py", "timeout": 10},
+  {"run": "python3 ~/.claude/scripts/hooks/guard-s4s-turn.py", "words": "cliclick|desktop\\.sh|osascript|screencapture|\\bopen\\s", "timeout": 5}
  ]
 }

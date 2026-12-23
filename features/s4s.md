@@ -139,7 +139,7 @@ Tests: `python3 ~/.claude/scripts/s4s/s4s.test.py`. The light: `gcc-s4s-light --
 
 ## Not built
 
-- Nothing stops an agent that never asks. The light shows it while the watcher runs. A check on the tools that click and type would do both, always.
+- Nothing stops an agent that never asks. A note tells it when another agent has or waits for the screen, and once a session when it presses keys with nobody there (`scripts/hooks/guard-s4s-turn.py`; mute: `touch ~/.claude/.no-s4s-turn-note`). Presses from inside a script are seen only by the light, while the watcher runs.
 - No turns, lanes or bookings for the processor. Heavy jobs start at once and slow down only while the owner has claimed the Mac: `zrecover mine`, in `features/zrecover.md`.
 - Whether the owner's phone is near is not read.
 - The screen is never unlocked by an agent, on purpose.
