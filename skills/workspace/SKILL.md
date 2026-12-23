@@ -96,7 +96,7 @@ For `/core-dump` to update the workspace, it should:
    }
    ```
 3. Run `scripts/session-notes/diff.sh` to print the proposed diff
-4. Present `mcp__inputs__confirm` with three options: `apply` / `edit` / `skip`
+4. Ask with `AskUserQuestion`, three options: `apply` / `edit` / `skip`
 5. On `apply`: run `scripts/session-notes/apply.sh` with the same JSON
 6. On `edit`: write the JSON to a tmp file, open `$EDITOR`, re-read, apply
 7. On `skip`: do nothing

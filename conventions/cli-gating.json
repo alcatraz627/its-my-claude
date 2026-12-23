@@ -4,7 +4,9 @@
   "gates": [
     {
       "cli": "render",
-      "read_verbs": ["services", "list", "get", "logs", "ps", "deploys", "env-vars", "psql", "help", "version", "whoami"],
+      "_model": "psql is not a read: it runs any SQL against a shared database, so it is approved per command, as the Render server's query tool was.",
+      "read_verbs": ["services", "list", "get", "logs", "ps", "deploys", "env-vars", "help", "version", "whoami", "workspaces", "workspace current", "projects", "environments", "metrics", "events", "env", "docs", "--help", "-h", "--version", "-v"],
+      "read_action_verbs": ["list", "get", "ls", "validate", "--help", "-h"],
       "prod_signals": ["--prod", "--production", "--env prod", "--env production"],
       "dev_signals": ["--env dev", "--env development", "--env staging"],
       "default_env": "prod",

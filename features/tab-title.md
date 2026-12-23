@@ -58,7 +58,7 @@ Set one only when the hooks cannot know it, such as a login the owner has to do.
 |---|---|
 | `start` | SessionStart (`hook-orchestrator/SessionStart.tasks`) |
 | `prompt` | UserPromptSubmit |
-| `needs` | PreToolUse on AskUserQuestion and `mcp__inputs__*`, PermissionRequest |
+| `needs` | PreToolUse on AskUserQuestion, PermissionRequest |
 | `stop` | Stop (`hook-orchestrator/Stop.tasks`) |
 | `failure` | StopFailure |
 

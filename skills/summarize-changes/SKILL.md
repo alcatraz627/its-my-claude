@@ -1,7 +1,7 @@
 ---
 name: summarize-changes
 description: A changelog of recent work is wanted by time, topic or source. Reads git, WAL, checkpoints, notes and the code itself. Not for PR bodies (use pr-description).
-allowed-tools: Bash, Read, Write, Glob, Grep, Agent, Skill, mcp__inputs__pick_one, mcp__inputs__pick_many, mcp__inputs__text_input, mcp__inputs__pick_path
+allowed-tools: Bash, Read, Write, Glob, Grep, Agent, Skill
 user-invocable: true
 argument-hint: "[--last <dur> | --since <when> | --between <a> <b> | --unstaged | --staged | --vs <ref> | --pr [#]] [--topic <q>] [--path <p>] [--include-sources <csv>] [--format <k>]"
 ---
@@ -22,7 +22,7 @@ These govern the whole run. The phases below apply them; they aren't restated pe
 - **Commits are signals, not boundaries.** A change can spread across N commits with no clean delimiter, or hide inside one huge commit. Never assume one commit = one change.
 - **Understand by reading code, not paraphrasing subjects.** Every non-trivial entry is understood from the diff AND the file at HEAD: `git show <sha>` plus a `Read` of the touched file. Never from the commit subject alone.
 - **Read the ambient sources.** WAL, checkpoints (`_*.claude.md`), runtime-notes, memory, and recently-modified files capture work git hasn't seen yet. Read them and cross-reference against git.
-- **Resolve each axis from argv where the user gave it; otherwise prompt.** For every axis (time / topic / path / sources / filters / format / PR-edit), if a resolving flag is in `argv`, parse it and skip the prompt. If not, run the interactive picker, and pre-select your best guess as the highlighted default so the user confirms with Enter or overrides in one keystroke. Pickers use the Interactive Inputs MCP (`pick_one` / `pick_many` / `text_input` / `pick_path`); if the MCP is unavailable, fall back to a numbered `read -r` text menu (fall back, don't skip).
+- **Resolve each axis from argv where the user gave it; otherwise prompt.** For every axis (time / topic / path / sources / filters / format / PR-edit), if a resolving flag is in `argv`, parse it and skip the prompt. If not, run the interactive picker, and pre-select your best guess as the highlighted default so the user confirms with Enter or overrides in one keystroke. Pickers use `AskUserQuestion`; where it is not available, use a numbered `read -r` text menu (fall back, don't skip).
 - **When sources disagree, ask.** Present the conflict with explicit options and apply the user's choice. Don't reconcile silently (Phase 6.5).
 
 Argv → axis mapping (which prompts a flag lets you skip):

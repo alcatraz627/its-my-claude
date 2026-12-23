@@ -145,7 +145,7 @@ Parse the argument string.
 
 If the argument is ambiguous (a bare word that is neither a flag nor a real
 path, or the user clearly wants a subset you cannot infer), ask with
-`mcp__inputs__pick_one` or `AskUserQuestion`. Offer: changed files, a path
+`AskUserQuestion`. Offer: changed files, a path
 they type, or whole tree. Do not guess on ambiguity.
 
 With no argument, default to `--changed`.
@@ -196,7 +196,7 @@ Unless `--apply` was passed, ask before editing. Offer granularity:
 - pick specific files or directories
 - cancel
 
-Use `mcp__inputs__pick_many` or `AskUserQuestion`. Respect a partial
+Use `AskUserQuestion` (several picks allowed). Respect a partial
 selection.
 
 ---

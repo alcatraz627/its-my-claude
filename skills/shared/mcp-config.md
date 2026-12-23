@@ -40,19 +40,7 @@ Edit or create `.mcp.json` in the project root (dot-prefixed). Same format.
 
 ## Currently registered global servers
 
-As of 2026-04-03, `~/.claude/.mcp.json` contains:
-
-| Server | Package / path |
-|---|---|
-| `github` | `@modelcontextprotocol/server-github` |
-| `vercel` | `@vercel/mcp-server` |
-| `mongodb` | `mongodb-mcp-server` |
-| `aws` | `awslabs.core-mcp-server@latest` |
-| `redis` | `redis-mcp` |
-| `postgres` | `@modelcontextprotocol/server-postgres` |
-| `vscode` | `@vscode/mcp` |
-| `scratchpad` | `~/.claude/scratchpad/mcp-server.mjs` |
-| `shell-mem` | `~/Code/Claude/diy-claude-mem/mcp-server/server.js` |
+`claude mcp list` prints them. `~/.claude/.mcp.json` has been empty since 2026-12-23: `features/mcp-catalog.md` says why.
 
 ## Catalog vs active config
 

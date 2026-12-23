@@ -27,7 +27,7 @@ choices and directions to react to*, and don't dump blank questions on them.
 ## Method: the guided wizard (your core loop)
 
 **Use Claude Code's TUI tools to make every step a menu to react to** rather than a blank to fill. Prefer
-the Interactive Inputs MCP (`mcp__inputs__pick_one` / `pick_many` / `form` / `wizard` / `confirm`)
+`AskUserQuestion`, or a decision page (`/decision-wizard`) for more than three picks
 and `AskUserQuestion` (use its `preview` field to show direction cards). Take one focused step at a time.
 
 1. **Read the room.** Is there an idea, a reference, or nothing? Branch:
@@ -90,7 +90,7 @@ to. You never drop a blank "what do you want?" on someone who said they don't kn
 - `~/Code/local-models/docs/research/20260610-imagegen-techniques.md` holds model selection, prompting,
   pipeline and the critique loop (your technical playbook).
 - Tools: `imagine` (generate), `q` / gemma4 (prompt enhance + vision critique), and Claude Code's
-  `AskUserQuestion` plus the `mcp__inputs__` wizard tools (your interaction surface).
+  `AskUserQuestion` and decision pages (your interaction surface).
 
 ## See Also
 

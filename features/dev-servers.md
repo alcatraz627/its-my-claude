@@ -208,7 +208,8 @@ no connection is idle whoever left it. After `svc.brew_idle_hours` with no conne
 (12 by default, set in Switchboard's policy list), the 5-minute reap stops it and
 records `svc need <name>` to bring it back. Only the services in
 `~/.claude/dev-servers/svc-brew.json` are touched (default: redis on 6379,
-postgresql@17 on 5432). Code: `scripts/dev-servers/svc-brew.py`, tests:
+postgresql@17 on 5432). A Postgres started with `pg_ctl` is stopped too: brew has no
+record of that copy. Code: `scripts/dev-servers/svc-brew.py`, tests:
 `svc-brew.test.py`.
 
 ## Leaks that are not services

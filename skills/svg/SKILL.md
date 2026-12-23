@@ -1,7 +1,7 @@
 ---
 name: svg
 description: Vector graphic wanted (icon, logo, diagram, favicon) or an SVG to clean up. Writes the SVG, render-checks it, runs svgo. Not for raster images (use generate-image).
-allowed-tools: Read, Write, Edit, Bash, Glob, mcp__plugin_chrome-devtools-mcp_chrome-devtools__navigate_page, mcp__plugin_chrome-devtools-mcp_chrome-devtools__new_page, mcp__plugin_chrome-devtools-mcp_chrome-devtools__take_screenshot
+allowed-tools: Read, Write, Edit, Bash, Glob
 argument-hint: "[what to draw, or a path to an existing .svg to edit/optimize]"
 user-invocable: true
 ---
@@ -109,11 +109,11 @@ TMP=$(mktemp -d); qlmanage -t -s 512 -o "$TMP" "<file>.svg" >/dev/null 2>&1
 
 Escalate to a browser-fidelity render **when the SVG uses features QuickLook
 mishandles** (CSS `filter`, `foreignObject`, animation, complex gradient meshes) OR
-the qlmanage output looks wrong: open `file://<abs-path>.svg` via the chrome-devtools
-MCP (`new_page` / `navigate_page` + `take_screenshot`) and judge that instead.
+the qlmanage output looks wrong: render it in headless Chrome with
+the command below and judge that instead.
 QuickLook is a plugin, not a full SVG engine. A false pass is a real risk, so pick
 the browser path whenever advanced features are present. For wide banners with a
-lot of text, headless Chrome is the faster exact check:
+lot of text it is the faster exact check too:
 `"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --window-size=1280,480 --screenshot=<out>.png file://<abs>.svg`.
 Add `--virtual-time-budget=5000` for animated SVGs, or the capture shows frame zero
 (a fade-in reads as blank).

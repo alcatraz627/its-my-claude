@@ -62,5 +62,10 @@ world["up"].add("redis")
 m.watch()
 r = {x["name"]: x for x in m.rows()}["redis"]
 ok("one started some other way, long after its last use, counts as just started", r["unused_h"] == 0 and r["verdict"] == "idle", r)
+m.brew = lambda action, name: (True, "")     # brew says yes and stops nothing: it never started this copy
+said, m.by_hand = [], lambda name: said.append(name)
+ok("a copy brew did not start is not called stopped while it still listens", m.down("redis") is not None and said == ["redis"], said)
+m.by_hand = lambda name: world["up"].discard(name)
+ok("and is stopped by its own tool", m.down("redis") is None and "redis" not in world["up"])
 print("\n%d failed" % fails)
 sys.exit(bool(fails))

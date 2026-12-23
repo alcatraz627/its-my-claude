@@ -86,6 +86,28 @@ def brew(action, name):
     return r.returncode == 0, (r.stderr or r.stdout).strip()
 
 
+def by_hand(name):
+    """Stop a postgres that something started with pg_ctl. brew has no record of that copy, so its own stop does nothing to it."""
+    root = os.path.dirname(os.path.dirname(BREW))
+    ctl, data = os.path.join(root, "opt", name, "bin", "pg_ctl"), os.path.join(root, "var", name)
+    if name.startswith("postgresql") and os.path.exists(ctl):
+        subprocess.run([ctl, "-D", data, "stop", "-m", "fast"], capture_output=True, text=True, timeout=60)
+
+
+def stop(name):
+    """Stop it however it was started. Says so only once nothing listens on its port."""
+    port = services()[name]["port"]
+    ok, why = brew("stop", name)
+    if listening(port):
+        by_hand(name)
+    for _ in range(10):
+        if not listening(port):
+            stopped(name)
+            return True, ""
+        time.sleep(1)
+    return False, why if not ok else "something still listens on %d" % port
+
+
 def emit(event, name, **kw):
     with open(EVENTS, "a") as fh:
         fh.write(json.dumps(dict(ts=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), event=event, name=name,
@@ -139,10 +161,9 @@ def need(name):
 def down(name):
     if name not in services():
         return "svc: %s is not a brew service svc looks after" % name
-    ok, why = brew("stop", name)
+    ok, why = stop(name)
     if not ok:
-        return "svc: brew could not stop %s: %s" % (name, why)
-    stopped(name)
+        return "svc: could not stop %s: %s" % (name, why)
     emit("down", name, revive="svc need " + name)
     print("stopped %s: revive: svc need %s" % (name, name))
     return None
@@ -187,9 +208,8 @@ def reap(dry):
         if dry:
             print("would stop %s (unused %.1fh)" % (r["name"], r["unused_h"]))
             continue
-        ok, why = brew("stop", r["name"])
+        ok, why = stop(r["name"])
         if ok:
-            stopped(r["name"])
             emit("reap", r["name"], unused_h=r["unused_h"], revive="svc need " + r["name"])
             print("stopped %s (unused %.1fh): revive: svc need %s" % (r["name"], r["unused_h"], r["name"]))
         else:

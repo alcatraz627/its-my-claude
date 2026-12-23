@@ -1,7 +1,7 @@
 ---
 name: web-design
 description: A web UI needs screenshot critique, design tokens or a page layout. Gives actionable CSS fixes. Not for planning a page build (use build-ui).
-allowed-tools: Read, Write, Edit, Bash, Glob, Grep, WebFetch, mcp__plugin_chrome-devtools-mcp_chrome-devtools__*, mcp__plugin_playwright_playwright__*
+allowed-tools: Read, Write, Edit, Bash, Glob, Grep, WebFetch, mcp__plugin_playwright_playwright__*
 user-invocable: true
 argument-hint: "<review | system | page <type>> [options]"
 ---
@@ -76,7 +76,7 @@ the surrounding code rather than reaching for the default here.
 - **Never:** arbitrary values like 13px, 17px, 37px. They signal an unplanned layout
 
 ### Color
-- **Contrast:** Text should meet WCAG AA (4.5:1 for body text, 3:1 for large text / UI components). Don't assert this from looking at the colors, measure it. When a live page is available, drive the `chrome-devtools` MCP to read computed contrast ratios from the rendered DOM (it surfaces the same AA/AAA pass/fail Chrome DevTools' contrast picker shows), or run a Lighthouse accessibility audit through it. A measured ratio is a fact; an eyeballed one is a guess that ships inaccessible text.
+- **Contrast:** Text should meet WCAG AA (4.5:1 for body text, 3:1 for large text / UI components). Don't assert this from looking at the colors, measure it. When a live page is available, run `chrome-devtools lighthouse_audit` on it (`features/browser-tools.md`): it lists each element that fails. A measured ratio is a fact; an eyeballed one is a guess that ships inaccessible text.
 - **Gray scale:** Use a consistent neutral palette (slate, zinc, or gray: pick one, never mix)
 - **Semantic colors:** success (green), warning (amber), error (red), info (blue), with matching lighter tints for backgrounds
 - **Dark mode:** If requested, use CSS custom properties from the start. Never hardcode colors on elements.
@@ -134,8 +134,8 @@ Score the UI on 6 dimensions (1-10 each):
 | **Responsive Readiness** | Does the layout adapt or will it break on mobile? Are images/tables handled? |
 
 For a live URL (not a static screenshot), measure the Color & Contrast score rather than
-estimating it: drive the `chrome-devtools` MCP against the rendered page to read computed
-contrast ratios, or run its Lighthouse accessibility audit. Report measured ratios with the
+estimating it: run `chrome-devtools lighthouse_audit` against the rendered page
+(`features/browser-tools.md`). Report measured ratios with the
 elements that fail. From a flat screenshot you can only flag *suspected* contrast problems
 say so, and don't claim AA compliance you didn't measure.
 
@@ -307,5 +307,5 @@ If a dev server is running:
   impulse into a concrete brief, then reaches for `web-design page`/`review` to realize it.
 - `~/.claude/personas/fullstack-engineer.md`: the app-and-dashboard builder. It calls
   `web-design` for layout generation and review as part of shipping a frontend, alongside
-  `/designer-reviewer`, the `chrome-devtools` MCP, and `/skeptical-review` before declaring done.
+  `/designer-reviewer`, `chrome-devtools lighthouse_audit`, and `/skeptical-review` before declaring done.
 - The Experienced Defaults section is the baseline for UI generation and review, applied where the project hasn't already chosen, and yielding to the project's own tokens/stack where it has

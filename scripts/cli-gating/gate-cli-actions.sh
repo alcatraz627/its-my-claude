@@ -15,9 +15,11 @@ POLICY="$HOME/.claude/conventions/cli-gating.json"
 PROJECT_POLICY=""  # resolved below from cwd if present
 DISABLE_MARKER="$HOME/.claude/cli-gating.off"
 
-[ -f "$DISABLE_MARKER" ] && exit 0
-
 input=$(cat 2>/dev/null)
+# gcc-render took over from the Render server, whose writes follow the owner's deploy.render switch, not this mute.
+if [ -f "$DISABLE_MARKER" ]; then
+  case "$input" in *gcc-render*) : ;; *) exit 0 ;; esac
+fi
 tool_name=$(printf '%s' "$input" | jq -r '.tool_name // empty' 2>/dev/null)
 [ "$tool_name" = "Bash" ] || exit 0
 
@@ -64,6 +66,14 @@ case "$verdict" in
     ;;
   BLOCK*)
     reason="${verdict#BLOCK	}"
+    # The owner's Render switch (policy deploy.render): allow lets a write through, block refuses it.
+    case "$reason" in
+      *render\ write*)
+        case "$(bash "$HOME/.claude/scripts/pol/pol.sh" get deploy.render 2>/dev/null)" in
+          allow) exit 0 ;;
+          block) printf 'The owner has switched off Render writes (policy deploy.render = block). Do not ask to approve one: say it is off, and that they can turn it on in the menu bar policy panel.\n' >&2; exit 2 ;;
+        esac ;;
+    esac
     # Per-command approval: a one-shot nonce keyed on the EXACT command. If the
     # human approved THIS command (via AskUserQuestion) and dropped the nonce,
     # allow it once and consume the nonce. The exit 2 below fires even in bypass.

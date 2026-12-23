@@ -1,5 +1,18 @@
 # ui-gripe: runtime notes
 
+## ui-gripe: Frontdesk close-up pass (list, board, table, open card, menus, keys), 2026-12-23
+
+**Purpose:** The owner said the whole was fine and asked for a zoom into buttons, toolbars, rows, board and table. 27 faults found and fixed, dark and light.
+
+**Insights:**
+
+1. Full-page screenshots hide this class. Clips of one part at twice the size, dark and light side by side, showed all of it: `/Users/alcatraz627/.claude/assets/reports/20261223-look/before` and `after`. The clip script drives the project's own page-check fixtures, so every state is there.
+2. Look for the same thing drawn twice in two views (a question was amber in the list and blue on the board). Colour meaning drifts between views more than within one.
+3. Text hidden by `display: none` takes the button's name with it. `chrome-devtools lighthouse_audit` caught one that no picture could.
+4. Measure baselines before nudging figures: 11 px mono beside 12.5 px words sat 1 to 1.75 px high everywhere.
+
+---
+
 ## ui-gripe: Speedway job-control state audit (5 pause/cancel/resume shots), 2026-09-22
 
 **Purpose:** Coordinator-dispatched audit of five Part Type Matching job-detail

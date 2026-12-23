@@ -30,6 +30,8 @@ import re
 
 GATED = ("render", "vercel", "gh", "aws")
 GATED_SET = frozenset(GATED)
+# The same tool under another name, held to the same rules.
+ALIASES = {"gcc-render": "render"}
 SEGMENT_SPLIT = re.compile(r"\s*(?:&&|\|\||;|\||\n|&)\s*")
 # Re-exec prefixes: the real command follows as a later TOKEN (env gh, sudo gh,
 # nohup render, timeout 60 render). Unwrap them to find the real command.
@@ -129,7 +131,7 @@ def load_policy(path):
 def _fallback_policy():
     return {
         "gates": [
-            {"cli": "render", "read_verbs": ["services", "list", "get", "logs", "ps", "deploys", "env-vars", "psql", "help", "version", "whoami"],
+            {"cli": "render", "read_verbs": ["services", "list", "get", "logs", "ps", "deploys", "env-vars", "help", "version", "whoami"],
              "prod_signals": ["--prod", "--production"], "dev_signals": ["--env dev", "--env staging"],
              "default_env": "prod", "gate_all_writes": True},
             {"cli": "vercel", "read_verbs": ["ls", "list", "inspect", "logs", "whoami", "help"],
@@ -190,6 +192,10 @@ def _resolve_command(tokens):
     guard = 0
     while i < len(tokens) and guard < 12:
         guard += 1
+        # with-token NAME [NAME...] -- cmd runs cmd with a stored key.
+        if _base(tokens[i]) == "with-token":
+            i = tokens.index("--", i) + 1 if "--" in tokens[i:] else len(tokens)
+            continue
         if _base(tokens[i]) in RE_EXEC:
             # `command -v|-V gh` only LOOKS UP gh: it does not execute it (unlike
             # plain `command gh …`, which does run it). Without this carve-out the
@@ -303,6 +309,10 @@ def _classify_gated(cmd, rest, parse_ok, policy, segment):
     if cmd == "gh" and verb == "api":
         return _gh_api_verdict(rest, rest_str, segment)
 
+    # gcc-render api METHOD PATH: only a GET changes nothing.
+    if cmd == "render" and verb == "api" and len(rest) > 1 and rest[1].upper() == "GET":
+        return ("allow", None)
+
     # AWS: read iff the operation name matches a read prefix/exact; every other
     # operation is a mutation and is approval-gated (any account/env). Env label
     # is best-effort from --profile and is cosmetic: the gate blocks regardless.
@@ -398,7 +408,7 @@ def classify_segment(segment, policy, _depth=0):
     ci = _resolve_command(tokens)
     if ci >= len(tokens):
         return ("allow", None)
-    cmd = _base(tokens[ci])
+    cmd = ALIASES.get(_base(tokens[ci]), _base(tokens[ci]))
     rest = tokens[ci + 1:]
 
     # Shell -c "<cmd>": recurse into the string arg (so `bash -c "gh pr list"`

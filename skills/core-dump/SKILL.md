@@ -1,7 +1,7 @@
 ---
 name: core-dump
 description: Writes a checkpoint (_YYYYMMDD-<session>.claude.md) condensing the session into a resume contract, goal, actions, expectation, pending items and insights, sized to how much the session did. Indexes a session-keyed pointer under ~/.claude/checkpoints/. Hand-off artifact for /catchup after /clear, and the session's journal. Run only when the owner asks or on keep-warm's last wake.
-allowed-tools: Read, Write, Glob, Bash, Edit, mcp__inputs__form, mcp__inputs__confirm
+allowed-tools: Read, Write, Glob, Bash, Edit
 argument-hint: "[mini] [filename] [--name NAME] [--no-prompt] [--no-zbfb] [instructions]"
 user-invocable: true
 ---
@@ -659,7 +659,7 @@ schema and the diff/apply flow are in `EXAMPLES.md` § "Workspace-doc proposal".
 
 Steps: build the proposal JSON from the Phase 2 synthesis → show the diff via
 `session-notes/diff.sh --session-id "${CLAUDE_CODE_SESSION_ID:-$SESSION_ID}"` →
-ask apply / edit / skip (plain text, `AskUserQuestion` or `mcp__inputs__confirm`
+ask apply / edit / skip (plain text or `AskUserQuestion`
 all work). Key the doc by the full
 session UUID so it's the same file the `stop-sync` mirror writes. Skip silently if
 the session's own doc doesn't exist.

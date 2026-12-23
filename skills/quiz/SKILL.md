@@ -1,7 +1,7 @@
 ---
 name: quiz
 description: Makes the owner think through the hard parts of agent-built work (spec, plan, diff, app, feature, analysis, deck, docs). Optionally writes a plain explainer first, then asks about 6 nuance questions, some worked out from the code, each followed by a terse explanation, right or wrong. Use when the owner has lost the feel of what was built or wants to understand something they did not write.
-allowed-tools: Read, Glob, Grep, Bash, Write, Agent, Monitor, mcp__inputs__wizard, mcp__inputs__pick_one, mcp__inputs__confirm
+allowed-tools: Read, Glob, Grep, Bash, Write, Agent, Monitor, AskUserQuestion
 user-invocable: true
 argument-hint: "<path | git range | PR | url> [--explain] [--kind K] [--page] [--fresh] [--rounds N]"
 ---
@@ -137,12 +137,11 @@ right; that rests on the question writer reading the slice.
 
 ## 3. Asking
 
-- Text round: `quiz.py render <dir> --round N` prints the arguments for
-  `mcp__inputs__wizard`, one step per question, each with a `?` "not sure"
-  option so a guess does not read as understanding. Pass them through unchanged,
-  then grade with `q1=<pick>` per step. If that tool is not available, ask through
-  AskUserQuestion with the same stems, options and `?`, four questions at most per call.
-- One retry question: `mcp__inputs__pick_one` with the same options.
+- Text round: `quiz.py render <dir> --round N` prints each question's stem and options.
+  Ask them through AskUserQuestion with the same stems and options, four questions at
+  most per call, and a "Not sure" option so a guess does not read as understanding.
+  Then grade with `q1=<pick>` per step (`?` for not sure).
+- One retry question: AskUserQuestion with the same options.
 - Image or a code block over about 12 lines, or `--page`: `quiz.py render <dir>
   --round N --surface page` gives a decision page config. Scaffold it with
   `decision-page.sh new quiz-<slug>-rN`, write the config, `decision-page.sh check`,

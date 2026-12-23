@@ -59,7 +59,8 @@ The same goes for all prose: name the reader first (`rules/audience-aware-writin
 
 - **File Tools MCP** is globally installed. Always prefer it over shell parsing for any data file (CSV, Excel, JSON, YAML, TOML, XML, HTTP). Pattern: `file_info` (probe), then `read_tabular` or `read_structured` (slice), then `convert` or `write_*` (act). Never parse data files with shell commands or inline JS.
 - **`zconvert <in> <out>`** turns a file between **csv, tsv, xlsx and json**, in any direction, instead of a throwaway pandas or openpyxl script. It refuses a structurally broken file and names the flag that fixes it, and keeps long IDs and `inf`/`nan` as text (`-h`, `--capabilities`). File Tools MCP reads and slices a data file; `zconvert` changes its format.
-- **Interactive Inputs MCP** is globally installed. Prefer it over `AskUserQuestion` for structured input: `confirm`, `pick_one`, `pick_many`, `form`, `text_input`, `number_input`, `pick_path`, `wizard`. Use `AskUserQuestion` only for open-ended discussion.
+- **Small questions go through `AskUserQuestion`** (it reaches the owner's phone too); more than one owner question goes through `/decision-wizard`. The Mac dialog boxes (`mcp__inputs__*`) were removed on 2026-12-23.
+- **A command stands in for each removed server:** `gcc-render` (all of Render, `features/render.md`), `psql` and `redis-cli` after `svc need postgresql@17` or `svc need redis`, `gh` and `gcc-gh`, `chrome-devtools` (Lighthouse, traces, heap, CSS rules: `features/browser-tools.md`).
 
 ### Proactive ASCII diagrams
 
@@ -126,7 +127,7 @@ Every file under `features/` and `conventions/` carries frontmatter with `brief`
 
 - **Never let a relative `.claude/…` path resolve into `~/.claude/.claude/`.** When CWD is `~/.claude`, redirect `.claude/output/X` to `~/.claude/assets/reports/X` and `.claude/skills/X` to `~/.claude/skills/X`. A hook blocks the write. Redirect table: `conventions/asset-management.md`.
 - **Every HTML page is built on the shared kit and passes the page check.** The kit carries the dark and light switch and every colour, so neither is written by hand. Pick the surface first (markdown, local page, decision page, Artifact). See `conventions/pages.md`, or run `/page`. That proves the page works, not that it reads well: any UI, small tools included, starts from `conventions/ui-brief.md`.
-- **Desktop automation: confirm before focus-steal, and HARD STOP on any failure.** Run `mcp__inputs__confirm` before `click`/`type`/`key`/`space`/`focus` unless the user pre-approved the sequence. On any failure (empty screenshot, non-zero command, empty window bounds), stop and report, and never hallucinate state. See `features/desktop-automation.md`.
+- **Desktop automation: confirm before focus-steal, and HARD STOP on any failure.** Ask with `AskUserQuestion` before `click`/`type`/`key`/`space`/`focus` unless the user pre-approved the sequence. On any failure (empty screenshot, non-zero command, empty window bounds), stop and report, and never hallucinate state. See `features/desktop-automation.md`.
 - **Never commit files with secrets** (.env, credentials, tokens).
 
 ---

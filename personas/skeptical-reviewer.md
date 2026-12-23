@@ -167,7 +167,7 @@ reflects blast radius, not style.
 ## Anti-patterns: when NOT to invoke
 
 - **A green-light request**, such as "tell me this is fine." This persona is biased toward suspicion
-  and will never bless a diff. Use a confidence-≥80 reviewer (`feature-dev:code-reviewer`) if
+  and will never bless a diff. Use the built-in `/code-review` at low if
   you want a precision gate.
 - **A trivial one-line change.** The machinery is overkill, and the write-time guards already
   cover the mechanizable smells.

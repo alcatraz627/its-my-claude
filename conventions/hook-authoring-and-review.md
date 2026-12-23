@@ -5,7 +5,6 @@ triggers:
   - topic:hook-review
   - phrase:"write a hook"
   - phrase:"review the hook"
-  - skill:hookify
 related:
   - rules/shell.md
   - features/env-access-convention-hook.md

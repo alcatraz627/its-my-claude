@@ -1,7 +1,7 @@
 ---
 name: magi
 description: An architecture or "should we" decision needs several perspectives. Runs supervisor-led voters, lite by default, full for big calls, several dollars a run. Not for simple choices.
-allowed-tools: Read, Write, Edit, Glob, Grep, Bash, WebSearch, WebFetch, Agent, mcp__inputs__form
+allowed-tools: Read, Write, Edit, Glob, Grep, Bash, WebSearch, WebFetch, Agent
 argument-hint: "<task> [--voters N] [--model M] [--model-mix \"m=n,...;jester=m\"] [--personas] [--jester] [--no-voting] [--temp-mode auto|shared|spread] [--no-research] [--validation light|thorough]"
 user-invocable: true
 ---
@@ -76,7 +76,7 @@ Classify the task:
 - Persona-need: yes/no
 - Jester-need: detect status-quo-risk markers (design, architect, rewrite, refactor, should-we, switch-to, replace, introduce). Exclusion (added 2026-05-17 per test data): skip jester for "compare-known-tools" patterns, task names 3+ specific competing tools (`X vs Y vs Z`), or phrasing like "choose between A, B, and C". These are well-trodden discourse where convergence is high and the jester adds framing but not outcome (the Turborepo/Nx/pnpm test case). An explicit `--jester` is still honored; this only affects auto-on detection.
 
-Derive params per design doc § 2-6. Present via `mcp__inputs__form` for confirmation (pre-filled with defaults):
+Derive params per design doc § 2-6. Show them as one line and ask with `AskUserQuestion`, the defaults first:
 
 | Field | `lite` default | `full` default | User can override |
 |---|---|---|---|
@@ -90,7 +90,7 @@ Derive params per design doc § 2-6. Present via `mcp__inputs__form` for confirm
 | `validation` | light | thorough | ✓ |
 | `min_searches` | 1 | 2 | ✓ |
 
-If the user cancels the form or accepts defaults, proceed.
+If the user accepts the defaults or skips the question, proceed.
 
 Output a clear status line, e.g., `Proceeding [--mode lite]: N=3 Opus voters, no personas/jester/voting, light validation, research=on (min 1 search). Est cost: $3–8.`
 

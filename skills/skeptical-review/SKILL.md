@@ -189,7 +189,7 @@ bash ~/.claude/scripts/persona-log.sh record skeptical-reviewer --mode dispatche
   low-severity and uncertain ones, each tagged confidence + severity. Don't raise
   the reporting bar to shorten the list. A separate ranking culls; investigation
   never drops. Recall over precision: this is a pre-filter for human deep-dive,
-  not a high-precision gate. (Contrast `feature-dev:code-reviewer`, ≥80 only.)
+  not a high-precision gate. (Contrast the built-in `/code-review`, which keeps the confident ones.)
 - No ungrounded findings. Every item cites a `file:line` the reviewer opened.
 - Persist to disk before the agent returns; verify the file exists.
 

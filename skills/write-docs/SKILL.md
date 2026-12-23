@@ -1,7 +1,7 @@
 ---
 name: write-docs
 description: Technical docs wanted for a codebase (API reference, guide, ADR, changelog, onboarding). Scans the code and writes them in plain voice. Not for PR text or READMEs.
-allowed-tools: Read, Write, Edit, Bash, Glob, Grep, WebFetch, Skill, mcp__inputs__form
+allowed-tools: Read, Write, Edit, Bash, Glob, Grep, WebFetch, Skill
 user-invocable: true
 argument-hint: "<api | guide | adr | changelog | onboarding> [options]"
 ---
@@ -143,7 +143,7 @@ After generating each section, re-read it with this lens:
 
 ### Phase 2: Clarify
 
-Ask the user 2-4 targeted questions (use `mcp__inputs__form`):
+Ask the user 2-4 targeted questions (use `AskUserQuestion`):
 
 - **Base URL:** "What's the base URL for the API? (e.g., `https://api.example.com/v1`)"
 - **Auth method:** "How do clients authenticate? (e.g., Bearer token, API key, session cookie)"
@@ -264,7 +264,7 @@ Walk through the guide mentally as a new developer. Flag any step that assumes k
 
 ### Phase 1: Gather
 
-Ask the user (use `mcp__inputs__form`):
+Ask the user (use `AskUserQuestion`):
 - **Decision:** "What architectural decision was made?"
 - **Context:** "What problem triggered this? What constraints exist?"
 - **Alternatives:** "What other options were considered?"

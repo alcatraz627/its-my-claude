@@ -150,7 +150,7 @@ Conflict:
 | `git`                                          | CLI         | All git/worktree sources                                          |
 | `gh`                                           | CLI         | Required for `--pr` and PR-source                                 |
 | `jq`                                           | CLI         | Parses `.claude/wal.jsonl`                                        |
-| Interactive Inputs MCP                         | MCP         | `pick_one`, `pick_many`, `text_input`, `pick_path`                |
+| AskUserQuestion                                | built in    | one pick, several picks, or typed words                           |
 | `~/.claude/skills/shared/wal-format.md`        | Spec        | WAL JSONL schema reference                                        |
 | `_checkpoint.claude.md` (per project)          | File        | Read for "Goal / Pending Items" if checkpoints source is selected |
 | `~/.claude/projects/<encoded-cwd>/memory/*.md` | Files       | Read if memory source selected                                    |

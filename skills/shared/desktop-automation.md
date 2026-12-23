@@ -34,7 +34,7 @@ Or use the raw commands directly: see sections below.
 3. Read step-1-annotated.png → Claude reads exact pixel coords from grid labels
 4. Identify element: "Submit button center is at grid intersection ~820,450"
 5. Optionally: annotate --marks "820,450" to drop a crosshair and verify visually
-6. Confirm with user (mcp__inputs__confirm) before any click
+6. Confirm with user (AskUserQuestion) before any click
 7. click 820 450
 8. sleep 0.5
 9. screenshot → step-2.png → annotate → Read → verify
@@ -233,7 +233,7 @@ This is the core pattern for all GUI interactions. **Always annotate before clic
 3. Read step-1-annotated.png → read coordinates from grid labels, not visual estimation
 4. Identify element center from grid: "Submit button is at grid ~820,450"
 5. Optional: annotate --marks "820,450" → Read → verify crosshair is on the right element
-6. Confirm with user via mcp__inputs__confirm BEFORE clicking
+6. Confirm with user via AskUserQuestion BEFORE clicking
 7. click 820 450
 8. sleep 0.5  (wait for UI animation)
 9. screenshot → step-2.png → annotate → Read → verify action worked

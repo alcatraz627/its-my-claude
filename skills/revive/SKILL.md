@@ -67,7 +67,7 @@ Try: /revive --all  (or widen --within)
 
 ## Phase 3: Present picker
 
-Use `mcp__inputs__pick_one` to let the user choose. Build options from the JSON output:
+Print the rows as a numbered list and let the user answer with a number. Build it from the JSON output:
 
 ```bash
 ~/.claude/scripts/checkpoint/list-transcripts.sh \

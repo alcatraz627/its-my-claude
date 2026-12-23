@@ -6,6 +6,9 @@ human approval. `query_render_postgres` (arbitrary SQL, can read prod PII) and
 `select_workspace` (state change) are treated as write-grade too. Read-only tools
 (list_*/get_*/logs/deploys/metrics) pass.
 
+The Render server was removed on 2026-12-23; `gcc-render` replaced it and cli-gating holds its writes. This stays for
+a project that adds the server back.
+
 Registered globally under matcher `mcp__render__.*` (fires on ALL render tools);
 this script decides read vs write, so there is no dependency on matcher-regex
 alternation support. exit 2 blocks the call even under

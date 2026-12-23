@@ -71,7 +71,7 @@ most damage). Name the goal in one line first; route the goal.
    plausible matches; never exactly 1 unless the match is literal.
 3. **Present as a plain numbered menu.** Mark your top pick with a one-line
    reason. A numbered plain text list is the default; `AskUserQuestion` or the
-   `mcp__inputs__*` pickers also work.
+   `AskUserQuestion` also works.
 4. **The user picks a number, says go (accept the marked pick), or says none.**
    On none: name the 2 or 3 closest partials and offer `/create-skill`. Stop
    there; do not improvise the task without a skill.

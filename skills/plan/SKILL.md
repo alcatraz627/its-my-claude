@@ -30,7 +30,7 @@ name them all and say which comes first.
 
 | # | Need | The question it answers | Instruments |
 |---|---|---|---|
-| Pa | **Orient** | what is this system and how does it work today | `/arch-qa` traces code paths and maps structure, `/catchup` or `/revive` recovers prior context, the `feature-dev:code-explorer` agent (`/project-index` and `/past-sessions` are parked, mig 0048) |
+| Pa | **Orient** | what is this system and how does it work today | `/arch-qa` traces code paths and maps structure, `/catchup` or `/revive` recovers prior context, the `Explore` agent (`/project-index` and `/past-sessions` are parked, mig 0048) |
 | Pb | **Choose** | which approach, and why not the others | `/magi` for multi-voter deliberation, `/decision-wizard` to batch the human's judgments into one pass |
 | Pc | **Learn** | what is true outside this repo | `/deep-research` for a verified cited report; a durable topic note is written by hand under `~/Documents/Claude/Topics/` (`/cogitate`, which used to do it, is parked) |
 | Pd | **Specify** | turn intent into a plan whose clauses can be checked | `/build-ui` for pages, `/build-change` for everything else, `/refactor` when what to change across an app is itself the question |

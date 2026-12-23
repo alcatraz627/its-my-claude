@@ -172,7 +172,7 @@ a score; Phase 1's ruling still stands.
 
 When asking, use the `std::claude::tui` library
 (`source ~/.claude/scripts/tui/pick.sh`, then `tui_choose`). `AskUserQuestion`
-and the `mcp__inputs__*` tools also work if a structured picker fits better.
+also works if a structured picker fits better.
 
 ```bash
 source ~/.claude/scripts/tui/pick.sh

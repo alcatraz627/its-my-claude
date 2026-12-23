@@ -95,7 +95,7 @@ Then offer the dig-deeper paths and stop:
 ```
 
 Typed numbers and free-form questions both work. A picker (`AskUserQuestion` or
-the `mcp__inputs__*` tools) works too, but plain text keeps the exploration
+a decision page) works too, but plain text keeps the exploration
 conversational. Then wait.
 
 ## Phase 3: Dig deeper

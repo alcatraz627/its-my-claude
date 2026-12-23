@@ -39,7 +39,9 @@ next=$(printf '%04d' $((10#${last:-0} + 1)))
 
 E.g., if `0007-scripts-cleanup.md` is latest, next is `0008`.
 
-## Phase 2: Gather inputs via mcp__inputs__form
+## Phase 2: Gather inputs
+
+Fill what the conversation already holds and ask only for the rest, in one `AskUserQuestion`.
 
 Required fields:
 - `title`: short imperative (e.g., "Symlink-cleanup for migration 0007 leftovers")

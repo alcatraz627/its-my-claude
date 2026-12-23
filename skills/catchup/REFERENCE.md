@@ -73,7 +73,7 @@ for that project exists at any age, and `_*.claude.md` files on disk in the cwd
 that the index never saw make `--auto` defer to the picker instead of serving
 another project's entry over them.
 
-### 0.4.3: Show picker (`mcp__inputs__pick_one`)
+### 0.4.3: Show picker
 
 When `--auto` returned exit 2, render the list and prompt the user to pick:
 
@@ -88,7 +88,7 @@ picked by path, not by number), then other projects. The numbers stay global
 newest-first so they line up with `resolve.sh --pick N`. Show that
 table to the user AS PLAIN TEXT and ask for a number in the conversation, plus
 "or paste an explicit checkpoint path". Never present this through
-`mcp__inputs__pick_one` or any dialog tool. Plain text stays the default even
+any dialog tool. Plain text stays the default even
 though the old fullscreen ban on AskUserQuestion is retired (memory
 `feedback_askuserquestion_tui_fullscreen`, re-verified working 2026-08-20): a
 resume must never hang on a dialog surface, and the inputs-MCP dialogs carry no

@@ -36,7 +36,7 @@ Always save to `~/.claude/assets/images/` with timestamped names, never `/tmp` (
 
 ## Mandatory: confirm before stealing focus
 
-Before ANY focus-stealing operation (`click`, `type`, `key`, `space`, `focus`), call `mcp__inputs__confirm` to ask the user first. Never silently steal focus mid-task. While the owner is away, a turn from `s4s` stands in for this confirm (`features/s4s.md`).
+Before ANY focus-stealing operation (`click`, `type`, `key`, `space`, `focus`), ask the user first with `AskUserQuestion`. Never silently steal focus mid-task. While the owner is away, a turn from `s4s` stands in for this confirm (`features/s4s.md`).
 
 **Exception:** if the user already approved the full automation sequence in their prompt ("go ahead", "run the tests"), one confirmation before the sequence is enough. Don't ask before each individual click.
 

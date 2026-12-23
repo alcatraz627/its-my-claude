@@ -40,7 +40,7 @@ tiebreaker explicitly).
 
 There is no widget and no tool call needed for this. The inline menu is just
 markdown you print in your reply; the user types a short answer back. (If you
-want a picker instead, `AskUserQuestion` and the `mcp__inputs__*` tools both
+want a picker instead, `AskUserQuestion` can also
 work.) Format:
 
 ```

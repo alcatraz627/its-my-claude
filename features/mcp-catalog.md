@@ -32,7 +32,7 @@ When adding a new npx-based MCP server, **resolve the current version first and 
 
 ## Global `.mcp.json` scope
 
-It holds only the always-on servers: `github`, `scratchpad`, `shell-mem`, `inputs`, `file-tools`. Database and hosting servers (mongodb, redis, postgres, vercel, vscode) live in the catalog. Inject them per project via `add-mcp`.
+Empty since 2026-12-23. The one server every session loads is `file-tools` (user scope, `~/.claude.json`); playwright comes with its plugin. A server used less than its command does not earn a place: a month's count is in `assets/reports/20261223-mcp-audit/audit.md`, with the undo in `undo/undo.json` beside it. Database and hosting servers stay in the catalog and are injected per project with `add-mcp`.
 
 ## Dot-prefix rule
 

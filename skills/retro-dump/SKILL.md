@@ -53,7 +53,7 @@ About to retro-dump:
   Proceed? [y/N]
 ```
 
-Use `mcp__inputs__confirm` for the prompt. Default no.
+Use `AskUserQuestion` for the prompt. Default no.
 
 ## Phase 3: Execute
 

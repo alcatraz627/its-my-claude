@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""Everything on Render from one command: the `render` CLI with the stored key, plus what that CLI cannot do.
+
+  gcc-render <any render command>          services, deploys, logs, postgres, psql, keyvalues, projects, ...
+  gcc-render metrics ID [NAME ...]         cpu, memory, http-requests, http-latency, bandwidth, instance-count,
+                                           active-connections (default: cpu memory); --hours N (default 1)
+  gcc-render events ID [--limit N]         what happened to a service
+  gcc-render env ID                        its variables by name, values hidden
+  gcc-render env-set ID KEY                set one; the value is read from standard input
+  gcc-render env-rm ID KEY                 remove one
+  gcc-render suspend ID | resume ID        stop or start a service without deleting it
+  gcc-render api METHOD PATH [-q k=v ...] [--data JSON|@file]
+                                           any other call to https://api.render.com/v1
+
+Add `-o json` to a render command for output a script can read. A change to Render needs the owner's yes:
+scripts/render-mcp-gate.py reads the command before it runs. A new environment value takes effect at the next deploy.
+"""
+import argparse
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+BASE = os.environ.get("RENDER_API_BASE", "https://api.render.com/v1")
+OWN = {"metrics", "events", "env", "env-set", "env-rm", "suspend", "resume", "api"}
+METRICS = {"cpu", "memory", "http-requests", "http-latency", "bandwidth", "instance-count", "active-connections"}
+
+
+def call(method, path, query=(), body=None):
+    url = BASE + "/" + path.lstrip("/")
+    if query:
+        url += ("&" if "?" in url else "?") + urllib.parse.urlencode(list(query))
+    req = urllib.request.Request(url, method=method, data=None if body is None else json.dumps(body).encode(), headers={
+        "Authorization": "Bearer " + os.environ["RENDER_API_KEY"], "Accept": "application/json", "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=40) as r:
+            raw = r.read().decode()
+    except urllib.error.HTTPError as e:
+        sys.exit("render: %s %s answered %d: %s" % (method, path, e.code, e.read().decode(errors="replace")[:400]))
+    except urllib.error.URLError as e:
+        sys.exit("render: could not reach %s: %s" % (BASE, e.reason))
+    return json.loads(raw) if raw.strip() else None
+
+
+SECRET = {"password", "internalConnectionString", "externalConnectionString", "psqlCommand", "cliCommand"}
+
+
+def show(value, path=""):
+    """Print an answer with its passwords, and the values of a service's variables, left out."""
+    names = SECRET | ({"value", "content"} if "env-var" in path or "secret-file" in path or "env-group" in path else set())
+
+    def clean(v):
+        if isinstance(v, dict):
+            return {k: "(hidden)" if k in names and isinstance(x, str) else clean(x) for k, x in v.items()}
+        return [clean(x) for x in v] if isinstance(v, list) else v
+    print(json.dumps(clean(value), indent=1))
+
+
+def metrics(a):
+    end = time.time()
+    stamp = lambda t: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t))
+    for name in a.names or ["cpu", "memory"]:
+        if name not in METRICS:
+            sys.exit("render: no metric called %s. One of: %s" % (name, ", ".join(sorted(METRICS))))
+        got = call("GET", "metrics/" + name, [("resource", a.id), ("startTime", stamp(end - a.hours * 3600)), ("endTime", stamp(end))])
+        if a.json:
+            show({name: got})
+            continue
+        for line in got or []:
+            values = [v["value"] for v in line.get("values") or []]
+            if values:
+                who = ",".join(l["value"] for l in line.get("labels") or [] if l.get("field") in ("instance", "statusCode", "host"))
+                print("%-18s last %-12.4g avg %-12.4g max %-12.4g %s  %s" % (name, values[-1], sum(values) / len(values), max(values), line.get("unit", ""), who))
+        if not got:
+            print("%-18s no readings" % name)
+
+
+def own(argv):
+    p = argparse.ArgumentParser(prog="gcc-render", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = p.add_subparsers(dest="verb", required=True)
+    m = sub.add_parser("metrics"); m.add_argument("id"); m.add_argument("names", nargs="*"); m.add_argument("--hours", type=float, default=1); m.add_argument("--json", action="store_true")
+    e = sub.add_parser("events"); e.add_argument("id"); e.add_argument("--limit", type=int, default=20)
+    for verb in ("env", "suspend", "resume"):
+        sub.add_parser(verb).add_argument("id")
+    for verb in ("env-set", "env-rm"):
+        s = sub.add_parser(verb); s.add_argument("id"); s.add_argument("key")
+    r = sub.add_parser("api"); r.add_argument("method"); r.add_argument("path"); r.add_argument("-q", action="append", default=[]); r.add_argument("--data")
+    a = p.parse_args(argv)
+    if a.verb == "metrics":
+        metrics(a)
+    elif a.verb == "events":
+        for row in call("GET", "services/%s/events" % a.id, [("limit", a.limit)]) or []:
+            ev = row.get("event", row)
+            print(ev.get("timestamp", ""), ev.get("type", ""), json.dumps(ev.get("details") or {})[:300])
+    elif a.verb == "env":
+        for row in call("GET", "services/%s/env-vars" % a.id, [("limit", 100)]) or []:
+            v = row.get("envVar", row)
+            print("%-44s %d characters" % (v["key"], len(v.get("value") or "")))
+    elif a.verb == "env-set":
+        value = sys.stdin.read().rstrip("\n")
+        if not value:
+            sys.exit("render: no value on standard input, so %s was left as it is" % a.key)
+        call("PUT", "services/%s/env-vars/%s" % (a.id, urllib.parse.quote(a.key, safe="")), body={"value": value})
+        print("%s set on %s, used from the next deploy" % (a.key, a.id))
+    elif a.verb == "env-rm":
+        call("DELETE", "services/%s/env-vars/%s" % (a.id, urllib.parse.quote(a.key, safe="")))
+        print("%s removed from %s, gone from the next deploy" % (a.key, a.id))
+    elif a.verb in ("suspend", "resume"):
+        call("POST", "services/%s/%s" % (a.id, a.verb))
+        print("%s: %s asked for" % (a.id, a.verb))
+    else:
+        body = None
+        if a.data:
+            body = json.load(open(a.data[1:])) if a.data.startswith("@") else json.loads(a.data)
+        show(call(a.method.upper(), a.path, [tuple(kv.split("=", 1)) for kv in a.q], body), a.path)
+
+
+def main():
+    argv = sys.argv[1:]
+    if not argv or argv[0] in ("-h", "--help"):
+        print(__doc__.strip())
+        return
+    if not os.environ.get("RENDER_API_KEY"):
+        import subprocess
+        key = subprocess.run(["security", "find-generic-password", "-s", "render-api", "-w"], capture_output=True, text=True).stdout.strip()
+        if not key:
+            sys.exit("render: no key in the Keychain. The owner stores it with: token-set RENDER_API_KEY")
+        os.environ["RENDER_API_KEY"] = key
+    if argv[0] in OWN:
+        own(argv)
+    else:
+        os.execvp("render", ["render", *argv])
+
+
+if __name__ == "__main__":
+    main()

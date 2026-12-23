@@ -74,7 +74,7 @@ codebase's non-ARIA overlays and prop conventions.
 
 ## Do NOT use for
 
-- Cross-browser testing (use Playwright MCP), perf traces (use Chrome DevTools MCP),
+- Cross-browser testing (use Playwright MCP), perf traces (use the `chrome-devtools` command, `features/browser-tools.md`),
   or production/staging targets.
 
 ## Full docs
