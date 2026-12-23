@@ -186,6 +186,26 @@ noted "a held merge goes through once the owner's words are recorded" "$(hook "$
 out=$(run "$FOUND" allow merge slack-automation#7 --because "ok"); code=$?
 if [ "$code" -eq 2 ]; then ok "allow refuses a go-ahead with no words in it"; else no "allow refuses" "exit $code: $out"; fi
 
+# A general go from earlier does not outrank narrower words said later about this repo.
+typed() { : > "$T/typed.jsonl"; for row in "$@"; do jq -cn --argjson t "${row%%|*}" --arg d "${row#*|}" '{timestamp:$t, display:$d}' >> "$T/typed.jsonl"; done; }
+export GCC_GH_TYPED="$T/typed.jsonl"
+typed "1000|go on all, feel free to merge prs if needed" "2000|do also have a PR for extractor and jegs ready"
+out=$(run "$FOUND" allow merge versable-git/extractor-webserver#7 --because "feel free to merge prs if needed"); code=$?
+if [[ "$code" -ne 0 && "$out" == *"have a PR for extractor and jegs ready"* ]]; then ok "later words asking only for a ready PR hold a general go"; else no "later narrower words" "exit $code: $out"; fi
+out=$(run "$FOUND" allow merge versable-git/extractor-webserver#7 --because "feel free to merge prs if needed" --still "that ask was for the other PR, already open")
+if [[ "$out" == recorded:* ]]; then ok "a stated reason lets it through"; else no "--still" "$out"; fi
+out=$(run "$FOUND" allow merge versable-git/walmart-mvp#7 --because "feel free to merge prs if needed")
+if [[ "$out" == recorded:* ]]; then ok "a repo the later words do not name is unaffected"; else no "other repo" "$out"; fi
+typed "1000|have a PR for extractor ready" "2000|ok merge the extractor one"
+out=$(run "$FOUND" allow merge versable-git/extractor-webserver#7 --because "ok merge the extractor one")
+if [[ "$out" == recorded:* ]]; then ok "a go said after the narrower words stands"; else no "newer go" "$out"; fi
+: > "$T/typed.jsonl"
+
+# Codex runs only the merge rows of this gate; its other guards are its own.
+codex() { jq -cn --arg c "$1" '{tool_name:"Bash", tool_input:{command:$c}, session_id:"s"}' | FX="$CLEAN" PR_REVIEW_GATE_GH="$T/gh" PR_REVIEW_GATE_STATE="$T/state" GCC_GH_STATE="$T/gstate" GCC_GH_MUTE="$T/mute" GCC_GH_TABLE="$T/merge.json" bash "$HERE/merge-only.sh" 2>&1; echo "exit=$?"; }
+held "a Codex seat's merge in a repo the owner merges is held" "$(codex 'gh pr merge 7 -R versable-git/winhere-pim --squash')" "the owner merges versable-git/winhere-pim"
+if [ "$(codex 'gh pr view 7')" = "exit=0" ]; then ok "a Codex command that merges nothing passes"; else no "codex passes" "$(codex 'gh pr view 7')"; fi
+
 # Levels come from the table: nudge says it and lets the call run, off says nothing.
 jq '.checks |= map(.level = "nudge")' "$T/merge.json" > "$T/nudge.json"
 noted "at nudge the merge runs with a note" "$(hook "$RED" 'gh pr merge 7 -R versable-git/slack-automation' GCC_GH_TABLE="$T/nudge.json")" "CHECKS_RED"

@@ -129,6 +129,10 @@ gcc-gh allow merge winhere-pim#113 --because "merge it, the last finding is a ni
 
 That lets the PR's current head through for 30 minutes and puts the owner's words in the note the merge runs with. A new push needs a new go-ahead.
 
+A broad go ("merge all if checks fine") counts. It stops counting for a repo once the owner says something later and narrower about that repo, such as "have a PR for extractor ready": `allow` then refuses and quotes those words. If they do not cover this merge, add `--still "<why>"`.
+
+Codex seats go through the same gate, by `scripts/gcc-gh/merge-only.sh` in their own hook list.
+
 ## The table of checks
 
 `gcc-gh checks` prints it. It lives in `~/.claude/scripts/gcc-gh/checks.json`, one row per check.

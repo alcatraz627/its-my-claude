@@ -32,6 +32,8 @@ MUTE = os.environ.get("GCC_GH_MUTE", os.path.join(HOME, ".no-gcc-gh"))
 GATE_FILE = os.environ.get("GCC_GH_GATE", os.path.join(HOME, "scripts", "hooks", "pr-review-gate.py"))
 PRINTER_FILE = os.environ.get("GCC_GH_PRINTER", os.path.join(HOME, "scripts", "tui", "printer.py"))
 GUIDE = "~/.claude/features/gcc-gh.md"
+# Set by merge-only.sh: Codex runs the other checks from its own list.
+MERGE_ONLY = bool(os.environ.get("GCC_GH_MERGE_ONLY"))
 
 EXIT = {"CLEAR": 0, "FINDINGS_ANSWERED": 3}
 # GitHub or another program could not be asked. Not 2, which every tool keeps for a mistyped command.
@@ -397,6 +399,65 @@ def cmd_checks(o):
     return 0
 
 
+TYPED = os.environ.get("GCC_GH_TYPED", os.path.join(HOME, "history.jsonl"))
+# Words in a repo's name that do not single it out ("internal", the "product" in enhancement-product).
+COMMON_WORDS = {"versable", "product", "services", "internal", "webserver", "schema", "website", "slack", "data"}
+# The owner asking for less than a merge: a PR made ready, a hold, or the merge kept for themselves.
+LESS_THAN_MERGE = re.compile(
+    r"\bprs?\b[^\n]{0,80}\bready\b(?! to be merged)|\b(?:do not|don.?t|not|never|no)\s+(?:\w+\s+)?merg(?:e|es|ing)\b"
+    r"|\b(?:hold|pause|park|skip|wait)\b[^\n]{0,40}\b(?:merg(?:e|es|ing)|prs?|releases?)\b"
+    r"|\b(?:i.?ll|i will|let me)\s+(?:\w+\s+)?(?:merge|review)\b", re.I)
+
+
+def plain_words(text):
+    return re.findall(r"[a-z0-9]+", text.lower())
+
+
+def later_limit(ref, because, rows):
+    """The newest thing the owner typed after the quoted words that asks for less than merging this repo, or None.
+
+    rows are (time in seconds, text), oldest first. Words that cannot be found among them, such as an
+    answer picked from a menu, are taken as said a day ago.
+    """
+    said = [" ".join(plain_words(text)) for _, text in rows]
+    runs = []
+    for part in re.split(r"['\"\n/;:()]|\.\.\.", because):
+        w = plain_words(part)
+        runs += [" ".join(w[i:i + 5]) for i in range(max(1, len(w) - 4))] if len(w) > 1 else []
+    # The message that shares the most with the quote is the one quoted; a common phrase alone is not.
+    shared = [sum(1 for r in runs if re.search(rf"\b{r}\b", text)) for text in said]
+    most = max(shared, default=0)
+    quoted = [i for i, n in enumerate(shared) if n and n == most and n * 2 >= len(runs)]
+    names = [re.escape(ref[1])] + [w for w in ref[1].split("-") if len(w) > 2 and w not in COMMON_WORDS]
+    about = re.compile(rf"\b(?:{'|'.join(names)})\b|(?:#|pull/){ref[2]}\b", re.I)
+    if not quoted and (about.search(because) or re.search(rf"\b{ref[2]}\b", because)):
+        return None    # an answer given outside the prompt box that names this very repo or PR
+    since = rows[quoted[-1]][0] if quoted else time.time() - 86400
+    for at, text in reversed(rows):
+        if at <= since:
+            return None
+        for clause in re.split(r"[;\n]|(?<=[.!?])\s", text):
+            if about.search(clause) and LESS_THAN_MERGE.search(clause):
+                return at, clause.strip()
+    return None
+
+
+def typed_rows():
+    """Everything the owner has typed lately, from Claude Code's own prompt history. Empty if unreadable."""
+    rows = []
+    try:
+        with open(TYPED, errors="replace") as f:
+            for row in f.readlines()[-6000:]:
+                try:
+                    r = json.loads(row)
+                    rows.append((r["timestamp"] / 1000, r.get("display") or ""))
+                except (ValueError, KeyError, TypeError):
+                    continue
+    except OSError:
+        pass
+    return rows
+
+
 def cmd_allow(o):
     if len(o.pos) != 2 or o.pos[0] != "merge":
         raise Usage("allow", "name what is allowed and the PR: allow merge <pr>")
@@ -404,10 +465,17 @@ def cmd_allow(o):
     if len(why) < 8 or why.startswith("-"):
         raise Usage("allow", "--because needs the owner's own words, quoted as one argument")
     ref = pr_ref("allow", o.pos[1])
+    limit = later_limit(ref, why, typed_rows())
+    still = (o.values.get("--still") or "").strip()
+    if limit and len(still.split()) < 6:
+        raise Fail(f"the owner's later words on {ref[1]} ask for less than a merge "
+                   f"({time.strftime('%d %b %H:%M', time.localtime(limit[0]))}): \"{limit[1][:300]}\"\n"
+                   "Later, specific words outrank earlier, general ones. Leave it open and tell the owner it is ready. "
+                   "If those words do not cover this merge, run it again with --still \"<why, six words or more>\".")
     st = read_status(ref)
     minutes = int(table().get("allow_minutes", 30))
     GATE.save(allow_path(ref, st["head"]), {"pr": st["pr"], "head": st["head"], "word": st["word"],
-                                           "because": why, "at": time.time(), "until": time.time() + minutes * 60})
+                                           "because": why + (f" (later words do not cover it: {still})" if limit else ""), "at": time.time(), "until": time.time() + minutes * 60})
     print(f"recorded: {st['pr']} @{st['head']} ({st['word']}) may merge for {minutes} minutes, because: {why}")
     print(f"next: gh pr merge {GATE.url(ref)}")
     return 0
@@ -527,7 +595,7 @@ def cmd_hook(_o):
         return 0
     tool = inp.get("tool_name") or ""
     try:
-        rows = table().get("checks", [])
+        rows = [r for r in table().get("checks", []) if not (MERGE_ONLY and r.get("run"))]
     except Fail:
         return 0
     first_cmd = (inp.get("tool_input") or {}).get("command") or ""
@@ -1096,7 +1164,8 @@ VERBS = {
                      ("check commit.index --cwd ~/Code/x -- git add -A", "as if run in another folder")]},
     "allow": {
         "run": cmd_allow, "args": "merge <pr> --because \"<the owner's words>\"", "short": "merge <pr> --because \"...\"",
-        "values": {"--because": ("WORDS", "the owner's own words telling you to merge, quoted as one argument")},
+        "values": {"--because": ("WORDS", "the owner's own words telling you to merge, quoted as one argument"),
+                   "--still": ("WHY", "why the owner's later, narrower words do not cover this merge")},
         "what": "record the owner's go-ahead to merge one PR head for 30 minutes",
         "more": ["Only for a merge the gate holds and the owner has told you to make. The words are kept with the head."],
         "examples": [("allow merge versable-builder#20 --because \"merge once ready\"", "then run the merge again")]},
