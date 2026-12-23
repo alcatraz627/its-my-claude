@@ -66,6 +66,8 @@ It answers with a model and an effort per seat, and how many may run at once:
 | Clear, bounded work | Sonnet medium | Sonnet low | Sonnet high |
 | A call to judge or plan | Opus medium | Sonnet medium | Opus medium |
 
+With Opus as the usual sub-agent, open goals go to Opus and clear work stays on Sonnet.
+
 So four seats with two unclear goals come out as two Sonnet high and two Sonnet medium,
 and a judge with two unclear goals as Opus medium and two Sonnet high.
 

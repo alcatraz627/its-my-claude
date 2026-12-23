@@ -81,7 +81,9 @@ def plan(n, unclear, judgment, f):
                 seats.append({"kind": kind, "model": model, "effort": step("high", min(shift, 0)) if shift < 1 else "high",
                               "why": "a goal open to reading"})
             else:
-                seats.append({"kind": kind, "model": model, "effort": step("medium", shift), "why": "clear, bounded work"})
+                # Opus earns its cost on judging and on open goals, so clear work stays on Sonnet even when Opus is the usual one.
+                seats.append({"kind": kind, "model": "sonnet" if model == "opus" else model, "effort": step("medium", shift),
+                              "why": "clear, bounded work"})
     notes = []
     if model != f["model"]:
         notes.append("Sonnet stands in for Opus, your usual sub-agent: Opus is %s." % spare)

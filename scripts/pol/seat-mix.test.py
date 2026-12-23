@@ -38,9 +38,9 @@ for way in ("less", "ask"):
     p = m.plan(4, 2, 1, facts(model="opus", leans={"opus": way}))
     ok("with Opus the usual sub-agent, a lean of %s keeps every seat off it" % way,
        all(s["model"] == "sonnet" for s in p["seats"]) and any("stands in" in n for n in p["notes"]), p)
-p = m.plan(2, 0, 1, facts(model="opus"))
-ok("with Opus the usual sub-agent and no lean, every seat is Opus and nothing stands in",
-   mix(p) == [("opus", "medium")] * 2 and not p["notes"], p)
+p = m.plan(3, 1, 1, facts(model="opus"))
+ok("with Opus the usual sub-agent and no lean, the judge and the open goal are Opus and clear work is Sonnet",
+   mix(p) == [("opus", "high"), ("opus", "medium"), ("sonnet", "medium")] and not p["notes"], p)
 p = m.plan(4, 2, 0, facts(zone="amber", pct=82))
 ok("in amber every seat steps down and two run at once",
    mix(p) == [("sonnet", "low"), ("sonnet", "low"), ("sonnet", "medium"), ("sonnet", "medium")] and p["at_once"] == 2, (mix(p), p["at_once"]))
