@@ -184,6 +184,15 @@ so `launchctl list` shows it failed.
 Tests: `python3 ~/.claude/scripts/tests/test-svc-policy.py`, and in bfb
 `node e2e/svc-seen-walk.mjs`.
 
+### Android emulators
+
+The reap stops an emulator with no window after 30 minutes with nothing sent over its adb connection, so a script's traffic counts like a typed command. An s4s `emulator` turn or a hold keeps it up. The command that starts it again is in `~/.claude/dev-servers/svc-events.jsonl`
+
+```bash
+svc emulator                       # time unused, and what keeps each up
+svc hold emulator 2h "why"         # all of them; emulator-5584 for one
+```
+
 ### Databases on demand: `svc need`
 
 redis and postgres run as Homebrew services, outside pm2, and stay stopped until an

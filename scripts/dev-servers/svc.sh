@@ -42,6 +42,7 @@ mkdir -p "$DIR" "$TOUCH_DIR"
 
 PM2="${PM2_BIN:-$(command -v pm2 || echo /opt/homebrew/bin/pm2)}"
 SAMPLER="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/svc-sample.py"
+EMULATORS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/svc-emulator.py"
 HOLDER="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/svc-holds.py"
 # Databases and brokers run as Homebrew services, outside pm2; svc-brew.py looks after the ones listed in svc-brew.json.
 BREWER="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/svc-brew.py"
@@ -174,6 +175,7 @@ cmd_reap() {
   # daemons) share this pass. A failure there must not stop services being reaped.
   python3 "$(dirname "${BASH_SOURCE[0]}")/reap-leaks.py" run ${1:+"$1"} || echo "svc: leak reaper failed" >&2
   python3 "$BREWER" reap ${1:+"$1"} || echo "svc: brew reaper failed" >&2
+  python3 "$EMULATORS" reap ${1:+"$1"} || echo "svc: emulator reaper failed" >&2
 
   # The background pass can afford to wait out a slow sweep; a person running
   # `svc status` cannot, so only this path gets the long limit. A dry run is a
@@ -371,6 +373,8 @@ svc: stop pm2 services nobody is using
   svc need <name>            a database an agent is about to use (redis, postgresql@17):
                              start it if down; it stops after svc.brew_idle_hours unused
   svc brew [--json]          those databases: running, connections, time unused, hold
+  svc emulator [--json]      Android emulators with no window: time unused, what keeps each up;
+                             one stops after 30 minutes with nothing sent over adb
   svc pi route|status|up|down|need [name]   the same on the Pi: by its tailnet name,
                              else csync's ssh; runs svc there, or PM2 if svc is absent
   svc down <name>            stop now
@@ -404,6 +408,7 @@ case "${1:-}" in
   up)     shift; if is_brew "${1:-}"; then python3 "$BREWER" need "$1"; else cmd_up "$@"; fi ;;
   need)   shift; python3 "$BREWER" need "$@" ;;
   brew)   shift; python3 "$BREWER" status "$@" ;;
+  emulator) shift; python3 "$EMULATORS" status "$@" ;;
   pi)     shift; python3 "$(dirname "$0")/svc-pi.py" "$@" ;;
   down)   shift; cmd_down "$@" ;;
   hold)   shift; cmd_hold "$@" ;;
