@@ -10,12 +10,17 @@ still running. It stops by itself on END, once there is enough to decide whether
 import datetime as dt
 import json
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), "keepwarm"))
 
 LOG = os.environ.get("WAIT_LOG") or os.path.expanduser("~/.claude/logs/waits.jsonl")
 END = os.environ.get("WAIT_LOG_END") or "2027-01-05"
+# A task that says itself that it waits: on the owner, on a date, or on somebody else.
+HELD = re.compile(r"(?i)^\W*(?:owner\b|on hold\b|blocked\b|waiting\b|after\b|(?:on )?\d{1,2} (?:jan|feb|mar|apr|may|june?|july?|aug|sep|oct|nov|dec))"
+                  r"|\bowner only\b|\bwith the owner\b|(?<!-)\bonce (?!and\b|a\b)|\bthe owner (?:picks|decides|answers|rules)\b"
+                  r"|\bwhen (?:the |it |they )?\w* ?(?:lands?|arrives?|answers?|is back|is done)\b|(?<!what )\bwaits? (?:on|for)\b")
 
 
 def now():
@@ -23,10 +28,11 @@ def now():
 
 
 def ready(tasks):
-    """Subjects of the tasks nobody has started and nothing holds back."""
+    """Subjects of the tasks nobody has started and nothing holds back, by a link, a mark or their own words."""
     still_open = {str(t.get("id")) for t in tasks if t.get("status") != "completed"}
     return [str(t.get("subject") or "") for t in tasks
-            if t.get("status") == "pending" and not still_open & {str(b) for b in t.get("blockedBy") or []}]
+            if t.get("status") == "pending" and not still_open & {str(b) for b in t.get("blockedBy") or []}
+            and not (t.get("metadata") or {}).get("blocked") and not HELD.search(str(t.get("subject") or ""))]
 
 
 def record(inp):
@@ -87,8 +93,10 @@ def report():
     for r in rows:
         start = when(r["ts"])
         end = ended[r.get("transcript") or ""].get(start)
-        n, hours = total.get(r["label"], (0, 0.0))
-        total[r["label"]] = (n + 1, hours + ((end - start).total_seconds() / 3600 if end else 0))
+        # Judged again here, so rows from before a task's own words counted are read the same way.
+        label = "nothing ready" if r["label"] == "ready" and all(HELD.search(name) for name in r.get("ready") or [""]) else r["label"]
+        n, hours = total.get(label, (0, 0.0))
+        total[label] = (n + 1, hours + ((end - start).total_seconds() / 3600 if end else 0))
     print("Waits on background jobs since %s, by whether the session's own list had a task it could have started:" % rows[0]["ts"][:10])
     for label in ("ready", "nothing ready", "no list"):
         n, hours = total.get(label, (0, 0.0))

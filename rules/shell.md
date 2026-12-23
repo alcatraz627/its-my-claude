@@ -22,7 +22,7 @@ stale_after_days: 90
 - **`trash`, never `rm`.** `safe-delete.sh` blocks `rm` in every form it can parse; it cannot see `rmdir`, a variable or alias (`$RM`), or a runtime call (`os.remove`).
 - Never Glob/Grep from `~/`; resolve to a project root first.
 - Non-interactive flags always (`-y`, `-f`).
-- No `run_in_background` unless asked.
+- A command that may pass two minutes (a suite, a build, a model run, a review) goes to the background with its output in a file, and you carry on with other work. Its notification wakes you; never wait or poll in the foreground (owner, 2026-12-23). Builds and suites: `s4s run --needs heavy`.
 - Inline commands run zsh 5.9: never name a variable `path`. Scripts with `#!/bin/bash` get bash 3.2, no associative arrays.
 - `rg` over `grep` (hook nudges); never silently fall back.
 - When CWD is `~/.claude`, a relative `.claude/…` write lands in `~/.claude/.claude/` (blocked); use the redirect table in `conventions/asset-management.md`.

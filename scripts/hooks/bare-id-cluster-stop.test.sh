@@ -14,6 +14,13 @@ ok(){ pass=$((pass+1)); echo "  ok    $1"; }
 ko(){ fail=$((fail+1)); echo "  FAIL  $1"; }
 
 T=$(mktemp -d)
+# A task list where every id these rows use has a name, so quiet always means "not a cluster".
+mkdir "$T/store" "$T/repo"
+for i in $(seq 1 160) 487 488 489; do printf '{"id":"%s","subject":"Task number %s","status":"in_progress"}' "$i" "$i" > "$T/store/$i.json"; done
+export BAREID_STORE="$T/store"
+git -C "$T/repo" init -q
+git -C "$T/repo" -c user.name=t -c user.email=t@t commit -q --allow-empty -m "Linear query asks for fewer fields"
+SHA=$(git -C "$T/repo" rev-parse --short=9 HEAD)
 # The hook's loop guard writes /tmp/claude-bareid-<sid8> and that file OUTLIVES the
 # test run, so a second invocation starts already "seen" and the fire rows go
 # quiet for the wrong reason. This bit me during a mutation test: the restored
@@ -36,20 +43,24 @@ open(sys.argv[1], "w").write(json.dumps({
     "message": {"role": "assistant", "content": [{"type": "text", "text": sys.argv[2]}]},
 }) + "\n")
 PY
-  printf '{"session_id":"%s","transcript_path":"%s"}' "$sid" "$tr" \
+  printf '{"session_id":"%s","transcript_path":"%s","cwd":"%s"}' "$sid" "$tr" "$T/repo" \
     | bash "$H" 2>/dev/null | jq -r 'if (.decision // .systemMessage) then (.decision // "warn") + ": " + (.reason // .systemMessage) else empty end' 2>/dev/null
 }
 
 echo "== it fires on the shape that caused two S3s in one day =="
 out=$(run "Still pending on you: #59 #91 #39 #153 #130 #89. I will keep going.")
 [ -n "$out" ] && ok "a run of six bare ids fires" || ko "the real failing shape did not fire"
-case "$out" in block:*) ok "it blocks, not just warns" ;; *) ko "did not block: ${out:0:40}" ;; esac
-case "$out" in *"chat prose obeys it too"*) ok "it cites the owner's actual rule" ;;
-                                            *) ko "message does not cite the rule" ;; esac
+case "$out" in warn:*) ok "it notes, and does not send the reply back" ;; *) ko "not a note: ${out:0:40}" ;; esac
+case "$out" in *"#59  Task number 59 (in progress)"*"#89  Task number 89"*) ok "each id gets its name and state" ;;
+               *) ko "names missing: $out" ;; esac
 
-echo "== and on the D-code shape I shipped myself =="
-out=$(run "Your only open gate is #105, the deck D1 D2 D3 D4 D5, waiting on you.")
-[ -n "$out" ] && ok "a run of D-codes fires" || ko "D-code cluster missed"
+echo "== ids it cannot name =="
+out=$(run "Your only open gate is the deck D1 D2 D3 D4 D5, waiting on you.")
+[ -z "$out" ] && ok "nothing to say, so it says nothing" || ko "spoke with no names: $out"
+out=$(run "Open: #59 #91 #4242.")
+case "$out" in *4242*) ko "listed an id with no name" ;; *"#59"*) ok "an unknown id is left out" ;; *) ko "known ids not named" ;; esac
+out=$(run "Merged PRs #12, #13 and #14.")
+[ -z "$out" ] && ok "a pull request number is not taken for a task" || ko "named a PR after a task: $out"
 
 echo "== NEGATIVES: it stays quiet where ids are legitimate =="
 out=$(run "I closed #98, which made core-dump emit the glanced field, and #99, which added the tasks render to catchup.")
@@ -91,21 +102,10 @@ Still open:
 - **Linear facts list:** I have not seen a successful refresh yet.
 - **#487, #488, #489:** say the word and I will close them.'
 out=$(run "$REAL")
-[ -n "$out" ] && ok "recovered 23 Oct closing line (#487, #488, #489) blocks" || ko "recovered 23 Oct line slipped through"
+[ -n "$out" ] && ok "recovered 23 Oct closing line (#487, #488, #489) is named" || ko "recovered 23 Oct line slipped through"
 
-# Reconstructed from the atone row: the decision line asked 'Close #487, #488 and
-# #489?' and cited commit shas, written in backticks, with no description.
-RECON='Fixed and deployed in `35fca8e`, `4501b77` and `44fc049`.
-
-Close #487, #488 and #489?'
-out=$(run "$RECON")
-[ -n "$out" ] && ok "reconstructed 23 Oct reply (hashes in backticks + 'and') blocks" || ko "reconstructed 23 Oct reply slipped through"
-
-out=$(run 'Shipped in 35fca8e, 4501b77 or 44fc049, depending on the branch.')
-[ -n "$out" ] && ok "bare hashes joined by commas and 'or' block" || ko "bare hashes missed"
-
-out=$(run 'Open tickets: VER-101 / VER-102 / VER-103.')
-[ -n "$out" ] && ok "VER-123 style keys joined by slashes block" || ko "ticket keys missed"
+out=$(run "Shipped in \`$SHA\`, 4501b77 or 44fc049, depending on the branch.")
+case "$out" in *"$SHA  Linear query asks for fewer fields"*) ok "a commit in backticks gets its first line" ;; *) ko "commit not named: $out" ;; esac
 
 out=$(run 'Mixed: #12, `a1b2c3d` and VER-77 are all done.')
 [ -n "$out" ] && ok "mixed id kinds count together" || ko "mixed kinds missed"
@@ -153,11 +153,11 @@ import json, sys
 open(sys.argv[1], "w").write(json.dumps({"type": "assistant", "message": {"role": "assistant", "content": [{"type": "text", "text": sys.argv[2]}]}}) + "\n")
 PY
   jq -nc --arg s "$3" --arg tp "$tr" --arg m "$2" '{session_id:$s, transcript_path:$tp, last_assistant_message:$m}' \
-    | bash "$H" 2>/dev/null | jq -r '.decision // empty' 2>/dev/null
+    | bash "$H" 2>/dev/null | jq -r 'if .systemMessage then "note" else empty end' 2>/dev/null
 }
 rm -f /tmp/claude-bareid-dddddddd /tmp/claude-bareid-eeeeeeee
 out=$(stale "All three are deployed." "Still pending on you: #59 #91 #39 #153." dddddddd-1111-2222-3333-444444444444)
-[ "$out" = "block" ] && ok "a clean old transcript row, a cluster in the real reply: blocks" || ko "stale tail hid the real reply: '$out'"
+[ "$out" = "note" ] && ok "a clean old transcript row, a cluster in the real reply: noted" || ko "stale tail hid the real reply: '$out'"
 out=$(stale "Still pending on you: #59 #91 #39 #153." "All three are deployed." eeeeeeee-1111-2222-3333-444444444444)
 [ -z "$out" ] && ok "a cluster in the old row, a clean real reply: quiet" || ko "judged the old transcript row: '$out'"
 rm -f /tmp/claude-bareid-dddddddd /tmp/claude-bareid-eeeeeeee

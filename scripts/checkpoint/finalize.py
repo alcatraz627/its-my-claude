@@ -37,6 +37,7 @@ import pr_links  # noqa: E402
 
 VALIDATE = os.path.join(HERE, "validate-checkpoint.sh")
 WRITE = os.path.join(HERE, "write.sh")
+STYLE_WATCH = os.path.join(SCRIPTS, "style", "style-watch.sh")
 TRACE = os.environ.get("CK_TRACE") or os.path.join(SCRIPTS, "render", "trace.sh")
 NONE_WORDS = ("", "none", "-", "\u2014", "n/a")
 STOP = set("this that with from have been were will into also than then them they their there what when "
@@ -458,6 +459,10 @@ def main():
     else:
         report.append("WARN: dream ingestion will not run (%s)" %
                       ("write.sh no longer calls it" if not wired else "%s is missing or not executable" % ingest))
+
+    # The writing check is a last step: it runs by itself in the background and nothing here waits for it.
+    if pointer_ok and uuid and not a.headless:
+        run(["bash", STYLE_WATCH, uuid, root], 20)
 
     print("finalize: %s" % path)
     for ln in report:

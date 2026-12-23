@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# bare-id-cluster-stop.sh: Stop hook: stop a closing reply that lists ids with
-# no words saying what they are, once per message.
+# bare-id-cluster-stop.sh: Stop hook: when a reply lists ids with no words saying
+# what they are, print their names under it on the owner's screen.
 #
 # THE FAILURE. Asked "show me what is pending on me", an agent replies with
 # "#59 #91 #39 #153 #130 #89" and four hundred words of bold-headed prose. Every
@@ -8,8 +8,13 @@
 # to open a file to learn what any of them is. It recurs across sessions (the
 # slug is dense-briefing-instead-of-a-direct-answer, and later
 # bare-identifier-where-the-name-belongs), and the advisory version of this hook
-# fired many times without changing the count. The owner approved promoting it
-# from a warning to a block.
+# fired many times without changing the count. A block did not help either: 61 of
+# 69 replies it sent back in a month were only reworded, so the owner read them
+# twice (owner ruling, 23 December 2026: note it, and make an id easy to look up).
+#
+# WHAT IT LOOKS UP. #N in the session's own task list, and a commit hash in the
+# project's repo. "PR #12" and "issue #12" are not tasks and are left alone. An id
+# it cannot name is left out, and with no name at all it says nothing.
 #
 # WHAT COUNTS AS AN ID. #123, a ticket key such as VER-123, a D-code such as D12,
 # and a commit hash (7 to 40 hex characters holding at least one digit and one
@@ -22,9 +27,7 @@
 # shape whose "done (98): #1 #2 #3 …" line is a deliberate collapse inside a
 # block the reader can see is a table. The defect is a cluster loose in prose.
 #
-# BLOCKS ONCE. The block fires on a message, and the identical message never
-# blocks again (hook_loop_check), so a reply that is genuinely about the ids, or
-# one the agent re-sends unchanged, goes through on the second try.
+# ONCE. The identical message is never noted twice (hook_loop_check).
 #
 # Mute: touch ~/.claude/.no-bare-id-gate (machine-wide until removed).
 
@@ -105,11 +108,33 @@ if ! hook_loop_check "$MARK" "$prose"; then
   exit 0
 fi
 
-# A block reason is shown clipped on one line, so it stays compact.
-hit_flat=$(printf '%s' "$hit" | tr '\n' '|' | sed 's/|/ | /g')
-reason="bare-id: the final message lists ids with no words saying what they are (${hit_flat}). The reader has to look each one up. Re-send with each id followed by its subject in plain words (what the issue, commit or task is, and what you are asking about it), or put a real table in a code fence. The owner's rule: every task number, issue number or commit hash carries a gloss, and chat prose obeys it too. Mute: touch ~/.claude/.no-bare-id-gate"
+cwd=$(printf '%s' "$input" | jq -r '.cwd // empty' 2>/dev/null)
+store="${BAREID_STORE:-$(CLAUDE_CODE_SESSION_ID="$sid" "$HOME/.claude/scripts/task-table/resolve-store.sh" 2>/dev/null)}"
+names=$(BAREID_PROSE="$prose" BAREID_HITS="$hit" python3 - "$store" "$cwd" <<'PY' 2>/dev/null
+import json, os, re, subprocess, sys
+store, cwd = sys.argv[1:3]
+prose, hits = os.environ["BAREID_PROSE"], os.environ["BAREID_HITS"]
 
-bash "$HOME/.claude/scripts/hooks/warn-log.sh" --hook bare-id-cluster --action block \
+def task(n):
+    if not store or re.search(r"(?i)\b(?:prs?|pull requests?|issues?)\s+[^.\n]{0,40}#" + n + r"\b", prose):
+        return None
+    try:
+        row = json.load(open(os.path.join(store, n + ".json")))
+    except (OSError, ValueError):
+        return None
+    return row.get("subject") and "%s (%s)" % (row["subject"], str(row.get("status", "")).replace("_", " "))
+
+def commit(h):
+    r = subprocess.run(["git", "-C", cwd or ".", "log", "-1", "--format=%s", h], capture_output=True, text=True, timeout=3)
+    return r.stdout.strip() if r.returncode == 0 else None
+
+for token in dict.fromkeys(re.findall(r"#\d{1,5}\b|\b[0-9a-f]{7,40}\b", hits)):
+    name = task(token[1:]) if token[0] == "#" else commit(token)
+    if name:
+        print("  %s  %s" % (token, name if len(name) <= 90 else name[:89].rstrip() + "…"))
+PY
+)
+bash "$HOME/.claude/scripts/hooks/warn-log.sh" --hook bare-id-cluster --action warn \
   --heeded unknown >/dev/null 2>&1 || true
-jq -cn --arg r "$reason" '{decision:"block", reason:$r}' 2>/dev/null || true
+[ -n "$names" ] && jq -cn --arg m "$names" '{systemMessage: ("What those ids are:\n" + $m)}'
 exit 0

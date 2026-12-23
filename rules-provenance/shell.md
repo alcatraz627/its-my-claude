@@ -33,7 +33,7 @@ If you hit the block, it means you tried `rm`. Do not try to work around it (no 
 
 ## Background tasks
 
-Don't use `run_in_background: true` unless the user explicitly asks. Background processes orphan on `/clear` and survive across sessions, polluting the next session's state.
+Owner, 2026-12-23: "Whatever runs slow, goes to the backround, and does not have to be blocking but can come back later for fixing". Before that the rule said never to use the background unless asked, because jobs outlive `/clear`. In the month to 22 December, 1,797 commands of two minutes or more held the main thread for 123 hours (`assets/reports/20261223-deep-lane/tool-call-audit.md`, change 3). A job still running at `/clear` is named in the core-dump, so the next session knows of it.
 
 ## One command per Bash call. No chaining. (MANDATORY)
 

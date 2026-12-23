@@ -64,7 +64,7 @@ Instructions say what good writing is. Hooks catch the tells that kept slipping 
 | Questions go to a wizard | always-loaded rule | More than one owner question becomes a decision page | `rules/owner-decisions-go-through-a-wizard.md` |
 | format-gate | Stop hook, through `stop-arbiter.py` | Em-dash and prose-smell (2+ tells under policy `enforce`) block once. The length cap warns from 2600 chars and blocks from 3250, not counting lines other hooks require. Path-dot and relative path print the clickable path for the owner and do not block | `scripts/hooks/format-gate-stop.sh` |
 | format reminder | prompt hinter | Reminds the next two turns which format class tripped | `scripts/hooks/format-reminder-ups.sh` |
-| Bare-id clusters | Stop hook, blocks | `#123`, `VER-12`, hashes with no words saying what they are | `scripts/hooks/bare-id-cluster-stop.sh` |
+| Bare-id clusters | Stop hook, note for the owner | Three or more `#123` or hashes in a row with no words: prints what each task or commit is | `scripts/hooks/bare-id-cluster-stop.sh` |
 | Named next work | Stop hook, blocks | "Next I will..." with the work undone | `scripts/hooks/named-next-work-stop.sh` |
 | Unanswerable ask | Stop hook, blocks | An ask the owner can't answer without opening something | `scripts/hooks/owner-ask-content-stop.py` |
 | Hard-to-read pending lists | Stop hook, blocks once | 8 or more rows with two of: no numbers, several tasks in a row, wrapped rows, the owner's rows not first, over 20 rows | `scripts/hooks/list-shape-stop.py` |
@@ -86,7 +86,7 @@ Instructions say what good writing is. Hooks catch the tells that kept slipping 
 | Slots aren't quotas | always-loaded rule | Don't fill a template slot the case doesn't have | `rules/examples-as-quotas.md` |
 | guard-prose-quality | PreToolUse hook, blocks | Added lines in md/html/txt: em-dash, verdict opener, prose-lint score over 8 | `scripts/hooks/guard-prose-quality.sh` |
 | doc-voice-gate | PostToolUse note, Stop block | Docs for people that read like the agent's ledger or a wall of text | `scripts/hooks/doc-voice-gate.py` |
-| style watch | Stop collector + worker + hinter | Screens edited files, spends one sonnet call on a hit, delivers the verdict next turn | `scripts/hooks/style-watch-stop.sh`, `scripts/style/style-watch-worker.sh`, `hinters/02-style-watch.sh` |
+| style watch | last step of `/core-dump`, or by hand | Looks over the files a session changed, in the background; notes come with the next message in that project | `scripts/style/style-watch.sh`, `scripts/style/style-watch-worker.sh`, `hinters/02-style-watch.sh` |
 | doc-writer | dispatch persona | Copywriter voice pass with a size delta | `personas/doc-writer.md` |
 | readers-advocate | dispatch persona | Thesaurus-bound review of heavy reports | `personas/readers-advocate.md` |
 | technical-doc-writer, greybeard, translator, pager-holder | personas | Authoring and three reader lenses | `personas/` |

@@ -92,7 +92,8 @@ Output nothing at all if the content violates no ledger entry. No prose, no expl
 count=0
 while IFS= read -r f; do
   [ -f "$f" ] || continue
-  count=$((count + 1)); [ "$count" -gt 3 ] && break
+  # Only the model costs anything, so only it is held to three files.
+  count=$((count + 1)); [ "$count" -gt 3 ] && [ -f "$HOME/.claude/.style-watch-model-on" ] && break
   tier=$(tier_for "$f")
   if [ "$tier" = "off" ]; then
     bash "$LOGGER" --kind watcher-skip --surface "off" --artifact "$f" >/dev/null 2>&1
