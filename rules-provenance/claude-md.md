@@ -1,0 +1,46 @@
+---
+brief: The longer text that eight parts of CLAUDE.md carried until 23 December 2026, with their reasons, dates and cases. Read it when a short line there needs its why.
+triggers:
+  - topic:claude-md-history
+tier: 3
+category: rules
+updated: 2026-12-23
+stale_after_days: 3650
+reader: agent
+---
+
+# CLAUDE.md: the longer text
+
+`~/.claude/CLAUDE.md` loads in every session, so it keeps the instruction and drops the reasons. This is each shortened part as it stood before 23 December 2026. No instruction was dropped; where the two differ, CLAUDE.md wins.
+
+## File paths in output: never directly followed by a period
+
+When you print a file path or filename, never put a period immediately after it, whether in backticks (`` `foo.md`. ``) or bare (`foo.md.`). Ghostty auto-links file paths in the terminal, and a trailing period is swallowed into the link, so the path stops being clickable and the user has to ask for the full path again. Follow every path with a space, a word or a comma, or restructure so the path is not the last thing before a sentence period. The `format-gate-stop.sh` Stop hook catches this for any path containing a slash and prints the clickable path on the owner's screen, with no re-sent reply; a bare filename passes (owner ruling D7, 2026-10-19). To mute it, run `touch ~/.claude/.no-filename-dot-gate`; like every `.no-*` mute file, it applies machine-wide across ALL sessions until removed.
+
+## Comments are for humans first
+
+Comments are for humans first, AI agents second, machines never. The first sentence of every non-trivial docstring is code-agnostic: it says what the thing IS in human terms, from the caller's perspective and not the machine's. NEVER include `[claude@<ts>]` tags in human comments (separate agent-note blocks may carry them, see `rules/comments.md` §4), "Phase N / Track X / Round Y" plan refs, "pre-fix/post-fix" archeology, or TODOs that have already shipped, because those rot. Docstrings over 8 lines move to a doc. Full rules: `rules/comments.md`. This generalizes to all prose, because writing is a UI surface with an audience. Human readers (comments, docs, PRs, user-facing messages) get a human voice, meaning first, with no em-dashes or AI-smell. Agent readers (internal notes, RCAs) can be dry but still read meaning first. Identify the reader before writing: `rules/audience-aware-writing.md`. **UI copy shows a state, it never narrates one** (owner, 2026-12-07): a status is a word, chip, dot or number ("Sent", "3 agents"), never an agent-voice sentence ("Sent to whoever is working in csync. Not seen yet."). This applies to every screen, tooltip, toast, subtitle and CLI message, on every platform. Shapes and the gate: `conventions/language-quality.md` §UI copy.
+
+## Atone: mistake tracking and affirmation system
+
+`~/.claude/mistake-patterns.md` is a **DERIVED** view, so don't hand-edit it. The raw log is the kernel-append-only `~/.claude/atone/events.jsonl`, and its TL;DR is `atone/derived/_tldr.txt`. SessionStart carries a short summary of the three mistakes recorded most in the last 14 days, each with its precheck and its hook's real block and warning counts (`dream-insights.sh` Part 3, restored 2026-10-13). For anything else, run `atone.sh list` when a pattern bears on the work. **To record a mistake, invoke `/atone`.** It classifies severity (S1/S2/S3) and drafts an RCA for S3, and the `rules/corrections.md` ritual routes through it rather than hand-editing. Inspect past patterns with `atone.sh list|search|show|slugs`. The `/affirm` counterweight (recorded good calls, higher write-bar) works the same way. Full operational detail lives in `features/atone.md`: inspect flags, hinter mute files, the phrase-gated escape hatch, and the snapshot and kernel-protection model.
+
+## zconvert (local CLI) for tabular format conversion
+
+- **`zconvert` (local CLI) for tabular format conversion.** To turn a file between **csv / tsv / xlsx / json** (any direction), use `zconvert <in> <out>` instead of hand-rolling a pandas, csv or openpyxl throwaway script. It infers direction from extensions. It refuses rather than emit a structurally broken file (ragged rows, ambiguous delimiter, missing sheet), failing quickly with the flag that fixes it. It preserves long IDs and `inf`/`nan` as text. Run `zconvert --capabilities` (machine-readable) or `-h` to see support. Division of labor: File Tools MCP reads and slices a data file, and `zconvert` changes its format.
+
+## Building a terminal UI: use the std::claude::tui library (INSISTENT)
+
+When you build or touch ANY terminal UI (an fzf or gum picker, a `read` prompt, a colored CLI, a preview pane), do **not** hand-roll the color block, the tty probe, the picker ladder, the confirm or the file preview. **Reach for `~/.claude/scripts/tui/` first.** `source` `colors.sh` (TTY-gated palette), `tty.sh` (`tui_have_tty`/`tui_read_tty`), `require.sh` (`tui_have`/`tui_require`) and `pick.sh` (`tui_pick_one`/`tui_pick_many`/`tui_choose`/`tui_confirm`), and `exec` `file-preview.sh` for `fzf --preview`. These carry correctness the hand-rolled copies kept getting wrong: the both-fd color gate, the honest tty probe, no headless hang, the `printf %q` fzf-bind quote, and the pgid mass-kill guard. **See what is available first:** `bash ~/.claude/scripts/tui/list.sh` (live catalog). The build guide, the `--__` fzf-app blueprint and the failure-mode catalog are in `conventions/tui-handbook.md`. **Start a new screen with `bash ~/.claude/scripts/tui/new-screen.sh NAME`**, which writes the shared list-and-preview shape with its tests. **Before calling any TUI done, run `python3 ~/.claude/scripts/tui/lint.py <its files>` and `bash ~/.claude/scripts/tui/smoke.sh -- <the tool, by the name typed at a prompt>`** (a Stop gate holds a "done" with no smoke run), and again with `--keys` for each screen a key opens: it fails on a blank or errored screen, which headless tests run from the source folder never catch (handbook §5). Only hand-roll when the library genuinely can't express what you need. If you find yourself doing that twice, the missing piece is a new `tui/` primitive, not a copy.
+
+## Prefer structured plan+review over one-shotting
+
+On non-trivial, multi-file or agentic work, default to **plan, implement, review**. Surface a short plan before executing and keep steps verifiable (the Task list holds them). The user is explicit that one-shotting is "a nice fantasy", and a *failed* one-shot wastes more than structure would have, because they then debug a tangle and redo it. One-shotting is fine only for genuinely trivial one-offs, which route to the light lane ("just use chatgpt" or a quick tool) and not to the structured agent. The metric is **efficacy** (result per unit of *their* effort, counting rework), and single-shot speed does not count. Full rule: `rules/structure-over-one-shotting.md`.
+
+## Render before saving artifact files
+
+When writing a `.md`, `.html` or `.txt` file that humans will read or other agents will parse, NEVER pipe a draft through a TTY renderer (`gum_table`, `gum_panel`, `bat`, `glow`, `mdcat`, etc.) and save the rendered output as source. The renderer's output is for terminals, and source files need source syntax. Write source syntax (markdown tables: `| col | col |\n|---|---|`) and let the renderer run at view time. The saved file shows the slip in three ways: every line indented 2 spaces, `…` characters inside tables, and fixed-width column alignment in supposedly flowing prose. After writing, **render-check your own output** with `glow file.md` or `bat -l md file.md`. The 10-second check catches missing frontmatter, a broken H1 and gum output saved as source. Graduated from atone `ascii-art-tables-instead-of-gum-tools` (S2, 4×) and the RCA-quality incident of 2026-05-16.
+
+## Context retention
+
+- **Context retention.** `/core-dump` runs only when the owner asks or on keep-warm's last wake. An agent never runs it on its own, and may suggest it in one line at a task boundary above 60% context (owner ruling 2026-10-13; the transcript is the crash fallback via `/retro-dump` and `/revive`). WAL checkpoint at tool #30. Approvals carry across compaction and /clear as Standing authorizations (verbatim, target-bound), and you re-ask only when the target moved. Push-to-main and policy asks follow Switchboard. **Update the session workspace notes after each completed milestone, and don't batch at session end.** At 70% context usage, update notes and offer a state summary (the ctx-pressure hook nudges at 70/80/90%). A targeted `/compact <instructions>` beats a bare `/compact`. Auto-compaction is refused unless the owner told this session to keep going through compaction, or the agent judges its own queued work (open tasks, running sub-agents, a go already given) worth carrying through at 70%+ and says so in one line (owner 2026-12-03, keep-warm-style call). In either case, make the Task list and session notes current and run `bash ~/.claude/scripts/session-mgmt/compact-gate.sh on`; past the threshold it compacts at the next model call (owner ruling 2026-10-14). **Layers:** WAL = what happened, runtime-notes = what was learned, scratchpad = what was thought. Detail: `features/context-retention.md`.

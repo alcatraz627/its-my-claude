@@ -130,7 +130,8 @@ honest try is the owner question (one batched question, never line by line):
 1. The goal, in the owner's words, quoted.
 2. What moves the needle: the one outcome the owner will check first.
 3. What is off limits: files, decisions, surfaces, spend.
-4. The two pitfalls most likely for this shape (below), named for this job.
+4. The two pitfalls most likely for this shape (below), named for this job. A seat does not see the
+   skill list, so name any skill it should load.
 5. Claims the seat must prove or refute with evidence, not restate.
 6. The return contract: the absolute output path, written before returning, and
    the shape of the final message.

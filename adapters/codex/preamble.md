@@ -55,7 +55,7 @@ turn before drawing a conclusion. ChatGPT web history is outside this route.
 
 ## Read protocol
 
-Below this preamble is `rules/00-index.md`, one line per behavioral rule. That
+Below this preamble is `adapters/codex/rules-menu.md`, one line per behavioral rule. That
 index is a menu, not the rules. **Never act on a one-line gist.** When a rule's
 line looks relevant to what you are about to do, read the full file at
 `~/.claude/rules/<name>.md` first.

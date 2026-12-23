@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { ARTIFACT_RULE, artifactDescription, openTasksOnly } from './register'
+import { ARTIFACT_RULE, artifactDescription, HELPER_SKILLS, openTasksOnly } from './register'
 
 // Excerpts of the Artifact tool's description as Claude Code 2.1.337 ships it.
 const REAL = [
@@ -95,4 +95,11 @@ test('the style reminder comes once a turn for each loop', async ($, on) => {
   await $.prompt.submit({ text: 'next' } as any)
   expect((await style()).text).toBe('Be concise.')
   expect((await style('helper')).text).toBe(null)
+})
+
+test('a helper gets one line for the skill list; the main session keeps it whole', async ($, on) => {
+  engine(on)
+  const list = { type: 'skill_listing', text: '- deck: Turns a source document into slides', origin: { kind: 'engine' } }
+  expect((await $.prompt.attachment(list as any)).text).toBe(list.text)
+  expect((await $.prompt.attachment({ ...list, agentId: 'a1' } as any)).text).toBe(HELPER_SKILLS)
 })

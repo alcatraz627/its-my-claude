@@ -3,7 +3,7 @@
 # Codex loads on every turn. DERIVED from two inputs; never hand-edit the output.
 #
 #   adapters/codex/preamble.md  (hand-authored: the working agreement)
-# + rules/00-index.md           (generated: the one-line-per-rule menu)
+# + adapters/codex/rules-menu.md (generated: the one-line-per-rule menu)
 # = $CODEX_HOME/AGENTS.md
 #
 # Why generated: gcc-hygiene principle 1, authoritative source beats derived view.
@@ -20,7 +20,7 @@ set -uo pipefail
 
 CLAUDE_DIR="$HOME/.claude"
 PREAMBLE="$CLAUDE_DIR/adapters/codex/preamble.md"
-INDEX="$CLAUDE_DIR/rules/00-index.md"
+INDEX="$CLAUDE_DIR/adapters/codex/rules-menu.md"
 CODEX_HOME="${CODEX_HOME:-$HOME/.codex}"
 OUT="$CODEX_HOME/AGENTS.md"
 
@@ -52,7 +52,7 @@ trap 'rm -f "$tmp"' EXIT
 {
   printf '<!-- DERIVED FILE. NEVER hand-edit. -->\n'
   printf '<!-- Generated %s by ~/.claude/scripts/export-agents-md.sh -->\n' "$stamp"
-  printf '<!-- Sources: ~/.claude/adapters/codex/preamble.md + ~/.claude/rules/00-index.md -->\n'
+  printf '<!-- Sources: ~/.claude/adapters/codex/preamble.md + ~/.claude/adapters/codex/rules-menu.md -->\n'
   printf '<!-- Edit the preamble, or a rule brief + rules-index.sh, then re-run. -->\n\n'
 
   cat "$PREAMBLE"

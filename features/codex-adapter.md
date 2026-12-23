@@ -10,7 +10,7 @@ triggers:
   - topic:adapters
   - phrase:"codex adapter"
 related:
-  - rules/00-index.md
+  - adapters/codex/rules-menu.md
   - conventions/gcc-hygiene.md
   - migrations/0046-codex-adapter.md
   - migrations/0060-codex-adapter-v2.md
@@ -36,7 +36,7 @@ blocks a write, a small command queues the write and Codex's own hooks land it.
   │ rules/*.md, conventions, GLOSSARY,       │──▶│ read on demand (same disk) │
   │ mistake-patterns, memory/global          │   └───────────────────────────┘
   │ adapters/codex/preamble.md ─┐            │   ┌───────────────────────────┐
-  │ rules/00-index.md ──────────┴─ export ──▶│ ~/.codex/AGENTS.md (generated)│
+  │ adapters/codex/rules-menu.md┴─ export ──▶│ ~/.codex/AGENTS.md (generated)│
   │ skills/<10 names> ──────────── symlink ─▶│ ~/.agents/skills/<name>       │
   │ adapters/codex/hooks.json ─── symlink ─▶│ ~/.codex/hooks.json            │
   │ adapters/codex/rules/gcc.rules  symlink ▶│ ~/.codex/rules/gcc.rules       │
@@ -54,7 +54,7 @@ One script wires and verifies all of it: `bash ~/.claude/adapters/codex/install.
 | Surface | Mechanism | Source of truth | Stays current by | Proven by |
 |---|---|---|---|---|
 | Behavioral rules (all of `rules/`) | read on demand; AGENTS.md carries the one-line index as a router | `rules/*.md` | live (same files) | canary 2026-08-15 (Codex read a rule file when the gist matched) |
-| Rule index + working agreement | generated `~/.codex/AGENTS.md`, re-sent every turn | `adapters/codex/preamble.md` + `rules/00-index.md` | `install.sh` (or `scripts/export-agents-md.sh`) after a preamble edit or any rule add/rename | generator asserts row count and the 32 KiB cap; `codex-gcc map --check` detects rule-row drift |
+| Rule index + working agreement | generated `~/.codex/AGENTS.md`, re-sent every turn | `adapters/codex/preamble.md` + `adapters/codex/rules-menu.md` (written by `scripts/rules-index.sh`) | `install.sh` (or `scripts/export-agents-md.sh`) after a preamble edit or any rule add/rename | generator asserts row count and the 32 KiB cap; `codex-gcc map --check` detects rule-row drift |
 | Conventions, GLOSSARY, mistake-patterns, `memory/global/` | read on demand, addressed from the preamble | those files | live | preamble read protocol |
 | Skills (curated gcc skills + the Codex `core-dump`) | symlink `~/.agents/skills/<name>` | `adapters/codex/skills.list`; `adapters/codex/skills/core-dump` | `install.sh` after editing the list; Codex adapters take precedence when present; skill body edits are live | e2e 2026-09-10: `gcc-proposal` listed with its Claude frontmatter intact |
 | Codex-specific skills (local models, research, gcc records, i-dream, review, validation) | symlink `~/.codex/skills/<name>` | `adapters/codex/skills/<name>` | `install.sh` discovers the adapter skill directories; body edits are live | install canaries and `codex-gcc map --check`, review skills forward-tested 2026-09-23 |

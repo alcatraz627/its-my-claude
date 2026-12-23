@@ -230,7 +230,7 @@ def decision(payload, home):
                     return block("Nested ~/.claude/.claude writes are forbidden.")
                 if "secrets" in rel.parts or rel.name.startswith(".env") or rel.suffix in {".pem", ".key", ".cert"}:
                     return block("Patch targets a credential or secret file.")
-                if str(rel) in {"rules/00-index.md", "skills/00-index.md", "mistake-patterns.md"} or rel.parts[:2] == ("atone", "derived"):
+                if str(rel) in {"rules/00-index.md", "adapters/codex/rules-menu.md", "skills/00-index.md", "mistake-patterns.md"} or rel.parts[:2] == ("atone", "derived"):
                     return block("Patch targets a generated gcc file. Edit its source and regenerate it.")
                 notes.append("gcc source changed; inspect the diff and applicable conventions")
                 if rel == Path("adapters/codex/hooks.json"):

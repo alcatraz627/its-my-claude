@@ -1,5 +1,5 @@
 ---
-brief: Menu of every behavioral rule. Scoped rules get the situations that call for them and what they say; always-on rules get one line. DERIVED from each rule's frontmatter via scripts/rules-index.sh.
+brief: Menu of every behavioral rule. Scoped rules get the situations that call for them and what they say; always-on rules are counted, since they load in full. DERIVED from each rule's frontmatter via scripts/rules-index.sh.
 triggers:
   - topic:rules-index
   - phrase:"which rule applies"
@@ -8,7 +8,7 @@ related:
   - rules/README.md
 tier: 0
 category: rules
-updated: 2026-12-22
+updated: 2026-12-23
 stale_after_days: 365
 ---
 
@@ -16,7 +16,7 @@ stale_after_days: 365
 
 65 rules in `rules/`: 36 scoped, 29 always-on.
 DERIVED from each rule's frontmatter; regenerate with `bash ~/.claude/scripts/rules-index.sh`.
-Regenerated 2026-12-22 20:11.
+Regenerated 2026-12-23 16:48.
 
 ## Scoped rules: not in your context
 
@@ -62,37 +62,3 @@ rule also loads by itself when you touch a matching file; the rest never load un
 | `surface-hook-nudges-to-user` | hook nudge · "hook additional context" · "PreToolUse" | When a PreToolUse hook injects an advisory nudge (additionalContext), surface it to the user in your reply as a bordered callout, because it is invisible to them otherwise |
 | `testing-patterns` | testing · test patterns · verification · "mutation test" · "flaky test" · autoloads on *test* ** *.spec.* | The 17 topic-tagged testing patterns from recurring mistakes: root-cause probing, pagination/truncation, declared-ready, mutation-test-the-guard, real-input-distribution, and the rest. The catalog half of rules/testing.md, split out 2026-09-01 (prime-demotion-0901 D2a) |
 | `trusted-linter-reminder` | linter reminder · "file was modified" · "don't revert" · "intentional" | A "file modified by linter" system-reminder still needs a diff check. Linters reformat, and they don't change runtime semantics |
-
-## Always-on rules: already loaded in full
-
-| Rule | Gist |
-|------|------|
-| `absolute-paths-at-the-reader-boundary` | Any path in a reply the owner will read is absolute on its first mention, starting with / or ~ |
-| `added-scope-without-checking-siblings` | Before adding a component, control, or pattern to a file, read how its siblings solve the same shape and follow them |
-| `communication` | Terse protocol, scope control and state verification: how Claude talks, scopes, and verifies before side-effects |
-| `contain-subagent-token-sprawl` | Orchestration (sub-agents, workflows, eval runs) has real cumulative token cost, so right-size it and say the estimated cost first |
-| `dense-briefing-direct-answer` | A reply is the answer, not a briefing about the answer. Three shapes with distinct tells |
-| `examples-as-quotas` | A template's example slots and a spec's examples define capabilities, not fill quotas. Produce the slot when the case earns |
-| `exercise-based-verification` | Run the code in the state that matters before declaring done. Collecting, compiling and linting are not running. Enforced by the declared-ready Stop hook |
-| `generalize-before-enumerate` | Before writing a helper/abstraction that handles "all cases", enumerate the actual cases first. If you can't list them, you don't understand the domain well enough |
-| `git` | Frequent commits, public repos by default, .gitignore patterns, never push main without approval |
-| `goal-statement-on-starting-work` | Every agent hands the owner a `/goal <text>` paste line whenever it starts something, before the work, not after |
-| `grep-scope-before-claiming-absence` | Grep the FULL relevant tree (not just one subdir) before claiming a module/function/helper doesn't exist or proposing to create one |
-| `invariant-graduation` | "X stays / X unaffected / only threading needed" claims in plans, design docs, and reports must immediately become a verification task + a Standing-constraints checkpoint |
-| `literal-request-over-intent` | A request names a goal; the wording is a sample of it, not its boundary. Eight shapes with distinct tells, one precheck, one escape hatch |
-| `model-tier-routing` | Smallest adequate lane, a Model Plan for sub-agent plans, no model switch without confirmation |
-| `never-halt-on-authority-you-hold` | Never halt on authority you already hold (a go already given, the next work named, a small undoable change) |
-| `never-modify-anthropic-credentials` | NEVER set/modify/rotate/unset the Anthropic API key or any global-blast-radius credential. A bad value crashes EVERY Claude instance at once |
-| `no-opaque-login-items` | Every LaunchAgent the gcc adds must show in macOS Login Items under a name that says what |
-| `no-silent-ui-surface-deletion` | Never delete, remove, or replace a component, page, or route silently: if the surface appeared in any owner-reviewed round |
-| `no-unasked-artifact-publish` | Never publish an Artifact (a hosted claude.ai page) unless the owner asked for a hosted page in this conversation |
-| `owner-decisions-go-through-a-wizard` | Any batch of owner decisions (authorizations, rulings, review of an agent-written doc) is boiled down to the questions only the owner can answer and presented through |
-| `owner-gate-means-actionable-today` | A blocked_on USER: prefix means the owner can act on it today. A prerequisite mislabelled USER: renders as an owner gate and gets read back |
-| `pushback-and-self-criticism` | One doctrine for disagreement. Run the checks a self-critical reply names before sending it; never prescribe softer agreement; contradict a false load-bearing premise |
-| `shell` | Inline commands run zsh (never name a var `path`); trash not rm; no Glob from ~/; non-interactive flags |
-| `structural-claim-without-reading-code` | Before asserting how a subsystem works (authority, data flow, hot path), name the file:line that proves it, or read the code first |
-| `subagent-dispatch-prompt` | Every sub-agent dispatch prompt carries five clauses, six when it names something to read. They are a model pin, no nested seats, a scope close |
-| `testing` | Test every non-trivial change scaled to task size; clean-slate checklist; verify each change independently |
-| `todo-discipline` | Live todos live in the Task tool, the agent's checklist FOR THIS SESSION and what the TUI shows |
-| `ui-visual-verification` | A UI claim is verified only by a rendered image read as a person would: describe the whole frame before answering any prepared question |
-| `unprompted-infra-scope-creep` | Never add CI workflows, git hooks, cron jobs, or other automation infrastructure the user did not explicitly request in this task |

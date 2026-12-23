@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Writes rules/00-index.md, the menu of every behavioral rule that loads each session.
 
-The menu exists for the rules an agent cannot see. Always-on rules are already
-in context, so they get one short line. Scoped rules are not loaded, so each
-gets the situations that call for it and what it says, which is the only way an
-agent learns the rule exists. Everything is derived from each rule's
+The menu exists for the rules an agent cannot see. Scoped rules are not loaded,
+so each gets the situations that call for it and what it says, which is the only
+way an agent learns the rule exists. Always-on rules are already in context, so
+the menu only counts them. Codex loads no rules at all, so a second file,
+adapters/codex/rules-menu.md, also gives each always-on rule one line.
+Everything is derived from each rule's
 frontmatter (`brief`, `gist`, `triggers`, `paths`); fix the rule and re-run.
 Called by rules-index.sh, which stays the documented entry point.
 """
@@ -15,6 +17,7 @@ from pathlib import Path
 
 RULES = Path.home() / ".claude/rules"
 OUT = RULES / "00-index.md"
+CODEX_OUT = Path.home() / ".claude/adapters/codex/rules-menu.md"
 SKIP = {"README", "00-index"}
 ON_DEMAND = "zz-on-demand--never-autoloads"
 DANGLING = {"a", "an", "the", "of", "on", "in", "to", "as", "or", "and", "its", "by", "if", "is",
@@ -128,7 +131,7 @@ def main():
     now = datetime.now()
     lines = [
         "---",
-        "brief: Menu of every behavioral rule. Scoped rules get the situations that call for them and what they say; always-on rules get one line. DERIVED from each rule's frontmatter via scripts/rules-index.sh.",
+        "brief: Menu of every behavioral rule. Scoped rules get the situations that call for them and what they say; always-on rules are counted, since they load in full. DERIVED from each rule's frontmatter via scripts/rules-index.sh.",
         "triggers:",
         "  - topic:rules-index",
         '  - phrase:"which rule applies"',
@@ -157,14 +160,16 @@ def main():
         "|------|--------------------------------|--------------|",
         *scoped,
         "",
-        "## Always-on rules: already loaded in full",
+    ]
+    OUT.write_text("\n".join(lines))
+    CODEX_OUT.write_text("\n".join(lines + [
+        "## Always-on rules: Claude Code loads these in full, Codex reads them on demand",
         "",
         "| Rule | Gist |",
         "|------|------|",
         *always,
         "",
-    ]
-    OUT.write_text("\n".join(lines))
+    ]))
     rows = len(always) + len(scoped)
     print(f"rules index regenerated: {OUT} ({rows} rules, {len(scoped)} scoped, {OUT.stat().st_size} bytes)")
     return 0

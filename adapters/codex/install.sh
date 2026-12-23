@@ -10,7 +10,7 @@
 #               already there is backed up beside it first).
 #   3. rules    ~/.codex/rules/gcc.rules -> adapters/codex/rules/gcc.rules, then
 #               proven with `codex execpolicy check` (rm must come back forbidden).
-#   4. AGENTS   rules/00-index.md regenerated, then $CODEX_HOME/AGENTS.md rebuilt
+#   4. AGENTS   the rules menu regenerated, then $CODEX_HOME/AGENTS.md rebuilt
 #               from preamble.md + the index (scripts/export-agents-md.sh).
 #   5. verify   syntax checks, shell and patch canaries, turn-guard behavior
 #               tests, and an empty outbox drain.

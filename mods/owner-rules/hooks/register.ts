@@ -36,6 +36,9 @@ export function artifactDescription(text: string): { text: string; changed: stri
   return { text: out, changed }
 }
 
+export const HELPER_SKILLS =
+  'The skill list is left out for helpers. If your brief names a skill, call the Skill tool with that name.'
+
 /** The task reminder with finished tasks left out and counted in one line. */
 export function openTasksOnly(text: string): { text: string; dropped: number } {
   const lines = text.split('\n')
@@ -90,6 +93,14 @@ export const register: Register = on => {
     }
     await count($, 'style-reminder-dropped')
     return { text: null }
+  })
+
+  // A helper works from its brief, and the full skill list is about 20,000 tokens.
+  // The Skill tool stays, so a skill the brief names still loads.
+  on('prompt.attachment', { type: 'skill_listing' }, async ($, e, next) => {
+    if (!e.agentId) return next(e)
+    await count($, 'helper-skill-list-dropped')
+    return next({ ...e, text: HELPER_SKILLS })
   })
 }
 
