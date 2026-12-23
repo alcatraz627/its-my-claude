@@ -1,17 +1,26 @@
 #!/usr/bin/env python3
-"""Notice a boxed button with no colour of its own in the code an agent is about to write.
+"""Refuse a boxed button with no colour of its own in the code an agent is about to write, unless the button says why.
 
-Reads a tool call on stdin and prints one line naming each such button; prints nothing when there is none.
-Called by ui-brief-nudge.sh on every screen edit in a project that uses the Versable kit. The owner corrected
-this look in at least 17 sessions across nine repos (July to December 2026), with the rule written down.
+Reads a tool call on stdin and prints one line naming each such button. Exit 3 means refuse the edit; exit 0 with
+text is only a note, for a button whose icon or look was left to the default. Called by ui-brief-nudge.sh on every
+screen edit in a project that uses the Versable kit. The owner corrected this look in at least 17 sessions across
+nine repos (July to December 2026), with the rule written down and, later, a note on the edit.
 
-A button counts when it is kit `Button`, neutral (written or by default), and outline or solid. The cure the owner
-asks for is the quiet look, so the line says that first. A box may stay with an icon and a tooltip.
+`bare-button.py stop` is the same check at the end of a turn, run by stop-arbiter.py, for files written through the
+shell, which no edit hook sees. It sends the turn back once.
+
+A button counts when it is a kit `Button` or `MenuButton`, neutral (written or by default), and outline without both
+an icon and a tooltip, or solid at all. The way past is a reason of three words or more on the button itself:
+`bareReason="..."`, or `/* canon: ... */` inside the tag on a kit older than 0.8.8. It costs a sentence on purpose:
+"not to outright block altogether but to make a inconvenience for the agent to be lazy" (owner, 2026-12-23).
+Mute: touch ~/.claude/.no-ui-brief-nudge
 """
 import json
 import os
 import re
+import subprocess
 import sys
+from collections import Counter
 
 CODE = (".tsx", ".jsx")
 NOTHING = r"(?:undefined|null|false|\"\"|''|``)"
@@ -188,6 +197,9 @@ def missing(props, boxed_by_default, words=""):
     # A colour worked out elsewhere is taken as one; only a value that says neutral, or can be nothing, is not.
     if ("neutral" not in colour and not can_be_nothing(colour)) if colour else re.search("new|delete|save", preset):
         return None
+    # Solid is the main action's, so no icon or tooltip makes up for a neutral one.
+    if "solid" in props.get("variant", ""):
+        return ["solid"]
     icon = not can_be_nothing(props["Icon"]) if "Icon" in props else re.search("new|add|edit|delete|save|download|back|refresh|rerun|copy", preset)
     own, rich, why = props.get("tooltip"), props.get("tooltipProps"), props.get("disabledReason", "")
     tip = (
@@ -211,8 +223,8 @@ def pin(folder):
             d = {}
         asked = "workspace" if d.get("name") == KIT else {**d.get("devDependencies", {}), **d.get("dependencies", {})}.get(KIT)
         if asked:
-            v = re.search(r"(\d+)\.(\d+)\.\d+", asked)
-            return (int(v[1]), int(v[2])) if v else ()
+            v = re.search(r"(\d+)\.(\d+)\.(\d+)", asked)
+            return tuple(int(n) for n in v.groups()) if v else ()
         folder = os.path.dirname(folder)
     return None
 
@@ -252,44 +264,165 @@ def inside_tooltips(src):
     return spans + [(at, len(src)) for at in opened]
 
 
-def bare(src, spans, boxed_by_default=False):
-    """[(line, label, what is missing)] for the bare buttons the given parts of the file touch."""
+BUTTONS = ("Button", "MenuButton")
+SKIP = re.compile(r"\.(test|spec|stories)\.|/(node_modules|dist|build|\.next|vendor|coverage|tests|__tests__|fixtures|scratchpad)/|/\.claude/output/")
+
+
+def own_button(src):
+    """Whether this file's Button is its own or comes from anywhere but the kit."""
+    if re.search(r"\b(?:function|const|class)\s+Button\b", src):
+        return True
+    return any(re.search(r"\bButton\b(?!\s+as\b)", names) and not origin.startswith(KIT)
+               for names, origin in re.findall(r"\bimport\s+(?:type\s+)?([^;\"']*?)\s*\bfrom\s*[\"']([^\"']+)[\"']", src))
+
+
+def explained(tag):
+    """Whether the button carries its reason: three words or more, or one worked out elsewhere."""
+    m = re.search(r"\b(?:bareReason|data-canon-deviation)\s*=\s*(?:\{\s*)?([\"'`])(.*?)\1|/[/*]\s*canon:\s*()([^*\n]+)", tag, re.S)
+    return len((m[2] or m[4] or "").split()) >= 3 if m else bool(re.search(r"\bbareReason=\{\s*[A-Za-z_]", tag))
+
+
+def judge(src, spans, version, before=""):
+    """(buttons to refuse, buttons only to mention), each as (line, label, what is wrong), among those the given parts of the file touch.
+
+    A tag that stood word for word in `before` is not this edit's doing; a second copy of it is."""
     wrapped = inside_tooltips(src)
-    out = []
-    for props, words, start, end in tags(src, "Button"):
-        if not any(start < b and end > a for a, b in spans):
-            continue
-        if any(a <= start < b for a, b in wrapped):
-            props = {**props, "tooltip": "wrapped"}
-        lacks = missing(props, boxed_by_default, words)
-        if lacks:
-            label = props.get("content") or words or props.get("aria-label") or ""
-            out.append((src.count("\n", 0, start) + 1, re.sub(r"\s+", " ", label)[:40].strip("\"'{}` "), lacks))
-    return out
+    old = Counter(before[a:b] for name in BUTTONS for _, _, a, b in tags(before, name))
+    refuse, mention = [], []
+    for name in BUTTONS:
+        for props, words, start, end in tags(src, name):
+            tag = src[start:end]
+            if old[tag] > 0:
+                old[tag] -= 1
+                continue
+            if not any(start < b and end > a for a, b in spans) or explained(tag):
+                continue
+            if any(a <= start < b for a, b in wrapped):
+                props = {**props, "tooltip": "wrapped"}
+            lacks = missing(props, bool(version) and version < (0, 6), words)
+            into = refuse
+            if not lacks and "..." not in props and "presets" not in props:
+                # A kit that warns about these in the console says it here too, where an agent reads it.
+                asks_look = version == () or version >= (0, 8, 8)
+                lacks = [w for w, left in (("icon picked", "Icon" not in props), ("look picked", asks_look and "variant" not in props and "shade" not in props)) if left]
+                into = mention
+            if lacks:
+                label = props.get("content") or words or props.get("aria-label") or ""
+                into.append((src.count("\n", 0, start) + 1, re.sub(r"\s+", " ", label)[:40].strip("\"'{}` "), lacks))
+    return refuse, mention
 
 
-def main():
-    d = json.load(sys.stdin)
+def rows(found):
+    said = ['line %d%s %s' % (n, ' "%s"' % label if label else "", "is solid with no colour" if lacks == ["solid"] else "has no " + " and no ".join(lacks)) for n, label, lacks in found[:6]]
+    return "; ".join(said) + (" and %d more" % (len(found) - 6) if len(found) > 6 else "")
+
+
+def advice(version):
+    reason = 'bareReason="..."' if version == () or version >= (0, 8, 8) else "/* canon: ... */ inside the tag"
+    return ('Use variant="text" with an Icon, shade on the one that matters most in its group, and the color of what it does. Solid is only for the main action, '
+            'in color="primary" or the colour of what it does. A neutral outline stays only with both an icon and a tooltip that adds to the label. '
+            "If this one has to stay as it is, say why on the button in a few words: %s" % reason)
+
+
+def on_edit(d):
     tool = d.get("tool_input") or {}
     file = tool.get("file_path") or ""
-    if not file.endswith(CODE) or re.search(r"\.(test|spec|stories)\.", file):
-        return
+    if not file.endswith(CODE) or SKIP.search(file):
+        return 0
     version = pin(os.path.dirname(os.path.abspath(file)))
     if version is None:
-        return
+        return 0
     src, spans = after(tool, file)
-    found = bare(src, spans, bool(version) and version < (0, 6))
-    if not found:
+    refuse, mention = judge(src, spans, version, read(file))
+    if refuse:
+        own = own_button(src)
+        print("BARE NEUTRAL BUTTON%s, the owner's most repeated UI correction: %s. %s." % (", if this Button draws the kit's" if own else ", edit refused", rows(refuse), advice(version)))
+        return 0 if own else 3
+    if mention and not own_button(src):
+        print('BUTTON LEFT TO ITS DEFAULT: %s. Pick an Icon (or Icon={null} on a Cancel), and say shade, variant="text", or solid primary.' % rows(mention))
+    return 0
+
+
+def read(file):
+    try:
+        with open(file, errors="replace") as f:
+            return f.read()
+    except OSError:
+        return ""
+
+
+def git(root, *args):
+    r = subprocess.run(["git", "-C", root, *args], capture_output=True, text=True, errors="replace", timeout=10)
+    return r.stdout if r.returncode == 0 else ""
+
+
+def this_turn(transcript):
+    """(when the last turn ended, every absolute path the tool calls since then name).
+
+    A background job's report arrives as a user row in the middle of a turn, so the last finished turn is the mark."""
+    with open(transcript, "rb") as f:
+        f.seek(0, os.SEEK_END)
+        f.seek(max(0, f.tell() - 12_000_000))
+        lines = f.read().decode("utf-8", "replace").split("\n")
+    began, paths = "", set()
+    for line in reversed(lines):
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        content = (row.get("message") or {}).get("content") if isinstance(row.get("message"), dict) else None
+        began = row.get("timestamp") or began
+        if row.get("subtype") == "stop_hook_summary":
+            break
+        if row.get("type") == "assistant":
+            for b in content or []:
+                if isinstance(b, dict) and b.get("type") == "tool_use":
+                    paths.update(re.findall(r"/Users/[\w./@+-]+", json.dumps(b.get("input") or {})))
+    return began, paths
+
+
+def on_stop(d):
+    # Sent back once; a second stop goes through, so this never holds a turn for good.
+    if d.get("stop_hook_active") or os.path.exists(os.path.expanduser("~/.claude/.no-ui-brief-nudge")):
         return
-    rows = "; ".join('line %d%s has no %s' % (n, ' "%s"' % label if label else "", " and no ".join(lacks)) for n, label, lacks in found[:6])
-    more = " and %d more" % (len(found) - 6) if len(found) > 6 else ""
-    print("BARE NEUTRAL BUTTON, the owner's most repeated UI correction: %s%s. A box with no colour is the look they reject: use variant=\"text\" with an Icon, "
-          "shade on the one that matters most in its group, and the color of what it does. Only a box you can defend stays, with both an icon and a tooltip "
-          "that adds to the label. Fix it in this edit, not later." % (rows, more))
+    began, paths = this_turn(d["transcript_path"])
+    if not began:
+        return
+    import datetime
+    since = datetime.datetime.fromisoformat(began.replace("Z", "+00:00")).timestamp()
+    roots = set()
+    for path in {d.get("cwd") or ""} | paths:
+        while path and path != "/" and not os.path.exists(os.path.join(path, ".git")):
+            path = os.path.dirname(path)
+        if path and path != "/":
+            roots.add(path)
+    said, versions = [], []
+    for root in sorted(roots):
+        # Against the last commit from before the turn, so what the turn already committed still counts.
+        base = git(root, "rev-list", "-1", "--before=%d" % since, "HEAD").strip()
+        names = git(root, "diff", "--name-only", "-z", base or "HEAD", "--", "*.tsx", "*.jsx") + git(root, "ls-files", "-z", "-o", "--exclude-standard", "--", "*.tsx", "*.jsx")
+        for name in {n for n in names.split("\0") if n}:
+            file = os.path.join(root, name)
+            if SKIP.search(file) or not os.path.exists(file) or os.path.getmtime(file) < since:
+                continue
+            version = pin(os.path.dirname(file))
+            src = read(file)
+            if version is None or own_button(src):
+                continue
+            refuse, _ = judge(src, [(0, len(src))], version, git(root, "show", "%s:%s" % (base or "HEAD", name)))
+            if refuse:
+                said.append("%s %s" % (file, rows(refuse)))
+                versions.append(version)
+    if said:
+        print(json.dumps({"decision": "block", "reason": "[bare-button] Written this turn, the owner's most repeated UI correction:\n%s\n%s. Said once." % ("\n".join(said[:8]), advice(min(versions, key=lambda v: v or (9,))))}))
+        log = os.path.expanduser("~/.claude/scripts/hooks/warn-log.sh")
+        subprocess.run(["bash", log, "--hook", "bare-button-stop", "--action", "block", "--heeded", "unknown", "--detail", "%d files" % len(said)],
+                       capture_output=True, env=dict(os.environ, CLAUDE_SESSION_ID=d.get("session_id") or ""))
 
 
 if __name__ == "__main__":
     try:
-        main()
-    except (OSError, ValueError, IndexError, KeyError, RecursionError):
+        event = json.load(sys.stdin)
+        sys.exit(on_stop(event) if sys.argv[1:] == ["stop"] else on_edit(event))
+    except (OSError, ValueError, IndexError, KeyError, RecursionError, subprocess.SubprocessError):
         pass

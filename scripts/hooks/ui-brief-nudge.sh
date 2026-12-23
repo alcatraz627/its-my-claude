@@ -2,7 +2,7 @@
 # Hands an agent the UI brief the first time it edits a page, because the guidance only
 # worked when someone remembered to open it. The service hub's builder read none of it
 # until the owner had rejected the page (owner, 2026-11-01: "auto-fire best practices when
-# building ui tools for any kind"). A nudge and never a block.
+# building ui tools for any kind"). The brief is a nudge and never a block.
 #
 # Fires once per project for each agent, so a sub-agent building a page gets it too.
 #
@@ -10,9 +10,9 @@
 # (shared-piece.py), once per file and agent. The written rule for that kept being missed
 # (owner, week 52: "look for the existing shared piece"; confirming once is fine).
 #
-# And it names every boxed neutral button the edit writes (bare-button.py), each time, because a brief
-# read once at the start did not stop the owner's most repeated correction (owner, 2026-12-23: "every
-# agent keeps repeating these defects and never is able to catch it").
+# One thing it does refuse: a boxed neutral button (bare-button.py), until the button says why it stays.
+# Neither the brief nor a note stopped the owner's most repeated correction (owner, 2026-12-23: "every
+# agent keeps repeating these defects and never is able to catch it", then yes to refusing).
 # PreToolUse on Edit, Write and MultiEdit. Mute: touch ~/.claude/.no-ui-brief-nudge
 [ -f "$HOME/.claude/.no-ui-brief-nudge" ] && exit 0
 input=$(cat 2>/dev/null) || exit 0
@@ -40,6 +40,17 @@ key=$(printf '%s|%s|%s' "$sid" "$agent" "$root" | shasum | cut -c1-16)
 mkdir -p "$marks" 2>/dev/null
 say() { jq -cn --arg c "$1" '{hookSpecificOutput:{hookEventName:"PreToolUse", additionalContext:$c}}'; }
 
+# Asked first, on every edit that writes one: the second button is as wrong as the first, and a refused edit has not had the brief.
+bare=$(printf '%s' "$input" | python3 "$(dirname "$0")/bare-button.py" 2>/dev/null); refused=$?
+if [ -n "$bare" ]; then
+  action=nudge; [ "$refused" = 3 ] && action=block
+  bash "$HOME/.claude/scripts/hooks/warn-log.sh" --hook bare-button --action "$action" --heeded unknown --cwd "$root" --target "$file" >/dev/null 2>&1 || true
+  if [ "$refused" = 3 ]; then
+    jq -cn --arg c "$bare" '{hookSpecificOutput:{hookEventName:"PreToolUse", permissionDecision:"deny", permissionDecisionReason:$c}}'
+    exit 0
+  fi
+fi
+
 piece=$(printf '%s' "$input" | python3 "$(dirname "$0")/shared-piece.py" 2>/dev/null)
 if [ -n "$piece" ]; then
   once=$(printf '%s|%s|%s' "$sid" "$agent" "$file" | shasum | cut -c1-16)
@@ -48,12 +59,7 @@ if [ -n "$piece" ]; then
     bash "$HOME/.claude/scripts/hooks/warn-log.sh" --hook shared-piece --action nudge --heeded unknown --cwd "$root" --target "$file" >/dev/null 2>&1 || true
   fi
 fi
-# Said on every edit that writes one, never once per file: the second button is as wrong as the first.
-bare=$(printf '%s' "$input" | python3 "$(dirname "$0")/bare-button.py" 2>/dev/null)
-if [ -n "$bare" ]; then
-  piece="$bare${piece:+ $piece}"
-  bash "$HOME/.claude/scripts/hooks/warn-log.sh" --hook bare-button --action nudge --heeded unknown --cwd "$root" --target "$file" >/dev/null 2>&1 || true
-fi
+[ -n "$bare" ] && piece="$bare${piece:+ $piece}"
 if [ -f "$marks/$key" ]; then
   [ -n "$piece" ] && say "$piece"
   exit 0

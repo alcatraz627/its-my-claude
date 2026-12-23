@@ -29,8 +29,8 @@ total=$((total + 1))
 if printf '%s' "$out" | rg -q 'conventions/ui-brief.md'; then echo "PASS it names the brief"
 else echo "FAIL it names the brief"; fails=$((fails + 1)); fi
 total=$((total + 1))
-if printf '%s' "$out" | rg -q 'permissionDecision'; then echo "FAIL it must never block"; fails=$((fails + 1))
-else echo "PASS it never blocks"; fi
+if printf '%s' "$out" | rg -q 'permissionDecision'; then echo "FAIL the brief must never block"; fails=$((fails + 1))
+else echo "PASS the brief never blocks"; fi
 check "only once in a project" quiet "$(edit "$A" "$SYS/hub/page/hub.js" | "$HOOK")"
 check "a sub-agent in that project gets its own" speaks "$(edit "$A" "$SYS/hub/page/hub.css" agent-1 | "$HOOK")"
 check "and only once as well" quiet "$(edit "$A" "$SYS/hub/page/hub.css" agent-1 | "$HOOK")"
@@ -120,6 +120,45 @@ bare "an edit inside an old tag sees the whole tag" says new/there.tsx 'content=
 bare "an edit elsewhere in the file is not blamed for it" silent new/there.tsx 'const b = (' 'const a = ('
 bare "a project without the kit is left alone" silent none/a.tsx '<Button variant="outline">Save</Button>'
 bare "a test file is left alone" silent new/a.test.tsx '<Button variant="outline" content="Save" />'
+
+# What is refused, what is only said, and the reason that lets a button through.
+mkdir -p "$K/next"; printf '{"dependencies":{"@versable-git/ui":"^0.8.8"}}' > "$K/next/package.json"
+said() { piece "$1" "$2" "$3" "$(write "$F" "$K/$4" "$5" "${6:-}" | "$HOOK")"; }
+DENY='"permissionDecision":"deny"'
+said "a bare box is refused" says "$DENY" next/a.tsx '<Button variant="outline" content="Save" />'
+said "and told the reason prop" says 'bareReason=' next/a.tsx '<Button variant="outline" content="Save" />'
+said "an older kit is told the comment" says 'canon:' new/a.tsx '<Button variant="outline" content="Save" />'
+said "a neutral solid is refused with an icon and a tooltip too" says "$DENY" next/a.tsx '<Button variant="solid" color="neutral" Icon="Right" tooltip="Opens the job" content="Open" />'
+said "a menu button counts" says "$DENY" next/a.tsx '<MenuButton variant="outline" content="More" items={items} />'
+said "a reason in words lets it through" silent BUTTON next/a.tsx '<Button variant="solid" bareReason="Sits on a picture" Icon="Close" />'
+said "so does the comment" silent BUTTON new/a.tsx '<Button variant="outline" /* canon: matches the pager beside it */ content="Save" />'
+said "one word is not a reason" says "$DENY" next/a.tsx '<Button variant="outline" bareReason="needed" content="Save" />'
+said "an unpicked icon and look are only said" says 'has no icon picked and no look picked' next/a.tsx '<Button content="Save" />'
+said "and never refused" silent "$DENY" next/a.tsx '<Button content="Save" />'
+said "an older kit is asked for the icon only" silent 'look picked' new/a.tsx '<Button content="Save" />'
+said "the app's own Button is only said" silent "$DENY" next/own.tsx 'import { Button } from "@/components/button"; const a = <Button variant="outline" content="Save" />;'
+said "a second copy of an old bare button is new" says "$DENY" new/there.tsx '<Button variant="outline" Icon="Edit" content="Edit" /> <Button variant="outline" Icon="Edit" content="Edit" />' '<Button variant="outline" Icon="Edit" content="Edit" />'
+
+# Files written through the shell, at the end of the turn.
+BB="$(dirname "$HOOK")/bare-button.py"
+git -C "$K" add -A; git -C "$K" -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -qm base --date "2026-01-01T00:00:00Z"
+sleep 1.1; NOW=$(python3 -c 'import datetime;print(datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"))'); sleep 0.1
+T="$K/turn.jsonl"
+jq -cn --arg t "$NOW" '{type:"system", subtype:"stop_hook_summary", timestamp:$t}, {type:"user", timestamp:$t, message:{content:"go"}}' > "$T"
+stop() { jq -cn --arg t "$T" --arg c "$K" --argjson a "${1:-false}" '{session_id:"ui-brief-test-stop", transcript_path:$t, cwd:$c, stop_hook_active:$a}' | python3 "$BB" stop; }
+piece "a turn that wrote nothing ends" silent block "$(stop)"
+printf 'const b = <Button variant="outline" content="New" />;\n' >> "$K/new/there.tsx"
+piece "a bare button written through the shell sends the turn back" says '"decision": "block"' "$(stop)"
+piece "and names only the new one" silent '"Edit\"' "$(stop)"
+piece "only once" silent block "$(stop true)"
+jq -cn '{type:"user", timestamp:"2099-01-01T00:00:00Z", message:{content:"<task-notification>"}}' >> "$T"
+piece "a notice in the middle of the turn does not hide it" says '"decision": "block"' "$(stop)"
+sleep 1; git -C "$K" -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -qam later
+piece "a commit does not hide it" says '"decision": "block"' "$(stop)"
+printf 'const b = <Button variant="outline" bareReason="Matches the pager beside it" content="New" />;\n' > "$K/new/there.tsx"
+piece "a reason ends the turn" silent block "$(stop)"
+printf 'const b = <Button variant="outline" content="New" />;\n' > "$K/new/fresh.tsx"
+piece "a file git does not know yet is read" says 'fresh.tsx' "$(stop)"
 trash "$K" 2>/dev/null
 
 # Remove only the marks this run added.
