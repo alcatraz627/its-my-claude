@@ -14,6 +14,7 @@ import json
 import os
 import re
 import select
+import signal
 import subprocess
 import sys
 import time
@@ -32,6 +33,7 @@ GAP = 3              # a pause this long starts the count again
 ANSWER_IN = 300      # an unanswered turn goes to the next agent after this
 SNOOZE_MAX = 300
 SLOT_MAX = 1800
+RUN_MAX = 5400       # for one command under s4s run that touches nothing of the owner's
 LINGER = 600         # how long the watcher stays with nobody waiting
 STALE = 15           # a watcher that has not written for this long is taken for dead
 METER = "/Sound.appex/"     # the level meter of System Settings, Sound, which runs for as long as that page is open
@@ -132,7 +134,7 @@ def shut(owner, needs):
 def start(state, entry, t):
     state["queue"].remove(entry)
     state["offers"] = [o for o in state["offers"] if o["who"] != entry["who"]]
-    state["slots"].append({**{k: entry.get(k) for k in ("who", "pid", "sid", "why", "secs", "needs")}, "start": t, "end": t + entry["secs"]})
+    state["slots"].append({**{k: entry.get(k) for k in ("who", "pid", "sid", "why", "secs", "needs", "most")}, "start": t, "end": t + entry["secs"]})
 
 
 def end(state, slot, t, why, again=False):
@@ -189,7 +191,8 @@ def step(state, t, alive):
             start(state, entry, t)      # it is standing at the counter
         elif free:
             state["offers"].append({"who": entry["who"], "at": t})
-            notes.append((entry["who"], f"Your turn, {span(entry['secs'])} for {', '.join(entry['needs'])}. Within 5 minutes: s4s take, s4s snooze, s4s down or s4s release"))
+            if not entry.get("command"):     # a waiting s4s run takes it by itself
+                notes.append((entry["who"], f"Your turn, {span(entry['secs'])} for {', '.join(entry['needs'])}. Within 5 minutes: s4s take, s4s snooze, s4s down or s4s release"))
     return notes
 
 
@@ -222,21 +225,23 @@ def offered(state, me):
     return find(state, me)
 
 
-def ask(state, me, pid, secs, why, t, sid=None, needs=("screen",)):
+def ask(state, me, pid, secs, why, t, sid=None, needs=("screen",), command=False):
     if find(state, me, "slots"):
         raise Refused(f"You already have a turn until {clock(find(state, me, 'slots')['end'])}. Release it first.")
-    if not 0 < secs <= SLOT_MAX:
-        raise Refused(f"A turn is at most {span(SLOT_MAX)}. Split the work.")
     needs = spelled(needs)
+    most = RUN_MAX if command and not HANDS_OFF & set(needs) else SLOT_MAX
+    if not 0 < secs <= most:
+        longer = f" One command under s4s run may take {span(RUN_MAX)}." if most == SLOT_MAX and not HANDS_OFF & set(needs) else ""
+        raise Refused(f"A turn is at most {span(most)}.{longer} Split the work.")
     unknown = [n for n in needs if n not in NEEDS]
     if unknown or not set(needs) - {"whole"}:
         raise Refused(f"{', '.join(unknown) or 'whole alone'} is not a need. Known: {', '.join([*NEEDS, *SEVERAL])}")
     entry = find(state, me)
     if entry:
-        entry.update(secs=secs, why=why, pid=pid, sid=sid, needs=list(needs))
+        entry.update(secs=secs, why=why, pid=pid, sid=sid, needs=list(needs), most=most, command=command)
         state["offers"] = [o for o in state["offers"] if o["who"] != me]     # it may ask for more than it was offered
     else:
-        state["queue"].append({"who": me, "pid": pid, "sid": sid, "secs": secs, "why": why, "needs": list(needs), "at": t, "now": t + 5})
+        state["queue"].append({"who": me, "pid": pid, "sid": sid, "secs": secs, "why": why, "needs": list(needs), "most": most, "command": command, "at": t, "now": t + 5})
 
 
 def take(state, me, t):
@@ -248,8 +253,9 @@ def extend(state, me, secs, t):
     left, window = slot["end"] - t, max(60, slot["secs"] * 0.1)
     if left > window:
         raise Refused(f"Too early. The end time can change from {clock(slot['end'] - window)}, in the last tenth of the turn.")
-    if slot["end"] + secs - slot["start"] > SLOT_MAX:
-        raise Refused(f"A turn is at most {span(SLOT_MAX)} in all. Release it and ask again.")
+    most = slot.get("most") or SLOT_MAX
+    if slot["end"] + secs - slot["start"] > most:
+        raise Refused(f"A turn is at most {span(most)} in all. Release it and ask again.")
     slot["end"] += secs
 
 
@@ -402,6 +408,28 @@ def letgo(left_by, only=None):
             f.write(json.dumps({"at": time.strftime("%F %T"), "keys_left_down": keys.split(), "by": left_by, **({"still_down": still[0].split()[1:]} if still else {})}) + "\n")
 
 
+def pointer(*place):
+    """Where the pointer is, or put it there. macOS does not count this as input."""
+    try:
+        return subprocess.run([*listener_command(), "pointer", *place], capture_output=True, text=True, timeout=4).stdout.split()
+    except (OSError, subprocess.SubprocessError):
+        return []
+
+
+def arrive(state, left_by):
+    """A turn on the screen starts: no keys held down, and the pointer's place remembered."""
+    letgo(left_by)
+    state["pointer"] = pointer()
+
+
+def leave(state, who):
+    """A turn on the screen ends with the owner away: no keys held down, and the pointer back where it was."""
+    letgo(who)
+    place = state.pop("pointer", None)
+    if place:
+        pointer(*place)
+
+
 def on_screen(state):
     """The turns that may press keys, each by its holder and start."""
     return {(x["who"], x["start"]) for x in state["slots"] if "screen" in x["needs"]}
@@ -467,10 +495,14 @@ def watch():
                 notes = step(state, t, alive)
                 gone, new = had - on_screen(state), on_screen(state) - had
                 # Before anyone hears about the change. With the owner back, only what a program holds: the rest is their own hand.
-                if (gone or new) and not owner["here"]:
-                    letgo(next(iter(gone))[0] if gone else last_out(state))
-                elif gone and pressed:
-                    letgo(next(iter(gone))[0], pressed)
+                if gone and not owner["here"]:
+                    leave(state, next(iter(gone))[0])
+                elif gone:
+                    state.pop("pointer", None)     # it is under the owner's hand now
+                    if pressed:
+                        letgo(next(iter(gone))[0], pressed)
+                if new:
+                    arrive(state, last_out(state))
                 keep = None if not state["slots"] else "-di" if any(OPEN_SCREEN & set(x["needs"]) for x in state["slots"]) else "-i"
                 if state["slots"] or state["queue"]:
                     wanted = t
@@ -539,6 +571,70 @@ def whoami(name):
     raise Refused("Who is asking? Add --as NAME, your name on claude-ipc.")
 
 
+def until_mine(me):
+    """Stay in the queue until this agent has its turn."""
+    while True:
+        rouse()
+        with held() as state:
+            if find(state, me, "slots"):
+                return
+            if not find(state, me):
+                raise Refused("You are not in the queue.")
+            if find(state, me, "offers"):
+                take(state, me, time.time())
+                if "screen" in find(state, me, "slots")["needs"]:
+                    arrive(state, last_out(state))
+                return
+        time.sleep(1)
+
+
+def lost(me):
+    """Why a command may not go on under this agent's turn, or None. A turn about to end is made longer while it may be."""
+    t = time.time()
+    with held() as state:
+        slot = find(state, me, "slots")
+        if not slot:
+            return state["ended"].get(me, {}).get("why") or "The turn ended"
+        if not beating(state, t):
+            return "s4s stopped watching for the owner" if set(slot["needs"]) & HANDS_OFF else None
+        room = slot["start"] + (slot.get("most") or SLOT_MAX) - slot["end"]
+        if room >= 1 and slot["end"] - t <= 30:
+            extend(state, me, min(300, room), t)
+    return None
+
+
+def carry(me, command):
+    """Run a command under this agent's turn and give back its exit code: 124 when the turn ended first and it was stopped."""
+    try:
+        child = subprocess.Popen(command, start_new_session=True)
+    except OSError as e:
+        raise Refused(f"{command[0]} could not be started: {e.strerror}.") from None
+
+    def stop(sig=signal.SIGTERM):
+        # Everything it started goes with it, or a build would go on after its turn.
+        with contextlib.suppress(ProcessLookupError, PermissionError):
+            os.killpg(child.pid, sig)
+
+    def told_to_stop(*_):
+        raise KeyboardInterrupt
+    signal.signal(signal.SIGTERM, told_to_stop)
+    try:
+        while True:
+            with contextlib.suppress(subprocess.TimeoutExpired):
+                return child.wait(timeout=2)
+            why = lost(me)
+            if why:
+                stop()
+                with contextlib.suppress(subprocess.TimeoutExpired):
+                    child.wait(timeout=10)
+                stop(signal.SIGKILL)
+                print(f"s4s: stopped, {why[0].lower() + why[1:].rstrip('.')}", file=sys.stderr)
+                return 124
+    except KeyboardInterrupt:
+        stop()
+        return 130
+
+
 def seconds(word):
     m = re.fullmatch(r"(\d+)(s|m)?", word)
     if not m:
@@ -563,6 +659,32 @@ def show(state, t):
         print("Holding  nobody")
     for e in state["queue"]:
         print(f"Waiting  {e['who']}, {span(e['secs'])}: {e['why']} [{', '.join(e['needs'])}] ({waits(state, e, t)})")
+
+
+def loaders(listing, peers, cores):
+    """How much of the processor is in use, in percent, and who by: agents by name, anything else by its program."""
+    rows = {int(m[1]): (int(m[2]), float(m[3]), os.path.basename(m[4])) for m in re.finditer(r"^\s*(\d+)\s+(\d+)\s+([\d.]+)\s+(.+)$", listing, re.M)}
+    names = {p["pid"]: p["alias"] for p in peers if p.get("pid")}
+    by = {}
+    for pid, (_, cpu, program) in rows.items():
+        at, seen = pid, set()
+        while at in rows and at not in names and at not in seen:
+            seen.add(at)
+            at = rows[at][0]
+        who = names.get(at, program)
+        by[who] = by.get(who, 0) + cpu / cores
+    return sum(by.values()), sorted(((round(share), who) for who, share in by.items() if share >= 5), reverse=True)[:3]
+
+
+def load_line():
+    """Who makes the Mac busy, or nothing while at least half of it is free."""
+    try:
+        listing = subprocess.run(["ps", "-Ao", "pid,ppid,pcpu,comm"], capture_output=True, text=True, timeout=5).stdout
+        peers = json.loads(subprocess.run(["claude-ipc", "peers"], capture_output=True, text=True, timeout=5).stdout).get("peers", [])
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+    total, who = loaders(listing, peers, os.cpu_count() or 1)
+    return f"Load     {round(total)}%: " + ", ".join(f"{name} {share}%" for share, name in who) if total >= 50 else None
 
 
 def waits(state, entry, t):
@@ -592,6 +714,7 @@ EXAMPLES
 VERBS
   status            who holds it, who waits, owner here or away (the default)
   ask               --for TIME --why TEXT [--needs LIST]; at most 30m
+  run               --for TIME --why TEXT [--needs LIST] -- COMMAND: wait, run it, release
   wait              block until it is your turn, then take it
   take              accept your turn
   holds             exit 0 while you hold it, 1 with the reason when you do not
@@ -629,6 +752,8 @@ A whole turn
   s4s release
 
 Beside other work
+  s4s run --for 8m --needs heavy --why "full test run" -- bun test
+                                              waits its turn; longer while it may be; exit code is the command's
   s4s ask --for 8m --needs heavy --why "full test run"
   s4s ask --for 20m --needs emulator,heavy --why "csync on Android"
   s4s ask --for 3m --needs mic --why "record a test phrase"
@@ -643,6 +768,7 @@ Not a good time
 
 def main(argv):
     options, words = {}, []
+    argv, command = (argv[:argv.index("--")], argv[argv.index("--") + 1:]) if "--" in argv else (argv, [])
     args = iter(argv)
     for a in args:
         if a in ("--for", "--why", "--as", "--needs"):
@@ -666,7 +792,13 @@ def main(argv):
             os.execv(sys.executable, [sys.executable, os.path.realpath(__file__), "--__watch"])
     elif verb == "status":
         state = load()
-        print(json.dumps(state)) if options.get("json") else show(state, t)
+        if options.get("json"):
+            print(json.dumps(state))
+        else:
+            show(state, t)
+            busy = load_line()
+            if busy:
+                print(busy)
     elif verb == "stop":
         with held() as state:
             told = [e["who"] for e in state["queue"] + state["slots"]]
@@ -702,6 +834,35 @@ def main(argv):
             print(f"Camera on. It sees {'you' if saw == 'face' else 'nobody'} now")
         else:
             print("Camera on" if os.path.exists(CAMERA) else "Camera off")
+    elif verb == "run":
+        if not options.get("for") or not options.get("why") or not command:
+            usage('run needs all three: s4s run --for 8m --why "full test run" --needs heavy -- make test')
+        me, _ = whoami(options.get("as"))
+        already = find(load(), me, "slots")
+        needs = [n for n in options.get("needs", "screen").replace(" ", "").split(",") if n]
+        if already and set(spelled(needs)) - set(already["needs"]):
+            raise Refused(f"Your turn is for {', '.join(already['needs'])} only. Release it first.")
+        if not already:
+            rouse()
+            with held() as state:
+                # The turn belongs to this process, so it is given back even when this is killed outright.
+                ask(state, me, os.getpid(), seconds(options["for"]), options["why"], t, session(), needs, command=True)
+            try:
+                until_mine(me)
+            except KeyboardInterrupt:
+                with held() as state:
+                    release(state, me, time.time())
+                sys.exit(130)
+        try:
+            code = carry(me, command)
+        finally:
+            if not already:
+                with contextlib.suppress(Refused), held() as state:
+                    slot = find(state, me, "slots")
+                    release(state, me, time.time())
+                    if slot and "screen" in slot["needs"] and not (state["owner"] or {}).get("here"):
+                        leave(state, me)
+        sys.exit(code if code >= 0 else 128 - code)
     elif verb in ("ask", "wait", "take", "extend", "snooze", "down", "release"):
         me, pid = whoami(options.get("as"))
         if verb == "ask":
@@ -715,19 +876,7 @@ def main(argv):
                 time.sleep(0.2)
             answer(load(), me)
         elif verb == "wait":
-            while True:
-                rouse()
-                with held() as state:
-                    if find(state, me, "slots"):
-                        break
-                    if not find(state, me):
-                        raise Refused("You are not in the queue.")
-                    if find(state, me, "offers"):
-                        take(state, me, time.time())
-                        if "screen" in find(state, me, "slots")["needs"]:
-                            letgo(last_out(state))
-                        break
-                time.sleep(1)
+            until_mine(me)
             answer(load(), me)
         else:
             with held() as state:
@@ -736,7 +885,7 @@ def main(argv):
                         raise Refused("s4s is not watching for the owner right now. Ask again.")
                     take(state, me, t)
                     if "screen" in find(state, me, "slots")["needs"]:
-                        letgo(last_out(state))
+                        arrive(state, last_out(state))
                 elif verb == "extend":
                     extend(state, me, seconds(rest[0]) if rest else usage("extend needs a time: s4s extend 3m"), t)
                 elif verb == "snooze":
@@ -747,7 +896,7 @@ def main(argv):
                     slot = find(state, me, "slots")
                     release(state, me, t)
                     if slot and "screen" in slot["needs"] and not (state["owner"] or {}).get("here"):
-                        letgo(me)
+                        leave(state, me)
             answer(state, me)
     else:
         usage(f"unknown verb: {verb}")

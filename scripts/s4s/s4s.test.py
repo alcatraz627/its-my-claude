@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "zrecover"))
@@ -204,10 +205,27 @@ meter.kill()
 expect("a call that keeps the screen on is named, and the keep-awake tools are not", s.watching(AWAKE) is None
        and s.watching(AWAKE + AWAKE.replace("Switchboard", "zoom.us")) == "zoom.us keeps the screen on")
 
+PS = """  PID  PPID  %CPU COMM
+    1     0   0.0 /sbin/launchd
+   50     1   2.0 /opt/homebrew/bin/claude
+   51    50 300.0 /opt/homebrew/bin/bun
+   52    51 100.0 /usr/bin/python3
+   60     1 200.0 /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
+   70     1   3.0 /usr/sbin/mds
+"""
+total, by = s.loaders(PS, [{"alias": "vb", "pid": 50}, {"alias": "gone", "pid": None}], 10)
+expect("the load is put down to the agent whose programs make it, and to the program when it is nobody's", round(total) == 60 and by == [(40, "vb"), (20, "Google Chrome")])
+state = desk()
+s.ask(state, "lm", 1, 3600, "x", T, needs=["heavy"], command=True)
+expect("one command may have the load for longer than a turn, and the screen may not", "One command" in refused(lambda: s.ask(desk(), "lm", 1, 3600, "x", T, needs=["heavy"]))
+       and "at most 30m" in refused(lambda: s.ask(desk(), "lm", 1, 3600, "x", T, needs=["heavy", "screen"], command=True)))
+run(state, T)
+expect("and it can be made longer up to its own limit", not refused(lambda: s.extend(state, "lm", 1800, T + 3590)) and refused(lambda: s.extend(state, "lm", 60, T + 5390)))
+
 # One whole turn through the command itself.
 tmp = tempfile.mkdtemp()
 with open(os.path.join(tmp, "eyes"), "w") as f:
-    f.write("#!/bin/bash\n[ \"$1\" = look ] && { [ -f %s/face ] && echo face || echo nobody; exit; }\n[ \"$1\" = letgo ] && { echo \"$@\" >> %s/letgo; [ -f %s/down ] && cat %s/down; exit; }\necho open\nwhile sleep 0.3; do [ -f %s/pressed ] && { echo keys cmd; rm %s/pressed; }; [ -f %s/typing ] && echo act; done\n" % ((tmp,) * 7))
+    f.write("#!/bin/bash\n[ \"$1\" = look ] && { [ -f %s/face ] && echo face || echo nobody; exit; }\n[ \"$1\" = pointer ] && { echo \"$@\" >> %s/pointer; echo 100.0 200.0; exit; }\n[ \"$1\" = letgo ] && { echo \"$@\" >> %s/letgo; [ -f %s/down ] && cat %s/down; exit; }\necho open\nwhile sleep 0.3; do [ \"${S4S_STATE##*/}\" = state ] || continue; [ -f %s/pressed ] && { echo keys cmd; rm %s/pressed; }; [ -f %s/typing ] && echo act; done\n" % ((tmp,) * 8))
 with open(os.path.join(tmp, "claude-ipc"), "w") as f:
     f.write('#!/bin/bash\n[ "$1" = peers ] && echo \'{"peers": [{"alias": "one", "sessionId": "s1", "pid": %d}, {"alias": "two", "sessionId": "s2", "pid": %d}]}\' || echo "$@" >> %s/told\n' % (os.getpid(), os.getpid(), tmp))
 with open(os.path.join(tmp, "ioreg"), "w") as f:
@@ -218,17 +236,75 @@ for name in ("eyes", "claude-ipc", "ioreg", "pmset"):
     os.chmod(os.path.join(tmp, name), 0o755)
 
 
-shutil.copy(os.path.join(HERE, "s4s"), tmp)
+for desk_name in ("s4s", "s4s-run", "s4s-camera"):
+    shutil.copy(os.path.join(HERE, "s4s"), os.path.join(tmp, desk_name))
 
 
 def cli(who, *words, state="state"):
     env = {**os.environ, "S4S_STATE": os.path.join(tmp, state), "S4S_EYES": os.path.join(tmp, "eyes"),
            "PATH": tmp + ":" + os.environ["PATH"], "CLAUDE_CODE_SESSION_ID": {"one": "s1", "two": "s2"}[who]}
-    p = subprocess.run([sys.executable, os.path.join(tmp, "s4s"), *words], capture_output=True, text=True, env=env, timeout=30)
+    p = subprocess.run([sys.executable, os.path.join(tmp, "s4s" if state == "state" else "s4s-" + state), *words], capture_output=True, text=True, env=env, timeout=30)
     return p.returncode, p.stdout + p.stderr
 
 
+pool = ThreadPoolExecutor(2)      # the desks do not share anything, so they are checked side by side
+
+
+def under_a_turn():
+    """A command run under a turn, on a desk of its own."""
+    file = lambda name: os.path.join(tmp, name)  # noqa: E731
+    at = lambda *words: cli(*words, state="run")  # noqa: E731
+    code, out = at("one", "run", "--for", "5m", "--needs", "heavy", "--why", "x", "--", "bash", "-c", "echo ran; exit 3")
+    expect("run gives back the command's words and exit code, and the turn", code == 3 and "ran" in out and at("one", "holds")[0] == 1)
+    code, out = at("one", "run", "--for", "4s", "--needs", "heavy", "--why", "x", "--", "sleep", "7")
+    expect("a command that runs over keeps its turn while that may be made longer", code == 0 and "stopped" not in out)
+    at("two", "ask", "--for", "5m", "--needs", "heavy", "--why", "x")
+    env = {**os.environ, "S4S_STATE": file("run"), "S4S_EYES": file("eyes"), "PATH": tmp + ":" + os.environ["PATH"], "CLAUDE_CODE_SESSION_ID": "s1"}
+    go = lambda *words: subprocess.Popen([sys.executable, file("s4s-run"), "run", "--for", "5m", "--why", "x", *words], env=env, stderr=subprocess.PIPE, text=True)  # noqa: E731
+    p = go("--needs", "heavy", "--", "touch", file("began"))
+    time.sleep(3)
+    early = os.path.exists(file("began"))
+    at("two", "release")
+    p.wait(timeout=20)
+    expect("run starts nothing before its turn", not early and os.path.exists(file("began")) and p.returncode == 0)
+    state = desk("one")
+    s.ask(state, "two", 2, 60, "x", T - 60, needs=["heavy"], command=True)
+    expect("a waiting run takes its turn itself, so only the one that asked is told", who(run(state, T)) == ["one"] and len(state["offers"]) == 2)
+    p = go("--needs", "heavy", "--", "bash", "-c", f"sleep 60 & echo $! > {file('inner')}; wait")
+    time.sleep(3)
+    at("one", "stop")
+    p.wait(timeout=20)
+    inner = int(open(file("inner")).read())
+    expect("a turn that ends stops the command and what it started, and says why", p.returncode == 124 and "owner stopped it" in p.stderr.read()
+           and subprocess.run(["ps", "-p", str(inner)], capture_output=True).returncode == 1)
+    p = go("--needs", "heavy", "--", "sleep", "15")
+    time.sleep(2)
+    p.kill()
+    p.wait()     # or it stays listed as a process, and so as alive
+    time.sleep(3)
+    code, out = at("two", "ask", "--for", "5m", "--needs", "heavy", "--why", "x")
+    expect("a run that is killed outright does not keep the turn", "Yours until" in out)
+    code, out = at("two", "run", "--for", "5m", "--needs", "heavy", "--why", "x", "--", "true")
+    expect("run inside a turn you hold uses it, and leaves it yours", code == 0 and at("two", "holds")[0] == 0)
+    expect("but not for more than the turn covers", at("two", "run", "--for", "5m", "--needs", "mic", "--why", "x", "--", "true")[0] == 1)
+    at("two", "release")
+    expect("a command that is not there says so, and gives the turn back", "could not be started" in at("one", "run", "--for", "5m", "--needs", "heavy", "--why", "x", "--", "/no/such")[1] and at("one", "holds")[0] == 1)
+
+
+def with_the_camera():
+    at = lambda *words: cli(*words, state="camera")  # noqa: E731
+    # Another desk, with the camera on: idle for long enough, but somebody is sitting there reading.
+    os.makedirs(os.path.join(tmp, "camera"))
+    for path in ("camera/camera-on", "face"):
+        open(os.path.join(tmp, path), "w").close()
+    code, out = at("one", "ask", "--for", "5m", "--why", "x")
+    expect("a face in front of the camera holds back a turn that was about to start", code == 0 and "Queued: when the owner is away" in out)
+    code, out = at("two", "ask", "--for", "5m", "--needs", "heavy", "--why", "x")
+    expect("but not one that leaves the desk alone", code == 0 and "Yours until" in out)
+
+
 try:
+    beside = [pool.submit(under_a_turn), pool.submit(with_the_camera)]
     code, out = cli("one", "ask", "--for", "10m", "--why", "first")
     expect("with the owner away the first to ask has it at once", code == 0 and "Yours until" in out)
     code, out = cli("two", "ask", "--for", "10m", "--why", "second")
@@ -239,12 +315,15 @@ try:
     expect("the other may not", cli("two", "holds")[0] == 1)
     letgo = lambda: open(os.path.join(tmp, "letgo")).read().splitlines() if os.path.exists(os.path.join(tmp, "letgo")) else []  # noqa: E731
     expect("starting a turn on the screen lets go of keys left down", letgo() == ["letgo"])
+    moves = lambda: open(os.path.join(tmp, "pointer")).read().splitlines()  # noqa: E731
+    expect("and remembers where the pointer is", moves() == ["pointer"])
     with open(os.path.join(tmp, "down"), "w") as f:
         f.write("cmd\n")
     cli("one", "release")
     with open(os.path.join(tmp, "state", "log.jsonl")) as f:
         left = [x for x in map(json.loads, f) if "keys_left_down" in x]
     expect("giving it back does too, and the log says whose they were", letgo() == ["letgo"] * 2 and [(x["keys_left_down"], x["by"]) for x in left] == [(["cmd"], "one")])
+    expect("and the pointer goes back where it was", moves() == ["pointer", "pointer 100.0 200.0"])
     os.remove(os.path.join(tmp, "down"))
     code, out = cli("two", "wait")
     expect("and the next one starts with none held", letgo() == ["letgo"] * 3)
@@ -257,6 +336,7 @@ try:
     code, out = cli("two", "holds")
     expect("the owner typing for a few seconds takes it away", code == 1 and "owner is back" in out)
     expect("with the owner back only the key a program holds is let go", letgo()[3:] == ["letgo cmd"])
+    expect("and the pointer is left under their hand", moves()[2:] == ["pointer"])
     with open(os.path.join(tmp, "told")) as f:
         expect("and the holder is sent a message saying so", "--to two" in f.read())
     os.remove(os.path.join(tmp, "typing"))
@@ -272,16 +352,10 @@ try:
     os.utime(os.path.join(tmp, "s4s"), (1, 1))
     time.sleep(4)
     expect("a new version takes over by itself once nobody holds a turn", before and children() and children() != before)
-    # Another desk, with the camera on: idle for long enough, but somebody is sitting there reading.
-    os.makedirs(os.path.join(tmp, "camera"))
-    for path in ("camera/camera-on", "face"):
-        open(os.path.join(tmp, path), "w").close()
-    code, out = cli("one", "ask", "--for", "5m", "--why", "x", state="camera")
-    expect("a face in front of the camera holds back a turn that was about to start", code == 0 and "Queued: when the owner is away" in out)
-    code, out = cli("two", "ask", "--for", "5m", "--needs", "heavy", "--why", "x", state="camera")
-    expect("but not one that leaves the desk alone", code == 0 and "Yours until" in out)
+    for one_desk in beside:
+        one_desk.result()
 finally:
-    for state in ("state", "camera"):
+    for state in ("state", "run", "camera"):
         with open(os.path.join(tmp, state, "state.json")) as f:
             os.kill(json.load(f)["watch"]["pid"], 15)
 finish()

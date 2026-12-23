@@ -43,6 +43,17 @@ if CommandLine.arguments.dropFirst().first == "letgo" {
     exit(left.isEmpty ? 0 : 1)
 }
 
+// ── the pointer ──
+
+// `pointer` says where it is, `pointer X Y` puts it there. Moving it this way makes no input, so nobody is taken for back.
+if CommandLine.arguments.dropFirst().first == "pointer" {
+    let to = CommandLine.arguments.dropFirst(2).compactMap(Double.init)
+    if to.count == 2 { CGWarpMouseCursorPosition(CGPoint(x: to[0], y: to[1])) }
+    let at = CGEvent(source: nil)?.location ?? .zero
+    print("\(at.x) \(at.y)")
+    exit(0)
+}
+
 // ── one look ──
 
 final class Look: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {

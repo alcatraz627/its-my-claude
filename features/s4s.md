@@ -11,7 +11,7 @@ related:
   - GLOSSARY.md
 tier: 2
 category: features
-updated: 2026-12-22
+updated: 2026-12-23
 stale_after_days: 90
 ---
 
@@ -23,7 +23,7 @@ A turn names what it needs and when it ends. Turns that clash never run together
 s4s ask --for 10m --why "menu hover test"   # yours at once, or your place in the queue
 s4s wait                                    # queued: run it in the background; it ends when the turn is yours
 s4s ask --for 3m --needs mic --why "record a test phrase"      # only what you need, not the screen
-s4s ask --for 8m --needs heavy --why "full test run"
+s4s run --for 8m --needs heavy --why "full test run" -- bun test      # one command: waits, runs it, gives the turn back
 s4s holds                                   # before EVERY click, key or focus change; exit 1 = stop
 s4s release                                 # done early
 ```
@@ -51,6 +51,16 @@ A turn does not give macOS's own permission for the microphone or camera. If a q
 
 An agent that could run but for somebody else keeps its place against those behind it.
 
+## One command
+
+`s4s run --for TIME --why TEXT [--needs LIST] -- COMMAND` is the way for any build, suite or model run, since the turn ends when the command does.
+
+- Its exit code is the command's. 124 means the turn ended first, and the command and everything it started were stopped.
+- A command that runs over keeps its turn, 5 minutes at a time, up to the limit: 30 minutes, or 90 when it needs nothing of the owner's (`heavy`, `emulator`).
+- `--for` is what the others are told, so keep it honest.
+- Inside a turn you already hold it uses that turn and leaves it yours.
+- Killed with `kill -9`, it gives the turn back but cannot stop the command.
+
 ## What a turn allows
 
 A turn won while the owner is away is their go, a blanket one (owner, 2026-12-22). Do not ask again for each continuation, and do not use the confirm in `features/desktop-automation.md`.
@@ -76,11 +86,21 @@ An agent's own clicks are told from the owner's by the program number macOS puts
 - The owner coming back, a locked screen, your end time or your own process ending closes the turn. For the first two you are first in the queue for the time that was left. The owner coming back ends only turns that need them away.
 - Let go of every modifier key you press. When the screen changes hands `s4s` releases any still down (⌘ ⇧ ⌥ ⌃ fn) and logs who left them as `keys_left_down`. With the owner back it releases only what a program holds.
 - When `holds` says no, touch nothing more. With `whole` you have 2 minutes to finish the step without the screen while the others wait; then `s4s release`.
-- Leave it as you found it: the front app, the clipboard and the volume. s4s does not do this for you.
+- The pointer goes back to where it was before your turn, unless the owner is back. The front app, the clipboard and the volume are yours to put back.
+
+## Driving the screen without surprises
+
+From the first night, each seen for real:
+
+- Before typing, check which text box has the cursor, not only which app is in front.
+- macOS can put Finder in front for a moment by itself. Check the front app before each key.
+- A shortcut is ⌘ down, the key, ⌘ up. A key sent with only a flag leaves ⌘ held.
+- `cliclick` drops the mouse-up when it is its last action: add `w:200`.
+- Read another app through accessibility. `osascript` puts up a permission question only the owner can answer.
 
 ## For the owner
 
-`s4s` shows who has the screen. `s4s stop` ends the turn and empties the queue. Typing for a few seconds does it too. Every change of hands is in `~/.claude/state/s4s/log.jsonl`
+`s4s` shows who has the screen, what keeps you counted as here, and who loads the Mac once more than half of it is in use. `s4s stop` ends the turn and empties the queue. Typing for a few seconds does it too. Every change of hands is in `~/.claude/state/s4s/log.jsonl`
 
 ## How it runs
 
@@ -91,6 +111,6 @@ Tests: `python3 ~/.claude/scripts/s4s/s4s.test.py`
 ## Not built
 
 - Nothing stops an agent that never asks. A check on the tools that click and type would.
-- `heavy` is a promise between agents. Nothing measures the load.
+- `heavy` is a promise between agents. `status` shows who breaks it; nothing stops them.
 - Whether the owner's phone is near is not read.
 - The screen is never unlocked by an agent, on purpose.
