@@ -11,7 +11,7 @@
 - [PR title: start from pr-title.py](feedback_pr-title-start-from-tool.md): run the tool before gh pr create and edit its title; never hand-roll first; tags are free (owner 2026-12-03)
 
 ## Feedback: UI
-- [Design system before look work](feedback_design-system-before-look-work.md): Frontdesk and Switchboard looks are stopped until a basic design system is planned with the owner; feature fixes are fine (owner 2026-12-16)
+- [Design system before look work](feedback_design-system-before-look-work.md): the stop ended 2026-12-23; a look change names the row of conventions/shared-keys.md it follows, or it waits for the owner
 - [Kit releases bump the last number only](feedback_kit-patch-bumps-only.md): versable-builder kit goes 0.8.0 to 0.8.1; the middle number only on the owner's word (owner 2026-12-07) <!-- for: ~/Code/Versable, ~/Code/_wt -->
 - [Internal tools get real UI](feedback_internal-tools-get-real-ui.md): small tools get a full design pass; the page check is not enough; start from conventions/ui-brief.md
 - [Home is the one index](feedback_home-is-the-one-index.md): every device's pages list on <device>:5000 via app files; never build another hub page (owner 2026-12-11)

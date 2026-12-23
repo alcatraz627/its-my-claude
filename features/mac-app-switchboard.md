@@ -54,7 +54,7 @@ Each can link to another. None absorbs another's job.
 | What | Where |
 |---|---|
 | Repo | `~/Code/Claude/switchboard-mac` (GitHub `alcatraz627/switchboard-mac`) |
-| Design kit | `Sources/DesignKit.swift`, `Sources/Palette.swift`, rules in `docs/dev/design-kit.md` |
+| Design system | `docs/design-system.md`; sizes and spacing in `Sources/PolicyPanel.swift`, colours in `Sources/Look.swift`. `docs/dev/design-kit.md` covers the old menu only |
 | Packaging | `scripts/build.sh` |
 | Policy | The agent-policy menu is enforced by hooks; see `features/agent-policy.md` |
 
@@ -80,4 +80,4 @@ scripts/build.sh              # build and launch from build/ without installing
 
 ## Read first
 
-`docs/architecture.md`, `docs/dev/design-kit.md`
+`docs/architecture.md`, `docs/design-system.md`

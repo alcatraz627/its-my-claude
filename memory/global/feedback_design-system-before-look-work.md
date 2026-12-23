@@ -1,9 +1,11 @@
 ---
 name: design-system-before-look-work
-description: no look or restyle work on Frontdesk or Switchboard until a basic design system is planned with the owner; feature fixes are fine as they come (owner 2026-12-16)
+description: the stop on look work ended 2026-12-23; a look change on Frontdesk or Switchboard names the row of the shared page it follows, or it waits for the owner
 metadata:
   type: feedback
 ---
+
+**Ended 2026-12-23** (owner, decision page deep-work-23dec, D10: yes, with one rule in its place). A look change names the row of `~/.claude/conventions/shared-keys.md`, "What it means, and what it is called", that it follows. Otherwise it waits for the owner. The soft tint for chosen options waits for their eye on pictures (D9). What follows is the stop as it stood from 2026-12-16.
 
 Frontdesk and Switchboard look work is stopped and deferred. Do not restyle, polish or propose new looks for either one by one. The next look work starts with a short plan made with the owner, then one basic design system for both. Feature fixes on Frontdesk carry on as they come in.
 
