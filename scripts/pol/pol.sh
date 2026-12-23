@@ -466,8 +466,10 @@ cmd_inject() {
   cwd=$(printf '%s' "$payload" | jq -r '.cwd // empty' 2>/dev/null)
   registry_ok || exit 0
   local j; j=$(cmd_json --cwd "$cwd" 2>/dev/null) || exit 0
-  local changed codex
-  changed=$(jq -r '[.policies[] | select(.value != .default or .when_reason)
+  # once Pace has a schedule, the hour and percent keys it grew out of say nothing true
+  local changed codex old=false
+  store_json | jq -e '.global["ops.weekpace_schedule"] != null' >/dev/null && old=true
+  changed=$(jq -r --argjson old "$old" '[.policies[] | select(.value != .default or .when_reason) | select(($old and (.key | startswith("ops.weekpace"))) | not)
     | "\(.key)=\(.value)\(if .source == "project" then " (this project)" else "" end)\(if .when_reason then " (" + .when_reason + ")" else "" end)"] | join(", ")' <<<"$j")
   codex=$(jq -r '.policies[] | select(.key == "model.codex") | .value' <<<"$j")
   # On the defaults there is nothing to tell the session: the hooks enforce the

@@ -489,6 +489,21 @@ with_when = e.post("when-on")
 check("the real usage hook reads Pace's conditional aim and appends one reason",
       before_when == "" and "done by 18%" in with_when and with_when.endswith(" Always."), with_when)
 
+# Watch the week is the one switch: off quiets Pace on the very next call, on brings it back
+def watch(*args):
+    r = subprocess.run(["bash", POL] + list(args), capture_output=True, text=True, env=e.env())
+    assert r.returncode == 0, r.stderr
+    time.sleep(0.02)
+
+
+loud = "done by 18%" in e.post("watch-1")
+watch("set", "ops.usage_watch_7d", "off", "--global")
+hushed = [e.post("watch-2"), e.pre_agent("watch-2")]
+said = e.run(PACE, ["status"])
+watch("set", "ops.usage_watch_7d", "on", "--global")
+check("Watch the week off quiets Pace at once, on brings it back",
+      loud and hushed == ["", ""] and said == "Off with Watch the week" and "done by 18%" in e.post("watch-3"), (loud, hushed, said))
+
 shutil.rmtree(e.root, ignore_errors=True)
 print("\n%d failed" % len(fails) if fails else "\nall passed")
 sys.exit(1 if fails else 0)

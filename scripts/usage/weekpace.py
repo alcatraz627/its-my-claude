@@ -207,7 +207,10 @@ def zone_of(pct, b):
 
 def pace(pol_get, pol_int):
     """Where the meter stands against the band right now: off, quiet (outside the
-    hours), unknown, ok, slow, over or stop, with the pressure and the burn rate."""
+    hours), unknown, ok, slow, over or stop, with the pressure and the burn rate.
+    Watch the week is the one switch for everything the weekly meter makes agents do, so with it off this is off."""
+    if pol_get("ops.usage_watch_7d", "on") == "off":
+        return dict(zone="off", mode="off", watched=False)
     import pace_store
     import pace_rules
     at = now()
@@ -491,6 +494,9 @@ def main(argv):
     p = pace(usage5h.pol_get, usage5h.pol_int)
     if "--json" in argv:
         print(json.dumps(p))
+        return 0
+    if p.get("watched") is False:
+        print("Off with Watch the week")
         return 0
     if "revision" in p:
         print("Pace revision %d · %s · %s" % (p["revision"], p["mode"], p["zone"]))

@@ -144,7 +144,12 @@ def plain_pol_get(key, default, legacy=False):
     except (OSError, ValueError):
         c = {}
     hit = c.get(key)
-    if hit and now() - hit[1] < POL_CACHE_S:
+    # a switch the owner just flipped counts at once, not when the cache runs out
+    try:
+        saved = os.path.getmtime(os.path.join(os.environ.get("POL_ROOT") or os.path.join(HOME, ".claude/policy"), "policy.json"))
+    except OSError:
+        saved = 0
+    if hit and now() - hit[1] < POL_CACHE_S and saved < hit[1]:
         return hit[0] if hit[0] != "" else default
     try:
         env = dict(os.environ, GCC_WHEN="0") if legacy else None

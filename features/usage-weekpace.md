@@ -25,15 +25,19 @@ without grinding far past it. The pace is pressure against momentum, not a
 wall. It changes what an agent is told after its tool calls and leaves the call
 to the agent.
 
-The owner sets it in Switchboard, on the Pace tab under Usage. The day is drawn
+**One switch turns it off: Watch the week** (`ops.usage_watch_7d`, Usage, Claude, Week).
+It covers this, the weekly warning and keep-warm's weekly half. The 90% stand-down for
+background jobs (`ops.usage_gate_pct`) stays armed.
+
+The owner sets the shape in Switchboard, on the Pace tab under Usage. The day is drawn
 as blocks of hours, each with its own "Done by" (the aim), over what the meter
 read and where the burn rate is taking it. A block is dragged by its ends or
 stepped in its row. "Slow down over" (the ramp) and "Rise per day" (the daily
 step) apply to every block.
 
-Nothing changes until Apply; Reset goes back to what is saved. "Until" uses the
-new values only to a time the owner picks: Start saves each with a timed return
-to the one it replaced (`pol.sh snooze`), and End now puts them back early.
+Nothing changes until Apply; Reset goes back to what is saved. "Use until" runs
+the new schedule only to a time the owner picks; it is kept inside the schedule as an
+override, and End now drops it early.
 
 From a terminal: `python3 ~/.claude/scripts/usage/weekpace.py status`, or
 `preview` for the same picture in text. `preview --set aim=18,ramp=3,mode=always`
@@ -76,8 +80,9 @@ once with the reason; sending it again goes through.
 | `ops.weekpace_day_aim_pct` | 0 | a separate aim for the hours outside overnight, with the same ramp and daily step. 0 is none: overnight leaves the day alone, always uses the usual aim |
 | `ops.weekpace_blocks` | none | blocks of hours with an aim each, such as `22-8:56,9-14:64`. When set, they replace the overnight hours and both aims inside them; an hour in no block is left alone, or under always follows the usual aim |
 
-A change reaches running sessions within five minutes, because the hooks cache
-policy reads that long.
+A change reaches running sessions on their next tool call: the hooks cache policy reads
+for five minutes, and drop the cache when the store is newer. Once `ops.weekpace_schedule`
+is set, the keys above are not read, and the session-start line leaves them out.
 
 ## How it fits with the 5h window
 

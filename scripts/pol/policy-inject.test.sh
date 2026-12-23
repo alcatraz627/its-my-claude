@@ -25,6 +25,10 @@ printf '{"global":{"model.codex":{"value":"encourage","at":"2026-10-15T00:00:00Z
 o=$(inj)
 printf '%s' "$o" | rg -q "Codex is encouraged" && ok "codex encouraged is announced" || ko "encourage silent"
 
+printf '{"global":{"ops.weekpace":{"value":"overnight"},"model.codex":{"value":"block"},"ops.weekpace_schedule":{"value":{"version":1}}},"projects":{}}' > "$R/policy.json"
+o=$(inj)
+printf '%s' "$o" | rg -q "model.codex=block" && ! printf '%s' "$o" | rg -q "weekpace" && ok "the keys a Pace schedule replaced are not named" || ko "old pace keys spoke: $o"
+
 printf '{"global":{},"projects":{}}' > "$R/policy.json"
 o=$(inj)
 [ -z "$o" ] && ok "back to defaults: silent again" || ko "still speaking after reset"
