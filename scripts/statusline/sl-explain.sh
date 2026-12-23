@@ -91,7 +91,7 @@ begin_line "L3" "Code / Services: git state, external services, environment cont
   widget "scratchpad"       "auto"            "Active scratchpad entry count (from MCP scratchpad server)"
   widget "mcp"              "auto"            "Healthy MCP server count. Turns red when any server is down"
   widget "pm2"              "auto"            "pm2 process status: 'pm2:N' online, red when any errored"
-  widget "network"          "auto"            "Offline alert, or latency: yellow > 200ms, red > 500ms"
+  widget "network"          "auto"            "Offline alert, or latency: yellow > 1500ms, red > 3000ms"
   widget "exit_code"        "auto"            "Last bash tool exit code: shown only when non-zero (failed commands)"
   widget "ext_changes"      "auto"            "External file changes detected outside Claude's edits"
 }

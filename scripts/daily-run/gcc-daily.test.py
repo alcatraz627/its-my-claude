@@ -58,7 +58,7 @@ class Day(unittest.TestCase):
         self.assertEqual(self.go("2026-12-17T19:00").returncode, 0)
         self.assertEqual(self.log(), ["good 2", "bad", "bad"])
         titles = [m[1] for m in self.inbox() if m[0] == "add"]
-        self.assertEqual(titles, ["Daily run: bad failed", "Daily run: all 2 done"])
+        self.assertEqual(titles, ["Bad failed"], "the pass that fixed it adds nothing")
         keys = {m[m.index("--key") + 1] for m in self.inbox() if m[0] == "add"}
         self.assertEqual(keys, {"daily-run-2026-12-17"}, "one message a day")
         bodies = [a for m in self.inbox() if m[0] == "add" for a in m if a.startswith("--body=")]
@@ -69,18 +69,18 @@ class Day(unittest.TestCase):
         self.go("2026-12-17T11:00")
         self.assertIn(["unsnooze", "daily-run-2026-12-17"], self.inbox())
 
-    def test_a_pass_with_nothing_new_leaves_a_read_message_alone(self):
+    def test_a_clean_day_puts_nothing_in_the_inbox(self):
         self.jobs({"name": "good"})
         self.go("2026-12-17T11:00")
-        self.go("2026-12-17T19:00")
-        self.assertEqual(len([m for m in self.inbox() if m[0] == "add"]), 1)
+        self.assertEqual([m for m in self.inbox() if m[0] == "add"], [])
+        self.assertIn("Daily run: all 1 done", open(self.state + "/days/2026-12-17.md").read(), "the day's list still says it")
 
-    def test_a_new_days_message_clears_the_older_ones_and_nothing_else(self):
+    def test_a_clean_pass_clears_every_open_daily_message_and_nothing_else(self):
         self.jobs({"name": "good"})
         json.dump([{"id": "m1", "key": "daily-run-2026-12-15", "done_at": None}, {"id": "m2", "key": "daily-run-2026-12-14", "done_at": "2026-12-14T12:00"},
                    {"id": "m3", "key": "weekly-session", "done_at": None}, {"id": "m4", "key": "daily-run-2026-12-17", "done_at": None}], open(self.t + "/inbox-has", "w"))
         self.go("2026-12-17T11:00")
-        self.assertEqual([m for m in self.inbox() if m[0] == "done"], [["done", "m1"]])
+        self.assertEqual([m for m in self.inbox() if m[0] == "done"], [["done", "m1"], ["done", "m4"]])
 
     def test_the_same_failure_twice_does_not_reopen_a_read_message(self):
         self.jobs({"name": "bad", "run": "exit 3"})
@@ -124,7 +124,7 @@ class Day(unittest.TestCase):
         self.assertEqual(self.go("2026-12-17T11:00").returncode, 0)
         self.assertEqual(self.log(), ["answers 2"], "the job that needs it still runs")
         self.assertEqual(self.rec()["read"]["state"], "paused")
-        self.assertEqual([m[1] for m in self.inbox() if m[0] == "add"], ["Daily run: all 1 done"])
+        self.assertEqual([m for m in self.inbox() if m[0] == "add"], [])
         flip("allow")
         self.go("2026-12-17T19:00")
         self.assertEqual(self.log(), ["answers 2", "read 2"])
@@ -213,9 +213,9 @@ class Day(unittest.TestCase):
         def titles(at, *args):
             t = time.time(); self.go(at, *args)
             return time.time() - t >= 2, [m[1] for m in self.inbox() if m[0] == "add"]
-        self.assertEqual(titles("2026-12-17T11:03"), (False, ["Daily run: all 1 done"]), "on time: no wait")
+        self.assertEqual(titles("2026-12-17T11:03"), (False, []), "on time: no wait")
         waited, said = titles("2026-12-18T14:10")
-        self.assertTrue(waited and said[1] == "Daily run: starts at 14:10" and said[2] == "Daily run: all 1 done", said)
+        self.assertTrue(waited and said == ["Daily run: starts at 14:10"], said)
         self.assertTrue(titles("2026-12-23T09:00", "run", "--tuesday")[0], "back on Wednesday, Tuesday's run still waits")
         del self.env["GCC_SCHED_META"]
         self.assertFalse(titles("2026-12-24T14:10")[0], "by hand: no wait")

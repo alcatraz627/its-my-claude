@@ -42,9 +42,12 @@ ASK_FRESH_S = 3600
 WATCH_S = 6 * 3600
 TAIL_BYTES = 3_000_000
 
+# The command itself has to be the test or build: `ls a.test.py` and a commit about "make" are neither.
 TESTBUILD = re.compile(
-    r"npm test|npm run test|pytest|go test|cargo test|vitest|jest|tests\.sh|\.test\.|"
-    r"npm run build|\bmake\b|cargo build|go build|\btsc\b|webpack|vite build|bun test|swift (build|test)")
+    r"(?:^|[;|&]\s*|\s--\s+)(?:\w+=\S+\s+)*(?:"
+    r"npm (?:run )?(?:test|build)|(?:go|cargo|swift) (?:build|test)|(?:uv run |python3? -m )?pytest|"
+    r"(?:npx |bunx |\S*/)?(?:vitest|jest|tsc|webpack|vite build)\b|make\b|bun (?:--\S+ )*test|"
+    r"(?:(?:ba|z)?sh|python3?|node|bun|uv run)\s+(?:-\S+\s+)*\S*(?:\.test\.|tests\.sh)|\S*tests\.sh)", re.M)
 
 
 # names

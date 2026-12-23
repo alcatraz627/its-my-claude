@@ -89,6 +89,11 @@ red, green = run("1", "pytest -q", True), run("2", "pytest -q")
 ok("a red last test is a failure", title.last_test_failed(transcript(user("go"), *red)), True)
 ok("a later green run clears it", title.last_test_failed(transcript(user("go"), *red, *green)), False)
 ok("a red test in an older turn does not count", title.last_test_failed(transcript(user("go"), *red, user("next"))), False)
+ran = lambda c: bool(title.TESTBUILD.search(c))
+ok("a test or build is known by its command", [ran(c) for c in (
+    "cargo test --quiet", "python3 a/b.test.py", "bash x.test.sh", "bun --cwd=/x test", "s4s run --for 8m -- make all", "/x/node_modules/.bin/tsc --noEmit")], [True] * 6)
+ok("a command that only names one is not", [ran(c) for c in (
+    "ls a.test.py", "git commit -m 'make it plain'", "rg -n x b.test.ts", "sed -n 1,9p c.test.sh")], [False] * 4)
 ok("a failed search is not a failure", title.last_test_failed(transcript(user("go"), *run("3", "rg x", True))), False)
 
 bg = {"session_id": "s1", "background_tasks": [{"status": "running", "command": "pytest"}]}

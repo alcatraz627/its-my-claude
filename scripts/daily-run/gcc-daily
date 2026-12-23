@@ -369,7 +369,7 @@ def summary(rows):
     if by["failed"]:
         j, r = by["failed"][0]
         more = len(by["failed"]) - 1
-        title = "Daily run: %s failed%s" % (j["says"].lower(), " and %d more" % more if more else "")
+        title = "%s failed%s" % (j["says"], " and %d more" % more if more else "")
     elif by["held"] or by["waiting"]:
         title = "Daily run: %d done, %d waiting" % (len(by["done"]), len(by["held"]) + len(by["waiting"]))
     else:
@@ -380,7 +380,7 @@ def summary(rows):
 
 
 def tell(at, jobs, ran):
-    """One inbox message per day, rewritten by the later pass, and the full list in a file. No page server involved."""
+    """The day's full list in a file, and one inbox message when a job failed."""
     if not ran:
         return
     rows = rows_now(jobs, at, settings().get("started_on", ""))
@@ -406,19 +406,20 @@ def tell(at, jobs, ran):
     if unseen.get(key) == stamp:
         return       # the later pass changed nothing, so a message already read stays read
     call = lambda *a: subprocess.run([sys.executable, INBOX, *a], capture_output=True, text=True)
-    r = call("add", title, "--key", key, "--source", "gcc-daily", "--body=" + "\n".join(body))
-    if r.returncode:
-        print("gcc-daily: the inbox did not take the message: %s" % (r.stderr or r.stdout).strip()[:200], file=sys.stderr)
-        return
-    if title.endswith("failed") or " failed and " in title:
+    failed = any(r["state"] == "failed" for _, r in rows)
+    if failed:
+        r = call("add", title, "--key", key, "--source", "gcc-daily", "--body=" + "\n".join(body))
+        if r.returncode:
+            print("gcc-daily: the inbox did not take the message: %s" % (r.stderr or r.stdout).strip()[:200], file=sys.stderr)
+            return
         call("unsnooze", key)     # a snoozed message must not hide a new failure
-    # Only the newest day waits: an earlier day's message is answered by today's.
+    # An earlier day's message is answered by today's, and today's own by a pass that fixed it.
     try:
         waiting = json.loads(call("list", "--all", "--json").stdout or "[]")
     except ValueError:
         waiting = []
     for m in waiting:
-        if not m.get("done_at") and (m.get("key") or "").startswith("daily-run-") and m["key"] != key:
+        if not m.get("done_at") and (m.get("key") or "").startswith("daily-run-") and (m["key"] != key or not failed):
             call("done", m["id"])
     write_json(STATE + "/told.json", {key: stamp})
 

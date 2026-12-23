@@ -1033,17 +1033,13 @@ if seg_on session_id 1 && [[ -n "${sid_short:-}" ]]; then
   else _sg sid "${C_LBL}sid ${C_STRONG}${sid_short}"; fi
 fi
 
-# Session age: white under 2 min, green under 1 h, yellow under 4 h, red after; a WTF chip past 2 days
+# Session age in plain colour; a WTF chip past 2 days
 if (( show_up )) && seg_on uptime "$has_uptime" && (( has_uptime )); then
   _up_sec=$(( ${duration_ms%.*} / 1000 ))
   _dur "$_up_sec"
   if (( _up_sec > 172800 )); then _chip "${C_BAD}${bld}up ${_D} WTF"; _sg up "$_CHIP"
   else
-    if   (( _up_sec < 120 ));   then _uc="$C_WHITE"
-    elif (( _up_sec < 3600 ));  then _uc="$C_OK"
-    elif (( _up_sec < 14400 )); then _uc="$C_WARN"
-    else                             _uc="$C_BAD"; fi
-    _sg up "${C_LBL}up ${_uc}${_D}"
+    _sg up "${C_LBL}up ${C_FG}${_D}"
   fi
 fi
 
@@ -1175,8 +1171,8 @@ if seg_on rate "$_has_any_rate" && (( _has_any_rate )); then
     _r7=$(printf "%.0f" "$rate_7d" 2>/dev/null || echo 0)
     if   (( _r7 > 80 )); then _rc="$C_BAD"; elif (( _r7 > 50 )); then _rc="$C_WARN"; else _rc="$C_FG"; fi
     if (( _r7_ep > 0 && _r7_ep < _NOW )); then
-      # The weekly window already expired: the number is stale, so mark it
-      _wseg="${C_LBL}wk ${C_BAD}${_r7}%~"
+      # The weekly window already expired: its number is not today's
+      _wseg="${C_LBL}wk ?"
     else
       _wseg="${C_LBL}wk ${_rc}${_r7}%"
       if (( _r7_ep > _NOW )); then _dur "$(( _r7_ep - _NOW ))"; _wseg+=" ${C_LBL}${G_RESET}${_D}"; fi
@@ -1185,11 +1181,10 @@ if seg_on rate "$_has_any_rate" && (( _has_any_rate )); then
   fi
 fi
 
-# Cost: total and cents per turn; red with a ▲ when the context is past 200K
+# Cost: total and cents per turn, plain; amber with a ▲ when the context is past 200K
 if seg_on cost "$has_cost" && (( has_cost )); then
   _cents "$cost_usd"; _cc_total=$_CC
-  if (( has_200k || _cc_total > 500 )); then _cc_col="$C_BAD"
-  elif (( _cc_total > 200 )); then _cc_col="$C_WARN"
+  if (( has_200k )); then _cc_col="$C_WARN"
   elif (( _cc_total > 50 )); then _cc_col="$C_FG"
   else _cc_col="$C_LBL"; fi
   _money "$_cc_total"
@@ -1377,10 +1372,10 @@ if seg_on decwait "$has_decwait" && (( has_decwait )); then
   _chip "${C_INFO}${G_DEC} ${_LNK}"; _sg dec "$_CHIP"
 fi
 
-# Frontdesk replies waiting on the owner, whatever the project: desk:N, and desk:? (dim
+# Frontdesk replies waiting on the owner, whatever the project: "N replies", and desk:? (dim
 # warning) when the desk has a port file but does not answer.
 if seg_on desk "$has_desk" && (( has_desk )); then
-  if [[ "$desk_count" == "unknown" ]]; then _dk="desk:?"; _dc="$C_WARN"; else _dk="desk:${desk_count}"; _dc="$C_INFO"; fi
+  if [[ "$desk_count" == "unknown" ]]; then _dk="desk:?"; _dc="$C_WARN"; else _dk="${desk_count} replies"; [[ "$desk_count" == 1 ]] && _dk="1 reply"; _dc="$C_INFO"; fi
   _dp=""; read -r _dp < "${FRONTDESK_HOME:-$HOME/.frontdesk}/port" 2>/dev/null || true
   _link "http://127.0.0.1:${_dp}/" "$_dk"
   _chip "${_dc}${_LNK}"; _sg desk "$_CHIP"
@@ -1394,10 +1389,9 @@ if seg_on catchup 1 && (( turn_count == 0 )) && [[ -n "${catchup_path:-}" && -f 
   _chip "${C_INFO}${G_RESET} catchup ${_LNK}"; _sg catchup "$_CHIP"
 fi
 
-# Checkpoint drift: log entries since the last checkpoint
+# Checkpoint drift: log entries since the last checkpoint, dim (agent bookkeeping)
 if seg_on wal "$has_wal" && (( wal_since_checkpoint > 8 )); then
-  if (( wal_since_checkpoint > 15 )); then _wc="$C_BAD"; else _wc="$C_WARN"; fi
-  _chip "${_wc}${G_CKPT} ${wal_since_checkpoint} since checkpoint"; _sg wal "$_CHIP"
+  _sg wal "${C_LBL}${G_CKPT} ${wal_since_checkpoint}"
 fi
 
 if seg_on exit_code "$has_exit_code" && (( has_exit_code && last_exit_code != 0 )); then
@@ -1421,7 +1415,8 @@ if seg_on cpu "$has_cpu" && (( has_cpu )); then
   if (( proc_cpu > 50 )); then _cpc="$C_BAD"; elif (( proc_cpu > 20 )); then _cpc="$C_WARN"; else _cpc="$C_FG"; fi
   _sg cpu "${C_LBL}cpu ${_cpc}${proc_cpu}%"
   if (( proc_rss > 0 )); then
-    if (( proc_rss > 1000 )); then _mc="$C_BAD"; elif (( proc_rss > 500 )); then _mc="$C_WARN"; else _mc="$C_FG"; fi
+    # Claude Code itself runs at 600 MB to 2 GB.
+    if (( proc_rss > 4000 )); then _mc="$C_BAD"; elif (( proc_rss > 2500 )); then _mc="$C_WARN"; else _mc="$C_FG"; fi
     _sg mem "${C_LBL}mem ${_mc}${proc_rss}MB"
   fi
 fi
@@ -1434,8 +1429,8 @@ if (( show_net )) && seg_on network 1; then
     if (( net_tx_kbps >= 1024 )); then _tx_s="$(( net_tx_kbps / 1024 ))M"; else _tx_s="${net_tx_kbps}K"; fi
     _nseg="${C_LBL}net ${C_FG}↓${_rx_s} ↑${_tx_s}"
   fi
-  if [[ "$net_latency" =~ ^[0-9]+$ ]] && (( net_latency > 200 )); then
-    if (( net_latency > 500 )); then _nl_c="$C_BAD"; else _nl_c="$C_WARN"; fi
+  if [[ "$net_latency" =~ ^[0-9]+$ ]] && (( net_latency > 1500 )); then
+    if (( net_latency > 3000 )); then _nl_c="$C_BAD"; else _nl_c="$C_WARN"; fi
     [[ -n "$_nseg" ]] && _nseg+="${C_LBL} · "
     _nseg+="${C_LBL}api ${_nl_c}${net_latency}ms"
   fi
