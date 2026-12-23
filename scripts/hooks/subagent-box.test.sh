@@ -29,7 +29,8 @@ d=$(printf '{"hook_event_name":"PreToolUse","session_id":"%s","tool_name":"Agent
 n=$(rows "$d")
 [ "$n" = 2 ] && ok "a short dispatch is two lines" || ko "dispatch is $n lines: $d"
 printf '%s\n' "$d" | rg -q "^   🎯 goal  audit hooks: Audit every hook\.$" && ok "the goal line carries its own emoji" || ko "goal lost: $d"
-printf '%s\n' "$d" | rg -q "^🛫 general-purpose  sonnet$" && ok "the header leads with the emoji and spaced fields" || ko "header: $d"
+# The price is there once this machine has run enough of these seats to know it.
+printf '%s\n' "$d" | rg -q '^🛫 general-purpose  sonnet(  ~[$][0-9.]+)?$' && ok "the header leads with the emoji and spaced fields" || ko "header: $d"
 printf '%s' "$d" | rg -q "[│┌└]" && ko "the dispatch still draws rails: $d" || ok "no rails"
 ruled "$d" && ok "a dispatch closes with a ten-dash rule" || ko "no closing rule: $d"
 raw=$(printf '{"hook_event_name":"PreToolUse","session_id":"%s","tool_name":"Agent","tool_input":{"subagent_type":"general-purpose","model":"sonnet","description":"channel check","prompt":"x"}}' "$SID" | bash "$BX")
