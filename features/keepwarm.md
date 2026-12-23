@@ -437,6 +437,10 @@ Three kinds of prompt always pass: keep-warm's own wakes, a hibernation's resume
 hibernating, and anything with keep-warm switched off. The owner's `away.halt_wakes`
 setting (Switchboard) set to `allow` turns the hold off for a project.
 
+A message that only stops the session ("pause for now, I'll tell you when to resume") holds the
+same way: no wake, job report or peer message starts a turn until the owner types again. One
+that stops a single thing ("pause the fleet") is an ordinary instruction.
+
 A new or `/clear`ed window holds the same way until the owner first types there. Jobs and
 monitors from the old context keep reporting into the window, and each would start a turn
 nobody asked for. A resumed or compacted session is not new.
@@ -639,6 +643,7 @@ Why each guard exists, newest first.
 
 | Date | What happened | What changed |
 |------|---------------|--------------|
+| 23 Dec | "pause for now" counted as an ordinary message, so wakes and job reports kept a stopped session answering | a plain stop parks the session until the owner types |
 | 18 Dec | the 9 Dec fix challenged a hold only at wake 1 and trusted the agent; csync's last wake ordered a dump three times against its own no-dump memory; a dump landed on a session the owner was typing in | every wake reads the ledger; a no-dump memory ends the order; a dump waits an hour after the owner wrote |
 | 16 Dec | csync ran the same two checks on an offline Pi at each of five pings on 470k; any tool call reset the two-ping count, so it never halted | a call already made in this absence does not count as work |
 | 15 Dec | a gcc-mods mail notice read as the owner, undid v-auth's halt after its checkpoint, and five pings on 460k followed overnight | keep-warm reads the shared `automated-prompts.txt`, which now lists the mods' notices |

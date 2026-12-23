@@ -34,6 +34,11 @@
 # (replay case C7, owner ruling 2026-11-29), unless the reply asks the owner
 # something or names its "If no reply:" default. When one of the session's own
 # tasks is pending and unblocked, neither excuses it: the block names the task.
+#
+# A reply that ends on "If no reply: hold" while such a task sits untouched blocks
+# too, once per task in a session, since a hold parks the whole session behind one
+# answer. Over 14 days 144 of 385 holds left the agent's own work undone. A task
+# that truly waits is marked blocked, and the hold passes.
 # Loop-safe: stop_hook_active steps aside, one block per message hash.
 # Mute: touch ~/.claude/.no-named-next-work-gate  (machine-wide until removed)
 # Advice for a person reading the reply: see hook_should_run.
@@ -76,7 +81,7 @@ idle_jobs=$(printf '%s' "$input" | jq -r '[.background_tasks[]? | select(.status
   | select((.command // "") != "") | select((.command | test("watch-inbox|/scripts/watch\\b")) | not)
   | .command | .[0:60]] | join("; ")' 2>/dev/null)
 open_task=""
-if [ -n "$idle_jobs" ]; then
+if [ -n "$idle_jobs" ] || [ "$decl_kind" = hold ]; then
   store=$(timeout 3 bash "$(dirname "$0")/../task-table/resolve-store.sh" --as-session "$sid" 2>/dev/null)
   [ -n "$store" ] && [ -d "$store" ] && open_task=$(jq -rs '
     (map({key: .id, value: .status}) | from_entries) as $st
@@ -85,7 +90,12 @@ if [ -n "$idle_jobs" ]; then
         | select(all(.blockedBy[]?; ($st[.] // "completed") == "completed")))
     | sort_by(.id | tonumber? // 0) | .[0] // empty | "#\(.id) \(.subject)"' "$store"/*.json 2>/dev/null)
 fi
-[ -n "$open_task" ] && shape="idletask"
+HELD="/tmp/claude-nextwork-${sid:0:8}-held"
+if [ -n "$open_task" ]; then
+  if [ -n "$idle_jobs" ]; then shape="idletask"
+  elif ! rg -qxF -- "${open_task%% *}" "$HELD" 2>/dev/null; then shape="holdtask"
+  fi
+fi
 if [ -n "$shape" ]; then
   :
 elif [ "$decl_kind" = hold ]; then
@@ -165,11 +175,14 @@ elif hook_background_live "$input"; then
   case "$shape" in offer|nothingwaits) exit 0 ;; esac
 fi
 [ -n "$shape" ] || exit 0
+# The owner said stop: ending the turn with work open is the right answer.
+python3 "$KW" paused "$sid" 2>/dev/null && exit 0
 
 h=$(printf '%s' "$text" | shasum | cut -c1-12)
 STATE="/tmp/claude-nextwork-${sid:0:8}"
 [ "$(cat "$STATE" 2>/dev/null)" = "$h" ] && exit 0
 printf '%s' "$h" > "$STATE"
+[ "$shape" = holdtask ] && printf '%s\n' "${open_task%% *}" >> "$HELD"
 bash "$HOME/.claude/scripts/hooks/warn-log.sh" --hook named-next-work --action block --heeded unknown --detail "$shape" >/dev/null 2>&1 || true
 declare_hint=' If you are choosing to wait for the owner anyway, end the reply with "If no reply: <what you will do>" or "If no reply: hold, <what only the owner can give>"; keep-warm follows that line.'
 mute=' Blocks once per message; mute: touch ~/.claude/.no-named-next-work-gate'
@@ -184,6 +197,8 @@ case "$shape" in
                 r=' Do any work of yours that does not need the job, now. If there is none, end with "If no reply: <what you will do when it returns>"; its task notification will wake you.' ;;
   idletask)     lead="Your own background job is still running (${idle_jobs}) and task ${open_task} is pending, untouched and not blocked."
                 r=' Start it now; the job'"'"'s notification will wake you. If it truly waits on something, mark it blocked (TaskUpdate addBlockedBy, or metadata {"blocked": "<what>"}).' ;;
+  holdtask)     lead="This reply ends on a hold while your own task ${open_task} is pending, untouched and not blocked."
+                r=' One open question does not stop the rest: start that task now and keep the question in the reply. If the task itself waits on something, mark it blocked (TaskUpdate addBlockedBy, or metadata {"blocked": "<what>"}) and end the turn again.' ;;
   barehold)     lead='This reply ends with "If no reply: hold" and gives no reason.'
                 r=' A hold is for what only the owner can give: name it after the comma ("If no reply: hold, the budget split is yours"). If nothing is missing, do the work now.' ;;
   declared)     lead='This reply declares what you will do if no reply comes, but it asks the owner nothing, so nothing waits on them.'

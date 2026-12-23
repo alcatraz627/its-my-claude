@@ -1032,6 +1032,19 @@ hook("hook-prompt", session_id="r6", prompt="finish up, then /core-dump")
 hook("hook-stop", session_id="r6", transcript_path=skill_transcript("r6", "core-dump", age_min=0))
 expect("a dump in the owner's turn halts the session", state("r6")["stopped"] is True and state("r6")["dumped"] is True)
 
+# A message that only stops the session parks it: no wake and no job report until the owner types.
+begin("p1")
+out = hook("hook-prompt", session_id="p1", prompt="pause for now, I'll tell you when to resume")
+expect("a plain pause stops the wakes", state("p1")["stopped"] is True and "paused this session" in ctx(out))
+out = hook("hook-prompt", session_id="p1", prompt="<task-notification>\n<summary>Background command \"build\" completed</summary>")
+expect("a job report does not start a turn in a paused session", out.get("decision") == "block" and "paused by the owner" in out["reason"])
+hook("hook-prompt", session_id="p1", prompt="ok resume")
+expect("the owner's next message lifts the pause", state("p1")["stopped"] is False and not state("p1")["paused"])
+for i, said in enumerate(("Please pause the fleet for now", "Stop, show me the docs and the tldr", "stop asking about ipc restarts")):
+    begin("p2-%d" % i)
+    hook("hook-prompt", session_id="p2-%d" % i, prompt=said)
+    expect("%r is an instruction, not a pause" % said, not state("p2-%d" % i)["paused"])
+
 # Every wake reads the session's ledger of open work (open tasks, decision pages handed to the owner,
 # running jobs, an owed ipc ask). While it is not empty, no wake text allows a bare "warm".
 TASKS = ENV["KEEPWARM_TASK_STORE"]

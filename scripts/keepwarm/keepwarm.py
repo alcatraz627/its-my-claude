@@ -942,6 +942,13 @@ def halt_wakes_policy(inp):
     return owner_setting("away.halt_wakes", inp.get("cwd"), HALT_WAKES_OVERRIDE, "hold")
 
 
+# A message that is nothing but the owner stopping this session: "pause for now, I'll tell
+# you when to resume". One that stops a single thing ("pause the fleet") is an instruction.
+PAUSE_ORDER = re.compile(
+    r"\s*(?:(?:ok|okay|please|just|now)[\s,]+)*(?:stop|halt|pause)(?:\s+(?:everything|all|work|all work|here|now|there|please|for now))*"
+    r"\s*(?:[.!,;-]*\s*(?:until|till)\b[^.\n]{0,60}|[.!,;-]*\s*(?:i.?ll|i will)\s+(?:tell|let|ping|say)\b[^.\n]{0,60})?\s*[.!]*\s*$", re.I)
+
+
 def hold_reason(sid, st, prompt, inp):
     """Why a prompt the owner did not type must not start a turn here, or None.
 
@@ -956,6 +963,8 @@ def hold_reason(sid, st, prompt, inp):
     if (prompt.startswith("[usage-resume]") or LIMIT_RESET.search(prompt[:200])) and hibernating(sid):
         return None
     why = None
+    if st.get("paused"):
+        return "paused by the owner"
     if st.get("stopped") and st.get("dumped"):
         why = "halted after its checkpoint"
     elif st.get("fresh"):
@@ -1434,21 +1443,28 @@ def hook_prompt(inp):
         # /core-dump (clanky-opus's selfwake, 2026-10-14) must not stop keep-warm.
         dumping = (re.match(r"/core-dump\b", prompt) is not None
                    or "<command-name>/core-dump</command-name>" in prompt)
-        st.update(last_activity=now_s(), work_at=now_s(), typed_at=now_s(), wakes=0, still=0, stopped=dumping,
-                  dumped=False, turn_open=True)
+        # A plain "stop" parks the session: no wake, no job report and no peer starts a turn
+        # until the owner types again.
+        paused = PAUSE_ORDER.match(prompt) is not None
+        st.update(last_activity=now_s(), work_at=now_s(), typed_at=now_s(), wakes=0, still=0, stopped=dumping or paused,
+                  dumped=False, turn_open=True, paused=paused)
         st.pop("fresh", None)
         st.pop("in_wake", None)
         st.pop("declines", None)
         st.pop("dump_asked", None)
         st.pop("hint", None)
         forget_keep(sid)
-        relink = (not dumping and os.path.exists(SWITCH) and os.environ.get("CLAUDE_CODE_ENTRYPOINT") == "cli"
+        relink = (not dumping and not paused and os.path.exists(SWITCH) and os.environ.get("CLAUDE_CODE_ENTRYPOINT") == "cli"
                   and not idle_mode(st) and chain_broken(st))
         text = None
         if dumping:
             log(sid, "stop", why="owner-dump")
             if st.pop("recurring_at", None):
                 text = "Keep-warm:" + DELETE_JOB
+        if paused:
+            log(sid, "stop", why="owner-pause")
+            text = ("Keep-warm: the owner paused this session. Start nothing new, say in one line where the work "
+                    "stands, and end the turn. Nothing wakes this session until they type again.")
         if relink:
             log(sid, "relink")
             st.pop("arm_asks", None)
@@ -2399,6 +2415,9 @@ def main(argv):
         for item in held_items(sid):
             print(held_line(item))
         return 0
+    if cmd == "paused":
+        # Exit 0 when the owner's last message parked this session; the Stop gates step aside then.
+        return 0 if len(argv) > 1 and load(argv[1]).get("paused") else 1
     if cmd == "declared":
         # The Stop gates read a reply's closing line through this, so they and the
         # wake agree on what the agent declared.

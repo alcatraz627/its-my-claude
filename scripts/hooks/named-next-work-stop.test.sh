@@ -87,6 +87,7 @@ printf '%s' "$out" | rg -q '"decision":"block"' && ok "'nothing waits on you' ov
 printf '%s' "$out" | rg -q 'If no reply' && ok "its reason names the declared-default line" || bad "reason lacks the If no reply line: $out"
 
 tx "$T/o.jsonl" $'Every suite passes. Nothing waits on you.\n\n**Still open:**\n- the budget split\n\nIf no reply: hold, the budget split is yours to set.'
+tx "$T/v.jsonl" $'Two things are open.\n\nI\'ll start item 1 next unless you\'d rather redirect.\n\nIf no reply: hold, item 1 spends about $30 and you set that budget.'
 out=$(run "$T/o.jsonl" o1)
 [ -z "$out" ] && ok "a declared hold with its reason passes" || bad "declared hold blocked: $out"
 
@@ -151,6 +152,20 @@ store sess-i6 '{"id":"2","subject":"write the docs","status":"pending","blockedB
 out=$(run "$T/r.jsonl" i6)
 [ -z "$out" ] && ok "a pending task with no running job is not an idle wait" || bad "fired with no job: $out"
 
+# A hold parks the session behind one answer while its own work could start.
+store sess-k1 '{"id":"4","subject":"write the docs","status":"pending","blockedBy":[]}'
+out=$(run "$T/o.jsonl" k1)
+printf '%s' "$out" | rg -q 'ends on a hold while your own task #4 write the docs' && ok "a reasoned hold over an untouched task of its own blocks, naming the task" || bad "hold over an open task passed: $out"
+out=$(run "$T/v.jsonl" k1)
+[ -z "$out" ] && ok "a later hold in the same session does not name the same task again" || bad "the same task blocked twice: $out"
+store sess-k2 '{"id":"4","subject":"read the result","status":"pending","blockedBy":[],"metadata":{"blocked":"6 January"}}' '{"id":"5","subject":"build","status":"in_progress","blockedBy":[]}'
+out=$(run "$T/o.jsonl" k2)
+[ -z "$out" ] && ok "a hold passes when its only pending task is marked blocked" || bad "hold over a blocked task fired: $out"
+
+mkdir -p "$T/kw"; printf 'import sys\nsys.exit(0 if sys.argv[1] == "paused" else 1)\n' > "$T/kw/paused.py"
+out=$(KEEPWARM_PY="$T/kw/paused.py" run "$T/a.jsonl" k3)
+[ -z "$out" ] && ok "a session the owner paused may end with work open" || bad "blocked in a paused session: $out"
+
 # The live false fire (2026-11-29): the harness listed an inbox watcher and finished
 # sub-agents from before /clear as running. None is the agent's own shell job.
 runs() { jq -cn --arg tp "$1" --arg s "sess-$2" '{transcript_path:$tp, session_id:$s, background_tasks:[
@@ -170,7 +185,6 @@ tx "$T/u.jsonl" $'Main is pushed, not released.\n\nI\'m waiting on the ui-flow s
 out=$(runb "$T/u.jsonl" u1)
 [ -z "$out" ] && ok "a waiting reply with a declared default passes while the job runs" || bad "declared waiting reply blocked: $out"
 
-tx "$T/v.jsonl" $'Two things are open.\n\nI\'ll start item 1 next unless you\'d rather redirect.\n\nIf no reply: hold, item 1 spends about $30 and you set that budget.'
 out=$(run "$T/v.jsonl" v1)
 [ -z "$out" ] && ok "a closing offer with a reasoned hold passes" || bad "offer with reasoned hold blocked: $out"
 
