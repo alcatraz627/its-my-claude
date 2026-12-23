@@ -7,7 +7,8 @@ lines, then one row per finding in the report's order, each holding the
 claim numbers it refutes and the opening sentences of its "what is actually
 broken" cell, cut at a word if long.
 Every word is lifted from the report, so the summary cannot soften or drop a
-finding; the full table stays in the file, linked on the last line.
+finding; the full table stays in the file, linked on the last line. The last two
+columns, `checked` and `action`, print empty: whoever did the work fills them in.
 
 Findings are read from every ranked table under a findings heading, or, when a
 report has none, from its numbered `### 1.` headings or `1. **High · ...**` items. The number of rows is
@@ -131,9 +132,9 @@ def main():
         status = 1
         out += ["", "No findings could be read, and the report gives no findings= count. Read the report."]
     if rows:
-        out += ["", "| # | evidence | refutes | what is broken |", "|---|---|---|---|"]
+        out += ["", "| # | evidence | refutes | what is broken | checked | action |", "|---|---|---|---|---|---|"]
         for rank, evidence, claim, what in rows:
-            out.append(f"| {rank or '?'} | {evidence or '?'} | {claim_ids(claim)} | {lead(what)} |")
+            out.append(f"| {rank or '?'} | {evidence or '?'} | {claim_ids(claim)} | {lead(what)} |  |  |")
     elif status == 0:
         out += ["", "No findings."]
     if failed:

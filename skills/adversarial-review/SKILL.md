@@ -176,20 +176,25 @@ in the file:
 python3 ~/.claude/skills/adversarial-review/digest.py <indictment.md>
 ```
 
-Paste its output unchanged, inside the reply, before anything you add. It holds the
-report's verdict lines, one row per finding in the prosecutor's order (claims refuted,
+It prints the one table the reply carries, with the last two columns empty. Fill those
+two and nothing else; every other word stays as printed:
+
+- **checked**: what you ran or read to test the finding yourself, and what it showed
+  (`ran it: true`, `app.js:41: false, the guard is there`), or `not checked: <why>`.
+- **action**: `fixed <commit>`, `rejected: <reason>`, `later: <who or what it waits for>`,
+  or `yours: <the question>` when only the owner can decide.
+
+A finding you disagree with keeps its row and its words; your answer goes in `checked`.
+No second list repeats the findings. The output holds the report's verdict lines, one row per finding in the prosecutor's order (claims refuted,
 evidence tag, the prosecutor's own opening sentences of what is broken), the count of
 failed attacks, and the report's absolute path. Every word comes from the report, so
 no finding is dropped or reworded. Do not paste the six-column table. When the owner
 asks about a finding, quote that row from the file verbatim. The digest also counts its
 rows against `findings=N` on the Coverage line. On a `MISMATCH` line or exit 1 it is not
-complete: say both numbers and give the missing findings from the file. You may add your own
-annotations _below_ the digest (e.g. "I believe finding 3 misreads X because
-file:line"), clearly marked as the defendant's response.
+complete: say both numbers and give the missing findings from the file.
 
-Record the user's verdict per finding in a Dispositions table (fixed /
-deferred-with-owner / rejected-with-reason), same contract as /skeptical-review. If
-findings need more than three user judgments, offer a `/decision-wizard` page instead of
+The filled table is the Dispositions record: save it at the end of the report too, and
+change an `action` there when the owner rules on it. If findings need more than three user judgments, offer a `/decision-wizard` page instead of
 serializing questions.
 
 ### 5. Record coverage

@@ -62,7 +62,8 @@ class Digest(unittest.TestCase):
     def test_every_findings_table_and_no_other(self):
         code, rows, out = digest(TABLES)
         self.assertEqual((code, len(rows)), (0, 3), out)
-        self.assertIn("| 1 | EXECUTED | #2 | The save button drops the note |", rows)
+        self.assertIn("| 1 | EXECUTED | #2 | The save button drops the note |  |  |", rows)
+        self.assertIn("| what is broken | checked | action |", out)
         self.assertIn("filter is ignored", rows[2])
 
     def test_numbered_headings_and_numbered_items(self):
