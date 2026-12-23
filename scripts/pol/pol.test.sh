@@ -119,6 +119,35 @@ eq "source is global for a global value" "$(jq -r '.policies[] | select(.key == 
 eq "source is default otherwise" "$(jq -r '.policies[] | select(.key == "linear.write") | .source' <<<"$j")" "default"
 eq "projects list includes overridden repos" "$(p json | jq -r '.projects | length')" "1"
 
+echo "== a value for a while, in one write =="
+row() { p json --key "$1" | jq -r ".policies[0] | $2"; }
+code() { bash "$POL" "$@" >/dev/null 2>&1; echo $?; }
+later() { POL_NOW=$((NOW + 3601)) bash "$POL" get "$@" 2>/dev/null; }
+end=$((NOW + 3600))
+p set deploy.vercel block --global >/dev/null
+rev=$(row deploy.vercel .rev)
+p set-for deploy.vercel allow --until $end --then previous --if "$rev" >/dev/null
+eq "it holds now and goes back at its time" "$(p get deploy.vercel)/$(later deploy.vercel)" "allow/block"
+eq "json says when, and to what" "$(row deploy.vercel '"\(.goes_back.at) \(.goes_back.to)"')" "$end block"
+eq "a screen that still shows the old state is refused, with its own code" "$(code set-for deploy.vercel allow --until 4h --then block --if "$rev")" "5"
+eq "a timer on it already is kept" "$(code set-for deploy.vercel block --until 4h --then allow)/$(later deploy.vercel)" "6/block"
+eq "and named" "$(bash "$POL" set-for deploy.vercel block --until 4h --then allow 2>&1 | grep -c "timer already: allow until $end, then block")" "1"
+p clear deploy.vercel --global >/dev/null
+p set-for deploy.cloudflare block --until 1h --then previous --project "$T/repo" >/dev/null
+p set deploy.cloudflare allow --global >/dev/null
+eq "a project with nothing of its own follows the global value again after it" "$(p get deploy.cloudflare --cwd "$T/repo")/$(later deploy.cloudflare --cwd "$T/repo")" "block/allow"
+eq "json names the project that differs" "$(row deploy.cloudflare '"\(.stored) \(.differs | length) \(.differs[0].value)"')" "allow 1 block"
+p clear deploy.cloudflare --project "$T/repo" >/dev/null; p clear deploy.cloudflare --global >/dev/null
+printf '{"version":1,"revision":4,"rows":[{"id":"r","target":"deploy.vercel","scope":"global","base":"ask","rules":[{"id":"n","value":"allow","when":{"until":1}}]}]}' > "$POL_ROOT/when.json"
+eq "a rule on it is kept" "$(code set-for deploy.vercel block --until 1h --then allow)/$(jq '.rows[0].rules | length' "$POL_ROOT/when.json")" "6/1"
+mv -f "$POL_ROOT/when.json" "$T/when2.json"; mv -f "$POL_ROOT/when.answers.json" "$T/" 2>/dev/null
+eq "a past time, the same value twice and an unknown one are refused" "$(code set-for github.comment allow --until 100000001 --then block)$(code set-for github.comment allow --until 1h --then allow)$(code set-for github.comment maybe --until 1h --then block)" "222"
+rev=$(row files.env_read .rev); now=$(p get files.env_read); flip=allow; [ "$now" = allow ] && flip=block
+for i in 1 2 3 4; do (bash "$POL" set-for files.env_read $flip --until 1h --then previous --if "$rev" >/dev/null 2>&1 && echo won >> "$T/won") & done
+wait
+eq "of several at once from the same screen, one wins" "$(grep -c won "$T/won")" "1"
+p clear files.env_read --global >/dev/null
+
 echo "== bad files never break a reader =="
 cp -f "$POL_ROOT/policy.json" "$T/good.json"
 printf '{' > "$POL_ROOT/policy.json"
@@ -155,6 +184,7 @@ FH="$T/fakehome"; mkdir -p "$FH/.claude/policy"
 cp -f "$REAL_REG" "$FH/.claude/policy/registry.json"
 out=$(env -u POL_ROOT HOME="$FH" CLAUDECODE=1 bash "$POL" set slack.post block 2>&1); rc=$?
 eq "agent shell refused on the real store" "$rc" "4"
+eq "nor may it set one for a while" "$(env -u POL_ROOT HOME="$FH" CLAUDECODE=1 bash "$POL" set-for slack.post block --until 1h --then allow >/dev/null 2>&1; echo $?)" "4"
 eq "refusal names the panel" "$(grep -c 'policy panel' <<<"$out")" "1"
 eq "refused write created nothing" "$([ -f "$FH/.claude/policy/policy.json" ] && echo written || echo none)" "none"
 env -u POL_ROOT -u CLAUDECODE -u AI_AGENT -u CODEX_THREAD_ID -u CODEX_SANDBOX -u GCC_DISPATCH HOME="$FH" bash "$POL" set slack.post block >/dev/null 2>&1; rc=$?

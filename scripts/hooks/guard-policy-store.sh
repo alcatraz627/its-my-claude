@@ -77,7 +77,7 @@ case "$tool" in
       block
     fi
     # Mutating pol.sh verbs, however pol.sh is spelled.
-    if printf '%s' "$cmd" | grep -qE 'pol\.sh"?[[:space:]]+(set|snooze|unsnooze|clear|pace-apply)([[:space:]]|$)'; then
+    if printf '%s' "$cmd" | grep -qE 'pol\.sh"?[[:space:]]+(set|set-for|snooze|unsnooze|clear|pace-apply)([[:space:]]|$)'; then
       # A sandboxed store (tests) is fine: POL_ROOT pointing anywhere but the real one.
       if printf '%s' "$cmd" | grep -qE 'POL_ROOT=' && ! printf '%s' "$cmd" | grep -qE 'POL_ROOT=("|'"'"')?('"$HOME"'|~|\$HOME)/\.claude/policy'; then
         exit 0

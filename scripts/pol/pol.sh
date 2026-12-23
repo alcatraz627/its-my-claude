@@ -11,7 +11,8 @@
 #   registry.json  what exists: key, label, group, type, options or bounds,
 #                  default, scopes, help. The panel renders from it.
 #   policy.json    {"global": {key: entry}, "projects": {"<repo root>": {key: entry}}}
-#                  entry = {"value": v, "at": iso, ["until": epoch, "then": v]}
+#                  entry = {"value": v, "at": iso, ["until": epoch, "then": v, ["back": "unset"]]}
+#                  back: at its time the entry stops counting, so what stands below it applies again
 #
 # Only the owner changes policy. set, snooze, unsnooze and clear refuse to run
 # from an agent's shell (CLAUDECODE, AI_AGENT, a Codex seat) against the real
@@ -23,10 +24,13 @@
 #                                             an agent asks; the owner's AskUserQuestion
 #                                             pick applies it (policy-approve-ask.sh)
 #   pol.sh snooze <key> (--for 30m|4h|2d | --until today|<epoch>) --then <value> [--global | --project <dir>]
+#   pol.sh set-for <key> <value> --until <epoch|4h|today> --then <value|previous> [--if <rev>] [--global | --project <dir>]
+#                                             set it now and back at a time, in one write. Exit 5: it is no longer
+#                                             what --if names. Exit 6: a timer or a rule is on it already
 #   pol.sh unsnooze <key> [--global | --project <dir>]
 #   pol.sh clear <key> (--global | --project <dir>)
 #   pol.sh list [--cwd <dir>]                 table for a terminal
-#   pol.sh json [--cwd <dir>]                 everything the panel needs
+#   pol.sh json [--cwd <dir>] [--key <key>]   everything the panel needs; each row carries the rev that --if takes
 #   pol.sh inject                             SessionStart injector (payload on stdin)
 #   pol.sh root <dir>                         the project key a directory maps to
 #
@@ -73,7 +77,7 @@ registry_ok() { [ -f "$REG" ] && jq -e 'type == "array"' "$REG" >/dev/null 2>&1;
 JQ_LIB='
 def entry_value($e; $now):
   if ($e | type) != "object" then null
-  elif ($e.until != null) and ($e.until <= $now) then $e.then
+  elif ($e.until != null) and ($e.until <= $now) then (if $e.back == "unset" then null else $e.then end)
   else $e.value end;
 def valid($r; $v):
   if $v == null then false
@@ -96,6 +100,12 @@ def resolve($r; $store; $proj; $now):
   | if valid($r; $pv) then {value: $pv, source: "project"}
     elif valid($r; $gv) then {value: $gv, source: "global"}
     else {value: $r.default, source: "default"} end;
+def own_entry($r; $store; $proj):
+  if $proj != "" and project_ok($r) then $store.projects[$proj][$r.key] else $store.global[$r.key] end;
+# The name of one state of a setting in one scope: its own entry and the value that comes out. Any change is another name.
+def rev($r; $store; $proj; $now):
+  [own_entry($r; $store; $proj), resolve($r; $store; $proj; $now).value] | tojson | @base64 | gsub("="; "");
+def stop($code; $text): error("stop \($code) \($text)");
 '
 
 WHEN_JQ='
@@ -169,7 +179,7 @@ mutate() { # jq-filter [--arg ...]
   trap 'rmdir "$lock" 2>/dev/null' EXIT
   # The temp file sits beside the store so the final mv is a same-volume rename,
   # which is atomic: a reader sees the old file or the new one, never half.
-  local tmp="$ROOT/.policy.json.tmp"
+  local tmp="$ROOT/.policy.json.tmp" why=""
   if [ "$filter" = pace ]; then
     local helper="$(dirname "$0")/../usage/pace_store.py"
     local result="$ROOT/.pace-transform"
@@ -182,9 +192,11 @@ mutate() { # jq-filter [--arg ...]
     touch "$ROOT/pace.active" || die "Cannot mark Pace activation"
   elif [ -f "$STORE" ] && ! jq -e 'type == "object"' "$STORE" >/dev/null; then
     die "Repair unreadable policy before editing"
-  elif ! { store_json | jq "$@" '.global //= {} | .projects //= {} | '"$filter" > "$tmp" 2>/dev/null \
+  elif ! { why=$(store_json | jq "$@" '.global //= {} | .projects //= {} | '"$filter" 2>&1 >"$tmp") \
          && jq -e 'type == "object"' "$tmp" >/dev/null 2>&1; }; then
     rmdir "$lock" 2>/dev/null; trap - EXIT
+    # A filter can refuse the write itself, with its exit code and a sentence: "stop 5 It changed".
+    if [[ "$why" =~ stop\ ([0-9]+)\ (.*) ]]; then die "${BASH_REMATCH[2]}; nothing was changed" "${BASH_REMATCH[1]}"; fi
     die "write failed; store unchanged"
   fi
   # Backups rotate through fixed slots (1 newest), so nothing is ever deleted.
@@ -381,6 +393,57 @@ cmd_snooze() {
     "$(date -r "$until" '+%a %H:%M' 2>/dev/null || echo "$until")" "$SCOPE"
 }
 
+# A value for a while and then back, as one write: a crash cannot leave the first half standing, and a change made
+# in between is seen. Everything is judged under the lock, on the store as it is then.
+cmd_set_for() {
+  parse_scope "$@"; set -- ${ARGS[@]+"${ARGS[@]}"}
+  local key="${1:-}" val="${2:-}" when="" then="" seen=""
+  shift 2 2>/dev/null || set --
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --until|--for) when="${2:-}";;
+      --then) then="${2:-}";;
+      --if) seen="${2:-}"; [ -n "$seen" ] || die "--if needs the rev that json gave";;
+      *) die "unknown argument: $1";;
+    esac
+    shift 2 2>/dev/null || shift
+  done
+  [ -n "$key" ] && [ -n "$val" ] && [ -n "$when" ] && [ -n "$then" ] ||
+    die "usage: pol.sh set-for <key> <value> --until <epoch|4h|today> --then <value|previous> [--if <rev>] [--global | --project <dir>]"
+  refuse_agent_writes
+  local r v back=null until proj="" rules=/dev/null
+  r=$(reg_entry "$key") || exit $?
+  scope_allowed "$r" "$SCOPE"
+  v=$(typed_value "$r" "$val") || die "invalid value for $key: $val"
+  if [ "$then" != previous ]; then back=$(typed_value "$r" "$then") || die "invalid value for $key: $then"; fi
+  until=$(duration_end "$when")
+  [ -n "$until" ] && [ "$until" -gt "$NOW" ] || die "the time must be in the future: $when"
+  [ "$SCOPE" != "global" ] && proj="$SCOPE"
+  [ -f "$ROOT/when.json" ] && rules="$ROOT/when.json"
+  mutate '. as $s | '"$JQ_LIB"'
+      own_entry($r; $s; $p) as $own
+    | resolve($r; $s; $p; $now).value as $current
+    | ([$rules[] | .rows[]? | select(.target == $r.key and (.scope // "global") == $scope)] | first) as $row
+    # A value kept with the rules of a setting stands before the stored one, so it is what the owner sees.
+    | ($row.base // entry_value($own; $now)) as $had
+    | if $seen != "" and $seen != rev($r; $s; $p; $now) then stop(5; "\($r.key) changed since it was read: it is \($current) now")
+      elif ($own | type) == "object" and $own.until != null and $own.until > $now
+        then stop(6; "\($r.key) has a timer already: \($own.value) until \($own.until), then \($own.then)")
+      elif ($row.rules // [] | length) > 0 then stop(6; "\($r.key) follows rules, which stand before a value set here")
+      else . end
+    | (if $back != null then {then: $back}
+       elif valid($r; $had) then {then: $had}
+       # Nothing of its own here before, so nothing of its own after.
+       else {then: (if $p == "" then $r.default else resolve($r; $s; ""; $now).value end), back: "unset"} end) as $after
+    | if $after.then == $v then stop(2; "\($r.key) would be \($v) before and after the time") else . end
+    | '"$(scope_path "$SCOPE")"'[$r.key] = ({value: $v, at: $at, until: $until} + $after)' \
+    --argjson r "$r" --arg scope "$SCOPE" --arg p "$proj" --argjson v "$v" --argjson back "$back" --argjson until "$until" \
+    --arg seen "$seen" --argjson now "$NOW" --arg at "$(iso_now)" --slurpfile rules "$rules"
+  release_rules "$key" "$SCOPE"
+  printf '%s = %s until %s, then %s (%s)\n' "$key" "$(jq -r tostring <<<"$v")" \
+    "$(date -r "$until" '+%a %H:%M' 2>/dev/null || echo "$until")" "$then" "$SCOPE"
+}
+
 cmd_unsnooze() {
   parse_scope "$@"; set -- ${ARGS[@]+"${ARGS[@]}"}
   local key="${1:-}"; [ -n "$key" ] || die "usage: pol.sh unsnooze <key> [--global | --project <dir>]"
@@ -388,7 +451,7 @@ cmd_unsnooze() {
   reg_entry "$key" >/dev/null || exit $?
   # An expired snooze has already flipped: keep the flipped value, drop the timer.
   mutate "$(scope_path "$SCOPE")"'[$k] |= (if type == "object" and .until != null
-      then (if .until <= $now then .value = .then else . end) | del(.until, .then) else . end)' \
+      then (if .until <= $now then .value = .then else . end) | del(.until, .then, .back) else . end)' \
     --arg scope "$SCOPE" --arg k "$key" --argjson now "$NOW"
   printf '%s snooze removed (%s)\n' "$key" "$SCOPE"
 }
@@ -429,6 +492,13 @@ cmd_plain_json() {
             global_value: (if valid($r; entry_value($ge; $now)) then entry_value($ge; $now) else null end),
             project_value: (if valid($r; entry_value($pe; $now)) then entry_value($pe; $now) else null end),
             snooze: (snooze_of($pe; "project"; $now) // snooze_of($ge; "global"; $now)),
+            # What is stored, before any rule has its say, and the projects whose own value is another one.
+            stored: $res.value,
+            differs: [$s.projects | to_entries[] | select(project_ok($r)) | {project: .key, value: entry_value(.value[$r.key]; $now)}
+                      | select(valid($r; .value) and .value != $res.value)],
+            goes_back: ((if ($pe | type) == "object" and $pe.until != null then $pe else $ge end)
+              | if type == "object" and .until != null and .until > $now then {at: .until, to: .then} else null end),
+            rev: rev($r; $s; $p; $now),
             project_scoped: project_ok($r)
           } ]
     }'
@@ -436,6 +506,16 @@ cmd_plain_json() {
 
 . "${BASH_SOURCE[0]%/*}/./when-on.sh" 2>/dev/null || when_on() { return 1; }
 cmd_json() {
+  local a=() only=""
+  while [ $# -gt 0 ]; do
+    if [ "$1" = --key ]; then only="${2:-}"; [ -n "$only" ] || die "--key needs a setting"; shift 2; else a+=("$1"); shift; fi
+  done
+  set -- ${a[@]+"${a[@]}"}
+  if [ -n "$only" ]; then
+    reg_entry "$only" >/dev/null || exit $?
+    cmd_json "$@" | jq --arg k "$only" '.policies |= map(select(.key == $k))'
+    return
+  fi
   if ! when_on || [ ! -f "$ROOT/when.json" ]; then
     cmd_plain_json "$@"
     return $?
@@ -496,12 +576,13 @@ case "$sub" in
   set) cmd_set "$@";;
   request) cmd_request "$@";;
   snooze) cmd_snooze "$@";;
+  set-for) cmd_set_for "$@";;
   unsnooze) cmd_unsnooze "$@";;
   clear) cmd_clear "$@";;
   json) cmd_json "$@";;
   list) cmd_list "$@";;
   inject) cmd_inject;;
   root) project_root "${1:-$PWD}";;
-  ""|-h|--help|help) sed -n '2,31p' "$0" | sed 's/^# \{0,1\}//';;
+  ""|-h|--help|help) sed -n '2,35p' "$0" | sed 's/^# \{0,1\}//';;
   *) die "unknown command: $sub (try pol.sh help)" 64;;
 esac

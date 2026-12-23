@@ -55,7 +55,7 @@ GitHub MCP meets the same switch.
   `~/.claude/.policy-ask/`. A session started before 2026-09-29 lacks the prompt
   hook and cannot receive an approval: restart it.
 - **Read, never write.** `pol.sh get <key> --cwd <dir>` answers what applies
-  here. `set`, `snooze`, `unsnooze` and `clear` refuse to run from an agent shell,
+  here. `set`, `set-for`, `snooze`, `unsnooze` and `clear` refuse to run from an agent shell,
   and `guard-policy-store.sh` blocks edits to `policy.json` by any route.
 
 - **Asked to set it for the owner: set it up, they pick once.** When the owner says
@@ -110,7 +110,19 @@ The panel opens on cached values and refreshes underneath.
 
 From your own terminal the same verbs work:
 `bash ~/.claude/scripts/pol/pol.sh set slack.post block`, `… snooze git.push --for 4h --then block --project ~/Code/x`,
-`… list --cwd ~/Code/x`. A script can open or close the panel by posting the
+`… list --cwd ~/Code/x`.
+
+**A value for a while, then back** is one write: `pol.sh set-for KEY VALUE --until <epoch|4h|today> --then <value|previous> [--if REV]`.
+A screen passes the `rev` it was shown (`pol.sh json --key KEY` gives it beside `stored`, `differs` and `goes_back`).
+
+| Exit | Means |
+|---|---|
+| 0 | set; `previous` in a scope with no value of its own goes back to following what stands below it |
+| 2 | a bad value or time, or the same value before and after |
+| 5 | the setting is no longer what `--if` names: read it again and show it |
+| 6 | a timer or a rule is on it already. It is kept, and the message names it |
+
+A script can open or close the panel by posting the
 distributed notification `dev.switchboard.toggle`.
 
 ## The policies
