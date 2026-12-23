@@ -135,6 +135,17 @@ def when_reason(prefix):
     return (" " + ". ".join(reasons) + ".") if reasons else ""
 
 
+def timed_change_since(store, then):
+    """Has a value with an end time, such as a pause, run out since `then`? That changes nothing in the file."""
+    try:
+        with open(store) as f:
+            d = json.load(f)
+        scopes = [d.get("global") or {}, *(d.get("projects") or {}).values()]
+        return any(then < (v.get("until") or 0) <= now() for s in scopes for v in s.values() if isinstance(v, dict))
+    except (OSError, ValueError, TypeError, AttributeError):
+        return True
+
+
 def plain_pol_get(key, default, legacy=False):
     """The owner's policy value for a key, cached for a few minutes on disk."""
     cache = os.path.join(DIR, "pol-cache.json")
@@ -145,11 +156,12 @@ def plain_pol_get(key, default, legacy=False):
         c = {}
     hit = c.get(key)
     # a switch the owner just flipped counts at once, not when the cache runs out
+    store = os.path.join(os.environ.get("POL_ROOT") or os.path.join(HOME, ".claude/policy"), "policy.json")
     try:
-        saved = os.path.getmtime(os.path.join(os.environ.get("POL_ROOT") or os.path.join(HOME, ".claude/policy"), "policy.json"))
+        saved = os.path.getmtime(store)
     except OSError:
         saved = 0
-    if hit and now() - hit[1] < POL_CACHE_S and saved < hit[1]:
+    if hit and now() - hit[1] < POL_CACHE_S and saved < hit[1] and not timed_change_since(store, hit[1]):
         return hit[0] if hit[0] != "" else default
     try:
         env = dict(os.environ, GCC_WHEN="0") if legacy else None
