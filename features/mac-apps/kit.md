@@ -17,9 +17,8 @@ stale_after_days: 60
 # ClaudeMacKit
 
 **Status: the parts in the table are built.** The package is a local git repo at
-`/Users/alcatraz627/Code/Claude/claude-mac-kit` (first commit `b1966be`). It has
-no GitHub remote yet (`git -C <repo> remote -v` prints nothing, checked
-2026-12-11), so the local repo is the only copy. The target API below comes from the
+`/Users/alcatraz627/Code/Claude/claude-mac-kit` (first commit `b1966be`). It is
+also at https://github.com/alcatraz627/claude-mac-kit, for backup and readers; no app builds from there. The target API below comes from the
 approved proposal
 (`~/Code/Claude/i-dream/.claude/output/20261211-keepwarm-check/mac-apps-guidance-proposal.md`).
 
@@ -35,7 +34,7 @@ approved proposal
 | `SettingsKit.TopBar` | Banner, tabs and Settings pages along the top, for an app with one window of its own. `CostChip` and `FirstFocus` come with it. Use: `windows.md` |
 | `WidgetHost` | The app's side of its desktop widgets: publish, redraw within a budget, hear a button, survive an update. Use: `widgets.md` |
 | `AppCost` | What an app costs, as sys-monitor measured it. Use: `perf.md` |
-| `Widget/` (synced to `Vendor/ClaudeMacWidget`) | `build.sh` builds the extension without Xcode, `WidgetParts.swift` is what widgets are drawn with |
+| `Widget/` (synced to `Vendor/ClaudeMacWidget`) | `build.sh` builds the extension without Xcode, `WidgetParts.swift` is what widgets are drawn with, `sign.sh` signs the app so macOS keeps its permissions (`setup.md`) |
 
 Before writing code against any other name below, check it exists in
 `Sources/ClaudeMacKit/`. If it does not, it is not built yet: copy the source

@@ -61,9 +61,12 @@ preferences domain, or files beside it.
   `app/make-icon.sh`). Check: `rg CFBundleIconFile scripts/build.sh`.
 - **Signing decides whether macOS asks again.** With a plain ad-hoc signature each build is a new
   app to macOS, so a reinstall asks for the microphone or system audio once more (Audio Doctor,
-  2026-12-22). A named certificate keeps the answer (Xenon Doctor `build.sh`). NTFSUtil signs
-  ad hoc with the bundle id as its requirement, for the same end; any app that claims that id
-  then passes too, so ask the owner before using it for a microphone or camera.
+  2026-12-22). Sign with the shared certificate, "Alcatraz627 Apps": `build.sh` sources
+  `Vendor/ClaudeMacWidget/sign.sh` before it builds the widget and calls `app_sign <app>`. The kit's
+  `scripts/signing-cert.sh` makes it, once per Mac, with no password dialog. Moving an app onto it
+  costs one last round of questions. Xenon Doctor has a certificate of its own, from before.
+  Check: `codesign -d -r- <app>` names `certificate leaf`, not `cdhash`. When an app asks again
+  anyway, `log show --predicate 'process == "tccd"'` says "Failed to match existing code requirement".
 - Set `.accessory` in `main.swift` before `app.run()` and leave `LSUIElement`
   out of `Info.plist` (`windows.md` explains why).
 

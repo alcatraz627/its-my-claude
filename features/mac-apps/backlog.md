@@ -52,19 +52,18 @@ gcc::mac".
 | 12 | `Dashboard` scaffold, `Graph` module | i-dream's window and its cluster map, for the next app that needs one | `windows.md`, `viz.md` |
 | 13 | `mac-live-check.sh <app>` | The live Dock round is a page of steps done by hand | `verify.md` "The live round" |
 | 15 | Text editor, card, sidebar list, logging view, crash recovery | Planned 2026-12-03, no app is waiting on them | `kit.md` |
-| 16 | Bring the kit copies of Switchboard, i-dream and Dictation up to date | Each lacks `OutsideClick` at least. The other four match the kit's commit `4456681` | `scripts/kit-sync.sh <app root>` in the kit |
+| 16 | Bring the kit copies of Switchboard, i-dream and Dictation up to date, and sign them with `app_sign` | Each lacks `OutsideClick` and `Widget/sign.sh` at least. Dictation gains most: it asks for the microphone, and an ad hoc build asks again | `scripts/kit-sync.sh <app root>` in the kit |
 | 17 | `BoxPanel` module: a non-activating panel people type in | Four faults no picture shows: the box opens without the cursor, a typed space then presses a focused button, ⌘Z and ⌘V do nothing, and a right click on selected words shows macOS's own menu | local-models `dictation/app/windows.swift` `Panel` (`takeCursor`, `edit`, `sendEvent`, `words(at:)`) |
 | 18 | A time limit on every command an app runs | Without one, a command that hangs leaves the app waiting for ever, with no word of it on screen | local-models `dictation/app/dictate.swift` `answer` |
 | 20 | Five sizes and theme variants in `SettingsKit.Foot` | `settings.md` "Size" and "Theme variants" ask for them and the kit has three sizes and no variants | i-dream `tools/widget2/Sources/SettingsWindow.swift` `PickStrip`, `LookArt`; `Sources/Kit.swift` `UIScale` |
-| 21 | One signing name for all the apps | Ad hoc signatures change with each build, so macOS asks for the microphone, audio and Bluetooth again after every install. A self-made certificate in the keychain would keep the answers. Needs the owner, once | `setup.md`; each app's `codesign --sign -` |
 | 19 | Search in `SettingsKit.Shell` | `settings.md` draws a search box and the kit's shell has none, so an app with search builds its own sidebar | local-models `dictation/app/pages.swift` `Finder`, `Matches` |
-
-Needs the owner: a GitHub home for `claude-mac-kit`. The repo on this Mac is the only copy.
 
 ## Done
 
 | Date | What | Where |
 |---|---|---|
+| 2026-12-23 | One signing certificate for the apps (was row 21), so macOS keeps its permissions across builds | claude-mac-kit `Widget/sign.sh`, `scripts/signing-cert.sh`; Audio Doctor, NTFSUtil, sys-monitor; `setup.md` |
+| 2026-12-23 | A GitHub home for the kit, a repo of its own | https://github.com/alcatraz627/claude-mac-kit |
 | 2026-12-23 | `TopBar`: Settings and About as tabs of the app's one window | claude-mac-kit; Audio Doctor 0.3, NTFSUtil 1.5, Xenon Doctor 0.7; `windows.md` |
 | 2026-12-23 | `WidgetHost`, `WidgetParts`, `build.sh`: desktop widgets with buttons, without Xcode, that survive an update | claude-mac-kit; eleven widgets in six apps; `widgets.md` |
 | 2026-12-23 | `AppCost`: every app shows what it costs, measured by sys-monitor | claude-mac-kit; `perf.md` |
