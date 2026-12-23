@@ -74,6 +74,8 @@ def read_spread(text, props):
     """Add what a spread written out in place gives, `{...(big ? { size: "lg" } : {})}`. False when it cannot be read."""
     sides = re.findall(r"\{[^{}]*\}", text)
     each = [{k: v.strip() for k, v in re.findall(r"([A-Za-z]\w*)\s*:\s*(\"[^\"]*\"|'[^']*'|[^,}]+)", s)} for s in sides]
+    if len(each) == 1 and re.search(r"&&|\|\||\?", text):
+        each.append({})
     for key in {k for e in each for k in e}:
         props.setdefault(key, "{on ? %s}" % " : ".join(e.get(key, "undefined") for e in each))
     return bool(sides)
@@ -87,6 +89,10 @@ def tags(src, name):
             continue
         props, i = {}, m.end()
         while i < len(src) and src[i] != ">":
+            if src[i:i + 2] in ("/*", "//"):
+                end = src.find("*/" if src[i + 1] == "*" else "\n", i + 2)
+                i = len(src) if end == -1 else end + 2
+                continue
             if src[i] == "{":
                 end = value_end(src, i)
                 if "..." in src[i:end] and not read_spread(src[i + 1:end], props):
@@ -109,7 +115,7 @@ def tags(src, name):
         yield props, words, m.start(), i + 1
 
 
-def missing(props, boxed_by_default):
+def missing(props, boxed_by_default, words=""):
     """What a neutral boxed button lacks: a list, empty when it has both, None when it is not one."""
     variant = props.get("variant", '"solid"' if boxed_by_default and "..." not in props and not re.search("quiet|new|icon", props.get("presets", "")) else "")
     # Props spread in from elsewhere may bring all it needs.
@@ -120,7 +126,7 @@ def missing(props, boxed_by_default):
     # A colour worked out elsewhere is taken as one; only a value that says neutral, or can be nothing, is not.
     if ("neutral" not in colour and not can_be_nothing(colour)) if colour else re.search("new|delete|save", preset):
         return None
-    icon = props["Icon"] != "{null}" if "Icon" in props else re.search("new|add|edit|delete|save|download|back|refresh|rerun|copy", preset)
+    icon = not can_be_nothing(props["Icon"]) if "Icon" in props else re.search("new|add|edit|delete|save|download|back|refresh|rerun|copy", preset)
     own, rich, why = props.get("tooltip"), props.get("tooltipProps"), props.get("disabledReason", "")
     tip = (
         (own and not can_be_nothing(own))
@@ -128,7 +134,7 @@ def missing(props, boxed_by_default):
         or (rich and (not re.match(r"\{\s*\{", rich) or re.search(r"\b(title|terms|render|footer)\b|\.\.\.", rich)))
         # A reason worked out at run time is empty while the button works, so only a written-out one counts.
         or re.fullmatch(r"""\{?["'][^"']+["']\}?""", why)
-        or (not own and re.search("add|refresh|rerun", preset))
+        or (not own and "content" not in props and not words and re.search("add|refresh|rerun", preset))
     )
     return [w for w, there in (("icon", icon), ("tooltip", tip)) if not there]
 
@@ -179,7 +185,7 @@ def bare(src, spans, boxed_by_default=False):
             continue
         if any(t <= start and not src[t:start].strip() for t in wrapped):
             props = {**props, "tooltip": "wrapped"}
-        lacks = missing(props, boxed_by_default)
+        lacks = missing(props, boxed_by_default, words)
         if lacks:
             label = props.get("content") or words or props.get("aria-label") or ""
             out.append((src.count("\n", 0, start) + 1, re.sub(r"\s+", " ", label)[:40].strip("\"'{}` "), lacks))
