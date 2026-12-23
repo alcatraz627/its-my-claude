@@ -40,6 +40,13 @@ body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.6 var(
 .kit-tab { font: 500 12.5px var(--kit-sans); color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
 .kit-tab[aria-selected="true"] { color: var(--brand-content); background: var(--brand); border-color: var(--brand); }
 
+/* Links to the page's own sections, for a page read by jumping. The one being read is bright. */
+.kit-sections { display: flex; gap: 2px; max-width: var(--kit-width); margin: 0 auto; padding: 0 8px 8px; overflow-x: auto; scrollbar-width: none; }
+.kit-sections a { flex: none; padding: 5px 8px; font: 500 13px var(--kit-sans); color: var(--dim); text-decoration: none; border-radius: var(--radius-sm); }
+.kit-sections a:hover { color: var(--text); background: var(--surface-2); }
+.kit-sections a[aria-current] { color: var(--text); }
+.kit-sections a:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+
 .kit-page { max-width: var(--kit-width); margin: 0 auto; padding: 28px 16px 80px; }
 .kit-page h1 { font: 600 30px/1.15 var(--kit-sans); margin: 0 0 14px; text-wrap: balance; }
 .kit-page h2 { font: 600 20px/1.25 var(--kit-sans); margin: 40px 0 12px; text-wrap: balance; }
@@ -97,6 +104,17 @@ body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.6 var(
 .kit-note p { margin: 0; max-width: none; }
 
 .kit-chip { display: inline-block; font: 500 11.5px var(--kit-mono); padding: 0 6px; border-radius: var(--radius-sm); line-height: 18px; background: var(--surface-2); border: 1px solid var(--border); }
+
+/* How one record did. The shape inside says it as well as the colour; calm results stay quiet. */
+.kit-mark { display: inline-grid; place-items: center; flex: none; width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid transparent; vertical-align: -4px; }
+.kit-mark .kit-i { width: 12px; height: 12px; stroke-width: 3; }
+.kit-mark[data-tone="good"] { color: var(--ok-line); }
+.kit-mark[data-tone="note"] { color: var(--ok-line); }
+.kit-mark[data-tone="note"] .kit-i { fill: currentColor; }
+.kit-mark[data-tone="warn"] { color: var(--warn-line); background: var(--warn-soft); border-color: var(--warn-line); }
+.kit-mark[data-tone="bad"] { color: var(--err-line); background: var(--err-soft); border-color: var(--err-line); }
+.kit-mark[data-tone="worst"] { color: var(--bg); background: var(--err-line); }
+.kit-mark[data-tone="none"] { border: 1.5px dashed var(--text-3); }
 
 /* A whole screen's worth of one state: loading, empty, failed. An icon, a plain sentence, what to do next. */
 .kit-state { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 12px; max-width: 520px; margin: 48px auto; padding: 16px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); }

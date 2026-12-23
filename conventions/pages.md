@@ -9,10 +9,11 @@ triggers:
   - tool:pagekit
   - phrase:"local preview"
   - phrase:"html report"
+  - phrase:"list beside a reader"
 related: [conventions/html-output.md, conventions/ui-brief.md, conventions/visual-design.md, conventions/ui-variant-ideation.md, rules/no-unasked-artifact-publish.md, rules/owner-decisions-go-through-a-wizard.md, rules/ui-visual-verification.md]
 tier: 2
 category: conventions
-updated: 2026-12-11
+updated: 2026-12-24
 stale_after_days: 90
 ---
 
@@ -48,12 +49,13 @@ Everything is in `~/.claude/scripts/pages/`.
 
 | File | What it gives |
 |---|---|
-| `pagekit.py` | `page()` wraps a body into one self-contained file. `from_markdown()` turns markdown into a styled body. `size_columns()` sets table widths from content |
+| `pagekit.py` | `page()` wraps a body into one self-contained file. `from_markdown()` turns markdown into a styled body. `size_columns()` sets table widths from content. `browse()` lays out many records |
 | `kit.css` | Type, tables, tabs, cards, side-by-side lists, notes, chips |
 | `kit.js` | The theme switch, table headers that follow the reader, tabs |
 | `tip.js`, `tip.css` | The tooltip. Decks use the same two files |
 | `conventions/html-assets/colors.css` | Every colour. Rebrand by editing its hue numbers, and nothing else |
-| `demo.md` | A page that uses every part of the kit |
+| `browse.css`, `browse.js` | The list, search, filters and reader of `browse()`. Only a page that calls it carries them |
+| `demo.py`, `demo.md` | A page that uses every part of the kit |
 
 The shortest path from markdown to a page:
 
@@ -72,6 +74,38 @@ uv run --with markdown python3 ~/.claude/scripts/pages/pagekit.py in.md out.html
 | One file | Styles and script inline, so the file opens anywhere and publishes as it is |
 | Links to headings | Anchors from `pagekit.slug()`, which match what a markdown viewer makes |
 | Size | sm, md, lg from one set of size tokens: text steps most, icons less, inputs and spacing least (`conventions/visual-design.md`, One product). Check md and lg renders, not only sm |
+
+### Pick the shape from what the reader does
+
+| The page holds | The reader | Use |
+|---|---|---|
+| Ten or more things of one kind: asks, threads, findings, pages, pull requests | Opens them one at a time, or looks for one | `pagekit.browse()` |
+| A few things, each a page of its own | Switches between them | `tabs=` |
+| Rows of short values | Compares them | A table |
+| One story over about four screens | Jumps to a part | `sections=True`, or `--sections` on the command line |
+
+Never write a list, a pop-up reader, a filter bar or section links by hand: four generators did, and each missed something the others had. A window over the list is the one shape to avoid, because it hides where the reader is.
+
+### Many records
+
+```python
+body = pagekit.browse(
+    [{"id": "a1", "title": "Who owns billing?", "state": ("bad", "Miss"), "group": "Miss, key point missed",
+      "tags": {"result": "miss", "part": "linear"}, "body": "<p>...</p>"}],
+    name="ask", filters=[("result", "Result", [("miss", "Miss", "bad"), ("clean", "Clean", "good")]), ("part", "Part")])
+html = pagekit.page("Title", body)
+```
+
+| The page gives | The kit does |
+|---|---|
+| Records, the ones to act on first | Opens the first one. `j` and `k`, or the arrows, go to the next. The list stays in view |
+| `group` and a short `title` | A list to scan. Keep titles under about 35 letters, and give a `line` only to rows that need one |
+| `filters`: the first is chips, the rest are menus | Counts on every choice, and "3 of 11" beside the open record |
+| `state`: a tone and a word | `good`, `note`, `warn`, `bad`, `worst` or `none`, each with its own shape. `pagekit.mark()` draws the same mark elsewhere |
+| `body`, or `kitBrowse.<name> = { draw(id, box), text(id) }` in `extra_js` for a page that draws its own | Search over it, with the words marked |
+| A link such as `#ask/a1` or `#ask?result=miss` anywhere on the page | Opens that record, or that set. Filters live in the address, and Copy link gives one record |
+
+Give the browse its own tab when the page also has a summary, with the tab's key the same as `name`. Link the summary's numbers to the sets they count. On a phone the list and the record take turns. The page is 1,360 px wide unless `width=` says otherwise.
 
 ### Writing markdown that lays out well
 
@@ -111,6 +145,7 @@ It opens the page in headless Chrome and fails on any of these:
 | Readable text | In either theme, any text has less than 3 to 1 contrast with what is behind it |
 | Table headers | A tall table's header does not sit under the bar after scrolling |
 | Tooltips | A key is typed into a tooltip's words |
+| Many records | `j` skips a record or loses the row, a link opens the wrong one, or a search lists what does not match |
 
 It saves a screenshot of each theme. Read both before calling the page done (`rules/ui-visual-verification.md`). A pass means the page works. It does not mean the page reads well, and a page the owner will use, small tools included, also follows `conventions/ui-brief.md`.
 

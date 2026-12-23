@@ -12,8 +12,10 @@ From markdown:  pagekit.from_markdown(text)  (needs the `markdown` package).
 Guide: ~/.claude/conventions/pages.md
 """
 import html as _html
+import json
 import re
 from pathlib import Path
+from urllib.parse import quote
 
 HERE = Path(__file__).resolve().parent
 COLORS = HERE.parent.parent / "conventions" / "html-assets" / "colors.css"
@@ -111,17 +113,19 @@ def from_markdown(text):
 
 
 def main():
-    """pagekit.py <in.md> <out.html> [title]: one markdown file to one page."""
+    """pagekit.py <in.md> <out.html> [title] [--sections]: one markdown file to one page."""
     import sys
+    sections = "--sections" in sys.argv
+    sys.argv = [a for a in sys.argv if a != "--sections"]
     if len(sys.argv) < 3:
-        sys.exit("usage: uv run --with markdown python3 pagekit.py <in.md> <out.html> [title]")
+        sys.exit("usage: uv run --with markdown python3 pagekit.py <in.md> <out.html> [title] [--sections]")
     src, out = Path(sys.argv[1]), Path(sys.argv[2])
     text = src.read_text()
     first = re.search(r"^# (.+)$", text, flags=re.M)
     title = sys.argv[3] if len(sys.argv) > 3 else (first.group(1) if first else src.stem)
     if first:
         text = text.replace(first.group(0), "", 1)
-    out.write_text(page(title, from_markdown(text)))
+    out.write_text(page(title, from_markdown(text), sections=sections))
     print(out)
 
 
@@ -157,6 +161,11 @@ ICONS = {
     "pencil": '<path d="M17 3a2.85 2.85 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5z"/><path d="m15 5 4 4"/>',
     "archive": '<rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4"/>',
     "undo": '<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/>',
+    "link": '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
+    "up": '<path d="m18 15-6-6-6 6"/>',
+    "dot": '<circle cx="12" cy="12" r="3.5"/>',
+    "minus": '<path d="M5 12h14"/>',
+    "bang": '<path d="M12 4v10M12 19.5v.01"/>',
     "refresh": '<path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/>',
 }
 SPRITE = '<svg hidden aria-hidden="true">' + "".join(
@@ -177,18 +186,109 @@ def favicon(name):
             f"stroke='{FAVICON_STROKE}' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E{shape}%3C/svg%3E")
 
 
-def page(title, body, tabs=None, extra_css="", extra_js="", icon_name="file", description=None):
+# How a record did, from calm to loudest, and the icon each one carries so colour is never the only sign.
+TONES = {"good": "check", "note": "dot", "warn": "minus", "bad": "bang", "worst": "close", "none": ""}
+
+
+def mark(tone, word=""):
+    """The small square that says how one record did. `word` is what a screen reader hears."""
+    said = f'role="img" aria-label="{_html.escape(word, quote=True)}"' if word else 'aria-hidden="true"'
+    return f'<span class="kit-mark" data-tone="{tone}" {said}>{icon(TONES[tone]) if TONES[tone] else ""}</span>'
+
+
+def browse(records, name="item", many=None, filters=()):
+    """Many records on one page: a list that stays in view, the chosen record beside it, search and filters above.
+
+    Each record is a dict. `id` and `title` are required. `body` is its HTML; leave it out when the page draws
+    records itself (`kitBrowse.<name>.draw`). Optional: `state` (tone, word), `line`, `side`, `group`, `find`
+    (extra words to search) and `tags` {filter key: value or list}. Records are listed in the order given.
+
+    `filters` is a list of (key, label, options). An option is (value, word) or (value, word, tone). The first
+    filter is drawn as chips a reader can combine, the others as menus. One call per page.
+    Guide: conventions/pages.md, section "Many records".
+    """
+    many, esc = many or name + "s", lambda s: _html.escape(str(s), quote=True)
+    records, seen = list(records), set()
+    for r in records:
+        if not r.get("id") or not r.get("title"):
+            raise ValueError(f"every record needs an id and a title: {str(r)[:120]}")
+        if str(r["id"]) in seen:
+            raise ValueError(f"two records share the id {r['id']}, so a link could not tell them apart")
+        seen.add(str(r["id"]))
+
+    def options(key, given):
+        if given:
+            return [(*o, None)[:3] for o in given]
+        values = [v for r in records for v in _many((r.get("tags") or {}).get(key))]
+        return [(v, v, None) for v in dict.fromkeys(values)]
+
+    controls = ""
+    for at, (key, label, *given) in enumerate(filters):
+        some = options(key, given[0] if given else None)
+        if at == 0:
+            controls += f'<div class="kit-chips" role="group" aria-label="{esc(label)}">' + "".join(
+                f'<button type="button" class="kit-pick" data-filter="{esc(key)}" value="{esc(v)}" aria-pressed="false">'
+                f'{mark(tone) if tone else ""}{esc(word)}<em></em></button>' for v, word, tone in some) + "</div>"
+        else:
+            controls += (f'<label class="kit-pick kit-menu"><span>{esc(label)}</span><select data-filter="{esc(key)}"><option value="">Any</option>'
+                         + "".join(f'<option value="{esc(v)}">{esc(word)}</option>' for v, word, _tone in some) + f'</select>{icon("chevron")}</label>')
+
+    rows, bodies, group = "", "", None
+    for r in records:
+        if r.get("group") and r["group"] != group:
+            group = r["group"]
+            rows += f'<h3 class="kit-group">{esc(group)}<span></span></h3>'
+        tags = {k: [str(v) for v in _many(vs)] for k, vs in (r.get("tags") or {}).items()}
+        find = f' data-find="{esc(r["find"])}"' if r.get("find") else ""
+        rows += (f'<a class="kit-row" href="#{esc(name)}/{quote(str(r["id"]), safe="")}" data-id="{esc(r["id"])}" data-tags="{esc(json.dumps(tags, ensure_ascii=False))}"{find}>'
+                 f'{mark(*r["state"]) if r.get("state") else "<i></i>"}<span class="kit-row-name">{esc(r["title"])}</span>'
+                 f'<span class="kit-row-side">{esc(r.get("side") or "")}</span>'
+                 + (f'<span class="kit-row-line">{esc(r["line"])}</span>' if r.get("line") else "") + "</a>")
+        if r.get("body") is not None:
+            bodies += f'<template data-record="{esc(r["id"])}">{r["body"]}</template>'
+
+    def step(by, say, key, shape):
+        return f'<button type="button" class="kit-btn kit-icon-only" data-step="{by}" data-tip="{say} {esc(name)}" data-key="{key}" aria-label="{say} {esc(name)}">{icon(shape)}</button>'
+    return f"""<section class="kit-browse" data-kit-browse="{esc(name)}" data-many="{esc(many)}" data-view="list">
+<div class="kit-find" role="search"><label class="kit-search">{icon("search")}<input type="search" placeholder="Search {esc(many)}" aria-label="Search {esc(many)}" autocomplete="off" spellcheck="false"><kbd>/</kbd></label>{controls}</div>
+<div class="kit-split">
+<nav class="kit-list" aria-label="{esc(many[:1].upper() + many[1:])}"><div class="kit-list-top"><span class="kit-count" role="status"></span><button type="button" class="kit-btn" data-clear hidden>{icon("close")}Clear</button></div>{rows}</nav>
+<section class="kit-read"><div class="kit-read-bar"><button type="button" class="kit-btn kit-back" data-back>{icon("back")}All {esc(many)}</button>{step(-1, "Previous", "k", "up")}{step(1, "Next", "j", "chevron")}<span class="kit-place"></span><button type="button" class="kit-btn kit-copy" data-copy>{icon("link")}Copy link</button></div><article class="kit-record" tabindex="-1"></article></section>
+</div>
+<div class="kit-state" data-nothing hidden>{icon("search")}<p class="kit-state-title">No {esc(many)} match</p><p class="kit-state-text"></p><div class="kit-state-actions"><button type="button" class="kit-btn" data-clear>{icon("close")}Clear</button></div></div>
+{bodies}</section>"""
+
+
+def _many(v):
+    return [] if v is None or v == "" else list(v) if isinstance(v, (list, tuple, set)) else [v]
+
+
+WIDTHS = {"wide": "1360px", "full": "none"}
+
+
+def page(title, body, tabs=None, extra_css="", extra_js="", icon_name="file", description=None, sections=None, width=None):
     """One self-contained HTML file. `tabs` is a list of (key, label); each body panel then carries data-kit-panel.
 
     `icon_name` picks the sprite icon shown in the bar and as the favicon, and `description`
     fills the meta tag, which falls back to the title.
+    `sections` puts links to the page's sections in the bar: True for every h2 that has an id, or a list of (id, label).
+    `width` is "wide", "full" or any CSS length. A page with `browse()` is wide unless told otherwise.
     """
+    browses = "data-kit-browse=" in body
     esc = _html.escape(title)
     desc = _html.escape(description or title, quote=True)
     tab_bar = ""
     if tabs:
         tab_bar = '<nav class="kit-tabs" role="tablist">' + "".join(
             f'<button class="kit-tab" role="tab" data-kit-tab="{k}">{_html.escape(label)}</button>' for k, label in tabs) + "</nav>"
+    if sections:
+        named = [(i, _text(t)) for i, t in re.findall(r'<h2[^>]*\bid="([^"]+)"[^>]*>(.*?)</h2>', body, flags=re.S)] if sections is True else sections
+        tab_bar += '<nav class="kit-sections" aria-label="Sections">' + "".join(f'<a href="#{i}">{_html.escape(label)}</a>' for i, label in named) + "</nav>"
+    width = width or ("wide" if browses else None)
+    parts_css = (HERE / "browse.css").read_text() if browses else ""
+    parts_js = (HERE / "browse.js").read_text() if browses else ""
+    if width:
+        parts_css += f":root {{ --kit-width: {WIDTHS.get(width, width)}; }}\n"
     return f"""<!doctype html>
 <html lang="en" data-theme="dark">
 <head>
@@ -203,7 +303,7 @@ def page(title, body, tabs=None, extra_css="", extra_js="", icon_name="file", de
 {COLORS.read_text()}
 {(HERE / "kit.css").read_text()}
 {(HERE / "tip.css").read_text()}
-{extra_css}
+{parts_css}{extra_css}
 </style>
 </head>
 <body>
@@ -215,7 +315,7 @@ def page(title, body, tabs=None, extra_css="", extra_js="", icon_name="file", de
 <script>
 {(HERE / "kit.js").read_text()}
 {(HERE / "tip.js").read_text()}
-{extra_js}
+{parts_js}{extra_js}
 </script>
 </body>
 </html>

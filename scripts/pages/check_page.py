@@ -43,7 +43,11 @@ MEASURE = r"""() => {
   if (!HASH_ROUTING) {
     document.querySelectorAll('a[href^="#"]').forEach(a => {
       const id = decodeURIComponent(a.getAttribute('href').slice(1));
-      if (id && !document.getElementById(id)) res.dead_links.push('#' + id);
+      const name = id.split(/[/?]/)[0], many = document.querySelector(`[data-kit-browse="${CSS.escape(name)}"]`);
+      if (many) {   // #ask/<id>?result=miss opens a record, or filters the list
+        const one = id.slice(name.length + 1).split('?')[0];
+        if (id[name.length] === '/' && !many.querySelector(`[data-id="${CSS.escape(one)}"]`)) res.dead_links.push('#' + id);
+      } else if (id && !document.getElementById(id) && !document.querySelector(`[data-kit-tab="${CSS.escape(id)}"]`)) res.dead_links.push('#' + id);
     });
   }
   return res;
@@ -81,6 +85,70 @@ STICKY = """() => {
     done({tested: true, gap});
   }, 300));
 }"""
+
+
+# What is open now, and whether a reader can still see the list and where they are in it.
+OPEN = """() => {
+  const el = document.querySelector('[data-kit-browse]'), row = el.querySelector('.kit-row[aria-current]'), bar = el.querySelector('.kit-find');
+  if (!row) return null;
+  const r = row.getBoundingClientRect(), t = el.querySelector('.kit-record-title')?.getBoundingClientRect(), lid = el.querySelector('.kit-read-bar').getBoundingClientRect().bottom;
+  return {id: row.dataset.id, title: el.querySelector('.kit-record').innerText.trim().startsWith(row.querySelector('.kit-row-name').textContent.trim()),
+          row_seen: r.height > 0 && r.top >= bar.getBoundingClientRect().bottom - 1 && r.bottom <= innerHeight + 1, top_seen: !!t && t.top >= lid - 1 && t.top < innerHeight};
+}"""
+
+
+def check_browse(browser, url):
+    """Read the records the way a reader does: one key after another, by a link, and by a search. Returns what went wrong."""
+    base, bad, errors = url.split("#")[0], [], []
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(base)
+    found = page.evaluate("() => { const e = document.querySelector('[data-kit-browse]'); return e && {name: e.dataset.kitBrowse, ids: [...e.querySelectorAll('.kit-row')].map(r => r.dataset.id), names: [...e.querySelectorAll('.kit-row-name')].map(r => r.textContent)}; }")
+    if not found or not found["ids"]:
+        page.close()
+        return None, bad
+    name, ids = found["name"], found["ids"]
+    page.goto(f"{base}#{name}")
+    page.reload()
+    page.wait_for_timeout(200)
+    walk = ids[:40]
+    for at, want in enumerate(walk):
+        if at:
+            down = page.evaluate("() => { const was = scrollY; window.scrollBy(0, 900); return scrollY - was; }")   # reading to the end of the last one
+            if down > 100 and not page.evaluate(OPEN)["row_seen"]:
+                bad.append(f"reading record {at}, {walk[at - 1]}, to its end takes its row out of sight in the list")
+                break
+            page.keyboard.press("j")
+            page.wait_for_timeout(30)
+        now = page.evaluate(OPEN)
+        if not now or now["id"] != want:
+            bad.append(f"reading on with j: record {at + 1} should be {want}, and {now and now['id']} is open")
+            break
+        wrong = [say for key, say in (("title", "shows another record's text"), ("row_seen", "is not in sight in the list"), ("top_seen", "does not start at its top")) if not now[key]]
+        if wrong:
+            bad.append(f"reading on with j: record {at + 1}, {want}, {' and '.join(wrong)}")
+            break
+    link = page.evaluate("id => document.querySelector(`.kit-row[data-id=\"${CSS.escape(id)}\"]`).getAttribute('href')", ids[len(ids) // 2])
+    page.goto("about:blank")
+    page.goto(base + link)
+    page.wait_for_timeout(200)
+    now = page.evaluate(OPEN)
+    if not now or now["id"] != ids[len(ids) // 2] or not now["title"] or not now["row_seen"]:
+        bad.append(f"a link to one record, {link}, does not open it: {now}")
+    page.keyboard.press("/")
+    page.keyboard.type(found["names"][-1])
+    page.wait_for_timeout(200)
+    first = page.evaluate("() => [...document.querySelectorAll('.kit-row')].find(r => !r.hidden)?.querySelector('.kit-row-name').textContent")
+    if first != found["names"][-1]:
+        bad.append(f"searching for the exact name {found['names'][-1]!r} lists {first!r} first")
+    page.keyboard.type(" zqxj")
+    page.wait_for_timeout(200)
+    if not page.locator("[data-nothing]").is_visible():
+        bad.append("a search for a word no record has still lists records")
+    if errors:
+        bad.append(f"page errors while browsing: {errors[:3]}")
+    page.close()
+    return {"records": len(ids), "read_on": len(walk)}, bad
 
 
 def main():
@@ -129,6 +197,7 @@ def main():
             fresh.wait_for_timeout(300)
             by_os[scheme] = fresh.evaluate("() => getComputedStyle(document.body).backgroundColor")
             ctx.close()
+        browsed, browse_bad = check_browse(browser, url)
         browser.close()
 
     notes = []
@@ -159,7 +228,9 @@ def main():
     if sticky.get("tested") and abs(sticky["gap"]) > 3:
         failures.append(f"a tall table's header sits {sticky['gap']}px from the bar, not under it")
 
-    report = {"url": url, "tables": res["tables"], "sticky": sticky, "themes": themes, "failures": failures, "notes": notes}
+    failures += browse_bad
+
+    report = {"url": url, "tables": res["tables"], "sticky": sticky, "browse": browsed, "themes": themes, "failures": failures, "notes": notes}
     (out / "check-page.json").write_text(json.dumps(report, indent=1))
     print(json.dumps(report, indent=1))
     print("PASS" if not failures else f"FAIL: {len(failures)} check(s)")
