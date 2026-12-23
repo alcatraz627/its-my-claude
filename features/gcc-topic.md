@@ -34,6 +34,7 @@ It exists for the checks. Over a month of such asks agents usually found one rig
 | `variants` | ideation, options | a picture was read (one is enough; it cannot count variants) |
 | `motion` | animation | a recording was made or read |
 | `mac` | mac-app, menubar | `standards.py audit` ran |
+| `repo` | git-repo, github-repo, new-project | `standards.py audit` ran |
 | `page` | html, dashboard, report | `check_page.py` ran |
 | `writing` | docs, prose | `prose-lint.py` ran |
 | `plan` | spec, analysis | no |

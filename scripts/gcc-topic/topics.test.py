@@ -50,7 +50,9 @@ for text, want in (("add a cache clear command, gcc cli best practices", ["cli"]
                    ("the gemini models can audit it. first read up on them in gcc", ["models"]),
                    ("add a --json flag to the gcc cli, follow best practices", ["cli"]),
                    ("what does the gcc say about cli help text?", ["cli"]),
-                   ("do we have anything in gcc for animations?", ["motion"])):
+                   ("do we have anything in gcc for animations?", ["motion"]),
+                   ("you didn't follow gcc best practices for a repo, does it go under gcc::git-repo?", ["repo"]),
+                   ("set up the new repo as per gcc guidance", ["repo"])):
     expect("hears %s in: %s" % ("+".join(want), text[:44]), topics(text) == want)
 
 for text in ("commit and push gcc once done", "gcc-gh status 12, then use the cli", "for the gcc gh guidance, fix the cli",

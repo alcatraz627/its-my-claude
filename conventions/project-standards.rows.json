@@ -137,7 +137,12 @@
       "doc": "features/mac-apps/README.md (floor checklist in features/mac-apps/verify.md)",
       "detect": {
         "grep": "(NSStatusBar|MenuBarExtra|NSStatusItem)",
-        "in": "**/*.swift"
+        "in": "**/*.swift",
+        "unless": {
+          "exists": [
+            "Sources/ClaudeMacKit"
+          ]
+        }
       },
       "rows": [
         {
@@ -214,9 +219,9 @@
         },
         {
           "id": "mac.settings",
-          "says": "A Settings window in the System Settings layout: sidebar pages with a header card",
+          "says": "Settings are tabs of the app's one window (SettingsKit.TopBar), or a Settings window with sidebar pages and a header card",
           "check": {
-            "grep": "(Settings|Preferences)(Window|View)",
+            "grep": "(Settings|Preferences)(Window|View)|TopBar\\(",
             "in": "**/*.swift"
           }
         },

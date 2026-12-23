@@ -42,7 +42,7 @@ constraints so the next agent keeps it too.
 | Layer | A repo is this when | The standard |
 |---|---|---|
 | base | always | this page, `conventions/readme-template.md` |
-| mac-menubar | its Swift code uses `NSStatusBar`, `NSStatusItem` or `MenuBarExtra` | `features/mac-apps/README.md` and the floor checklist in `features/mac-apps/verify.md` |
+| mac-menubar | its Swift code uses `NSStatusBar`, `NSStatusItem` or `MenuBarExtra`, and it is not the shared kit itself (`unless` in the rows file) | `features/mac-apps/README.md` and the floor checklist in `features/mac-apps/verify.md` |
 | cli-tui | it lives under `shell/zcmd/tools/`, or parses arguments (argparse, clap, cobra, a `bin` entry) | `conventions/cli-tui-standard.md` and its 74-row checklist |
 | android | it has an `AndroidManifest.xml` | `conventions/mobile-ux-pattern-palette.md` and the repo's own UI system doc |
 | web | its `package.json` names a web framework | `conventions/ui-brief.md`, `conventions/pages.md` |
@@ -87,6 +87,21 @@ Audit by type with `all`, never from a remembered list of apps. On 2026-12-06 a
 A session that starts inside a repo under `~/Code` is told its layers and this command
 (`scripts/standards/standards-inject.sh`, in the SessionStart lane; mute with
 `touch ~/.claude/.no-standards-inject`).
+
+## A new repo, or one that just got its GitHub home
+
+`gcc-topic repo` prints this list. A repo is not done when it is pushed.
+
+1. Decide where it lives first. What is on this Mac is the primary; GitHub is its backup. Code gets a
+   repo of its own when more than one project uses it; a rule for agents goes in `~/.claude`
+   (`PLACEMENT.md`). `~/.claude` links to a repo only when something in `~/.claude` runs from it, as
+   `skills/claude-ipc` does. Otherwise a guide names the path.
+2. `standards.py new TYPE DIR` writes the base files, and `/readme` and `/svg` draw the cover. Read the
+   picture before it is committed.
+3. `standards.py audit REPO` with no failing row, then a fresh clone in a temp folder that builds and
+   passes its tests: a file left out of the commit shows only there.
+4. `gh repo edit` sets the description and the topics. Public by default; `versable-git` is always private.
+5. A row in `LOOKUP.md` or the guide that uses it, so the next agent finds it.
 
 ## Adding a row or a layer
 

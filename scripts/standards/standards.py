@@ -83,6 +83,8 @@ def matches(repo, rule):
     """Whether a detect rule holds for a repo, with the reason."""
     if rule.get("always"):
         return True, "every repo"
+    if "unless" in rule and matches(repo, rule["unless"])[0]:
+        return False, ""
     if "any" in rule:
         for r in rule["any"]:
             ok, why = matches(repo, r)

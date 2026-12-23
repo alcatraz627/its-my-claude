@@ -81,6 +81,15 @@
       "files": "\\.(swift|plist)$"
     },
     {
+      "id": "repo",
+      "also": ["git-repo", "github-repo", "new-project"],
+      "hears": ["\\b(git|github|new|standard)[- ]?repos?\\b", "\\brepo(sitory)? (standard|shape|setup|files?|layout)s?\\b", "\\bnew project\\b"],
+      "read": [{"path": "conventions/project-standards.md"}, {"path": "conventions/readme-template.md"}],
+      "reuse": [{"path": "scripts/standards/standards.py", "say": "python3 ~/.claude/scripts/standards/standards.py new TYPE DIR (the base files); /readme, /svg for the cover"}],
+      "check": [{"path": "scripts/standards/standards.py", "say": "python3 ~/.claude/scripts/standards/standards.py audit REPO, then build and test a fresh clone", "ran": "standards\\.py\\s+(audit|all)\\b"}],
+      "files": "(^|/)(README|AGENTS|CHANGELOG|LICENSE|VERSION)(\\.\\w+)?$|\\.(swift|py|ts|tsx|js|rs|go|sh)$"
+    },
+    {
       "id": "page",
       "also": ["html", "dashboard", "report"],
       "hears": ["\\bhtml\\b", "\\bdashboards?\\b"],
@@ -88,6 +97,16 @@
       "reuse": [{"path": "scripts/pages/pagekit.py", "say": "scripts/pages/ (the page kit)"}],
       "check": [{"path": "scripts/pages/check_page.py", "say": "uv run --with playwright python3 ~/.claude/scripts/pages/check_page.py PAGE --out DIR", "ran": "check_page\\.py\\b"}],
       "files": "\\.(html?|css|js|py)$"
+    },
+    {
+      "id": "test",
+      "also": ["testing", "suites"],
+      "hears": ["\\btest (suite|run|plan|coverage|strateg\\w+)s?\\b", "\\b(full|weekly|long) tests?\\b", "\\bwhat (should|do) (i|we) test\\b", "\\b(unit|browser|adversarial) tests\\b"],
+      "read": [{"path": "conventions/testing-guide.md"}, {"path": "rules/testing.md"}],
+      "extra": {"label": "odd result", "path": "rules/testing-patterns.md", "say": "rules/testing-patterns.md (17 ways a suite misleads)"},
+      "reuse": [{"path": "scripts/suites/suites.py", "say": "python3 ~/.claude/scripts/suites/suites.py new (one table; then changed, week, all, breaks)"}],
+      "check": [{"path": "scripts/suites/suites.py", "say": "suites.py breaks (each promise broken once, its check goes red)", "ran": "suites\\.py\\b.*\\bbreaks\\b"}],
+      "files": "(^|/)(tests?|e2e|spec)/|suites\\.json$|\\.(test|spec)\\.\\w+$"
     },
     {
       "id": "plan",
