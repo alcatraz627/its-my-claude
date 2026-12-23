@@ -156,6 +156,24 @@ check and cannot replace it.
 exited 9" was reported done): open the main surface on the real screen and read
 it with live data. A menu or Dock check proves the wiring, not the app.
 
+## What only the real screen shows
+
+All four were in released apps on 2026-12-24, with every suite green.
+
+- **A panel that moves as it opens.** A row that waits for its first reading pushes down what is
+  under it, and a quick press lands on the wrong thing. Open it twice and follow one control's place
+  for six seconds. Give each row its place from the last reading, or say Reading.
+- **The app seen by itself.** A level meter counts as an app using the mic, a test copy as the app's
+  own cost. Look at the panel with nothing else going on.
+- **A picture run that comes to the front.** Started from a shell, an `.accessory` app takes the
+  keyboard from whoever is typing. Every flag that draws runs as `.prohibited`.
+- **A view made again.** `.id(size)` starts the new view before the old one stops, so a shared
+  `start()` and `stop()` end up stopped. Change the text size with the panel open. Count who wants
+  it running, by view.
+
+A notice macOS holds back looks like one that was sent: read `authorizationStatus`, not only
+`alertStyle`.
+
 ## With a real mouse
 
 A turn on the screen comes from `s4s` (`features/s4s.md`). What went wrong with one in hand:

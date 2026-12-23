@@ -41,11 +41,14 @@ gcc::mac".
 | 1 | First click, in the apps not tried by hand | The icon click is fixed in five apps, checked with the real pointer on 2026-12-23. i-dream's own fault, another app coming forward in the middle of a click, was found and fixed that day. Dictation has no icon. Whether a row's first click counts was tried by hand only in Switchboard and sys-monitor | `windows.md` "Five click faults"; the kit's `OutsideClick`; switchboard-mac `Sources/Kit.swift` `ScaledRoot` |
 | 7 | Move Switchboard onto `SettingsKit` | It built these parts before the kit had them, so a fix has to be made twice | sys-monitor did it on 2026-12-23: `Sources/sys-monitor/Settings/SettingsView.swift`, and its commit has the list of what had to survive |
 | 16 | Bring Switchboard's kit copy up to date, and sign it with `app_sign` | Its session has taken this (23 December 2026). It lacks `OutsideClick`, `SingleInstance`, `KitCommand` and `Widget/sign.sh`. Its own `Command` is where `KitCommand` came from, so it can drop that copy | `scripts/kit-sync.sh <app root>` in the kit |
+| 20 | `OutsideClick` leaves a question asked from the panel alone | A confirmation sheet has a title bar, so a press on its button counts as elsewhere and closes the panel first. Read in the code, not seen on the screen | NTFSUtil 1.7.0 `StatusPanel.swift`: it stays open while `attachedSheet` is not nil |
 
 ## Done
 
 | Date | What | Where |
 |---|---|---|
+| 2026-12-24 | Settings page names stay whole with large text | claude-mac-kit `99c7e3c`; Xenon Doctor 0.9.0, the others at their next sync |
+| 2026-12-24 | Four faults no made-up picture shows | `verify.md` "What only the real screen shows" |
 | 2026-12-23 | One command that says what an app costs and which function is doing it | claude-mac-kit `tools/perf-check.py`; `perf.md` "An app is slow or hot" |
 | 2026-12-23 | Kit copies of i-dream and Dictation up to date (part of row 16) | i-dream signs with `app_sign` and uses `SingleInstance`. It keeps its own panel, which also closes when another app comes forward. Dictation keeps the certificate it had, because a new one would ask the owner for both permissions again. It has five sizes, and its size is kept by name |
 | 2026-12-23 | sys-monitor on `SettingsKit` (half of row 7) | sys-monitor `Settings/`; its own sidebar, search, size, About, release notes and update check are gone |
