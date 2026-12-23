@@ -3,10 +3,13 @@
 The whole turn uses a stand-in listener and a stand-in claude-ipc, so no real input is made and nobody is messaged.
 Run: python3 ~/.claude/scripts/s4s/s4s.test.py
 """
+import contextlib
 import importlib.machinery
 import importlib.util
+import io
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -186,6 +189,23 @@ expect("one word asks for all of them", state["queue"][0]["needs"] == ["mic", "s
 older = {**desk("lm"), "slots": [{"who": "sm", "needs": ["sound"]}]}
 expect("a turn asked for as sound before they were split still holds both", s.moved(older)["slots"][0]["needs"] == ["mic", "speaker"])
 
+# What was typed.
+def typed(*words):
+    """The exit code and everything printed, without starting anything."""
+    with contextlib.redirect_stdout(io.StringIO()) as said, contextlib.redirect_stderr(said):
+        code = s.main(list(words))
+    return code, said.getvalue()
+
+
+page = typed("help")
+expect("help is one page, the same three ways, and names every verb", page == typed("-h") == typed("--help") and page[0] == 0
+       and page[1].startswith("s4s: ") and page[1].count("\n") <= 40 and all(f"\n  {verb}" in page[1] for verb in s.VERBS))
+expect("every verb has a page with worked commands", all(typed(verb, "-h") == typed("help", verb) and s.worked(verb) for verb in s.VERBS))
+expect("a mistyped option or a word too many stops every verb", all(typed(verb, "--zz")[0] == typed(verb, *["1"] * (spec.get("words", 0) + 1))[0] == 2 for verb, spec in s.VERBS.items()))
+expect("so does an option of another verb, and one with no value", typed("release", "--for", "5m")[0] == typed("ask", "--for", "--why", "x")[0] == 2)
+expect("every worked command is one it accepts", all(s.Typed(shlex.split(text.split(" && ")[0])) for _, rows in s.EXAMPLES.values() for text, _ in rows))
+expect("a refusal is JSON when JSON was asked for", json.loads(typed("nope", "--json")[1])["ok"] is False and json.loads(typed("ask", "--json")[1])["exit"] == 2)
+
 # Booked for later.
 state = desk("dream")
 s.ask(state, "lm", 1, 600, "x", T, at=T + 3600)
@@ -257,7 +277,7 @@ for name in ("eyes", "claude-ipc", "ioreg", "pmset"):
     os.chmod(os.path.join(tmp, name), 0o755)
 
 
-for desk_name in ("s4s", "s4s-run", "s4s-camera"):
+for desk_name in ("s4s", "s4s-run", "s4s-camera", "s4s-broken"):
     shutil.copy(os.path.join(HERE, "s4s"), os.path.join(tmp, desk_name))
 
 
@@ -268,7 +288,7 @@ def cli(who, *words, state="state"):
     return p.returncode, p.stdout + p.stderr
 
 
-pool = ThreadPoolExecutor(2)      # the desks do not share anything, so they are checked side by side
+pool = ThreadPoolExecutor(3)      # the desks do not share anything, so they are checked side by side
 
 
 def under_a_turn():
@@ -324,8 +344,26 @@ def with_the_camera():
     expect("but not one that leaves the desk alone", code == 0 and "Yours until" in out)
 
 
+def with_a_broken_state():
+    at = lambda *words: cli(*words, state="broken")  # noqa: E731
+    os.makedirs(os.path.join(tmp, "broken"))
+    file = os.path.join(tmp, "broken", "state.json")
+    with open(file, "w") as f:
+        f.write('{"slots": [')
+    code, out = at("one", "status")
+    expect("a state that cannot be read is never called free, and is left as it was", code == 1 and file in out and open(file).read() == '{"slots": [')
+    at("one", "release")
+    expect("the next change starts a clean one and keeps the broken one", at("one", "status")[0] == 0 and os.path.exists(file + ".unreadable"))
+    env = {**os.environ, "S4S_STATE": os.path.join(tmp, "broken"), "PATH": tmp + ":" + os.environ["PATH"], "TERM": "xterm-256color"}
+    env.pop("NO_COLOR", None)
+    command = [sys.executable, os.path.join(tmp, "s4s-broken"), "help"]
+    look = lambda **more: subprocess.run(["script", "-q", "/dev/null", *command], capture_output=True, text=True, stdin=subprocess.DEVNULL, env={**env, **more}).stdout  # noqa: E731
+    expect("help has colour in a terminal, and none in a pipe or with NO_COLOR", "\033[1;37mUSAGE" in look() and "\033[" not in look(NO_COLOR="1")
+           and "\033[" not in subprocess.run(command, capture_output=True, text=True, env=env).stdout)
+
+
 try:
-    beside = [pool.submit(under_a_turn), pool.submit(with_the_camera)]
+    beside = [pool.submit(under_a_turn), pool.submit(with_the_camera), pool.submit(with_a_broken_state)]
     code, out = cli("one", "ask", "--for", "10m", "--why", "first")
     expect("with the owner away the first to ask has it at once", code == 0 and "Yours until" in out)
     code, out = cli("two", "ask", "--for", "10m", "--why", "second")

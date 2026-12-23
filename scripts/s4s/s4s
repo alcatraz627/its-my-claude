@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/python3
 """s4s: agents take turns with this Mac's screen, mouse and keyboard while the owner is away.
 
 A turn names what it needs, and two turns run side by side only when their needs do not clash. The rest wait in
@@ -14,11 +14,13 @@ import json
 import os
 import re
 import select
+import shutil
 import signal
 import subprocess
 import sys
 import time
 
+VERSION = "0.4.0"
 HOME = os.path.expanduser("~")
 HERE = os.path.dirname(os.path.realpath(__file__))
 STATE_DIR = os.environ.get("S4S_STATE", os.path.join(HOME, ".claude", "state", "s4s"))
@@ -66,6 +68,14 @@ CLOSING = 120                            # a holder with a step that must not be
 
 class Refused(Exception):
     """The answer is no, in words for the agent that asked."""
+
+
+class Mistyped(Refused):
+    """The command was typed wrong. `verb` is whose help to point at."""
+
+    def __init__(self, text, verb=None):
+        super().__init__(text)
+        self.verb = verb
 
 
 def fresh():
@@ -247,7 +257,7 @@ def ask(state, me, pid, secs, why, t, sid=None, needs=("screen",), command=False
         raise Refused(f"A turn is at most {span(most)}.{longer} Split the work.")
     unknown = [n for n in needs if n not in NEEDS]
     if unknown or not set(needs) - {"whole"}:
-        raise Refused(f"{', '.join(unknown) or 'whole alone'} is not a need. Known: {', '.join([*NEEDS, *SEVERAL])}")
+        raise Mistyped(f"{', '.join(unknown) or 'whole alone'} is not a need. Known: {', '.join([*NEEDS, *SEVERAL])}", "ask")
     if at and not 0 < at - t <= AHEAD_MAX:
         raise Refused(f"A turn can be booked up to {AHEAD_MAX // 3600} hours ahead.")
     entry = find(state, me)
@@ -323,11 +333,20 @@ def moved(state):
     return state
 
 
-def load():
+def load(mend=False):
+    """The state as it stands. One that cannot be read is said so; `mend` sets it aside and starts a clean one."""
     try:
         with open(STATE) as f:
             return moved({**fresh(), **json.load(f)})
-    except (OSError, ValueError):
+    except FileNotFoundError:
+        return fresh()
+    except OSError as e:
+        raise Refused(f"{STATE} cannot be opened: {e.strerror}.") from None
+    except (ValueError, TypeError, KeyError, AttributeError):
+        if not mend:
+            raise Refused(f"{STATE} cannot be read, so nobody has a turn. The next s4s ask starts a clean one and keeps this one beside it.") from None
+        os.replace(STATE, STATE + ".unreadable")
+        print(f"s4s: every turn is lost: the state could not be read. Kept as {STATE}.unreadable", file=sys.stderr)
         return fresh()
 
 
@@ -337,7 +356,8 @@ def held():
     os.makedirs(STATE_DIR, exist_ok=True)
     with open(STATE + ".lock", "w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        state = load()
+        state = load(mend=True)
+
         def hands():
             return {"holding": [[x["who"], clock(x["end"]), x["needs"], x["why"]] for x in state["slots"]], "waiting": [e["who"] for e in state["queue"]],
                     "ended": {who: x["why"] for who, x in state["ended"].items()}}
@@ -365,23 +385,33 @@ def alive(pid):
 
 # ── the watcher ──────────────────────────────────────────────────────────
 
+def said(*command):
+    """What a program printed, or None when it is missing or silent for five seconds."""
+    try:
+        return subprocess.run(command, capture_output=True, text=True, timeout=5).stdout
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
 def idle():
     """Seconds since any input at all, an agent's included, so it can only be too short."""
-    out = subprocess.run(["ioreg", "-c", "IOHIDSystem", "-r", "-d", "1", "-k", "HIDIdleTime"], capture_output=True, text=True).stdout
+    out = said("ioreg", "-c", "IOHIDSystem", "-r", "-d", "1", "-k", "HIDIdleTime") or ""
     m = re.search(r'"HIDIdleTime"\s*=\s*(\d+)', out)
     return int(m.group(1)) / 1e9 if m else 0.0
 
 
 def watching(listing=None):
     """What says somebody is here with their hands still: an app that listens, or one that keeps the screen on."""
-    text = listing if listing is not None else subprocess.run(["pmset", "-g", "assertions"], capture_output=True, text=True).stdout
+    text = listing if listing is not None else said("pmset", "-g", "assertions")
+    if text is None:
+        return "pmset does not answer"     # a call could be on, so nobody is handed the desk
     for one in re.split(r"\n(?=   pid )", text):
         m = re.match(r"\s*pid \d+\((.+?)\): \[\w+\] \S+ (\w+)", one)
         if not m:
             continue
         if "audio-in" in one and "BlackHole" not in one:
             pid = re.search(r"Created for PID: (\d+)", one)
-            path = subprocess.run(["ps", "-o", "comm=", "-p", pid.group(1)], capture_output=True, text=True).stdout.strip() if pid else ""
+            path = (said("ps", "-o", "comm=", "-p", pid.group(1)) or "").strip() if pid else ""
             if METER in path:
                 continue
             name = os.path.basename(path)
@@ -407,7 +437,7 @@ def look(*more):
     """One picture from the camera, looked at for a face and thrown away. Says `face`, `nobody` or why it could not."""
     try:
         return subprocess.run([*listener_command(), "look", *more], capture_output=True, text=True, timeout=60 if more else 8).stdout.strip() or "failed"
-    except subprocess.SubprocessError:
+    except (OSError, subprocess.SubprocessError):
         return "failed"
 
 
@@ -473,8 +503,11 @@ def shine():
 
 
 def tell(who, text):
-    subprocess.Popen(["claude-ipc", "send", "--source", "s4s", "--to", who, "--wake", "[s4s] " + text],
-                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        subprocess.Popen(["claude-ipc", "send", "--source", "s4s", "--to", who, "--wake", "[s4s] " + text],
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError as e:
+        print(f"s4s: {who} could not be told: {e.strerror}. {text}", file=sys.stderr)
 
 
 def watch():
@@ -522,7 +555,7 @@ def watch():
             if made and t - named > 30:
                 names, named = agents(), t
             # The camera only ever says "still here", and only when a turn is about to start.
-            before = load()
+            before = load(mend=True)
             if os.path.exists(CAMERA) and not owner["here"] and t - looked > 60 and not any(HANDS_OFF & set(x["needs"]) for x in before["slots"]) \
                     and any(HANDS_OFF & set(e["needs"]) and not shut(owner, e["needs"]) for e in before["queue"]):
                 looked = t
@@ -578,10 +611,13 @@ def beating(state, t):
 
 def rouse():
     """Make sure a watcher runs and can see. It belongs to the terminal that asked, whose leave to listen it uses."""
-    if beating(load(), time.time()):
+    if beating(load(mend=True), time.time()):
         return
     os.makedirs(STATE_DIR, exist_ok=True)
-    listener_command()      # builds it the first time, which takes longer than the wait below
+    try:
+        listener_command()      # builds it the first time, which takes longer than the wait below
+    except (OSError, subprocess.SubprocessError):
+        raise Refused("The part that watches for the owner could not be built. Install Apple's tools first: xcode-select --install") from None
     begun = time.time()
     with open(os.path.join(STATE_DIR, "watch.err"), "a") as err:
         subprocess.Popen([sys.executable, os.path.realpath(__file__), "--__watch"], stdin=subprocess.DEVNULL,
@@ -616,20 +652,25 @@ def whoami(name):
     raise Refused("Who is asking? Add --as NAME, your name on claude-ipc.")
 
 
-def until_mine(me):
-    """Stay in the queue until this agent has its turn."""
+def until_mine(me, note=lambda text: None):
+    """Stay in the queue until this agent has its turn, saying once who is ahead."""
+    begun, said = time.time(), False
     while True:
         rouse()
         with held() as state:
             if find(state, me, "slots"):
                 return
             if not find(state, me):
-                raise Refused("You are not in the queue.")
+                raise Refused("You are not in the queue. Ask first: s4s ask --for 10m --why \"...\"")
             if find(state, me, "offers"):
                 take(state, me, time.time())
                 if "screen" in find(state, me, "slots")["needs"]:
                     arrive(state, last_out(state))
                 return
+            place = waits(state, find(state, me), time.time())
+        if not said and time.time() - begun > 3:
+            note(f"Waiting: {place}")
+            said = True
         time.sleep(1)
 
 
@@ -680,40 +721,21 @@ def carry(me, command):
         return 130
 
 
+def seconds(word, verb=None):
+    m = re.fullmatch(r"(\d+)(s|m)?", word)
+    if not m or not int(m.group(1)):
+        raise Mistyped(f"not a length of time: {word}. Use 10m or 90s", verb)
+    return int(m.group(1)) * (1 if m.group(2) == "s" else 60)
+
+
 def moment(word, t):
     """A time to start: 18:30, the next one there is, or a wait such as 45m."""
     m = re.fullmatch(r"([01]?\d|2[0-3]):([0-5]\d)", word)
     if not m:
-        return t + seconds(word)
+        return t + seconds(word, "ask")
     day = time.localtime(t)
     at = time.mktime((day.tm_year, day.tm_mon, day.tm_mday, int(m.group(1)), int(m.group(2)), 0, 0, 0, -1))
     return at if at > t else time.mktime((day.tm_year, day.tm_mon, day.tm_mday + 1, int(m.group(1)), int(m.group(2)), 0, 0, 0, -1))
-
-
-def seconds(word):
-    m = re.fullmatch(r"(\d+)(s|m)?", word)
-    if not m:
-        usage(f"not a length of time: {word} (use 10m or 90s)")
-    return int(m.group(1)) * (1 if m.group(2) == "s" else 60)
-
-
-def usage(text):
-    print(f"s4s: {text}\ntry: s4s help", file=sys.stderr)
-    sys.exit(2)
-
-
-def show(state, t):
-    owner = state["owner"]
-    if not beating(state, t):
-        print("Free, nobody waiting" if not state["queue"] else "Not watching. The next s4s command from a waiting agent starts it again")
-        return
-    print("Owner    " + ("here" + (f", {owner['busy']}" if owner.get("busy") else "") if owner["here"] else "away") + (", screen locked" if owner.get("locked") else ""))
-    for x in state["slots"]:
-        print(f"Holding  {x['who']} until {clock(x['end'])}: {x['why']} [{', '.join(x['needs'])}]")
-    if not state["slots"]:
-        print("Holding  nobody")
-    for e in state["queue"]:
-        print(f"Waiting  {e['who']}, {span(e['secs'])}: {e['why']} [{', '.join(e['needs'])}] ({waits(state, e, t)})")
 
 
 def loaders(listing, peers, cores):
@@ -739,7 +761,7 @@ def load_line():
     except (OSError, ValueError, subprocess.SubprocessError):
         return None
     total, who = loaders(listing, peers, os.cpu_count() or 1)
-    return f"Load     {round(total)}%: " + ", ".join(f"{name} {share}%" for share, name in who) if total >= 50 else None
+    return f"{round(total)}%: " + ", ".join(f"{name} {share}%" for share, name in who) if total >= 50 else None
 
 
 def waits(state, entry, t):
@@ -747,7 +769,7 @@ def waits(state, entry, t):
         return "their turn"
     if (entry.get("from") or 0) > t:
         return f"booked for {clock(entry['from'])}"
-    if entry.get("after", 0) > t:
+    if (entry.get("after") or 0) > t:
         return f"snoozed to {clock(entry['after'])}"
     names, wait = ahead(state, entry, t)
     closed = shut(state["owner"], entry["needs"]) if state["owner"] else None
@@ -756,241 +778,521 @@ def waits(state, entry, t):
     return ", then ".join(x for x in (after, behind) if x) or "next"
 
 
-HELP = """s4s: agents take turns with this Mac while the owner is away
+HEADINGS = ["TURN", "AGENT", "TIME", "WHEN", "NEEDS", "FOR"]
 
-USAGE
-  s4s [verb] [options]
 
-EXAMPLES
-  s4s ask --for 10m --why "menu hover test"   take it now, or join the queue
-  s4s ask --for 8m --needs heavy --why "full test run"
-  s4s wait                                    run in the background; ends when it is your turn
-  s4s holds && cliclick c:200,300             check before every click or key
-  s4s ask --for 10m --at 18:30 --why "widget round"   book it; the owner sees it coming
-  s4s release                                 done early: the next agent is told
+def show(ui, state, t):
+    """The owner, the load, and one row per turn held or waited for."""
+    owner, seen = state["owner"], beating(state, t)
+    if seen:
+        here = "here" + (f", {owner['busy']}" if owner.get("busy") else "") if owner["here"] else "away"
+        ui.field("Owner", ui.style("wait" if owner["here"] else "good", here) + (", screen locked" if owner.get("locked") else ""))
+    else:
+        ui.field("Owner", "not watched")
+    busy = load_line()
+    if busy:
+        ui.field("Load", busy)
+    rows = [("good", "holding", x["who"], span(x["end"] - x["start"]), f"until {clock(x['end'])}", x) for x in state["slots"] if seen or x["end"] > t]
+    rows += [("wait", "finishing", x["who"], span(CLOSING), f"until {clock(x['until'])}", x) for x in state["closing"] if x["until"] > t]
+    rows += [("wait", "waiting", e["who"], span(e["secs"]), waits(state, e, t), e) for e in state["queue"]]
+    if not rows:
+        ui.field("Turns", "none")
+        return
+    if not seen:
+        ui.field("Watcher", ui.style("bad", "stopped") + ", back with the next s4s ask or wait")
+    print()
+    plain = [[word, who, long, when, ",".join(x["needs"]), x.get("why", "")] for _, word, who, long, when, x in rows]
+    if sys.stdout.isatty():
+        # The reason is the last column, so it gives way in a narrow window.
+        used = sum(max(map(len, column)) + 2 for column in list(zip(HEADINGS, *plain))[:-1]) + 2
+        room = max(12, shutil.get_terminal_size((100, 24)).columns - used)
+        for cells in plain:
+            cells[-1] = cells[-1] if len(cells[-1]) <= room else cells[-1][:room - 1] + "…"
+    ui.table(HEADINGS, [[ui.style(look[0], cells[0]), *cells[1:]] for look, cells in zip(rows, plain)])
 
-VERBS
-  status            who holds it, who waits, owner here or away (the default)
-  ask               --for TIME --why TEXT [--needs LIST] [--at 18:30 or 45m]; at most 30m
-  run               --for TIME --why TEXT [--needs LIST] -- COMMAND: wait, run it, release
-  wait              block until it is your turn, then take it
-  take              accept your turn
-  holds             exit 0 while you hold it, 1 with the reason when you do not
-  extend TIME       move the end; only in the last tenth of the turn
-  snooze [TIME]     your turn, but not yet: once, 5m at most
-  down [N]          let N agents go first (1)
-  release           give it back, or leave the queue
-  stop              for the owner: end the turn and empty the queue
-  go                for the owner: hand the Mac over now, with no 5 minute wait
-  light on|off      for the owner: the menu bar light
-  camera on|off     for the owner: one look for a face before a turn starts
-  examples          worked commands
 
-NEEDS (screen when none is given; two turns that clash never run together)
-  screen still apps      the desk: any two of these clash
-  mic speaker            clash with each other too: one would record the other
-  webcam emulator heavy  each clashes with itself
-  unlocked               waits while the screen is locked
-  whole                  a step that must not be cut: 2m to finish it
-  sound, devices         short for mic,speaker and mic,speaker,webcam
+# ── what each verb takes, and its help ───────────────────────────────────
 
-OPTIONS
-  --as NAME         your claude-ipc name, when s4s cannot tell
-  --json            with status
+VALUES = {
+    "--for": ("TIME", "how long, such as 10m or 90s"),
+    "--why": ("TEXT", "what for, in a few words the others can read"),
+    "--needs": ("LIST", "what it uses, with commas (default: screen); see s4s help needs"),
+    "--at": ("TIME", "book it for later: 18:30, or 45m from now; 12h ahead at most"),
+    "--as": ("NAME", "your claude-ipc name, when s4s cannot tell"),
+}
+FLAGS = {
+    "--json": "one JSON object, a refusal too",
+    "--plain": "the same lines with no colour",
+    "--quiet": "no notes, only the answer and errors",
+}
+SHORT = {"-q": "--quiet", "-h": "--help"}
 
-RULES
-  Away: no input for 5m, and no call or film. Desk, sound and webcam wait for it.
-  Back: typing, clicking or scrolling for over 5s. A nudged mouse is not back.
-"""
-EXAMPLES = """s4s examples
+# Help, `help VERB`, `examples` and the check on what was typed all read this table.
+# group is its place in help; words is how many it may take after its name, and least how many it must.
+VERBS = {
+    "status": {"group": "TURNS", "what": "who has the Mac, who waits, owner here or away (the default)",
+               "more": ["TIME is how long the turn is. FOR is what the agent said it is for.",
+                        "Load is shown when more than half of the processor is in use."]},
+    "run": {"group": "TURNS", "takes": ["--for", "--why", "--needs", "--as"], "usage": "--for TIME --why TEXT [--needs LIST] -- COMMAND", "short": "... -- COMMAND", "json": False,
+            "what": "wait for a turn, run one command in it, give it back",
+            "more": ["The exit code is the command's. 124: the turn ended first, and the command was stopped.",
+                     "A command that runs over keeps its turn, up to 30m, or 90m when it needs only heavy or emulator."]},
+    "ask": {"group": "TURNS", "takes": ["--for", "--why", "--needs", "--at", "--as"], "usage": "--for TIME --why TEXT [--needs LIST] [--at TIME]", "short": "--for TIME --why TEXT",
+            "what": "take a turn now, join the queue, or book one; 30m at most",
+            "more": ["Asking again while you wait changes your request and keeps your place."]},
+    "wait": {"group": "TURNS", "takes": ["--as"], "what": "end when it is your turn, and take it; run in the background",
+             "more": ["Stopping it with ctrl-c keeps your place in the queue."]},
+    "take": {"group": "TURNS", "takes": ["--as"], "what": "accept the turn you are offered, within 5m"},
+    "snooze": {"group": "TURNS", "takes": ["--as"], "words": 1, "usage": "[TIME]", "what": "ask me again after TIME, once (default and most: 5m)"},
+    "down": {"group": "TURNS", "takes": ["--as"], "words": 1, "usage": "[N]", "what": "let N agents go first (default: 1)"},
+    "holds": {"group": "WHILE YOU HOLD ONE", "takes": ["--as"], "what": "check before every click or key: exit 0 go on, 1 stop",
+              "more": ["It says when the pointer was nudged in the last 30s: look again and repeat your last small step."]},
+    "extend": {"group": "WHILE YOU HOLD ONE", "takes": ["--as"], "words": 1, "least": 1, "usage": "TIME", "what": "end later; only in the last tenth of the turn"},
+    "release": {"group": "WHILE YOU HOLD ONE", "takes": ["--as"], "what": "give it back early, or leave the queue"},
+    "go": {"group": "FOR THE OWNER", "what": "hand the Mac over now, with no 5m wait",
+           "more": ["Typing or clicking for over 5s takes it back."]},
+    "stop": {"group": "FOR THE OWNER", "what": "end every turn and empty the queue",
+             "more": ["It does not ask first: it is the way to get the Mac back. Every agent is told."]},
+    "light": {"group": "FOR THE OWNER", "words": 1, "usage": "[on | off]", "what": "the menu bar light; alone, says if it is on"},
+    "camera": {"group": "FOR THE OWNER", "words": 1, "usage": "[on | off]", "what": "look for a face before a turn; alone, says if it is on",
+               "more": ["Off until you switch it on. One picture is checked on this Mac and thrown away.",
+                        "A face can only hold a turn back. An agent cannot switch it."]},
+}
+EXAMPLES = {
+    "turn": ("A WHOLE TURN", [
+        ('ask --for 5m --why "Dictation keys"', "yours at once, or your place in the queue"),
+        ("wait", "in the background, when you were queued"),
+        ("take", "or accept the offer by hand"),
+        ("holds && cliclick c:200,300", "before every click or key"),
+        ("extend 3m", "in the last tenth"),
+        ("release", "done early: the next agent is told")]),
+    "command": ("ONE COMMAND", [
+        ('run --for 8m --needs heavy --why "tests" -- bun test', "waits, runs, gives the turn back"),
+        ('run --for 20m --needs emulator,heavy --why "tests" -- make', "two needs")]),
+    "needs": ("BY NEED", [
+        ('ask --for 3m --needs mic --why "record a phrase"', "runs beside a turn on the screen"),
+        ('ask --for 5m --needs devices --why "video call test"', "microphone, speakers and webcam"),
+        ('ask --for 10m --needs screen,mic,whole --why "install"', "2m to finish if it is cut off")]),
+    "later": ("NOT NOW", [
+        ('ask --for 10m --at 18:30 --why "widget round"', "booked; the owner sees it coming"),
+        ("snooze 3m", "offered again in 3m"),
+        ("down 2", "two agents go first")]),
+    "owner": ("THE OWNER", [
+        ("status", "who has the Mac, and who waits"),
+        ("status --json", "the same for a script"),
+        ("go", "leaving now"),
+        ("stop", "every agent off, queue emptied"),
+        ("light off", "no light in the menu bar"),
+        ("camera on", "one look for a face before a turn starts")]),
+}
+TOPICS = {
+    "needs": ("what a turn can ask for, and what clashes", [
+        ("NEEDS", [
+            ("screen", "the mouse, the keyboard and what is in front; clashes with still, apps"),
+            ("still", "the desktop left alone by the other agents; clashes with screen, apps"),
+            ("apps", "opening or restarting an app; clashes with screen, still"),
+            ("mic", "recording; clashes with speaker"),
+            ("speaker", "playing sound out loud; clashes with mic"),
+            ("webcam", "the camera"),
+            ("emulator", "the Android emulator"),
+            ("heavy", "most of the memory or the processor"),
+            ("unlocked", "waits while the screen is locked"),
+            ("whole", "a step that must not be cut in half: 2m to finish it")]),
+        ("SHORT FOR SEVERAL", [("sound", "mic,speaker"), ("devices", "mic,speaker,webcam")]),
+        ("RULES", [
+            ("one at a time", "every need but unlocked and whole clashes with itself"),
+            ("owner away", "screen, still, apps, mic, speaker and webcam wait for it")])]),
+    "away": ("when the owner counts as away, and as back", [
+        ("AWAY", [
+            ("no input", "for 5m, from a person"),
+            ("no microphone", "in use by any app"),
+            ("no call or film", "keeping the screen on")]),
+        ("BACK", [
+            ("typing, clicking, scrolling", "for over 5s; a pause of 3s starts the count again"),
+            ("a nudged mouse", "is not back: you keep the turn, and s4s holds says so")]),
+        ("WHEN THEY COME BACK", [
+            ("your turn", "ends, if it needed them away"),
+            ("your place", "first in the queue, for the time that was left")])]),
+}
 
-A whole turn
-  s4s ask --for 5m --why "Dictation keys"     prints the end time, or your place
-  s4s wait                                    in the background, when you were queued
-  s4s holds                                   before every click or key; prints a nudge to repeat a step
-  s4s extend 3m                               in the last tenth
-  s4s release
 
-Beside other work
-  s4s run --for 8m --needs heavy --why "full test run" -- bun test
-                                              waits its turn; longer while it may be; exit code is the command's
-  s4s ask --for 8m --needs heavy --why "full test run"
-  s4s ask --for 20m --needs emulator,heavy --why "csync on Android"
-  s4s ask --for 3m --needs mic --why "record a test phrase"
-  s4s ask --for 5m --needs devices --why "video call test page"
-  s4s ask --for 10m --needs screen,mic,whole --why "install, then dictate"
+def printer(plain):
+    """The one printer every heading and row goes through, coloured only at a terminal.
 
-Not a good time
-  s4s snooze 3m
-  s4s down 2
-"""
+    z-handroll: Python cannot source lib/z.sh. Same gate: both streams are terminals, and
+    NO_COLOR and TERM=dumb are unset.
+    """
+    for folder in (os.path.join(HERE, "..", "tui"), os.path.join(HOME, ".claude", "scripts", "tui")):
+        if os.path.exists(os.path.join(folder, "printer.py")):
+            sys.path.insert(0, folder)
+            from printer import Printer
+            return Printer(not plain and sys.stdout.isatty() and sys.stderr.isatty()
+                           and not os.environ.get("NO_COLOR") and os.environ.get("TERM") != "dumb")
+    raise Refused("~/.claude/scripts/tui/printer.py is missing. Restore it from the ~/.claude repo.")
+
+
+def straight(ui, sections, apart=()):
+    """Sections of rows with one column for the page. The titles in `apart` hold whole commands, and keep their own."""
+    column = max(len(left) for title, rows in sections if title not in apart for left, _ in rows) + 4
+    for i, (title, rows) in enumerate(sections):
+        if i:
+            print()
+        ui.section(title, "more: s4s examples" if title in apart else "")
+        ui.rows([(left, right, "") for left, right in rows], 0 if title in apart else column)
+
+
+def worked(verb):
+    """The worked commands that use one verb."""
+    return [(f"s4s {text}", note) for _, rows in EXAMPLES.values() for text, note in rows if text.split()[0] == verb]
+
+
+def allowed(verb):
+    """The options a verb takes."""
+    spec = VERBS.get(verb, {"json": False})
+    return [*spec.get("takes", []), *(["--json"] if spec.get("json", True) else []), "--plain", "--quiet", "--help"]
+
+
+def help_topic(ui, topic):
+    what, sections = TOPICS[topic]
+    print(f"s4s help {topic}: {what}\n")
+    straight(ui, sections)
+
+
+def help_verb(ui, verb):
+    spec = VERBS[verb]
+    print(f"s4s {verb}: {spec['what']}\n")
+    ui.section("USAGE")
+    print(f"  s4s {verb} {spec.get('usage', '')}".rstrip() + " [options]")
+    for text in spec.get("more", []):
+        print(f"  {text}")
+    print()
+    takes = [(f"{name} {VALUES[name][0]}", VALUES[name][1]) if name in VALUES else ("-q, --quiet" if name == "--quiet" else name, FLAGS[name])
+             for name in allowed(verb) if name != "--help"]
+    straight(ui, [("OPTIONS", takes), ("EXAMPLES", worked(verb))], apart=("EXAMPLES",))
+
+
+def help_top(ui):
+    print("s4s: agents take turns with this Mac while the owner is away\n")
+    groups = {}
+    for verb, spec in VERBS.items():
+        groups.setdefault(spec["group"], []).append((f"{verb} {spec.get('short', spec.get('usage', ''))}".strip(), spec["what"]))
+    straight(ui, [
+        ("USAGE", [("s4s [verb] [options]", "status when there is no verb"), ("s4s help [verb | needs | away]", "a page on each")]),
+        ("EXAMPLES", [
+            ('s4s ask --for 10m --why "hover test"', "yours at once, or your place in the queue"),
+            ("s4s holds && cliclick c:200,300", "before every click or key"),
+            ("s4s run --for 8m --needs heavy --why TEXT -- make", "one command, without the screen")]),
+        *groups.items(),
+        ("NEEDS", [("owner away", "screen still apps mic speaker webcam"), ("any time", "emulator heavy unlocked whole")]),
+        ("OPTIONS", [("--as NAME", VALUES["--as"][1]), ("--json, --plain", "one JSON object; no colour"),
+                     ("-q, --quiet", FLAGS["--quiet"]), ("-h, -V", "this page, or a verb's page after its name; the version")]),
+    ], apart=("EXAMPLES",))
+
+
+def examples_page(ui, one=None):
+    print("s4s examples: worked commands, grouped by job\n")
+    if one in VERBS:
+        straight(ui, [(one.upper(), worked(one))])
+        return
+    straight(ui, [(title, [(f"s4s {text}", note) for text, note in rows]) for name, (title, rows) in EXAMPLES.items() if one in (None, name)])
+    if not one:
+        print(f"\nOne group: s4s examples {' | '.join(EXAMPLES)}, or a verb")
+
+
+class Typed:
+    """What was typed, sorted: the verb, its words, its options, and the command after `--`."""
+
+    def __init__(self, argv):
+        cut = argv.index("--") if "--" in argv else len(argv)
+        self.command, self.given, words = argv[cut + 1:], {}, []
+        args, wrong = iter(argv[:cut]), None
+        for a in args:
+            name, eq, inline = a.partition("=")
+            name = SHORT.get(name, name)
+            if name in VALUES:
+                value = inline if eq else next(args, "")
+                if not value.strip() or (value.startswith("-") and not eq):
+                    wrong = wrong or f"{name} needs a value: {name} {VALUES[name][0]}"
+                self.given[name] = value
+            elif a.startswith("-") and len(a) > 1:
+                if eq or name not in (*FLAGS, "--help"):
+                    wrong = wrong or f"unknown option: {a}"
+                self.given[name] = True
+            else:
+                words.append(a)
+        self.verb, self.words = (words or ["status"])[0], words[1:]
+        spec = VERBS.get(self.verb, {"words": 1})
+        if self.verb not in (*VERBS, "help", "examples"):
+            raise Mistyped(wrong or f"unknown verb: {self.verb}. There is: {', '.join(VERBS)}, help, examples")
+        stray = [name for name in self.given if name not in allowed(self.verb)]
+        if not wrong and stray:
+            wrong = f"{stray[0]} is not one of its options"
+        if not wrong and len(self.words) > spec.get("words", 0):
+            wrong = f"unexpected: {self.words[spec.get('words', 0)]}"
+        if not wrong and self.command and self.verb != "run":
+            wrong = "a command after -- goes with run only"
+        if not wrong and len(self.words) < spec.get("least", 0) and "--help" not in self.given:
+            wrong = f"{spec['usage']} is missing"
+        if wrong:
+            raise Mistyped(wrong, self.verb if words else None)
+        self.json, self.name = "--json" in self.given, self.given.get("--as")
+        self.plain = self.json or "--plain" in self.given
+
+    def note(self, text):
+        """Advice beside the answer, on stderr so a pipe gets the answer only."""
+        if not self.json and "--quiet" not in self.given:
+            print(text, file=sys.stderr, flush=True)
+
+    def say(self, text, **facts):
+        print(json.dumps({"ok": True, **facts}) if self.json else text)
+
+    def asked(self):
+        """The time, the reason and the needs of a request."""
+        missing = [name for name in ("--for", "--why") if name not in self.given] + (["-- COMMAND"] if self.verb == "run" and not self.command else [])
+        if missing:
+            raise Mistyped(f"{' and '.join(missing)} {'is' if len(missing) == 1 else 'are'} missing", self.verb)
+        needs = [n for n in self.given.get("--needs", "screen").replace(" ", "").split(",") if n]
+        return seconds(self.given["--for"], self.verb), self.given["--why"], needs
+
+
+def answer(typed, state, me):
+    """Where this agent stands now."""
+    slot, entry = find(state, me, "slots"), find(state, me)
+    if slot:
+        typed.say(f"Yours until {clock(slot['end'])}, for {', '.join(slot['needs'])}", turn="yours", until=slot["end"], needs=slot["needs"])
+        typed.note(("s4s holds before every click or key. " if HANDS_OFF & set(slot["needs"]) else "") + "s4s release when done")
+    elif entry:
+        when = waits(state, entry, time.time())
+        booked = when.startswith("booked")
+        typed.say(when.capitalize() if booked else f"Queued: {when}", turn="booked" if booked else "queued", when=when, needs=entry["needs"])
+        typed.note("Go on with other work: you are told when it is your turn" if booked else "Next: s4s wait, in the background")
+    else:
+        typed.say("Released", turn="none")
+
+
+def do_run(typed):
+    secs, why, needs = typed.asked()
+    me, _ = whoami(typed.name)
+    already = find(load(), me, "slots")
+    if already and set(spelled(needs)) - set(already["needs"]):
+        raise Refused(f"Your turn is for {', '.join(already['needs'])} only. Release it first.")
+    if not already:
+        rouse()
+        with held() as state:
+            # The turn belongs to this process, so it is given back even when this is killed outright.
+            ask(state, me, os.getpid(), secs, why, time.time(), session(), needs, command=True)
+        try:
+            until_mine(me, typed.note)
+        except KeyboardInterrupt:
+            with held() as state:
+                release(state, me, time.time())
+            return 130
+    try:
+        code = carry(me, typed.command)
+    finally:
+        if not already:
+            with contextlib.suppress(Refused), held() as state:
+                slot = find(state, me, "slots")
+                release(state, me, time.time())
+                if slot and "screen" in slot["needs"] and not (state["owner"] or {}).get("here"):
+                    leave(state, me)
+    return code if code >= 0 else 128 - code
+
+
+def do_ask(typed):
+    secs, why, needs = typed.asked()
+    t = time.time()
+    at = moment(typed.given["--at"], t) if "--at" in typed.given else None
+    me, pid = whoami(typed.name)
+    rouse()
+    with held() as state:
+        ask(state, me, pid, secs, why, t, session(), needs, at=at)
+    while not at and time.time() - t < 4 and not find(load(), me, "slots"):
+        time.sleep(0.2)
+    answer(typed, load(), me)
+
+
+def do_wait(typed):
+    me, _ = whoami(typed.name)
+    until_mine(me, typed.note)
+    answer(typed, load(), me)
+
+
+def do_take(typed):
+    me, _ = whoami(typed.name)
+    t = time.time()
+    with held() as state:
+        if not beating(state, t):
+            raise Refused("s4s is not watching for the owner right now. Ask again.")
+        take(state, me, t)
+        if "screen" in find(state, me, "slots")["needs"]:
+            arrive(state, last_out(state))
+    answer(typed, state, me)
+
+
+def do_extend(typed):
+    secs = seconds(typed.words[0], "extend")
+    me, _ = whoami(typed.name)
+    with held() as state:
+        extend(state, me, secs, time.time())
+    answer(typed, state, me)
+
+
+def do_snooze(typed):
+    secs = seconds(typed.words[0], "snooze") if typed.words else SNOOZE_MAX
+    me, _ = whoami(typed.name)
+    with held() as state:
+        snooze(state, me, secs, time.time())
+    answer(typed, state, me)
+
+
+def do_down(typed):
+    places = typed.words[0] if typed.words else "1"
+    if not places.isdigit() or not int(places):
+        raise Mistyped(f"N is a whole number above 0, not {places}", "down")
+    me, _ = whoami(typed.name)
+    with held() as state:
+        down(state, me, int(places))
+    answer(typed, state, me)
+
+
+def do_release(typed):
+    me, _ = whoami(typed.name)
+    with held() as state:
+        slot = find(state, me, "slots")
+        release(state, me, time.time())
+        if slot and "screen" in slot["needs"] and not (state["owner"] or {}).get("here"):
+            leave(state, me)
+    answer(typed, state, me)
+
+
+def do_holds(typed):
+    state, t = load(), time.time()
+    # Asked before every key, so the session's own number settles it without a look-up.
+    slot = next((x for x in state["slots"] if session() and x.get("sid") == session()), None) or mine(state, whoami(typed.name)[0])
+    if not beating(state, t):
+        raise Refused("s4s is not watching for the owner right now. Do not touch the screen; ask again.")
+    if t >= slot["end"]:
+        raise Refused("Your time is up.")
+    ago = t - state["owner"].get("nudge", 0)
+    typed.say(f"yes, {span(slot['end'] - t)} left" + (f", nudged {span(ago)} ago" if ago < 30 else ""),
+              left=round(slot["end"] - t), nudged=round(ago) if ago < 30 else None)
+
+
+def do_status(typed):
+    state, t = load(), time.time()
+    if typed.json:
+        typed.say("", watching=beating(state, t), **state)
+    else:
+        show(printer(typed.plain), state, t)
+
+
+def do_go(typed):
+    if session():
+        raise Refused("Only the owner says they are leaving.")
+    os.makedirs(STATE_DIR, exist_ok=True)
+    open(GO, "w").close()
+    typed.say("Handed over")
+    typed.note("Typing or clicking for over 5s takes it back")
+
+
+def do_stop(typed):
+    with held() as state:
+        told = [e["who"] for e in state["queue"] + state["slots"]]
+        for slot in list(state["slots"]):
+            end(state, slot, time.time(), "The owner stopped it")
+        state["queue"], state["offers"] = [], []
+    for who in told:
+        tell(who, "The owner stopped it. Do not touch the screen.")
+    typed.say("Stopped: " + (", ".join(told) or "no turns"), stopped=told)
+
+
+def on_or_off(typed):
+    if typed.words and typed.words[0] not in ("on", "off"):
+        raise Mistyped(f"on or off, not {typed.words[0]}", typed.verb)
+    os.makedirs(STATE_DIR, exist_ok=True)
+    return (typed.words or [None])[0]
+
+
+def do_light(typed):
+    want = on_or_off(typed)
+    if want == "off":
+        open(DARK, "w").close()
+        subprocess.run(["pkill", "-x", "gcc-s4s-light"])
+    elif want == "on":
+        with contextlib.suppress(FileNotFoundError):
+            os.remove(DARK)
+        shine()
+    on = not os.path.exists(DARK)
+    typed.say("Light on" if on else "Light off", light=on)
+
+
+def do_camera(typed):
+    want = on_or_off(typed)
+    if want and session():
+        raise Refused("Only the owner switches the camera on or off, from their own terminal.")
+    if want == "off":
+        with contextlib.suppress(FileNotFoundError):
+            os.remove(CAMERA)
+    elif want == "on":
+        saw = look("ask")
+        if saw not in ("face", "nobody"):
+            raise Refused(f"The camera stays off: {saw}. Allow this terminal under Privacy, Camera in System Settings.")
+        open(CAMERA, "w").close()
+        typed.note("Face seen" if saw == "face" else "No face seen")
+    on = os.path.exists(CAMERA)
+    typed.say("Camera on" if on else "Camera off", camera=on)
+
+
+def run(argv):
+    if argv == ["--__watch"]:
+        if watch():
+            os.execv(sys.executable, [sys.executable, os.path.realpath(__file__), "--__watch"])
+        return 0
+    if argv in (["-V"], ["--version"]):
+        print(f"s4s {VERSION}")
+        return 0
+    if argv[:1] in (["-h"], ["--help"]):
+        argv = ["help", *argv[1:]]
+    typed = Typed(argv)
+    if typed.verb in VERBS and "--help" not in typed.given:
+        return globals()["do_" + typed.verb](typed) or 0
+    ui = printer(typed.plain)
+    topic = typed.verb if typed.verb in VERBS else (typed.words or [None])[0]
+    paged = "examples" if typed.verb == "examples" else "help"
+    known = [*(EXAMPLES if paged == "examples" else TOPICS), *VERBS]
+    if topic and topic not in known:
+        raise Mistyped(f"no {paged} for {topic}. There is: {', '.join(dict.fromkeys(known))}")
+    if paged == "examples":
+        examples_page(ui, topic)
+    elif topic:
+        (help_verb if topic in VERBS else help_topic)(ui, topic)
+    else:
+        help_top(ui)
+    return 0
 
 
 def main(argv):
-    options, words = {}, []
-    argv, command = (argv[:argv.index("--")], argv[argv.index("--") + 1:]) if "--" in argv else (argv, [])
-    args = iter(argv)
-    for a in args:
-        if a in ("--for", "--why", "--as", "--needs", "--at"):
-            options[a[2:]] = next(args, None) or usage(f"{a} needs a value")
-        elif a == "--json":
-            options["json"] = True
-        elif a in ("-h", "--help"):
-            words.insert(0, "help")
-        elif a.startswith("-") and a != "--__watch":
-            usage(f"unknown option: {a}")
+    """Run one command. Nothing leaves as a traceback: every failure is a sentence and an exit code."""
+    ours = argv[:argv.index("--")] if "--" in argv else argv
+    try:
+        return run(argv)
+    except Refused as e:
+        code, verb = (2, e.verb) if isinstance(e, Mistyped) else (1, None)
+        if "--json" in ours:
+            print(json.dumps({"ok": False, "error": str(e), "exit": code}))
         else:
-            words.append(a)
-    verb, rest = (words or ["status"])[0], words[1:]
-    t = time.time()
-    if verb == "help":
-        print(HELP, end="")
-    elif verb == "examples":
-        print(EXAMPLES, end="")
-    elif verb == "--__watch":
-        if watch():
-            os.execv(sys.executable, [sys.executable, os.path.realpath(__file__), "--__watch"])
-    elif verb == "status":
-        state = load()
-        if options.get("json"):
-            print(json.dumps(state))
-        else:
-            show(state, t)
-            busy = load_line()
-            if busy:
-                print(busy)
-    elif verb == "stop":
-        with held() as state:
-            told = [e["who"] for e in state["queue"] + state["slots"]]
-            for slot in list(state["slots"]):
-                end(state, slot, t, "The owner stopped it")
-            state["queue"], state["offers"] = [], []
-        for who in told:
-            tell(who, "The owner stopped it. Do not touch the screen.")
-        print("Stopped")
-    elif verb == "holds":
-        state = load()
-        # Asked before every key, so the session's own number settles it without a look-up.
-        slot = next((x for x in state["slots"] if session() and x.get("sid") == session()), None) or mine(state, whoami(options.get("as"))[0])
-        if not beating(state, t):
-            raise Refused("s4s is not watching for the owner right now. Do not touch the screen; ask again.")
-        if t >= slot["end"]:
-            raise Refused("Your time is up.")
-        nudge = state["owner"].get("nudge", 0)
-        print(f"yes, {span(slot['end'] - t)} left" + (f", nudged {span(t - nudge)} ago" if t - nudge < 30 else ""))
-    elif verb == "go":
-        if session():
-            raise Refused("Only the owner says they are leaving.")
-        os.makedirs(STATE_DIR, exist_ok=True)
-        open(GO, "w").close()
-        print("Handed over. Typing or clicking for a few seconds takes it back")
-    elif verb == "light":
-        if rest[:1] == ["off"]:
-            open(DARK, "w").close()
-            subprocess.run(["pkill", "-x", "gcc-s4s-light"])
-        elif rest[:1] == ["on"]:
-            with contextlib.suppress(FileNotFoundError):
-                os.remove(DARK)
-            shine()
-        print("Light off" if os.path.exists(DARK) else "Light on")
-    elif verb == "camera":
-        if session():
-            raise Refused("Only the owner switches the camera on or off, from their own terminal.")
-        if rest[:1] == ["off"]:
-            with contextlib.suppress(FileNotFoundError):
-                os.remove(CAMERA)
-            print("Camera off")
-        elif rest[:1] == ["on"]:
-            os.makedirs(STATE_DIR, exist_ok=True)
-            saw = look("ask")
-            if saw not in ("face", "nobody"):
-                raise Refused(f"The camera stays off: {saw}. Allow this terminal under Privacy, Camera in System Settings.")
-            open(CAMERA, "w").close()
-            print(f"Camera on. It sees {'you' if saw == 'face' else 'nobody'} now")
-        else:
-            print("Camera on" if os.path.exists(CAMERA) else "Camera off")
-    elif verb == "run":
-        if not options.get("for") or not options.get("why") or not command:
-            usage('run needs all three: s4s run --for 8m --why "full test run" --needs heavy -- make test')
-        me, _ = whoami(options.get("as"))
-        already = find(load(), me, "slots")
-        needs = [n for n in options.get("needs", "screen").replace(" ", "").split(",") if n]
-        if already and set(spelled(needs)) - set(already["needs"]):
-            raise Refused(f"Your turn is for {', '.join(already['needs'])} only. Release it first.")
-        if not already:
-            rouse()
-            with held() as state:
-                # The turn belongs to this process, so it is given back even when this is killed outright.
-                ask(state, me, os.getpid(), seconds(options["for"]), options["why"], t, session(), needs, command=True)
-            try:
-                until_mine(me)
-            except KeyboardInterrupt:
-                with held() as state:
-                    release(state, me, time.time())
-                sys.exit(130)
-        try:
-            code = carry(me, command)
-        finally:
-            if not already:
-                with contextlib.suppress(Refused), held() as state:
-                    slot = find(state, me, "slots")
-                    release(state, me, time.time())
-                    if slot and "screen" in slot["needs"] and not (state["owner"] or {}).get("here"):
-                        leave(state, me)
-        sys.exit(code if code >= 0 else 128 - code)
-    elif verb in ("ask", "wait", "take", "extend", "snooze", "down", "release"):
-        me, pid = whoami(options.get("as"))
-        if verb == "ask":
-            if not options.get("for") or not options.get("why"):
-                usage('ask needs both: s4s ask --for 10m --why "what for"')
-            rouse()
-            with held() as state:
-                ask(state, me, pid, seconds(options["for"]), options["why"], t, session(),
-                    [n for n in options.get("needs", "screen").replace(" ", "").split(",") if n], at=moment(options["at"], t) if options.get("at") else None)
-            while not options.get("at") and time.time() - t < 4 and not find(load(), me, "slots"):
-                time.sleep(0.2)
-            answer(load(), me)
-        elif verb == "wait":
-            until_mine(me)
-            answer(load(), me)
-        else:
-            with held() as state:
-                if verb == "take":
-                    if not beating(state, t):
-                        raise Refused("s4s is not watching for the owner right now. Ask again.")
-                    take(state, me, t)
-                    if "screen" in find(state, me, "slots")["needs"]:
-                        arrive(state, last_out(state))
-                elif verb == "extend":
-                    extend(state, me, seconds(rest[0]) if rest else usage("extend needs a time: s4s extend 3m"), t)
-                elif verb == "snooze":
-                    snooze(state, me, seconds(rest[0]) if rest else SNOOZE_MAX, t)
-                elif verb == "down":
-                    down(state, me, int(rest[0]) if rest and rest[0].isdigit() and int(rest[0]) else 1)
-                else:
-                    slot = find(state, me, "slots")
-                    release(state, me, t)
-                    if slot and "screen" in slot["needs"] and not (state["owner"] or {}).get("here"):
-                        leave(state, me)
-            answer(state, me)
-    else:
-        usage(f"unknown verb: {verb}")
-
-
-def answer(state, me):
-    slot, entry = find(state, me, "slots"), find(state, me)
-    if slot:
-        print(f"Yours until {clock(slot['end'])}, for {', '.join(slot['needs'])}. Run s4s holds before every click or key, and s4s release when done.")
-    elif entry:
-        booked = (entry.get("from") or 0) > time.time()
-        print(f"Booked for {clock(entry['from'])}. Go on with other work; you are told when it is your turn." if booked else f"Queued: {waits(state, entry, time.time())}. Run s4s wait in the background.")
-    else:
-        print("Released")
+            print(f"s4s{' ' + verb if verb else ''}: {e}", file=sys.stderr)
+            if code == 2:
+                print(f"try: s4s help{' ' + verb if verb in VERBS else ''}", file=sys.stderr)
+        return code
+    except BrokenPipeError:
+        # The reader closed early (head, a pager); that is not this tool's failure.
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        return 0
+    except KeyboardInterrupt:
+        return 130
 
 
 if __name__ == "__main__":
-    try:
-        main(sys.argv[1:])
-    except Refused as e:
-        print(f"s4s: {e}", file=sys.stderr)
-        sys.exit(1)
+    sys.exit(main(sys.argv[1:]))

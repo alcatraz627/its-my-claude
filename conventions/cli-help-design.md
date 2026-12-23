@@ -64,6 +64,7 @@ print(ui.paint(line), end="")                            # color headings and st
 |---|---|---|
 | `title` | `1;37` | headings |
 | `command` | `36` | commands in a list |
+| `flag` | `32` | options in a list: a row that starts with `-` |
 | `note`, `label` | `2` | quiet text |
 | `header` | `1` | table column names |
 | `good`, `wait`, `bad` | `32`, `33`, `31` | status words |

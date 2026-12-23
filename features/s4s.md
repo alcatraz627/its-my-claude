@@ -17,7 +17,7 @@ stale_after_days: 90
 
 # s4s: screen share slots
 
-A turn names what it needs and when it ends. Turns that clash never run together; the rest queue. `s4s help` lists the verbs.
+A turn names what it needs and when it ends. Turns that clash never run together; the rest queue. `s4s help` lists the verbs, `s4s VERB -h` one verb, `s4s examples` worked commands.
 
 ```bash
 s4s ask --for 10m --why "menu hover test"   # yours at once, or your place in the queue
@@ -63,6 +63,15 @@ An agent that could run but for somebody else keeps its place against those behi
 - `--for` is what the others are told, so keep it honest.
 - Inside a turn you already hold it uses that turn and leaves it yours.
 - Killed with `kill -9`, it gives the turn back but cannot stop the command.
+
+## In a script
+
+| | |
+|---|---|
+| Exit | 0 yes or done, 1 refused, 2 typed wrong. `run` gives the command's own |
+| Streams | The answer is on stdout. Notes and errors are on stderr; `-q` drops the notes |
+| `--json` | One object on every verb but `run`: `ok`, then `turn` (`yours`, `queued`, `booked`, `none`), `until` and `needs`, or `error` and `exit`. `holds` gives `left` in seconds |
+| A word or option the verb does not take | Refused, never skipped |
 
 ## What a turn allows
 

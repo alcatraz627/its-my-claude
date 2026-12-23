@@ -6,6 +6,8 @@ heading, labelled line, table and command list goes through one Printer, so the
 tool looks the same everywhere and a [theme] table can restyle it. Run this file
 for a demo. Guide: ~/.claude/conventions/cli-help-design.md, "Structured output".
 """
+from __future__ import annotations  # macOS's own python3 is 3.9
+
 import os
 import re
 import shutil
@@ -26,7 +28,7 @@ class Printer:
     Each kind of text has a role, and a role's look is an SGR code such as
     "1;37" for bold white. title_prefix goes in front of every heading.
     """
-    THEME = {"title": "1;37", "note": "2", "command": "36", "label": "2", "header": "1", "key": "36",
+    THEME = {"title": "1;37", "note": "2", "command": "36", "flag": "32", "label": "2", "header": "1", "key": "36",
              "good": "32", "bad": "31", "wait": "33", "mark": "33", "title_prefix": ""}
     STATUS = {"good": "SUCCESS|ENABLED|RUNNING|RUNNABLE|READY|ACTIVE|live",
               "bad": "FAILURE|FAILED|ERROR|CRITICAL|ALERT|EMERGENCY|TIMEOUT|INTERNAL_ERROR|EXPIRED",
@@ -91,7 +93,7 @@ class Printer:
             over = len(what) + len(mark) + 1 - room
             if over > 0:
                 what = what[:max(1, len(what) - over - 1)] + "…"
-            print(f"  {self.style('command', call)}{gap}{what}" + (f" {self.style('mark', mark)}" if mark else ""))
+            print(f"  {self.style('flag' if call.startswith('-') else 'command', call)}{gap}{what}" + (f" {self.style('mark', mark)}" if mark else ""))
 
     def paint(self, line: str) -> str:
         """Color one line of another tool's output: table headings, YAML keys and status words."""
