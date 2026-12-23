@@ -17,7 +17,7 @@ related:
   - rules/ui-visual-verification.md
 tier: 2
 category: conventions
-updated: 2026-12-18
+updated: 2026-12-23
 stale_after_days: 180
 ---
 
@@ -45,6 +45,8 @@ Owner, 2026-11-03, on a page that passed every check and an independent review: 
 | A favicon, a meta description and an svg icon in the bar. `pagekit.page(icon_name=..., description=...)` gives all three | `check_page.py` prints a note when one is missing |
 | The theme switch looks the same on every page: the kit's one icon, never a word or a homemade control | Compare against any kit page |
 | Buttons are plain: an icon and a word, or an icon with a tooltip, and a shade on hover. Use `.kit-btn` and `.kit-icon-only`. A border or a fill needs a reason | Read computed border and background at rest |
+| **The owner's most repeated correction, in every Versable app:** a neutral button drawn as an outline or solid box. Use the kit `Button` with `variant="text"` and an Icon, `shade` on the main one in its group (two at most), and the colour of what it does. A box you can defend has both an icon and a tooltip (owner, 2026-12-23: "failed at the very basic test") | List every button on the page before judging anything else. `npx canon-check` and the edit hook `bare-button.py` find the ones in code; neither sees a file written through Bash |
+| An error or warning sits close under its field, about 4px, and showing it moves nothing | Measure from the field's edge to the words, and the form's height before and after |
 | Every button that acts has an icon, from the kit's sprite, and every icon-only control has a tooltip and a label | Search the rendered page for controls without an svg or `data-tip` |
 | The bar, search and alerts belong to one design: same background, same control height, same radius as what is below them. Search can live in the bar | Screenshot the top 200px and ask whether they look like one page |
 | A tip says ONE thing the screen does not show, in five words or fewer and no comma, or it is not there (`conventions/language-quality.md`, the ONE-thing rule) | Read each tip beside its label |
@@ -105,6 +107,7 @@ Serve the page's API from a stand-in in the browser test and induce them: crash,
 
 - Keep the checks in a script beside the project, so a later change can fail them.
 - Break two things on purpose and watch the checks go red. A check written after a bug was seen is the one most likely to pass by accident.
+- **List what is in the frame before you answer your question.** Every button first (its box, colour, icon, tooltip), then the gaps between each control and its text, then the rest. A picture opened to check one thing hides the others: an agent looked at the same frame twice to compare field heights and missed a bare button and a loose error line in it, and the owner saw both at once (2026-12-23).
 - Read the render. A green script missed text running into the next button at 820 wide, and a screenshot caught it.
 - Run `lm see page URL` on a web page: it measures text cut off, overlapping, spilling, misaligned or off the page, at desktop and phone width, dark and light, and saves boxed pictures. No model, so it says nothing about taste. Zero faults does not replace reading the render.
 - Drive the entry point a person uses, with the event a person sends. Call the page's own function, and a dead button still passes.

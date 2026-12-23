@@ -73,6 +73,32 @@ piece "a raw select that was already there is not this edit's" silent 'SearchSel
 piece "the file that defines the shared piece may use the raw one" silent 'SearchSelectV2' "$(write "$E" "$P/app/kit.tsx" 'export function SearchSelectV2() { return <select/> }' | "$HOOK")"
 trash "$P" 2>/dev/null
 
+# Boxed neutral buttons, in the shapes the owner sent back.
+K=$(mktemp -d); git -C "$K" init -q; mkdir -p "$K/new" "$K/old" "$K/none"
+printf '{"dependencies":{"@versable-git/ui":"0.8.6"}}' > "$K/new/package.json"
+printf '{"dependencies":{"@versable-git/ui":"^0.2.2"}}' > "$K/old/package.json"
+printf '{"dependencies":{}}' > "$K/none/package.json"
+printf 'const a = (\n  <Button variant="outline" Icon="Edit" content="Edit" />\n);\n' > "$K/new/there.tsx"
+F="ui-brief-test-f-$$"; SAYS="BARE NEUTRAL BUTTON"
+bare() { piece "$1" "$2" "$SAYS" "$(write "$F" "$K/$3" "$4" "${5:-}" | "$HOOK")"; }
+bare "an outline button with nothing" says new/a.tsx '<Button variant="outline" content="Save" />'
+bare "the same file is told again" says new/a.tsx '<Button variant="solid" color="neutral" content="Open" />'
+bare "an icon alone is not enough" says new/a.tsx '<Button variant="outline" Icon="Save" content="Save" />'
+bare "Icon={null} is no way out" says new/a.tsx '<Button variant="outline" Icon={null} tooltip="Keeps it" content="Save" />'
+bare "a box with both passes" silent new/a.tsx '<Button variant="outline" Icon="Save" tooltip="Keeps it for next time" content="Save" />'
+bare "a reason that may be empty is no tooltip" says new/a.tsx '<Button variant="outline" Icon="Save" disabledReason={why} content="Save" />'
+bare "a written-out reason is one" silent new/a.tsx '<Button variant="outline" Icon="Save" disabledReason="Name the file first" content="Save" />'
+bare "the quiet look passes" silent new/a.tsx '<Button variant="text" shade Icon="Save" content="Save" />'
+bare "a coloured box passes" silent new/a.tsx '<Button variant="outline" color="primary" content="Save" />'
+bare "a plain Button is quiet on a new kit" silent new/a.tsx '<Button Icon="Save" content="Save" />'
+bare "and a black box on an old one" says old/a.tsx '<Button Icon="Plus" content="New job" />'
+bare "a button inside a Tooltip has its tip" silent new/a.tsx '<Tooltip content="What the colours mean"><Button variant="outline" Icon="Info" content="Legend" /></Tooltip>'
+bare "an edit inside an old tag sees the whole tag" says new/there.tsx 'content="Edit part"' 'content="Edit"'
+bare "an edit elsewhere in the file is not blamed for it" silent new/there.tsx 'const b = (' 'const a = ('
+bare "a project without the kit is left alone" silent none/a.tsx '<Button variant="outline">Save</Button>'
+bare "a test file is left alone" silent new/a.test.tsx '<Button variant="outline" content="Save" />'
+trash "$K" 2>/dev/null
+
 # Remove only the marks this run added.
 for m in "$MARKS"/*; do
   [ -e "$m" ] || continue

@@ -1,0 +1,158 @@
+#!/usr/bin/env python3
+"""Notice a boxed button with no colour of its own in the code an agent is about to write.
+
+Reads a tool call on stdin and prints one line naming each such button; prints nothing when there is none.
+Called by ui-brief-nudge.sh on every screen edit in a project that uses the Versable kit. The owner corrected
+this look in at least 17 sessions across nine repos (July to December 2026), with the rule written down.
+
+A button counts when it is kit `Button`, neutral (written or by default), and outline or solid. The cure the owner
+asks for is the quiet look, so the line says that first. A box may stay with an icon and a tooltip.
+"""
+import json
+import os
+import re
+import sys
+
+CODE = (".tsx", ".jsx")
+COLOUR = re.compile(r"primary|secondary|accent|info|success|warning|error")
+KIT = "@versable-git/ui"
+
+
+def value_end(src, i):
+    """Index of the character that closes the string, template or braces opening at `i`."""
+    opened = src[i]
+    j = i + 1
+    while j < len(src):
+        c = src[j]
+        if opened in "\"'`":
+            if c == "\\":
+                j += 1
+            elif opened == "`" and src.startswith("${", j):
+                j = value_end(src, j + 1)
+            elif c == opened:
+                return j
+        elif c == "}":
+            return j
+        elif c in "{\"`" or (c == "'" and not re.match(r"\w", src[j - 1])):
+            j = value_end(src, j)
+        j += 1
+    return len(src)
+
+
+def tags(src, name):
+    """Every <name ...> tag: its props as written, its first words, and where it starts and ends."""
+    for m in re.finditer(r"<%s(?=[\s/>])" % name, src):
+        props, i = {}, m.end()
+        while i < len(src) and src[i] != ">":
+            if src[i] == "{":
+                props["..."] = "spread"
+                i = value_end(src, i) + 1
+                continue
+            key = re.match(r"[A-Za-z_][\w-]*", src[i:i + 80])
+            if not key:
+                i += 1
+                continue
+            i += key.end()
+            if src[i:i + 1] == "=" and i + 1 < len(src):
+                end = value_end(src, i + 1)
+                props[key.group()] = src[i + 1:end + 1]
+                i = end + 1
+            else:
+                props[key.group()] = "true"
+        words = "" if src[i - 1:i] == "/" else re.match(r"[^<]*", src[i + 1:]).group().strip()
+        yield props, words, m.start(), i + 1
+
+
+def missing(props, boxed_by_default):
+    """What a neutral boxed button lacks: a list, empty when it has both, None when it is not one."""
+    variant = props.get("variant", '"solid"' if boxed_by_default and "..." not in props and not re.search("quiet|new|icon", props.get("presets", "")) else "")
+    if not re.search("outline|solid", variant):
+        return None
+    preset = props.get("presets", props.get("preset", ""))
+    colour = props.get("color")
+    if (COLOUR.search(colour) and "neutral" not in colour) if colour else re.search("new|delete|save", preset):
+        return None
+    icon = props["Icon"] != "{null}" if "Icon" in props else re.search("new|add|edit|delete|save|download|back|refresh|rerun|copy", preset)
+    # A reason worked out at run time is empty while the button works, so only a written-out one counts.
+    tip = "tooltip" in props or "tooltipProps" in props or re.fullmatch(r"""\{?["'][^"']+["']\}?""", props.get("disabledReason", ""))
+    return [w for w, there in (("icon", icon), ("tooltip", tip)) if not there]
+
+
+def pin(folder):
+    """The kit version the nearest package.json asks for, () when it names none a number can be read from, None without the kit."""
+    while folder != os.path.dirname(folder):
+        try:
+            with open(os.path.join(folder, "package.json")) as f:
+                d = json.load(f)
+        except (OSError, ValueError):
+            d = {}
+        asked = "workspace" if d.get("name") == KIT else {**d.get("devDependencies", {}), **d.get("dependencies", {})}.get(KIT)
+        if asked:
+            v = re.search(r"(\d+)\.(\d+)\.\d+", asked)
+            return (int(v[1]), int(v[2])) if v else ()
+        folder = os.path.dirname(folder)
+    return None
+
+
+def after(tool, file):
+    """(the file as this call leaves it, the parts of it this call wrote)."""
+    if tool.get("content") is not None:
+        return tool["content"], [(0, len(tool["content"]))]
+    try:
+        with open(file, errors="replace") as f:
+            src = f.read()
+    except OSError:
+        src = ""
+    spans = []
+    for e in tool.get("edits") or [tool]:
+        old, new = e.get("old_string") or "", e.get("new_string") or ""
+        at = src.find(old) if old else -1
+        if at < 0:
+            src, at = src + "\n" + new, len(src) + 1
+        else:
+            src = src[:at] + new + src[at + len(old):]
+        spans.append((at, at + len(new)))
+    return src, spans
+
+
+def bare(src, spans, boxed_by_default=False):
+    """[(line, label, what is missing)] for the bare buttons the given parts of the file touch."""
+    wrapped = [end for _, _, _, end in tags(src, "Tooltip")]
+    out = []
+    for props, words, start, end in tags(src, "Button"):
+        if not any(start < b and end > a for a, b in spans):
+            continue
+        if any(t <= start and not src[t:start].strip() for t in wrapped):
+            props = {**props, "tooltip": "wrapped"}
+        lacks = missing(props, boxed_by_default)
+        if lacks:
+            label = props.get("content") or words or props.get("aria-label") or ""
+            out.append((src.count("\n", 0, start) + 1, re.sub(r"\s+", " ", label)[:40].strip("\"'{}` "), lacks))
+    return out
+
+
+def main():
+    d = json.load(sys.stdin)
+    tool = d.get("tool_input") or {}
+    file = tool.get("file_path") or ""
+    if not file.endswith(CODE) or re.search(r"\.(test|spec|stories)\.", file):
+        return
+    version = pin(os.path.dirname(os.path.abspath(file)))
+    if version is None:
+        return
+    src, spans = after(tool, file)
+    found = bare(src, spans, bool(version) and version < (0, 6))
+    if not found:
+        return
+    rows = "; ".join('line %d%s has no %s' % (n, ' "%s"' % label if label else "", " and no ".join(lacks)) for n, label, lacks in found[:6])
+    more = " and %d more" % (len(found) - 6) if len(found) > 6 else ""
+    print("BARE NEUTRAL BUTTON, the owner's most repeated UI correction: %s%s. A box with no colour is the look they reject: use variant=\"text\" with an Icon, "
+          "shade on the one that matters most in its group, and the color of what it does. Only a box you can defend stays, with both an icon and a tooltip "
+          "that adds to the label. Fix it in this edit, not later." % (rows, more))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, IndexError, KeyError, RecursionError):
+        pass

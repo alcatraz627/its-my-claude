@@ -9,6 +9,10 @@
 # It also speaks when an edit builds by hand an element the project already shares
 # (shared-piece.py), once per file and agent. The written rule for that kept being missed
 # (owner, week 52: "look for the existing shared piece"; confirming once is fine).
+#
+# And it names every boxed neutral button the edit writes (bare-button.py), each time, because a brief
+# read once at the start did not stop the owner's most repeated correction (owner, 2026-12-23: "every
+# agent keeps repeating these defects and never is able to catch it").
 # PreToolUse on Edit, Write and MultiEdit. Mute: touch ~/.claude/.no-ui-brief-nudge
 [ -f "$HOME/.claude/.no-ui-brief-nudge" ] && exit 0
 input=$(cat 2>/dev/null) || exit 0
@@ -44,11 +48,17 @@ if [ -n "$piece" ]; then
     bash "$HOME/.claude/scripts/hooks/warn-log.sh" --hook shared-piece --action nudge --heeded unknown --cwd "$root" --target "$file" >/dev/null 2>&1 || true
   fi
 fi
+# Said on every edit that writes one, never once per file: the second button is as wrong as the first.
+bare=$(printf '%s' "$input" | python3 "$(dirname "$0")/bare-button.py" 2>/dev/null)
+if [ -n "$bare" ]; then
+  piece="$bare${piece:+ $piece}"
+  bash "$HOME/.claude/scripts/hooks/warn-log.sh" --hook bare-button --action nudge --heeded unknown --cwd "$root" --target "$file" >/dev/null 2>&1 || true
+fi
 if [ -f "$marks/$key" ]; then
   [ -n "$piece" ] && say "$piece"
   exit 0
 fi
 touch "$marks/$key" 2>/dev/null
 
-say "${piece:+$piece }UI edit: read ~/.claude/conventions/ui-brief.md before going further, small tools included. The page check proves a page works, not that it reads well. The most missed: look up what the owner already rejected on this surface; colour means state, so no brand fill down a list; say what each value is; render md and lg at full width and under OS light; induce crash, empty, busy and failed-read states with a stand-in API; read the render."
+say "${piece:+$piece }UI edit: read ~/.claude/conventions/ui-brief.md before going further, small tools included. The page check proves a page works, not that it reads well. The most missed: a neutral button drawn as a box, so list every button in each picture before you judge anything else in it; look up what the owner already rejected on this surface; colour means state, so no brand fill down a list; say what each value is; render md and lg at full width and under OS light; induce crash, empty, busy and failed-read states with a stand-in API; read the render."
 exit 0
