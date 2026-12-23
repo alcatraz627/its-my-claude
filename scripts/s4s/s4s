@@ -1087,12 +1087,22 @@ def do_run(typed):
             with held() as state:
                 release(state, me, time.time())
             return 130
+    else:
+        with held() as state:
+            slot = find(state, me, "slots")
+            if slot:
+                slot["beside"] = [*slot.get("beside", []), os.getpid()]
     try:
         code = carry(me, typed.command)
     finally:
-        if not already:
-            with contextlib.suppress(Refused), held() as state:
-                slot = find(state, me, "slots")
+        with contextlib.suppress(Refused), held() as state:
+            slot = find(state, me, "slots")
+            others = [pid for pid in (slot or {}).get("beside", []) if pid != os.getpid() and alive(pid)]
+            if slot:
+                slot["beside"] = others
+            if slot and slot["pid"] == os.getpid() and others:
+                slot["pid"] = others.pop(0)     # another command of this agent still runs in the turn, so it keeps it
+            elif (slot["pid"] == os.getpid()) if slot else not already:
                 release(state, me, time.time())
                 if slot and "screen" in slot["needs"] and not (state["owner"] or {}).get("here"):
                     leave(state, me)

@@ -329,6 +329,11 @@ def under_a_turn():
     expect("run inside a turn you hold uses it, and leaves it yours", code == 0 and at("two", "holds")[0] == 0)
     expect("but not for more than the turn covers", at("two", "run", "--for", "5m", "--needs", "mic", "--why", "x", "--", "true")[0] == 1)
     at("two", "release")
+    first = go("--needs", "heavy", "--", "sleep", "3")
+    time.sleep(1.5)
+    second = go("--needs", "heavy", "--", "sleep", "6")
+    codes = first.wait(timeout=20), at("one", "holds")[0], second.wait(timeout=20), at("one", "holds")[0]
+    expect("two commands in one turn: the first to end leaves the turn to the other, and the last gives it back", codes == (0, 0, 0, 1))
     expect("a command that is not there says so, and gives the turn back", "could not be started" in at("one", "run", "--for", "5m", "--needs", "heavy", "--why", "x", "--", "/no/such")[1] and at("one", "holds")[0] == 1)
 
 
