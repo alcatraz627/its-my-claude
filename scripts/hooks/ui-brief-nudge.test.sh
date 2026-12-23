@@ -114,6 +114,8 @@ bare "with a condition between them too" silent new/a.tsx '<Tooltip content="Wha
 bare "one after a closed Tooltip has not" says new/a.tsx '<Tooltip content="Why">x</Tooltip><Button variant="outline" Icon="Info" content="Legend" />'
 bare "a toggle that is primary or plain text" silent new/a.tsx '<Button variant={on ? "solid" : "text"} color={on ? "primary" : undefined} content="Board" />'
 bare "a toggle with one bare side" says new/a.tsx '<Button variant={on ? "outline" : "text"} color={on ? undefined : "primary"} content="Board" />'
+bare "a handler body inside a spread" silent new/a.tsx '<Button variant="outline" content="Sync" {...(busy ? { onClick: () => { stop(); }, Icon: "Close", tooltip: "Stops it" } : { onClick: start, Icon: "Play", tooltip: "Starts it" })} />'
+bare "a backtick in a regex hides nothing" says new/a.tsx 'const s = t.replace(/`/g, ""); const b = <Button variant="outline" content="Save" />;'
 bare "an edit inside an old tag sees the whole tag" says new/there.tsx 'content="Edit part"' 'content="Edit"'
 bare "an edit elsewhere in the file is not blamed for it" silent new/there.tsx 'const b = (' 'const a = ('
 bare "a project without the kit is left alone" silent none/a.tsx '<Button variant="outline">Save</Button>'

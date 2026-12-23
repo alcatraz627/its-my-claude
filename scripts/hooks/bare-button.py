@@ -18,6 +18,18 @@ NOTHING = r"(?:undefined|null|false|\"\"|''|``)"
 KIT = "@versable-git/ui"
 
 
+REGEX = re.compile(r"/(?![*/>])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n\[])+/")
+
+
+def regex_end(src, i):
+    """Where a regular expression that starts at `i` ends, None when this slash is a division, a comment or part of a tag."""
+    before = src[max(0, i - 80):i].rstrip()
+    if before and not re.search(r"(?:[(,=:\[!&|?{;]|=>|\breturn)$", before):
+        return None
+    m = REGEX.match(src, i)
+    return m.end() - 1 if m else None
+
+
 def value_end(src, i):
     """Index of the character that closes the string, template or braces opening at `i`."""
     opened = src[i]
@@ -33,6 +45,8 @@ def value_end(src, i):
                 return j
         elif c == "}":
             return j
+        elif c == "/" and regex_end(src, j) is not None:
+            j = regex_end(src, j)
         elif c in "{\"`" or (c == "'" and not re.match(r"\w", src[j - 1])):
             j = value_end(src, j)
         j += 1
@@ -48,6 +62,8 @@ def unread(src):
             end = src.find("*/", i + 2)
         elif two == "//" and src[i - 1:i] != ":":
             end = src.find("\n", i + 2)
+        elif c == "/" and regex_end(src, i) is not None:
+            end = regex_end(src, i)
         elif c == "`":
             end = value_end(src, i)
         elif c == '"' or (c == "'" and not re.match(r"\w", src[i - 1:i])):
@@ -72,15 +88,33 @@ def can_be_nothing(value):
 
 def read_spread(text, props):
     """Add what a spread written out in place gives, `{...(big ? { size: "lg" } : {})}`. False when it cannot be read."""
-    sides = re.findall(r"\{[^{}]*\}", text)
-    each = [{k: v.strip() for k, v in re.findall(r"([A-Za-z]\w*)\s*:\s*(\"[^\"]*\"|'[^']*'|[^,}]+)", s)} for s in sides]
+    pair = r"([A-Za-z]\w*)\s*:\s*(\"[^\"]*\"|'[^']*'|[^,]+)"
+    each, i = [], 0
+    while i < len(text):
+        # What a call gives back, or an object with a bare name in it, cannot be read here.
+        if text[i] == "(" and re.search(r"[\w$)\]]\s*$", text[:i]):
+            return False
+        if text[i] in "\"'`":
+            i = value_end(text, i)
+        elif text[i] == "{":
+            end, flat, j = value_end(text, i), "", i + 1
+            # A function body or an object inside the object stands for one value.
+            while j < end:
+                inner = value_end(text, j) if text[j] in "\"'`{" else j
+                flat += "0" if text[j] == "{" else text[j:inner + 1]
+                j = inner + 1
+            if re.search(r"[^\s,]", re.sub(pair, "", flat)):
+                return False
+            each.append({k: v.strip() for k, v in re.findall(pair, flat)})
+            i = end
+        i += 1
     if len(each) == 1 and re.search(r"&&|\|\||\?", text):
         each.append({})
     # The condition is kept, so props that change together can be read together.
     on = re.split(r"\?|&&|\|\|", re.sub(r"^[\s(]*\.\.\.[\s(]*", "", text))[0].strip()
     for key in {k for e in each for k in e}:
         props.setdefault(key, "{%s}" % each[0][key] if len(each) == 1 else "{%s ? %s}" % (on, " : ".join(e.get(key, "undefined") for e in each)))
-    return bool(sides)
+    return bool(each)
 
 
 def tags(src, name):
