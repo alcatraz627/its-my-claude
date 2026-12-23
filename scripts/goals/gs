@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""gs: write to the goal record. The one write path for what is left.
+"exec" "python3" "$0" "$@"  # started with bash: hand over to Python
+__doc__ = """gs: write to the goal record. The one write path for what is left.
 
   gs new "<outcome>" --accept "<kind>: <text>" [--accept …] [--project a,b] [--direction "…"]
                                         files the record (or finds the same outcome) and prints the paste lines; it never arms

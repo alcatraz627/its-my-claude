@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""seat: dispatch a sub-agent with a complete, checked prompt and a record of it.
+"exec" "python3" "$0" "$@"  # started with bash: hand over to Python
+__doc__ = """seat: dispatch a sub-agent with a complete, checked prompt and a record of it.
 
 A sub-agent starts with nothing; its prompt is its whole world. Hand-written
 dispatch prompts come out thin, so `seat` builds the prompt from a structured
