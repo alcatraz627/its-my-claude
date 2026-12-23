@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { ARTIFACT_RULE, artifactDescription } from './register'
+import { ARTIFACT_RULE, artifactDescription, openTasksOnly } from './register'
 
 // Excerpts of the Artifact tool's description as Claude Code 2.1.337 ships it.
 const REAL = [
@@ -26,6 +26,8 @@ function engine(on: any) {
     return { value: undefined }
   })
   on('fs.write', () => ({ value: undefined }))
+  on('prompt.attachment', (_: unknown, e: { text: string }) => ({ text: e.text }))
+  on('prompt.submit', (_: unknown, e: { text: string }) => ({ text: e.text }))
 }
 
 test('the publish-unasked advice goes and the rule leads', async () => {
@@ -57,4 +59,40 @@ test('the engine hands the model the rewritten description; other tools are unto
   expect(art.description.startsWith(ARTIFACT_RULE)).toBe(true)
   const bash = await $.tool.describe({ tool: 'Bash', description: 'Runs a command.' } as any)
   expect(bash.description).toBe('Runs a command.')
+})
+
+// The task reminder as Claude Code 2.1.337 sends it.
+const TASKS = [
+  "The task tools haven't been used recently. This is just a gentle reminder - ignore if not applicable.",
+  '',
+  '',
+  'Here are the existing tasks:',
+  '',
+  '#1. [completed] Count a month of transcripts',
+  '#2. [in_progress] Trim the reminder, not the word [completed] in a title',
+  '#3. [completed] Two blind reads',
+  '#4. [pending] Check the hints',
+].join('\n')
+
+test('the task reminder keeps open tasks and counts the finished ones', async ($, on) => {
+  engine(on)
+  const r = await $.prompt.attachment({ type: 'task_reminder', text: TASKS, origin: { kind: 'engine' } } as any)
+  expect(r.text!.includes('#1.')).toBe(false)
+  expect(r.text!.includes('#3.')).toBe(false)
+  expect(r.text!.includes('#2. [in_progress] Trim the reminder, not the word [completed] in a title')).toBe(true)
+  expect(r.text!.includes('#4. [pending]')).toBe(true)
+  expect(r.text!.includes('2 finished tasks not listed')).toBe(true)
+  expect(openTasksOnly('no list here')).toEqual({ text: 'no list here', dropped: 0 })
+})
+
+test('the style reminder comes once a turn for each loop', async ($, on) => {
+  engine(on)
+  const style = (agentId?: string) =>
+    $.prompt.attachment({ type: 'output_style', text: 'Be concise.', origin: { kind: 'engine' }, ...(agentId ? { agentId } : {}) } as any)
+  expect((await style()).text).toBe('Be concise.')
+  expect((await style()).text).toBe(null)
+  expect((await style('helper')).text).toBe('Be concise.')
+  await $.prompt.submit({ text: 'next' } as any)
+  expect((await style()).text).toBe('Be concise.')
+  expect((await style('helper')).text).toBe(null)
 })

@@ -36,6 +36,15 @@ export function artifactDescription(text: string): { text: string; changed: stri
   return { text: out, changed }
 }
 
+/** The task reminder with finished tasks left out and counted in one line. */
+export function openTasksOnly(text: string): { text: string; dropped: number } {
+  const lines = text.split('\n')
+  const kept = lines.filter(line => !/^#\S+\. \[completed\] /.test(line))
+  const dropped = lines.length - kept.length
+  if (!dropped) return { text, dropped }
+  return { text: `${kept.join('\n').trimEnd()}\n\n(${dropped} finished tasks not listed; TaskList shows them.)`, dropped }
+}
+
 /** The ISO week a count lands in, such as 2026-W49. */
 export function isoWeek(when: Date): string {
   const d = new Date(Date.UTC(when.getUTCFullYear(), when.getUTCMonth(), when.getUTCDate()))
@@ -54,6 +63,33 @@ export const register: Register = on => {
     // but the phrases to replace need updating.
     await count($, changed.length ? 'artifact-rewritten' : 'artifact-unmatched')
     return { ...base, description: text }
+  })
+
+  // An attachment is raised once, before its row is stored, so a trimmed one stays
+  // the same in every later request and the prompt cache holds. Claude Code's types
+  // say todo_reminder and its transcripts say task_reminder.
+  on('prompt.attachment', { type: /^(todo|task)_reminder$/ }, async ($, e, next) => {
+    const { text, dropped } = openTasksOnly(e.text)
+    if (!dropped) return next(e)
+    await count($, 'task-reminder-trimmed')
+    return next({ ...e, text })
+  })
+
+  // The output style is in the system prompt already; its short reminder comes after
+  // every tool call. Each loop hears it once a turn.
+  const heard = new Set<string>()
+  on('prompt.submit', ($, e, next) => {
+    heard.delete('main')
+    return next(e)
+  })
+  on('prompt.attachment', { type: 'output_style' }, async ($, e, next) => {
+    const loop = e.agentId ?? 'main'
+    if (!heard.has(loop)) {
+      heard.add(loop)
+      return next(e)
+    }
+    await count($, 'style-reminder-dropped')
+    return { text: null }
   })
 }
 
