@@ -1953,6 +1953,7 @@ cmd_interactive() {
     return 1
   fi
   say "${BLD}gcc-schedule${RST} ${DIM}interactive: ↑↓ to move, type to filter, enter to pick, esc/ctrl-c to leave${RST}"
+  TUI_LOOK=$(tui_pick_look); export TUI_LOOK
   while :; do
     pick=$(_i_main_menu | tui_pick_key --prompt 'gcc-schedule > ') || break
     case "$pick" in

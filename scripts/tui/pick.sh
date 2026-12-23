@@ -21,6 +21,14 @@ if ! command -v tui_have >/dev/null 2>&1 || ! command -v tui_read_tty >/dev/null
   return 1 2>/dev/null || exit 1
 fi
 
+# tui_pick_look: the --color every picker here opens with, readable on a dark or a light terminal
+#   Asking the terminal takes a moment, so a screen that opens several pickers asks once:
+#     export TUI_LOOK="$(tui_pick_look)"
+tui_pick_look() {
+  if [ -n "${TUI_LOOK:-}" ]; then printf '%s\n' "$TUI_LOOK"; return 0; fi
+  /usr/bin/python3 "$HOME/.claude/scripts/tui/tuikit.py" look 2>/dev/null || printf '%s\n' '--color=dark'
+}
+
 # tui_pick_one [--prompt P] [--preview CMD] [--non-tty fail|first|passthrough]: pick one line from stdin
 #   Ladder: fzf (fuzzy + preview) → gum filter → numbered read menu. With no usable
 #   tty, applies the --non-tty policy (default fail: a picker can't guess for you):
@@ -43,9 +51,9 @@ tui_pick_one() {
   local input; input="$(command cat)"          # `command` so a cat=… alias can't bite
   if tui_have_tty && tui_have fzf; then
     if [ -n "$preview" ]; then
-      printf '%s\n' "$input" | fzf --height="${TUI_PICK_HEIGHT:-40%}" --reverse --prompt "$prompt" --preview "$preview"
+      printf '%s\n' "$input" | fzf "$(tui_pick_look)" --gutter ' ' --height="${TUI_PICK_HEIGHT:-40%}" --reverse --prompt "$prompt" --preview "$preview"
     else
-      printf '%s\n' "$input" | fzf --height="${TUI_PICK_HEIGHT:-40%}" --reverse --prompt "$prompt"
+      printf '%s\n' "$input" | fzf "$(tui_pick_look)" --gutter ' ' --height="${TUI_PICK_HEIGHT:-40%}" --reverse --prompt "$prompt"
     fi
     return
   elif tui_have_tty && tui_have gum; then
@@ -71,7 +79,7 @@ tui_pick_many() {
   [ -t 0 ] && { echo "tui_pick_many: candidates must be piped on stdin" >&2; return 2; }
   local input; input="$(command cat)"
   if tui_have_tty && tui_have fzf; then
-    printf '%s\n' "$input" | fzf -m --height="${TUI_PICK_HEIGHT:-40%}" --reverse --prompt "$prompt"
+    printf '%s\n' "$input" | fzf "$(tui_pick_look)" --gutter ' ' -m --height="${TUI_PICK_HEIGHT:-40%}" --reverse --prompt "$prompt"
   elif tui_have_tty && tui_have gum; then
     local out rc
     out="$(printf '%s\n' "$input" | gum choose --no-limit)"; rc=$?
@@ -183,7 +191,7 @@ tui_pick_key() {
   [ -t 0 ] && { echo "tui_pick_key: candidates must be piped on stdin" >&2; return 2; }
   local input; input="$(command cat)"
   if tui_have_tty && tui_have fzf; then
-    local fa=(--height="${TUI_PICK_HEIGHT:-40%}" --reverse "${TUI_KEY_FZF_ARGS[@]}" --prompt "$prompt")
+    local fa=("$(tui_pick_look)" --gutter ' ' --height="${TUI_PICK_HEIGHT:-40%}" --reverse "${TUI_KEY_FZF_ARGS[@]}" --prompt "$prompt")
     [ -n "$preview" ] && fa+=(--preview "$preview")
     printf '%s\n' "$input" | fzf "${fa[@]}" | cut -f1
     return "${PIPESTATUS[1]}"
@@ -225,7 +233,7 @@ tui_pick_or_add() {
   local input; input="$(command cat)"
   if tui_have_tty && tui_have fzf; then
     local out q sel
-    out="$(printf '%s\n' "$input" | fzf --height="${TUI_PICK_HEIGHT:-40%}" --reverse --print-query \
+    out="$(printf '%s\n' "$input" | fzf "$(tui_pick_look)" --gutter ' ' --height="${TUI_PICK_HEIGHT:-40%}" --reverse --print-query \
             "${TUI_KEY_FZF_ARGS[@]}" --prompt "$prompt")"
     q="$(printf '%s\n' "$out" | sed -n 1p)"
     sel="$(printf '%s\n' "$out" | sed -n 2p | cut -f1)"

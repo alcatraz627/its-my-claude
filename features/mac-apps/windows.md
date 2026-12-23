@@ -134,6 +134,16 @@ edge.reach = gripHeight + padding                    // into the content; 10 pt 
 edge.began = { edge.minimum = …; edge.maximum = … }  // once a drag: a content height costs a full layout
 ```
 
+- **The least height is what the content can be drawn in, not what it would like.** A scrolling list has
+  every row in its `fittingSize`, so a panel floored there cannot be dragged at all once the list is
+  long: sys-monitor with 20 rows at large text was stuck at 1084 pt both ways, and the owner called it
+  hard to drag. Ask `host.sizeThatFits(in: CGSize(width: w, height: 1))`, and give the hosting view a low
+  vertical compression resistance. The most is the screen, not a number.
+- **A chosen height is kept.** Whatever grows the window to its content has to stop once someone has
+  dragged it, or the next reading undoes the drag. `edge.doubled` gives the double click that goes back
+  to a height that follows the content.
+- Test the drag with the owner's own saved settings (`defaults read <bundle id>`): largest text, longest
+  list. The same edge passed every check at medium text with ten rows.
 - Only the named sides get a margin, so the panel's top and width stay the window's own. Its height is
   10 pt more than what is seen: sys-monitor keeps that in `DropPanel.foot`.
 - The soft glow stays inside the content there and the shadow stays. The shadow goes only while the

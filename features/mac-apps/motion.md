@@ -34,7 +34,8 @@ session hub's web pages, so a thing moves the same in the browser and under
 the menu bar. Owner ruling 2026-10-03 (Switchboard's
 `docs/plans/20261003-animation-direction.md`). On 2026-12-11 the owner chose
 these over this guide's earlier three-speed draft (120, 200, 350 ms).
-Switchboard's `Sources/Motion.swift` is the reference.
+The kit has them: `typealias Motion = KitMotion`, and an extension for a movement only one app has (sys-monitor
+`UI/Motion.swift`). Switchboard's `Sources/Motion.swift` is where they came from.
 
 One default spring for anything that moves position:
 `.spring(response: 0.3, dampingFraction: 0.85)`. It is a first guess to tune

@@ -38,25 +38,24 @@ gcc::mac".
 
 | # | What | Why | Start from |
 |---|---|---|---|
-| 1 | First click, in the apps not tried by hand | The icon click is fixed in five apps; i-dream was not checked, and Dictation has no icon. Whether a row's first click counts was tried by hand only in Switchboard and sys-monitor | `windows.md` "Three click faults"; the kit's `OutsideClick`; switchboard-mac `Sources/Kit.swift` `ScaledRoot` |
-| 2 | `SidePopup` module | Rule and schedule editors open beside the panel, the row stays in sight | switchboard-mac `Sources/SidePopup.swift`; it leans on Switchboard's kit parts, so split the window from the look |
-| 4 | `KeyMap` module | One key set, rebinding and the key list, in place of six copies | `keyboard.md`; switchboard-mac `Sources/Keys.swift`, `Sources/KeyBinds.swift` |
-| 5 | `Search`, `CommandPalette` modules | Same search behaviour everywhere | `keyboard.md`; switchboard-mac `Sources/Actions.swift` |
-| 6 | `Tokens`, `Motion` modules | Colour, type, spacing and durations from one place | `design.md`, `motion.md`; switchboard-mac `Sources/DesignKit.swift`, `Sources/Motion.swift` |
-| 7 | Move sys-monitor and Switchboard onto `SettingsKit` | Both built these parts before the kit had them, so a fix has to be made twice | `settings.md`; sys-monitor `Settings/` |
-| 8 | `Rehearsal` module | Finds faults that need a sequence, with no mouse or keyboard taken | sys-monitor `Preview/Rehearsal.swift`, `verify.md` last section |
-| 10 | `Headless` module | `--dump`, `--snapshot`, `--self-test` wired once | `verify.md` |
-| 11 | `LoadingLadder`, `HintLine`, `Tooltip` modules | Waits and tips in one shape | `copy.md` |
-| 12 | `Dashboard` scaffold, `Graph` module | i-dream's window and its cluster map, for the next app that needs one | `windows.md`, `viz.md` |
-| 13 | `mac-live-check.sh <app>` | The live Dock round is a page of steps done by hand | `verify.md` "The live round" |
-| 15 | Text editor, card, sidebar list, logging view, crash recovery | Planned 2026-12-03, no app is waiting on them | `kit.md` |
+| 1 | First click, in the apps not tried by hand | The icon click is fixed in five apps, checked with the real pointer on 2026-12-23. In i-dream the second press left the panel open in 2 of 4 runs that day and in none of 12 later ones; its session has the finding, cause unknown. Dictation has no icon. Whether a row's first click counts was tried by hand only in Switchboard and sys-monitor | `windows.md` "Three click faults"; the kit's `OutsideClick`; switchboard-mac `Sources/Kit.swift` `ScaledRoot` |
+| 7 | Move Switchboard onto `SettingsKit` | It built these parts before the kit had them, so a fix has to be made twice | sys-monitor did it on 2026-12-23: `Sources/sys-monitor/Settings/SettingsView.swift`, and its commit has the list of what had to survive |
 | 16 | Bring the kit copies of Switchboard, i-dream and Dictation up to date, and sign them with `app_sign` | Each lacks `OutsideClick`, `SingleInstance`, `KitCommand` and `Widget/sign.sh` at least. Switchboard's own `Command` is where `KitCommand` came from, so it can drop that copy; Dictation's `answer` still has no limit. Dictation gains most: it asks for the microphone, and an ad hoc build asks again | `scripts/kit-sync.sh <app root>` in the kit |
-| 17 | `BoxPanel` module: a non-activating panel people type in | Four faults no picture shows: the box opens without the cursor, a typed space then presses a focused button, ⌘Z and ⌘V do nothing, and a right click on selected words shows macOS's own menu | local-models `dictation/app/windows.swift` `Panel` (`takeCursor`, `edit`, `sendEvent`, `words(at:)`) |
 
 ## Done
 
 | Date | What | Where |
 |---|---|---|
+| 2026-12-23 | sys-monitor on `SettingsKit` (half of row 7) | sys-monitor `Settings/`; its own sidebar, search, size, About, release notes and update check are gone |
+| 2026-12-23 | `KitMotion` (half of row 6) | claude-mac-kit 0.7.0; sys-monitor, Audio Doctor, NTFSUtil, Xenon Doctor. NTFSUtil moved with Reduce Motion on until then |
+| 2026-12-23 | `KitRehearsal` (was row 8) | claude-mac-kit 0.7.0; `--rehearse` in sys-monitor, Audio Doctor, NTFSUtil; `verify.md` |
+| 2026-12-23 | The live round as a tool (was row 13) | claude-mac-kit `tools/live-check.swift`; `verify.md` "The live round" |
+| 2026-12-23 | `KeyMap` (was row 4): dropped | The shared keys now come with the parts that answer them: `AppMenu` (⌘Q ⌘H ⌘W ⌘M), `Shell` and `TopBar` (⌘1-9, ⌃Tab, ⌘, ⌘F ⌘K ⌘G ⌘[ ⌘] ⌘+ ⌘− ⌘0), `HangingPanel` (Esc, arrows). Only Switchboard and Xenon Doctor let a key be changed, and their tables have different shapes. Back when a third app rebinds |
+| 2026-12-23 | `Search`, `CommandPalette` (was row 5): dropped | Settings search is built. Outside Settings only Switchboard has a palette and only Switchboard and sys-monitor search a list, each in its own way. Copy from switchboard-mac `Sources/Actions.swift` |
+| 2026-12-23 | `Tokens` (other half of row 6): dropped | Text sizes are `SettingsKit.Size`. Colours are each app's own on purpose, as its banner is |
+| 2026-12-23 | `Headless` (was row 10): dropped | Five apps draw pictures in about 15 lines each, and what differs is what each waits for. The flags' names are the shared part, and `verify.md` has them |
+| 2026-12-23 | `SidePopup` (was row 2), `BoxPanel` (was row 17), `Dashboard` and `Graph` (was row 12): dropped | One app uses each: Switchboard, Dictation, i-dream. Copy from there: `windows.md` "The side popup", local-models `dictation/app/windows.swift` `Panel`, i-dream `tools/widget2`. Each comes back as a row when a second app wants it |
+| 2026-12-23 | `LoadingLadder`, `HintLine`, `Tooltip` (was row 11), and the five of row 15: dropped | No app waits for them. The words and timings are in `copy.md`, and a hint line is ten lines in each app's own type |
 | 2026-12-23 | `ResizeEdge` for a panel's foot, and sys-monitor's panel on it | claude-mac-kit 0.6.0; `windows.md` "The resize edge" |
 | 2026-12-23 | Search in `SettingsKit` (was row 19), in the sidebar and in `TopBar` | claude-mac-kit 0.6.0; Audio Doctor, NTFSUtil, Xenon Doctor; `settings.md` |
 | 2026-12-23 | Five text sizes in `SettingsKit` (was row 20) | claude-mac-kit 0.6.0; the same three apps. Theme variants dropped: only i-dream has any, and its own row draws them. They come back when a second app has variants |

@@ -28,7 +28,7 @@ Code an app ships goes in the kit. How the apps should look and behave is guidan
 in this folder. There is no link between the two folders. The one Mac program inside `~/.claude`, the light of `s4s`, keeps a copy of the kit like every other app.
 
 Before writing code against a name below, check it exists in `Sources/ClaudeMacKit/`. If it does not, it
-is not built: copy the file listed under "Modules not built yet".
+is not built: copy the file listed under "Not in the kit".
 
 ## How an app takes the kit
 
@@ -52,17 +52,11 @@ is not built: copy the file listed under "Modules not built yet".
 | `VisualEffect` | The translucent backdrop | `design.md` | built |
 | `ResizeEdge` | An edge that can be caught and glows: every side, or a panel's foot | `windows.md` | built |
 | `SingleInstance` | A second launch shows the first and exits; headless runs do not call it | `windows.md` | built |
-| `KeyMap` | The shared key set, rebinding, the Settings key list, hold-⌘ hints, one registry the router also reads | `keyboard.md` | not built yet |
-| `Tokens` | Colour roles, type scale, spacing, radii, materials, three densities | `design.md` | not built yet |
-| `Motion` | Named durations, the default spring, reduced-motion gate | `motion.md` | not built yet |
-| `Search`, `CommandPalette` | Outside Settings: ⌘F find with match stepping; ⌘K palette of every action and place | `keyboard.md` | not built yet |
+| `KitMotion` | Two speeds, the curve, a spring; still with Reduce Motion on; `--slow`, `--still` | `motion.md` | built |
+| `KitRehearsal` | The real window used by keys and clicks, out of sight | `verify.md` | built |
 | `SettingsKit` | Everything inside a Settings window | `settings.md` | built |
 | `HangingPanel` | The panel under the icon, with its backdrop | `windows.md` | built |
 | `OutsideClick` | A panel that closes on a click elsewhere and not on its icon | `windows.md` | built |
-| `SettingsWindow`, `Dashboard` | The window kinds as scaffolds | `windows.md` | not built yet |
-| `LoadingLadder`, `HintLine`, `Tooltip` | Waits, the panel hint line, tooltip shape | `copy.md` | not built yet |
-| `Graph` | Force layout, cluster hulls, zoom and pan, drawn with Canvas | `viz.md` | not built yet |
-| `Headless` | `--dump`, `--snapshot`, `--self-test` wiring | `verify.md` | not built yet |
 
 What to build next, in order, and what is done: `backlog.md`.
 
@@ -74,7 +68,7 @@ Rules for the package itself:
 - No dependency outside AppKit, SwiftUI and Combine.
 - Each app moves onto it one at a time; a moved app deletes its copies.
 
-## Modules not built yet: copy these
+## Not in the kit: copy these
 
 | Need | Copy from |
 |---|---|

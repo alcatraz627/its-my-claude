@@ -96,19 +96,23 @@ Lessons from that round:
 
 ## The live round
 
-Planned: `mac-live-check.sh <app>` will open a window through accessibility,
-read `lsappinfo`, restore settings, and never type. It does not exist yet.
-Until it does:
+```bash
+s4s ask --for 5m --needs screen,apps --why "live round"
+swift ~/Code/Claude/claude-mac-kit/tools/live-check.swift "<App>" <folder>
+```
 
-1. `pgrep -lf <App>.app/Contents/MacOS` (which copy is running).
-2. The live Dock check, below.
-3. Close by script needs the app frontmost first:
+It rests on the icon, opens and closes the panel, presses elsewhere, and opens it after the app was
+hidden, with the real pointer. It says which copy runs, takes pictures of the card and the panel, asks
+`s4s holds` before each press and puts the pointer back. Exit 0 when all pass. By hand after that:
+
+1. The live Dock check, below.
+2. Close by script needs the app frontmost first:
 
 ```bash
 osascript -e 'tell application "System Events" to tell process "<App>" to set frontmost to true' -e 'tell application "System Events" to tell process "<App>" to click menu item "Close" of menu 1 of menu bar item "Window" of menu bar 1'
 ```
 
-4. Screenshot the panel and window with live data and read them.
+3. Read the pictures, and one of each window with live data.
 
 Desktop automation rules apply: confirm before stealing focus, stop on any
 failure (`features/desktop-automation.md`).
@@ -236,7 +240,7 @@ Every app meets every row. The audit behind it, with a file:line per verdict:
 | Menu bar item | Template icon that changes with state, plus a hover card | `recipes.md` |
 | Panel | Flush under the icon, closes on Esc and outside click | `windows.md` |
 | Main window | One window, tabs or sidebar, opens under the pointer | `windows.md` |
-| Floating window | Its edge is `ResizeEdge`: caught 10 pt outside the card, glows before the press. A panel with a height to choose too, by its foot | `windows.md` |
+| Floating window | Its edge is `ResizeEdge`: caught 10 pt outside the card, glows before the press. A panel with a height to choose too, by its foot: shorter and taller, with the longest list at the largest text, and still so after the next reading | `windows.md` |
 | One window | Settings is part of the app's one window, never a second one beside it | `windows.md` |
 | What it costs | In the banner, on About and in the widget's last line, read from sys-monitor | `perf.md` |
 | Permissions | With the question on screen and unanswered, the app still answers clicks | `perf.md` |
@@ -276,7 +280,9 @@ and Settings with key presses and clicks, in a window behind the desktop picture
 sys-monitor --rehearse <folder> "key cmd f; type chrome; key return; shot found; key esc"
 ```
 
-Code: `~/Code/Claude/sys-monitor/Sources/sys-monitor/Preview/Rehearsal.swift`, about 150 lines.
+Code: the kit's `KitRehearsal`. An app adds about 20 lines: its window, its own steps, and what the log says beside each
+(Audio Doctor `Rehearsal.swift`; sys-monitor `Preview/Rehearsal.swift` for a panel). Put back every saved choice the
+steps change, and use made-up data where a press could act on something real.
 The window reports itself as key and never is, settings go to a scratch store, and the
 readings are live. It found eight faults in a release that had passed every picture check.
 Repeat a run while the Mac is busy: two of the eight showed only then. It cannot test the menu
