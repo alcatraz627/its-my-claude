@@ -50,13 +50,13 @@ is not built: copy the file listed under "Modules not built yet".
 | `AppMenu` | The app menu: Quit ⌘Q, Hide ⌘H, Close ⌘W, Minimize ⌘M, Edit keys, Settings ⌘, | `windows.md` | built |
 | `DockPresence` | Joins the Dock and ⌘Tab while a window is open, per the setting, default OFF; `decorate(window)` for the title-bar icon | `windows.md` | built |
 | `VisualEffect` | The translucent backdrop | `design.md` | built |
-| `ResizeEdge` | An edge that can be caught and glows | `windows.md` | built |
+| `ResizeEdge` | An edge that can be caught and glows: every side, or a panel's foot | `windows.md` | built |
 | `SingleInstance` | A second launch shows the first and exits; headless runs do not call it | `windows.md` | built |
 | `KeyMap` | The shared key set, rebinding, the Settings key list, hold-⌘ hints, one registry the router also reads | `keyboard.md` | not built yet |
 | `Tokens` | Colour roles, type scale, spacing, radii, materials, three densities | `design.md` | not built yet |
 | `Motion` | Named durations, the default spring, reduced-motion gate | `motion.md` | not built yet |
-| `Search`, `CommandPalette` | ⌘F find with match stepping; ⌘K palette of every action and place | `keyboard.md` | not built yet |
-| `SettingsKit` | Everything inside a Settings window | `settings.md` | built, without search |
+| `Search`, `CommandPalette` | Outside Settings: ⌘F find with match stepping; ⌘K palette of every action and place | `keyboard.md` | not built yet |
+| `SettingsKit` | Everything inside a Settings window | `settings.md` | built |
 | `HangingPanel` | The panel under the icon, with its backdrop | `windows.md` | built |
 | `OutsideClick` | A panel that closes on a click elsewhere and not on its icon | `windows.md` | built |
 | `SettingsWindow`, `Dashboard` | The window kinds as scaffolds | `windows.md` | not built yet |

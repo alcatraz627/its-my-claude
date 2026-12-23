@@ -52,11 +52,23 @@ passes its pages, its icon and its banner. Shortest worked example:
 |---|---|---|
 | About page, last in the sidebar | Hero (live icon, name, one line, version, Check for updates), what the app itself costs, link tiles, what's new, places on disk with copy and show, one line about the Mac | `About`, given `Facts`; `UpdateButton`, or the app's own updater |
 | Live header card | The app's own icon redrawn from live data, name, version, the app's own banner | `Header`; the icon and the banner are the app's |
-| Sidebar foot | Top to bottom: the theme variants as drawings, if the app has any; five text sizes as letters A, each at its own size; Light, Dark, System as icons. It never scrolls away | `Foot`, `LookPicker`, `SizePicker` (still three sizes, no variants: `backlog.md` row 20) |
+| Sidebar foot | Top to bottom: the theme variants as drawings, if the app has any; five text sizes as letters A, each at its own size; Light, Dark, System as icons. It never scrolls away | `Foot`, `LookPicker`, `SizePicker`. Variants are the app's own: only i-dream has them |
 | Preview above the controls | The thing the page changes, on the app's own data, answering at once | The app's own drawing code |
 
-Search is not in the kit's shell yet (`backlog.md` row 19). sys-monitor has it, in its own copy
-of these parts, which came first.
+**Search** is part of both shapes. The app lists its settings once and marks each row; the kit has the
+box, the matches and the keys (⌘F, arrows, Return, ⌘G, Esc).
+
+```swift
+@MainActor static let search = SettingsKit.Search([
+    .init("size", "Text size", page: "look", words: "larger smaller zoom"),
+], pages: pages, kept: "settings.search")            // kept: the last search survives closing the window
+Shell(…, search: search) { page in … }               // or TopBar(…, search: search) and page.finds(search)
+SizeRow().setting("size")                            // the row that is lit and scrolled to
+```
+
+- `words` are what a person might type that the title does not say: "dark" for Theme.
+- A setting in the list with no row marked finds the page and lights nothing. Compare the two when adding one.
+- `-settings.search theme` on the command line opens any picture mode with that search made.
 
 A setting that shows in two places uses the same control in both: size and appearance on the
 General page are the ones from the foot, not a second style.
@@ -169,8 +181,9 @@ type is set against it (`web/engine/sizes.js`).
 **A new size keeps the reader's place.** Note where the selected row, or the first row in view,
 sits on the screen; put it back after the new layout. Test it with a long page scrolled halfway.
 
-The older apps have three sizes on one factor, as below. Move one over when its Settings window is next worked on.
-
+The kit has the steps: `SettingsKit.Size` with `text`, `icon`, `display` and `space`, each `(drawnAt:)`.
+Stored "small", "medium" and "large" keep their meaning. An app that keeps the size as a number of its
+place in `allCases` must shift it by one, because "smallest" now comes first. sys-monitor still has three.
 
 `scaleEffect` fails: it stretches a finished drawing, blurs text and leaves the window at its
 old size (`~/Code/Claude/sys-monitor/docs/15-zoom.md`, seven attempts). What works is one

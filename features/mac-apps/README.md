@@ -125,6 +125,7 @@ What to borrow from each:
 | 2026-12-23 | Every app but Switchboard has a desktop widget; Switchboard's are its own session's | `widgets.md` |
 | 2026-12-23 | sys-monitor measures what each app costs; the app shows it in its window and its widget's last line | `perf.md` |
 | 2026-12-22 | A floating window's resize edge is thick enough to catch and glows a bit, in every app | `windows.md` |
+| 2026-12-23 | A panel with a height to choose has the same edge at its foot. What it costs comes first, then the drag, then the glow | `windows.md` |
 | 2026-12-22 | Each app's banner is its own; never repeat one across apps | `settings.md` |
 | 2026-12-22 | One running backlog, drained on "update gcc::mac" | `backlog.md` |
 | 2026-12-22 | Every Settings window has an About page, an animated header card, size and appearance at the sidebar foot, and previews where a control shows something | `settings.md` |

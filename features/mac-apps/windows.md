@@ -64,7 +64,7 @@ Rules, each with its check:
 | Settings window in the System Settings layout: translucent sidebar of pages, each with a coloured icon tile, a see-through title bar, the page's grouped `Form` beside it. Never one long form | Screenshot the real window |
 | Every sidebar of pages (Settings window or Dashboard) opens with a non-clickable header card: app icon, app name, one-line subtitle (version or state) | Screenshot; the card is the first thing in the sidebar |
 | Every main window shows the app icon beside its title: `DockPresence.decorate(window)` | Screenshot the real, active window |
-| A floating window with no title bar (a desk window) resizes by `ResizeEdge`, never by `.resizable` alone | Move the pointer to an edge on the real screen: the edge glows before the press |
+| A window or panel with no title bar that a person can resize does it by `ResizeEdge`, never by `.resizable` alone nor by a grip drawn in its content | Press on the very edge and drag, then again just outside it: both resize, and the edge glows before the press |
 | Settings offers appearance (System, Light, Dark) and size at the foot of its sidebar, an About page, a live header card and previews: `settings.md` | Flip each and screenshot |
 
 Four click faults that no picture shows:
@@ -111,6 +111,36 @@ window.contentView = edge                            // borderless, without .res
   outright. Left alone, macOS passes presses on clear parts to the window behind.
 - Checked with `NSWindow.windowNumber(at:belowWindowWithWindowNumber:)`, which says
   which window a press would reach without moving the mouse.
+
+**Who needs it** (owner, 2026-12-23: sys-monitor's panel was "hard to drag to resize", and the glow
+"makes the borders prettier"; cost comes first, and the drag alone is enough where the glow costs):
+
+| Window | Edge |
+|---|---|
+| Desk window, floating list, any borderless window the person sizes | `ResizeEdge(content)`: every side |
+| Panel under the menu bar with a height to choose | `ResizeEdge(content, parts: .bottom)`: its foot only |
+| Window with a title bar | macOS's own edge. Nothing to add |
+| Panel that is as tall as its content, hover card, box | None. There is no size to choose, so no glow that promises one |
+
+Has it: Switchboard's desk windows, Dictation's list, sys-monitor's panel. No other app here has a
+borderless window with a size to choose (checked 2026-12-23).
+
+**A panel's foot.** sys-monitor drew a 12 pt grip above 8 pt of padding. The padding took no press, so
+a drag that began on the edge itself did nothing. `reach` covers the grip and the padding:
+
+```swift
+let edge = ResizeEdge(host.view, parts: .bottom)
+edge.reach = gripHeight + padding                    // into the content; 10 pt more hang below it
+edge.began = { edge.minimum = …; edge.maximum = … }  // once a drag: a content height costs a full layout
+```
+
+- Only the named sides get a margin, so the panel's top and width stay the window's own. Its height is
+  10 pt more than what is seen: sys-monitor keeps that in `DropPanel.foot`.
+- The soft glow stays inside the content there and the shadow stays. The shadow goes only while the
+  foot itself is lit.
+- `NSPanel.orderOut` calls `light([], over: false)`, because a panel that goes from under the pointer is
+  not told that it left.
+- A rehearsal sets `edge.pointer`: the drag follows the real pointer, which sent presses do not move.
 
 ### The side popup
 

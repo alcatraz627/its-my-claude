@@ -43,7 +43,7 @@ gcc::mac".
 | 4 | `KeyMap` module | One key set, rebinding and the key list, in place of six copies | `keyboard.md`; switchboard-mac `Sources/Keys.swift`, `Sources/KeyBinds.swift` |
 | 5 | `Search`, `CommandPalette` modules | Same search behaviour everywhere | `keyboard.md`; switchboard-mac `Sources/Actions.swift` |
 | 6 | `Tokens`, `Motion` modules | Colour, type, spacing and durations from one place | `design.md`, `motion.md`; switchboard-mac `Sources/DesignKit.swift`, `Sources/Motion.swift` |
-| 7 | Move sys-monitor and Switchboard onto `SettingsKit` | Both built these parts before the kit had them, so a fix has to be made twice | `settings.md`; sys-monitor `Settings/`. Needs row 19 first |
+| 7 | Move sys-monitor and Switchboard onto `SettingsKit` | Both built these parts before the kit had them, so a fix has to be made twice | `settings.md`; sys-monitor `Settings/` |
 | 8 | `Rehearsal` module | Finds faults that need a sequence, with no mouse or keyboard taken | sys-monitor `Preview/Rehearsal.swift`, `verify.md` last section |
 | 10 | `Headless` module | `--dump`, `--snapshot`, `--self-test` wired once | `verify.md` |
 | 11 | `LoadingLadder`, `HintLine`, `Tooltip` modules | Waits and tips in one shape | `copy.md` |
@@ -52,13 +52,14 @@ gcc::mac".
 | 15 | Text editor, card, sidebar list, logging view, crash recovery | Planned 2026-12-03, no app is waiting on them | `kit.md` |
 | 16 | Bring the kit copies of Switchboard, i-dream and Dictation up to date, and sign them with `app_sign` | Each lacks `OutsideClick`, `SingleInstance`, `KitCommand` and `Widget/sign.sh` at least. Switchboard's own `Command` is where `KitCommand` came from, so it can drop that copy; Dictation's `answer` still has no limit. Dictation gains most: it asks for the microphone, and an ad hoc build asks again | `scripts/kit-sync.sh <app root>` in the kit |
 | 17 | `BoxPanel` module: a non-activating panel people type in | Four faults no picture shows: the box opens without the cursor, a typed space then presses a focused button, ⌘Z and ⌘V do nothing, and a right click on selected words shows macOS's own menu | local-models `dictation/app/windows.swift` `Panel` (`takeCursor`, `edit`, `sendEvent`, `words(at:)`) |
-| 20 | Five sizes and theme variants in `SettingsKit.Foot` | `settings.md` "Size" and "Theme variants" ask for them and the kit has three sizes and no variants | i-dream `tools/widget2/Sources/SettingsWindow.swift` `PickStrip`, `LookArt`; `Sources/Kit.swift` `UIScale` |
-| 19 | Search in `SettingsKit.Shell` | `settings.md` draws a search box and the kit's shell has none, so an app with search builds its own sidebar | local-models `dictation/app/pages.swift` `Finder`, `Matches` |
 
 ## Done
 
 | Date | What | Where |
 |---|---|---|
+| 2026-12-23 | `ResizeEdge` for a panel's foot, and sys-monitor's panel on it | claude-mac-kit 0.6.0; `windows.md` "The resize edge" |
+| 2026-12-23 | Search in `SettingsKit` (was row 19), in the sidebar and in `TopBar` | claude-mac-kit 0.6.0; Audio Doctor, NTFSUtil, Xenon Doctor; `settings.md` |
+| 2026-12-23 | Five text sizes in `SettingsKit` (was row 20) | claude-mac-kit 0.6.0; the same three apps. Theme variants dropped: only i-dream has any, and its own row draws them. They come back when a second app has variants |
 | 2026-12-23 | `HangingPanel` (was row 3) | claude-mac-kit 0.5.0; Audio Doctor, NTFSUtil, Xenon Doctor, the s4s light. Switchboard and i-dream have their own until they sync |
 | 2026-12-23 | `SingleInstance` and `KitCommand` (were rows 9 and 18) | claude-mac-kit `c539edf`; Audio Doctor, NTFSUtil, Xenon Doctor. sys-monitor keeps its own two, which also know a headless run |
 | 2026-12-23 | One signing certificate for the apps (was row 21), so macOS keeps its permissions across builds | claude-mac-kit `Widget/sign.sh`, `scripts/signing-cert.sh`; Audio Doctor, NTFSUtil, sys-monitor; `setup.md` |

@@ -236,7 +236,7 @@ Every app meets every row. The audit behind it, with a file:line per verdict:
 | Menu bar item | Template icon that changes with state, plus a hover card | `recipes.md` |
 | Panel | Flush under the icon, closes on Esc and outside click | `windows.md` |
 | Main window | One window, tabs or sidebar, opens under the pointer | `windows.md` |
-| Floating window | Its edge is `ResizeEdge`: caught 10 pt outside the card, glows before the press | `windows.md` |
+| Floating window | Its edge is `ResizeEdge`: caught 10 pt outside the card, glows before the press. A panel with a height to choose too, by its foot | `windows.md` |
 | One window | Settings is part of the app's one window, never a second one beside it | `windows.md` |
 | What it costs | In the banner, on About and in the widget's last line, read from sys-monitor | `perf.md` |
 | Permissions | With the question on screen and unanswered, the app still answers clicks | `perf.md` |
