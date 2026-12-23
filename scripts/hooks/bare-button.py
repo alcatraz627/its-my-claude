@@ -268,17 +268,17 @@ BUTTONS = ("Button", "MenuButton")
 SKIP = re.compile(r"\.(test|spec|stories)\.|/(node_modules|dist|build|\.next|vendor|coverage|tests|__tests__|fixtures|scratchpad)/|/\.claude/output/")
 
 
-def own_button(src):
-    """Whether this file's Button is its own or comes from anywhere but the kit."""
-    if re.search(r"\b(?:function|const|class)\s+Button\b", src):
+def own_button(src, name="Button"):
+    """Whether this file's button by that name is its own or comes from anywhere but the kit."""
+    if re.search(r"\b(?:function|const|class)\s+%s\b" % name, src):
         return True
-    return any(re.search(r"\bButton\b(?!\s+as\b)", names) and not origin.startswith(KIT)
+    return any(re.search(r"\b%s\b(?!\s+as\b)" % name, names) and not origin.startswith(KIT)
                for names, origin in re.findall(r"\bimport\s+(?:type\s+)?([^;\"']*?)\s*\bfrom\s*[\"']([^\"']+)[\"']", src))
 
 
 def explained(tag):
     """Whether the button carries its reason: three words or more, or one worked out elsewhere."""
-    m = re.search(r"\b(?:bareReason|data-canon-deviation)\s*=\s*(?:\{\s*)?([\"'`])(.*?)\1|/[/*]\s*canon:\s*()([^*\n]+)", tag, re.S)
+    m = re.search(r"\b(?:bareReason|data-canon-deviation)\s*[=:]\s*(?:\{\s*)?([\"'`])(.*?)\1|/[/*]\s*canon:\s*()([^*\n]+)", tag, re.S)
     return len((m[2] or m[4] or "").split()) >= 3 if m else bool(re.search(r"\bbareReason=\{\s*[A-Za-z_]", tag))
 
 
@@ -290,12 +290,17 @@ def judge(src, spans, version, before=""):
     old = Counter(before[a:b] for name in BUTTONS for _, _, a, b in tags(before, name))
     refuse, mention = [], []
     for name in BUTTONS:
+        # The app's own Button may still draw the kit's, so it is spoken of; its own menu button is left alone.
+        if name != "Button" and own_button(src, name):
+            continue
         for props, words, start, end in tags(src, name):
             tag = src[start:end]
             if old[tag] > 0:
                 old[tag] -= 1
                 continue
             if not any(start < b and end > a for a, b in spans) or explained(tag):
+                continue
+            if props.get("skeleton") in ("true", "{true}"):
                 continue
             if any(a <= start < b for a, b in wrapped):
                 props = {**props, "tooltip": "wrapped"}
