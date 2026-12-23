@@ -1702,6 +1702,41 @@ describe('the side pane', () => {
     })
   })
 
+  describe('a task id in a reply', () => {
+    const TASKS = CWD + '/tasks/session-ids'
+    const seedIds = (w: World) => {
+      w.taskStore = TASKS
+      w.files[TASKS + '/63.json'] = JSON.stringify({ id: '63', subject: 'Make ids easy to look up', description: 'Click one.', status: 'pending', blockedBy: ['54'] })
+      w.files[TASKS + '/54.json'] = JSON.stringify({ id: '54', subject: 'January check', status: 'pending', blockedBy: [] })
+      for (const id of [54, 63]) w.exists.add(TASKS + '/' + id + '.json')
+    }
+
+    test('only this session\'s tasks become links; PRs, issues, code blocks and unknown ids do not', async ($, on) => {
+      const w = world(on)
+      seedIds(w)
+      await $.classic.SessionStart({ source: 'startup' })
+      const m = await $.ui.mount({ plugin: 'gcc-mods', surface: 'terminal', component: 'AssistantMessage', requestId: 'ids', props: { text: 'Did #63, `#54` and #99. issue #63 stays.\n```\n#54\n```', isFirstOfReply: true } as any })
+      const link = (id: number) => '[#' + id + '](file://' + TASKS + '/' + id + '.json)'
+      expect((await m.find({ type: 'Markdown' }))?.props.text).toBe('Did ' + link(63) + ', ' + link(54) + ' and #99. issue #63 stays.\n```\n#54\n```')
+      await m.press({ key: 'am-md-ids', link: { href: 'file://' + TASKS + '/63.json' } })
+      expect(w.runs.filter(a => a[0] === 'open')).toEqual([])
+      const pane = await $.ui.mount({ plugin: 'gcc-mods', surface: 'terminal', component: 'Pane', requestId: 'gcc-task', props: { title: '#63', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } as any })
+      const shown = JSON.stringify(await pane.findAll({ type: 'Text' }))
+      for (const words of ['#63', 'Waiting', 'Make ids easy to look up', 'Waits for #54 January check']) expect(shown).toContain(words)
+      expect((await pane.find({ type: 'Markdown' }))?.props.text).toBe('Click one.')
+    })
+
+    test('/hub task reads one without switching the mod on', async ($, on) => {
+      const w = world(on)
+      seedIds(w)
+      await $.classic.SessionStart({ source: 'startup' })
+      const said = async (args: string) => ((await $.command.run({ command: 'hub', args } as any)) as { text: string }).text
+      expect(await said('task #63')).toContain('**Make ids easy to look up**')
+      expect(await said('task 7')).toBe('No task #7 in this session')
+      expect(await said('off')).toContain('off')
+    })
+  })
+
   describe('a plain click on a file link in a reply', () => {
     // Each reply is its own instance, so a test can draw several.
     let seq = 0

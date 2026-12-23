@@ -69,6 +69,10 @@ Rows are one item each and are cut at the pane width, never shortened with an el
 
 The pane is not read while it is closed. The Context tab refreshes with the other tabs (on open and each minute while the pane is open), with no timer of its own.
 
+## Clicking a task id
+
+`#63` in a reply is a link when this session has that task, with the mod on or off. A plain click opens a small pane with its title, state, what it waits for and its notes; Escape closes it. `/hub task 63` prints the same for an id read elsewhere. `PR #63` and `issue #63` are left alone.
+
 ## Clicking a file link
 
 On or off, the mod draws every row that names a file: a reply with file links, the Write, Update, Edit Notebook and Read rows, and the files an agent sends. A plain click on one of those links opens the file itself in Chrome (`file:///...`), where better-file-browser draws it. No local server is involved. A picture (png, jpg, gif, webp, heic, tiff, bmp, svg) is shown selected in Finder instead (`open -R`). Off counts too, because a file link left to the engine opens as raw text in its own viewer. The browser is `BROWSER` in `hooks/register.tsx`. Web links stay the engine's, and a ctrl, alt or cmd click still goes to the engine's own viewer, which the mods API cannot turn off.

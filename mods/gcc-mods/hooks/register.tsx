@@ -11,10 +11,10 @@ import type { EngineInterface, Register, UiPressArgument } from 'claude-code'
 
 import type { Catchup, Decide, DecideSet, Desk, DeskCard, DeskCards, FileRow, FileSrc, SidePage, GoalView, GoalsSnap, Images, Mail, McpRow, Meter, ModRow, Msg, Picture, Place, Preset, Seat, Side, SideTab, SideTask, TaskRow } from '../types'
 import {
-  CLAUDE_BIN, DP_REG, DP_URL, FILES_LEDGER, GCC, HOME, IMAGE_ID, LOGS, PATH_RE, PICTURE_GROUPS, pictureFrom, SIDE_ID, SIDE_TABS, TRAIL_RE, VIEWS,
-  BAR_COLS, abs, absPathOf, ago, agoPhrase, appendWire, betterSrc, emptyDeskCards, fileRowOf, fileRows, filesView, mailRows, mergeFiles, normalizeLedger, parsePinArgs, pathOfHref, pathsIn, pinPath, placesFrom, projectName, rootOf, unpinPath, resumeLines, sentFileRows, alignRows, blockBar, clip, contextCategoryRows, topMemoryFiles, costFrom, cut, deliveryStateOf, dur, emptyDecide, emptyIdle, emptyImages, emptyMail, emptyMeter, emptySide, estTokens, fileSize, firstLine, goalCounts, headOf, hookScripts, human, IMAGE_NAME_RE, imageNumsOf, initialView, isImagePath, isNewMail, isSideTab, isoWeek, jsonOr, linkFor, mcpFileMap, mergeFires, modNameOf, modRows, outputPathIn, overviewItems, parseMcpList, plural, pluginCost, pluginRows, serverCost, sharePct, sid8, summarizeFires, switchesOf, taskView, tilde,
+  CLAUDE_BIN, DP_REG, DP_URL, FILES_LEDGER, GCC, HOME, IMAGE_ID, LOGS, PATH_RE, PICTURE_GROUPS, pictureFrom, SIDE_ID, SIDE_TABS, TASK_ID, TRAIL_RE, VIEWS,
+  BAR_COLS, abs, absPathOf, ago, agoPhrase, appendWire, betterSrc, emptyDeskCards, fileRowOf, fileRows, filesView, mailRows, mergeFiles, normalizeLedger, parsePinArgs, pathOfHref, pathsIn, pinPath, placesFrom, projectName, rootOf, unpinPath, resumeLines, sentFileRows, alignRows, blockBar, clip, contextCategoryRows, topMemoryFiles, costFrom, cut, deliveryStateOf, dur, emptyDecide, emptyIdle, emptyImages, emptyMail, emptyMeter, emptySide, estTokens, fileSize, firstLine, goalCounts, headOf, hookScripts, human, IMAGE_NAME_RE, imageNumsOf, initialView, isImagePath, isNewMail, isSideTab, isTaskPath, isoWeek, jsonOr, linkFor, mcpFileMap, mergeFires, modNameOf, modRows, outputPathIn, overviewItems, parseMcpList, plural, pluginCost, pluginRows, serverCost, sharePct, sid8, summarizeFires, linkTaskIds, taskCard, taskIdsIn, switchesOf, taskView, tilde,
 } from './lib'
-import type { El, FoundFile, Ledger, MailRow, PinScope, Switches, WireRow } from './lib'
+import type { El, FoundFile, Ledger, MailRow, PinScope, Switches, TaskCard, WireRow } from './lib'
 import { deskGet, deskLine, deskView, emptyDesk, deskTurnEnded, deskTurnStarted, refreshDesk, refreshDeskRecent, startDeskPoll } from './desk'
 
 type $T = EngineInterface
@@ -37,6 +37,7 @@ const turnsAtom = atom({ plugin: 'gcc-mods', key: 'turns' } as const, 0)
 // The checkpoint this session's own /core-dump wrote, offered as copy lines.
 const dumpAtom = atom({ plugin: 'gcc-mods', key: 'dump' } as const, null as { name: string; path: string } | null)
 // Band rows skipped for the rest of this session, as '<kind>:<what>' keys.
+const shownTaskAtom = atom({ plugin: 'gcc-mods', key: 'shownTask' } as const, null as string | null)
 const skipAtom = atom({ plugin: 'gcc-mods', key: 'skipped' } as const, [] as string[])
 // The per-session master switch. Off, every hook is a pass-through and the
 // session behaves as if the mod were not loaded; /hub on turns it on.
@@ -267,9 +268,36 @@ async function fileFromTool($: $T, ran: { deny?: string; isError?: boolean }, fi
 async function openFileLink($: $T, href: string) {
   const path = pathOfHref(href)
   if (!path) return
+  if (isTaskPath(path)) return openTask($, path)
   const argv = isImagePath(path) ? ['open', '-R', path] : ['open', '-a', BROWSER, linkFor(path)]
   const r = await run($, argv, { timeoutMs: 8_000 })
   if (!r.ok) $.ui.toast('Could not open ' + path + ': ' + clip(r.err || 'open failed', 80))
+}
+
+// A task id in a reply was clicked: its title, state and notes, in a small pane.
+async function openTask($: $T, path: string) {
+  await update($, shownTaskAtom, () => path)
+  await $.ui.open({ id: TASK_ID, title: '#' + path.split('/').pop()!.replace('.json', ''), closeOnEscape: true })
+}
+
+async function readTask($: $T, path: string) {
+  const raw = await readText($, path)
+  const titles: Record<string, string> = {}
+  for (const id of (jsonOr<{ blockedBy?: unknown[] }>(raw, {}).blockedBy ?? []).map(String)) {
+    titles[id] = jsonOr<{ subject?: string }>(await readText($, path.replace(/\d+\.json$/, id + '.json')), {}).subject ?? ''
+  }
+  return taskCard(raw, titles)
+}
+
+// The ids a reply names that are tasks of this session, as links.
+async function linkTasks($: $T, text: string): Promise<string> {
+  const ids = taskIdsIn(text)
+  if (!ids.length) return text
+  const store = await storeForDrawing($)
+  if (!store) return text
+  const known = new Set<string>()
+  for (const id of ids.slice(0, 60)) if (await fileExists($, store + '/' + id + '.json')) known.add(id)
+  return linkTaskIds(text, store, known)
 }
 
 // Put text in the prompt box at the cursor. Never `replace`, and never routed
@@ -1104,19 +1132,43 @@ async function openImage($: $T, path: string) {
 
 let sideBusy = false
 
-async function refreshTaskPane($: $T) {
+async function findTaskStore($: $T): Promise<string | null> {
+  const r = await run($, ['bash', GCC + '/scripts/task-table/task.sh', 'store'], { timeoutMs: 10_000 })
+  const found = r.out.trim().split('\n').pop()?.trim() ?? ''
+  return r.ok && found.startsWith(GCC + '/tasks/') ? found : null
+}
+
+// The same folder for a reply being drawn, where state can be read but not written.
+const drawnStores = new Map<string, { at: number; store: Promise<string | null> }>()
+async function storeForDrawing($: $T): Promise<string | null> {
+  const known = (await read($, sideAtom)).tasks.store
+  if (known) return known
+  const sid = await $.session.id().catch(() => '')
+  const now = await $.clock.now()
+  const had = drawnStores.get(sid)
+  if (had && ((await had.store) || now - had.at < 30_000)) return had.store
+  const store = findTaskStore($)
+  drawnStores.set(sid, { at: now, store })
+  return store
+}
+
+// This session's task folder, or null when it has none. Looked up once per session (a
+// content match on the transcript); asked again only after a miss, at most every half
+// minute, and undefined in between.
+async function taskStore($: $T): Promise<string | null | undefined> {
   const now = await $.clock.now()
   const side = await read($, sideAtom)
-  let store = side.tasks.store
-  if (!store) {
-    // Looked up once per session (a content match on the transcript); asked again
-    // only after a miss, at most every half minute.
-    if (side.tasks.triedAt && now - side.tasks.triedAt < 30_000) return
-    const r = await run($, ['bash', GCC + '/scripts/task-table/task.sh', 'store'], { timeoutMs: 10_000 })
-    const found = r.out.trim().split('\n').pop()?.trim() ?? ''
-    store = r.ok && found.startsWith(GCC + '/tasks/') ? found : null
-    await update($, sideAtom, x => ({ ...x, tasks: { ...x.tasks, store, triedAt: now } }))
-  }
+  if (side.tasks.store) return side.tasks.store
+  if (side.tasks.triedAt && now - side.tasks.triedAt < 30_000) return undefined
+  const store = await findTaskStore($)
+  await update($, sideAtom, x => ({ ...x, tasks: { ...x.tasks, store, triedAt: now } }))
+  return store
+}
+
+async function refreshTaskPane($: $T) {
+  const now = await $.clock.now()
+  const store = await taskStore($)
+  if (store === undefined) return
   if (!store) {
     await update($, sideAtom, x => ({ ...x, tasks: { ...x.tasks, rows: [], at: now, error: 'no task list for this session yet' } }))
     return
@@ -1718,6 +1770,23 @@ function imagePane(el: El, im: Images, cols: number) {
   )
 }
 
+function taskPane(el: El, card: TaskCard | null) {
+  const { Box, Text, Markdown } = el
+  if (!card) return <Text dimColor>Task not found</Text>
+  const color = card.state === 'Done' ? 'green' : card.state === 'In progress' ? 'cyan' : card.state === 'Waiting' ? 'yellow' : undefined
+  return (
+    <Box flexDirection="column" rowGap={1}>
+      <Box flexDirection="row" columnGap={2}>
+        <Text bold>{'#' + card.id}</Text>
+        <Text color={color}>{card.state}</Text>
+      </Box>
+      <Text bold>{card.title}</Text>
+      {card.waits.length ? <Text color="yellow">{'Waits for ' + card.waits.join(' · ')}</Text> : null}
+      {card.notes ? <Markdown key="task-notes" text={card.notes} /> : <Text dimColor>No notes</Text>}
+    </Box>
+  )
+}
+
 async function refreshAll($: $T, sw: Switches) {
   if (sw.tasks) await refreshGoals($)
   if (sw.wake) {
@@ -1740,8 +1809,8 @@ export const register: Register = (on, options) => {
     pendingFiles.clear()
     await $.command.register({
       name: 'hub',
-      description: 'gcc-mods switch for this session: on, off, band (show or hide the row above the prompt), side (open the display-only side pane, or switch its tab: overview, tasks, decisions, files, desk, inbox, mcp, plugins, mods, injections, context; side off closes it), dismiss [slug] (take a decision page off the bar, the side pane keeps it), restore <slug>, preset (band look S1, S2 or S3), files [text] (the files tab, filtered by words), pin or unpin <n|path> [project|global] (keep a file on top of the files tab).',
-      argumentHint: '[on|off|band|side [overview|tasks|decisions|files|desk|inbox|mcp|plugins|mods|injections|context|off]|dismiss [slug]|restore <slug>|preset S1|S2|S3|files [text]|pin <n|path> [project|global]|unpin <n|path> [project|global]]',
+      description: 'gcc-mods switch for this session: on, off, band (show or hide the row above the prompt), side (open the display-only side pane, or switch its tab: overview, tasks, decisions, files, desk, inbox, mcp, plugins, mods, injections, context; side off closes it), dismiss [slug] (take a decision page off the bar, the side pane keeps it), restore <slug>, preset (band look S1, S2 or S3), files [text] (the files tab, filtered by words), pin or unpin <n|path> [project|global] (keep a file on top of the files tab), task <number> (a task of this session with its notes).',
+      argumentHint: '[on|off|band|side [overview|tasks|decisions|files|desk|inbox|mcp|plugins|mods|injections|context|off]|dismiss [slug]|restore <slug>|preset S1|S2|S3|files [text]|pin <n|path> [project|global]|unpin <n|path> [project|global]|task <number>]',
       immediate: true,
     })
     // The frontdesk poll lives in desk.ts (hooks.json allows one module per plugin).
@@ -1869,6 +1938,14 @@ export const register: Register = (on, options) => {
       await switchMod($, false, sw)
       return { text: 'gcc-mods is off for this session.' }
     }
+    if (verb === 'task') {
+      // Reading a task never switches the mod on.
+      const id = arg.replace(/^#/, '')
+      const store = /^\d+$/.test(id) ? await taskStore($) : null
+      const card = store ? await readTask($, store + '/' + id + '.json') : null
+      if (!card) return { text: /^\d+$/.test(id) ? 'No task #' + id + ' in this session' : '/hub task <number>' }
+      return { text: ['#' + card.id + ' · ' + card.state, '**' + card.title + '**', card.waits.length ? 'Waits for ' + card.waits.join(' · ') : '', card.notes || 'No notes'].filter(Boolean).join('\n\n') }
+    }
     if (!(await isOn($))) await switchMod($, true, sw)
     if (verb === 'band') {
       const v = await read($, viewAtom)
@@ -1953,7 +2030,7 @@ export const register: Register = (on, options) => {
     on('ui.render', { component: 'AssistantMessage' }, async ($, e, next) => {
       fire('ui.render.AssistantMessage')
       const text = e.props.text
-      if (!text || !(/[~/]/.test(text) || PR_NAMED.test(text))) return next(e)
+      if (!text || !/[~/]|#\d|\bPR \d/.test(text)) return next(e)
       // File links are ours whether the mod is on or off (owner, 2026-12-22): left to the
       // engine, a click on one opens the raw text in its own viewer.
       if (await isOn($)) {
@@ -1965,7 +2042,7 @@ export const register: Register = (on, options) => {
         }
       }
       const cwd = await cwdOf($)
-      const rewritten = await rewritePaths($, await linkPrs($, text, cwd), cwd)
+      const rewritten = await linkTasks($, await rewritePaths($, await linkPrs($, text, cwd), cwd))
       const hrefs = fileHrefsIn(rewritten)
       if (!hrefs.length) return rewritten === text ? next(e) : next({ ...e, props: { ...e.props, text: rewritten } })
       // A reply with file links is drawn here so a plain click on one is ours: the
@@ -2203,6 +2280,12 @@ export const register: Register = (on, options) => {
   on('ui.render', { component: 'Pane', requestId: 'gcc-side' }, async ($, e) => {
     fire('ui.render.Pane.gcc-side')
     return sidePane($.ui.resolve(e) as El, await read($, sideAtom), await read($, meterAtom), await $.clock.now(), e.props.bodyColumns, await sidePages($), { mail: await read($, mailAtom), picture: await read($, pictureAtom), ...(await deskView($)) })
+  })
+
+  on('ui.render', { component: 'Pane', requestId: 'gcc-task' }, async ($, e) => {
+    fire('ui.render.Pane.gcc-task')
+    const path = await read($, shownTaskAtom)
+    return taskPane($.ui.resolve(e) as El, path ? await readTask($, path) : null)
   })
 
   on('ui.render', { component: 'Pane', requestId: 'gcc-image' }, async ($, e) => {

@@ -17,6 +17,7 @@ export const DP_URL = 'http://localhost:5106/dp/'
 export const CLAUDE_BIN = HOME + '/.local/bin/claude'
 export const SIDE_ID = 'gcc-side'
 export const IMAGE_ID = 'gcc-image'
+export const TASK_ID = 'gcc-task'
 
 export const initialView: View = { isBandHidden: false, preset: 'S1' }
 export const emptyMeter: Meter = { ctx: null, week: null, tokens: null, window: null, at: 0 }
@@ -749,6 +750,29 @@ export function pathOfHref(href: string): string | null {
   } catch {
     return null
   }
+}
+
+// A link to one task of a task list, as a reply's `#63` carries it.
+export const isTaskPath = (path: string) => /\/tasks\/[^/]+\/\d+\.json$/.test(path)
+
+// `#63` on its own, in plain text or as inline code. `PR #63` and `issue #63` are not
+// tasks, and neither is a number inside a link or a code block.
+const TASK_REF = /```[\s\S]*?```|\[[^\]\n]*\]\([^)\s]*\)|(?:\b(?:PRs?|pull requests?|issues?|MRs?)\s+)`?#\d+(?:(?:\s*(?:,|and|or|&)\s*)`?#\d+)*|(^|[\s(,/·:;"'*])(`?)#(\d{1,4})\2(?![\w#-])/gi
+export const taskIdsIn = (text: string): string[] => [...new Set([...text.matchAll(TASK_REF)].flatMap(m => (m[3] ? [m[3]] : [])))]
+export const linkTaskIds = (text: string, store: string, known: Set<string>): string =>
+  text.replace(TASK_REF, (all: string, lead: string | undefined, _tick: string, id: string | undefined) => (id && known.has(id) ? (lead ?? '') + '[#' + id + '](' + linkFor(store + '/' + id + '.json') + ')' : all))
+
+export type TaskCard = { id: string; state: string; title: string; notes: string; waits: string[] }
+const TASK_STATE: Record<string, string> = { pending: 'Not started', in_progress: 'In progress', completed: 'Done' }
+
+// One task in words, from its file; `titles` names the tasks it waits for.
+export function taskCard(raw: string | null, titles: Record<string, string> = {}): TaskCard | null {
+  const j = jsonOr<Record<string, any> | null>(raw, null)
+  if (!j || j.id === undefined) return null
+  const waits = (Array.isArray(j.blockedBy) ? j.blockedBy : []).map((id: unknown) => '#' + id + (titles[String(id)] ? ' ' + titles[String(id)] : ''))
+  if (typeof j.metadata?.blocked === 'string') waits.push(j.metadata.blocked)
+  const isOpen = j.status !== 'completed'
+  return { id: String(j.id), state: isOpen && waits.length ? 'Waiting' : (TASK_STATE[String(j.status)] ?? 'State unknown'), title: String(j.subject ?? ''), notes: String(j.description ?? '').trim(), waits: isOpen ? waits : [] }
 }
 
 // A file as a tool row names it: relative inside the session's folder, else from home.
