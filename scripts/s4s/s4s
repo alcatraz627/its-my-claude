@@ -20,7 +20,7 @@ import subprocess
 import sys
 import time
 
-VERSION = "0.5.0"
+VERSION = "0.5.1"
 HOME = os.path.expanduser("~")
 HERE = os.path.dirname(os.path.realpath(__file__))
 STATE_DIR = os.environ.get("S4S_STATE", os.path.join(HOME, ".claude", "state", "s4s"))
@@ -35,6 +35,7 @@ DARK = os.path.join(STATE_DIR, "light-off")
 AWAY_AFTER = 300     # no input for this long, and the owner is away
 BACK_RUN = 5         # typing, clicking or scrolling for longer than this, and they are back
 GAP = 3              # a pause this long starts the count again
+JOINED = 60          # a click this soon before a call or a film is the owner joining it
 ANSWER_IN = 300      # an unanswered turn goes to the next agent after this
 SNOOZE_MAX = 300
 SLOT_MAX = 1800
@@ -64,6 +65,7 @@ HANDS_OFF = DESK | SOUND | {"webcam"}    # only while the owner is away
 SHARED = {"heavy", "unlocked", "whole"}  # any number of turns can have these at once
 SEVERAL = {"sound": ["mic", "speaker"], "devices": ["mic", "speaker", "webcam"]}
 OPEN_SCREEN = {"screen", "unlocked"}     # no use behind the lock
+STOPPED = "The owner stopped it"
 CLOSING = 120                            # a holder with a step that must not be cut keeps others out this long
 
 
@@ -102,9 +104,15 @@ def sense(owner, word, t):
         owner["locked"] = word == "locked"
 
 
-def tick(owner, t, busy=None):
-    """Time passing is what makes the owner away. An app that keeps the screen on, such as a call, says they are here."""
+def tick(owner, t, busy=None, joined=False):
+    """Time passing is what makes the owner away. An app that keeps the screen on, such as a call, says they are here.
+
+    `joined` says the call or film is nobody's turn. With a click or key from a person just before it, somebody came
+    back to join it, however short the clicking was.
+    """
     owner["busy"] = busy
+    if joined and not owner["here"] and owner.get("act") and t - owner["act"] < JOINED:
+        owner["here"], owner["last"] = True, t
     if busy and owner["here"]:
         owner["last"] = t
     if owner["here"] and t - owner["last"] >= AWAY_AFTER:
@@ -245,7 +253,7 @@ def credit(state, line, names, t):
     _, chain, program = line.split(" ", 2)
     who = next((names[int(pid)] for pid in chain.split(",") if int(pid) in names), None)
     if who:
-        state["made"] = {"who": who, "by": program, "at": t, "turn": any(x["who"] == who and "screen" in x["needs"] for x in state["slots"])}
+        state["made"] = {"who": who, "by": program, "at": t, "turn": any(agent(x["who"]) == who and "screen" in x["needs"] for x in state["slots"])}
 
 
 def ask(state, me, pid, secs, why, t, sid=None, needs=("screen",), command=False, at=None):
@@ -262,6 +270,8 @@ def ask(state, me, pid, secs, why, t, sid=None, needs=("screen",), command=False
     if at and not 0 < at - t <= AHEAD_MAX:
         raise Refused(f"A turn can be booked up to {AHEAD_MAX // 3600} hours ahead.")
     entry = find(state, me)
+    if entry and entry.get("command") and entry["pid"] != pid and alive(entry["pid"]):
+        raise Refused(f"Your command is waiting for {', '.join(entry['needs'])}, and this would take its place. Let it run first.")
     if entry:
         entry.update(secs=secs, why=why, pid=pid, sid=sid, needs=list(needs), most=most, command=command)
         entry["from"] = at
@@ -503,9 +513,14 @@ def shine():
         subprocess.Popen(["bash", LIGHT], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=err, start_new_session=True)
 
 
+def agent(who):
+    """The agent behind a turn. A second command of one agent has a turn of its own, as `name+2`."""
+    return who.split("+")[0]
+
+
 def tell(who, text):
     try:
-        subprocess.Popen(["claude-ipc", "send", "--source", "s4s", "--to", who, "--wake", "[s4s] " + text],
+        subprocess.Popen(["claude-ipc", "send", "--source", "s4s", "--to", agent(who), "--wake", "[s4s] " + text],
                          stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except OSError as e:
         print(f"s4s: {who} could not be told: {e.strerror}. {text}", file=sys.stderr)
@@ -525,7 +540,7 @@ def watch():
         return
     listener = subprocess.Popen(listener_command(), stdout=subprocess.PIPE, bufsize=0)
     awake, kept, wanted, busy, asked, looked, pressed = None, None, time.time(), None, 0, 0, []
-    names, named, lit = {}, 0, 0
+    names, named, lit, screens = {}, 0, 0, set()
     owner = {"here": True, "last": time.time() - idle()}
     tail = b""
     try:
@@ -548,7 +563,8 @@ def watch():
                 if w.startswith("keys"):
                     pressed = w.split()[1:]     # what a program holds down now
                 sense(owner, w, t)
-            tick(owner, t, busy)
+            before = load(mend=True)
+            tick(owner, t, busy, joined=bool(busy) and not any((SOUND | {"webcam"}) & set(x["needs"]) for x in before["slots"]))
             if os.path.exists(GO):
                 os.remove(GO)
                 owner.update(here=False, act=None)
@@ -556,7 +572,6 @@ def watch():
             if made and t - named > 30:
                 names, named = agents(), t
             # The camera only ever says "still here", and only when a turn is about to start.
-            before = load(mend=True)
             if os.path.exists(CAMERA) and not owner["here"] and t - looked > 60 and not any(HANDS_OFF & set(x["needs"]) for x in before["slots"]) \
                     and any(HANDS_OFF & set(e["needs"]) and not shut(owner, e["needs"]) for e in before["queue"]):
                 looked = t
@@ -570,6 +585,9 @@ def watch():
                 had = on_screen(state)
                 notes = step(state, t, alive)
                 gone, new = had - on_screen(state), on_screen(state) - had
+                # The owner's Stop takes turns out from under this watcher, which knows what is still held down.
+                gone |= {x for x in screens - had if (state["ended"].get(x[0]) or {}).get("why") == STOPPED}
+                screens = on_screen(state)
                 # Before anyone hears about the change. With the owner back, only what a program holds: the rest is their own hand.
                 if gone and not owner["here"]:
                     leave(state, next(iter(gone))[0])
@@ -681,6 +699,9 @@ def lost(me):
     with held() as state:
         slot = find(state, me, "slots")
         if not slot:
+            closing = find(state, me, "closing")
+            if closing and closing["until"] > t and state["ended"].get(me, {}).get("why") != STOPPED:
+                return None     # a step that must not be cut in half has these minutes to finish
             return state["ended"].get(me, {}).get("why") or "The turn ended"
         if not beating(state, t):
             return "s4s stopped watching for the owner" if set(slot["needs"]) & HANDS_OFF else None
@@ -1080,6 +1101,11 @@ def do_run(typed):
     if not already:
         rouse()
         with held() as state:
+            entry = find(state, me)
+            if entry and (entry.get("command") or set(spelled(needs)) - set(entry["needs"])):
+                # What waits already keeps its place, and this command gets a turn of its own.
+                taken = {x["who"] for among in ("slots", "closing", "queue") for x in state[among]}
+                me = next(name for name in (f"{me}+{n}" for n in range(2, 99)) if name not in taken)
             # The turn belongs to this process, so it is given back even when this is killed outright.
             ask(state, me, os.getpid(), secs, why, time.time(), session(), needs, command=True)
         try:
@@ -1105,6 +1131,7 @@ def do_run(typed):
                 slot["pid"] = others.pop(0)     # another command of this agent still runs in the turn, so it keeps it
             elif (slot["pid"] == os.getpid()) if slot else not already:
                 release(state, me, time.time())
+                state["queue"] = [e for e in state["queue"] if e["pid"] != os.getpid()]     # done, so no place for the time left
                 if slot and "screen" in slot["needs"] and not (state["owner"] or {}).get("here"):
                     leave(state, me)
     return code if code >= 0 else 128 - code
@@ -1180,13 +1207,17 @@ def do_release(typed):
 def do_holds(typed):
     state, t = load(), time.time()
     # Asked before every key, so the session's own number settles it without a look-up.
-    slot = next((x for x in state["slots"] if session() and x.get("sid") == session()), None) or mine(state, whoami(typed.name)[0])
+    own = [x for x in state["slots"] if session() and x.get("sid") == session()]
+    slot = max(own, key=lambda x: len(DESK & set(x["needs"])), default=None) or mine(state, whoami(typed.name)[0])
+    needs = ", ".join(slot["needs"])
+    if not set(slot["needs"]) - SHARED:
+        raise Refused(f"Your turn is for {needs} only, so it covers no click or key.")
     if not beating(state, t):
         raise Refused("s4s is not watching for the owner right now. Do not touch the screen; ask again.")
     if t >= slot["end"]:
         raise Refused("Your time is up.")
     ago = t - state["owner"].get("nudge", 0)
-    typed.say(f"yes, {span(slot['end'] - t)} left" + (f", nudged {span(ago)} ago" if ago < 30 else ""),
+    typed.say(("yes, " if "screen" in slot["needs"] else f"yes, for {needs} only, ") + f"{span(slot['end'] - t)} left" + (f", nudged {span(ago)} ago" if ago < 30 else ""),
               left=round(slot["end"] - t), nudged=round(ago) if ago < 30 else None)
 
 
@@ -1208,13 +1239,15 @@ def do_go(typed):
 
 
 def do_stop(typed):
+    if session():
+        raise Refused("Only the owner stops everyone. To give back your own turn: s4s release")
     with held() as state:
         told = [e["who"] for e in state["queue"] + state["slots"]]
         for slot in list(state["slots"]):
-            end(state, slot, time.time(), "The owner stopped it")
+            end(state, slot, time.time(), STOPPED)
         state["queue"], state["offers"] = [], []
     for who in told:
-        tell(who, "The owner stopped it. Do not touch the screen.")
+        tell(who, STOPPED + ". Do not touch the screen.")
     typed.say("Stopped: " + (", ".join(told) or "no turns"), stopped=told)
 
 

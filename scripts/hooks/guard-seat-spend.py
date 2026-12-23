@@ -140,7 +140,9 @@ def read_transcript(path):
                         pass
                 if o.get("type") != "assistant":
                     continue
-                model = (o.get("message") or {}).get("model") or model
+                said_by = (o.get("message") or {}).get("model")
+                # An error Claude Code writes itself carries a stand-in name that has no price.
+                model = said_by if said_by and said_by != "<synthetic>" else model
                 for i, v in enumerate(fresh_usage(o, seen)):
                     tot[i] += v
         mtime = os.path.getmtime(path)

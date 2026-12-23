@@ -151,6 +151,13 @@ jq -cn --arg t "$NOW" '{type:"system", subtype:"stop_hook_summary", timestamp:$t
 stop() { jq -cn --arg t "$T" --arg c "$K" --argjson a "${1:-false}" '{session_id:"ui-brief-test-stop", transcript_path:$t, cwd:$c, stop_hook_active:$a}' | python3 "$BB" stop; }
 piece "a turn that wrote nothing ends" silent block "$(stop)"
 printf 'const b = <Button variant="outline" content="New" />;\n' >> "$K/new/there.tsx"
+ran() { jq -cn --arg t "$NOW" --arg c "$1" '{type:"assistant", timestamp:$t, message:{content:[{type:"tool_use", name:"Bash", input:{command:$c}}]}}' >> "$T"; }
+ran "git -C $K status --short"; ran "rg -n Button $K/new"
+piece "a turn that only read files is not blamed for what another session wrote" silent block "$(stop)"
+ran "python3 make.py"
+piece "one that ran a script is told it may be somebody else's" says "none of your commands names this file" "$(stop)"
+ran "sed -i '' s/a/b/ new/there.tsx"
+piece "and not when a command names the file" silent "none of your commands" "$(stop)"
 piece "a bare button written through the shell sends the turn back" says '"decision": "block"' "$(stop)"
 piece "and names only the new one" silent '"Edit\"' "$(stop)"
 piece "only once" silent block "$(stop true)"

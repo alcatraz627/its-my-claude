@@ -24,7 +24,7 @@ s4s ask --for 10m --why "menu hover test"   # yours at once, or your place in th
 s4s wait                                    # queued: run it in the background; it ends when the turn is yours
 s4s ask --for 3m --needs mic --why "record a test phrase"      # only what you need, not the screen
 s4s run --for 8m --needs emulator --why "app tests" -- make test      # one command: waits, runs it, gives the turn back
-s4s holds                                   # before EVERY click, key or focus change; exit 1 = stop
+s4s holds                                   # before EVERY click, key or focus change; exit 1 = stop, also when your turn is only for a build
 s4s ask --for 10m --at 18:30 --why "widget round"   # book it for later, up to 12 hours ahead
 s4s release                                 # done early
 ```
@@ -58,7 +58,8 @@ An agent that could run but for somebody else keeps its place against those behi
 
 `s4s run --for TIME --why TEXT [--needs LIST] -- COMMAND` is the way for a command that needs the emulator, the sound or the screen, since the turn ends when the command does. A build, suite or model run needs no turn: start it in the background.
 
-- Its exit code is the command's. 124 means the turn ended first, and the command and everything it started were stopped.
+- Its exit code is the command's. 124 means the turn ended first, and the command and everything it started were stopped. With `whole` it gets the 2 minutes first, unless the owner pressed Stop.
+- A second command beside one that waits has a turn of its own, shown as `name+2`. Neither takes the other's place, and `s4s ask` is refused while your command waits.
 - A command that runs over keeps its turn, 5 minutes at a time, up to the limit: 30 minutes, or 90 when it needs nothing of the owner's (`heavy`, `emulator`).
 - `--for` is what the others are told, so keep it honest.
 - Inside a turn you already hold it uses that turn and leaves it yours.
@@ -102,6 +103,7 @@ An agent that never asks is seen only while the watcher runs, which is while any
 |---|---|
 | Away | 5 minutes with no input from a person, no app using the microphone, and no app such as a call or a film keeping the screen on |
 | Back | Typing, clicking or scrolling for over 5 seconds. Pauses of 3 seconds or more start the count again |
+| Joined | A click or key from a person, then within a minute a call or a film that is nobody's turn. Back, however short the clicking |
 | Nudged | The pointer moved. You keep the turn; `s4s holds` says so for 30 seconds. Look again and repeat your last small step |
 
 An agent's own clicks are told from the owner's by the program number macOS puts on each event. The owner working through Screen Sharing counts as the owner. Which key was pressed is never read.
@@ -129,7 +131,7 @@ From the first night, each seen for real:
 
 ## For the owner
 
-`s4s` shows who has the screen, what keeps you counted as here, and who loads the Mac once more than half of it is in use. `s4s stop` ends the turn and empties the queue. Typing for a few seconds does it too. Every change of hands is in `~/.claude/state/s4s/log.jsonl`
+`s4s` shows who has the screen, what keeps you counted as here, and who loads the Mac once more than half of it is in use. `s4s stop` ends every turn and empties the queue; an agent that types it is refused, and gives its own turn back with `s4s release`. Typing for a few seconds does it too. Every change of hands is in `~/.claude/state/s4s/log.jsonl`
 
 ## How it runs
 

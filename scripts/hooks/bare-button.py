@@ -361,15 +361,19 @@ def git(root, *args):
     return r.stdout if r.returncode == 0 else ""
 
 
+# Commands that write no file. Anything else a turn ran may have.
+READS = re.compile(r"(?:\w+=\S+ )*(?:cat|ls|rg|grep|fd|find|head|tail|wc|jq|stat|diff|sed -n|git (?:-C \S+ )?(?:status|log|diff|show|branch|rev-parse|ls-files))\b[^>|;&]*")
+
+
 def this_turn(transcript):
-    """(when the last turn ended, every absolute path the tool calls since then name).
+    """(when the last turn ended, every absolute path the tool calls since then name, what the calls that may write a file said).
 
     A background job's report arrives as a user row in the middle of a turn, so the last finished turn is the mark."""
     with open(transcript, "rb") as f:
         f.seek(0, os.SEEK_END)
         f.seek(max(0, f.tell() - 12_000_000))
         lines = f.read().decode("utf-8", "replace").split("\n")
-    began, paths = "", set()
+    began, paths, wrote = "", set(), []
     for line in reversed(lines):
         try:
             row = json.loads(line)
@@ -382,16 +386,20 @@ def this_turn(transcript):
         if row.get("type") == "assistant":
             for b in content or []:
                 if isinstance(b, dict) and b.get("type") == "tool_use":
-                    paths.update(re.findall(r"/Users/[\w./@+-]+", json.dumps(b.get("input") or {})))
-    return began, paths
+                    given = b.get("input") or {}
+                    paths.update(re.findall(r"/Users/[\w./@+-]+", json.dumps(given)))
+                    if b.get("name") in ("Edit", "Write", "MultiEdit", "Agent", "Task") or (b.get("name") == "Bash" and not READS.fullmatch((given.get("command") or "").strip())):
+                        wrote.append(json.dumps(given))
+    return began, paths, "\n".join(wrote)
 
 
 def on_stop(d):
     # Sent back once; a second stop goes through, so this never holds a turn for good.
     if d.get("stop_hook_active") or os.path.exists(os.path.expanduser("~/.claude/.no-ui-brief-nudge")):
         return
-    began, paths = this_turn(d["transcript_path"])
-    if not began:
+    began, paths, wrote = this_turn(d["transcript_path"])
+    # A turn that only read files wrote none of what changed meanwhile: another session shares the checkout.
+    if not began or not wrote:
         return
     import datetime
     since = datetime.datetime.fromisoformat(began.replace("Z", "+00:00")).timestamp()
@@ -416,7 +424,8 @@ def on_stop(d):
                 continue
             refuse, _ = judge(src, [(0, len(src))], version, git(root, "show", "%s:%s" % (base or "HEAD", name)))
             if refuse:
-                said.append("%s %s" % (file, rows(refuse)))
+                other = "" if os.path.basename(file) in wrote else " (none of your commands names this file: if another session is writing it, leave it)"
+                said.append("%s %s%s" % (file, rows(refuse), other))
                 versions.append(version)
     if said:
         print(json.dumps({"decision": "block", "reason": "[bare-button] Written this turn, the owner's most repeated UI correction:\n%s\n%s. Said once." % ("\n".join(said[:8]), advice(min(versions, key=lambda v: v or (9,))))}))

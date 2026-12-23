@@ -161,6 +161,21 @@ rc, out = run(seat(s, "opus", "xhigh"))
 check("landed seat counts at real cost, once per reply",
       blocked(out) and "running $16.60" in json.loads(out)["reason"], out)
 
+# 5a. A seat that ends on an error message still counts at the price of the model that did the work.
+s = "sess-error-end"
+sub = os.path.join(PROJ, "p", s, "subagents")
+os.makedirs(sub)
+with open(os.path.join(sub, "agent-e.meta.json"), "w") as f:
+    json.dump({"model": "sonnet", "description": "work"}, f)
+run(seat(s, "sonnet", "high"))
+with open(os.path.join(sub, "agent-e.jsonl"), "w") as f:
+    for ident, model, used in (("m1", "claude-sonnet-5", {**usage, "input_tokens": 2000000}), ("m2", "<synthetic>", {k: 0 for k in usage})):
+        f.write(json.dumps({"type": "assistant", "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "message": {"id": ident, "model": model, "usage": used}}) + "\n")
+os.utime(os.path.join(sub, "agent-e.jsonl"), (old, old))
+run(seat(s, "opus", "xhigh"))
+rc, out = run(seat(s, "opus", "xhigh"))
+check("a seat that ends on an error message is not free", "running $4.20" in out, out)
+
 # 5b. An approval covers the one seat it was asked about, not a dearer one.
 # (The phrase itself must be alone on a line: see the "do not approve spend" case in section 3.)
 s = "sess-bound"

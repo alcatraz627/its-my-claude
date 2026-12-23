@@ -77,7 +77,7 @@ def log(*words):
 def judge(cmd, sid, now, told):
     """The note for this command, or None. `told` is what this session has heard: `once`, and `open` until it takes a turn."""
     uses = [u for u in map(use_of, commands(cmd)) if u]
-    if not uses or re.search(r"\bs4s\s+(run|holds)\b", cmd):
+    if not uses or re.search(r"\bs4s\s+run\b", cmd):
         return None
     have, wait = turns(now)
     if any(s == sid for _, s, _ in have):

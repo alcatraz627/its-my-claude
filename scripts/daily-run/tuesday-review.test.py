@@ -142,6 +142,15 @@ class Review(unittest.TestCase):
         self.m.cmd_apply()
         self.assertEqual(len([x for x in self.said("handoff tag") if "restarts at night" in x]), 1)
 
+    def test_every_line_the_owner_writes_arrives_and_the_closing_notes_stay_out(self):
+        self.run_it()
+        self.answered("Week:\nW1c T1a\nW1 note: by Friday\nand tell csync\nown-steps: agree: ask before restarts\nundo the one from yesterday\nnotes:\nsomething else")
+        with open(self.calls) as f:
+            sent = f.read()
+        self.assertIn("by Friday\nand tell csync", sent)
+        self.assertIn("ask before restarts\nundo the one from yesterday", sent)
+        self.assertNotIn("something else", sent)
+
     def test_disagreeing_with_the_small_changes_becomes_a_task_even_without_a_word(self):
         self.run_it()
         self.answered("W1a\nown-steps: DISAGREE")

@@ -40,7 +40,7 @@ def says(d, cmd, sid="me"):
 PRESS = ["cliclick c:1,2", "bash ~/.claude/scripts/desktop.sh click 1 2", "osascript -e 'tell app \"Finder\" to activate'"]
 SHOW = ["open -a Safari x.html", "screencapture -x a.png", "sleep 1; /usr/sbin/screencapture a.png"]
 QUIET = ["screencapture -x -l 42 a.png", "screencapture -xl42 a.png", "open -g x.html", "bash ~/.claude/scripts/desktop.sh windows", "osascript -e 'volume 3'",
-         "echo 'open the door'", "rg cliclick .", "s4s run --for 1m --why x -- cliclick c:1,2", "s4s holds && cliclick c:1,2"]
+         "echo 'open the door'", "rg cliclick .", "s4s run --for 1m --why x -- cliclick c:1,2"]
 
 other = desk(slots=[("lm", "them", "screen")])
 got = {c: says(other, c) for c in PRESS + SHOW}
@@ -48,6 +48,8 @@ ok("another agent has the screen: every use is noted, with who", all("lm has the
 ok("and noted again the next time", "lm has the screen" in says(other, SHOW[0]))
 got = {c: says(other, c) for c in QUIET}
 ok("what disturbs nobody, or is only a mention, is not", not any(got.values()), got)
+d = desk(slots=[("me", "me", "heavy"), ("lm", "them", "screen")])
+ok("asking s4s holds first does not quiet it for an agent with only a build", "lm has the screen" in says(d, "s4s holds && cliclick c:1,2"))
 d = desk(slots=[("lm", "them", "mic")])
 ok("a turn on the microphone is not the screen", says(d, SHOW[0]) == "")
 d = desk(queue=[("sb", "them", "apps")])

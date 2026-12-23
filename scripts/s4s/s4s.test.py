@@ -91,6 +91,12 @@ expect("separate short bursts do not add up to being back", not o["here"])
 o = person(here=True, last=T)
 s.tick(o, T + 5000, busy="zoom.us")
 expect("a call that keeps the screen on counts as here, however long the hands are still", o["here"])
+o = person()
+s.sense(o, "act", T)
+s.tick(o, T + 20, busy="zoom.us", joined=True)
+alone = person()
+s.tick(alone, T + 20, busy="zoom.us", joined=True)
+expect("a click and then a call is the owner joining it, and a call with nobody at the keys is not", o["here"] and not alone["here"])
 
 # Turns.
 state = desk("lm", "dream", here=True)
@@ -296,7 +302,8 @@ def under_a_turn():
     file = lambda name: os.path.join(tmp, name)  # noqa: E731
     at = lambda *words: cli(*words, state="run")  # noqa: E731
     code, out = at("one", "run", "--for", "5m", "--needs", "heavy", "--why", "x", "--", "bash", "-c", "echo ran; exit 3")
-    expect("run gives back the command's words and exit code, and the turn", code == 3 and "ran" in out and at("one", "holds")[0] == 1)
+    has = lambda who, *needs: any(x["who"] == who and set(needs) <= set(x["needs"]) for x in json.loads(at("owner", "status", "--json")[1])["slots"])  # noqa: E731
+    expect("run gives back the command's words and exit code, and the turn", code == 3 and "ran" in out and not has("one"))
     code, out = at("one", "run", "--for", "4s", "--needs", "heavy", "--why", "x", "--", "sleep", "7")
     expect("a command that runs over keeps its turn while that may be made longer", code == 0 and "stopped" not in out)
     at("two", "ask", "--for", "5m", "--needs", "emulator", "--why", "x")
@@ -313,7 +320,10 @@ def under_a_turn():
     expect("a waiting run takes its turn itself, so only the one that asked is told", who(run(state, T)) == ["one"] and len(state["offers"]) == 2)
     p = go("--needs", "heavy", "--", "bash", "-c", f"sleep 60 & echo $! > {file('inner')}; wait")
     time.sleep(3)
-    at("one", "stop")
+    code, out = at("one", "holds")
+    expect("a turn for a build says no to a click", code == 1 and "heavy only" in out)
+    expect("an agent cannot stop the others", at("one", "stop")[0] == 1 and has("one"))
+    at("owner", "stop")
     p.wait(timeout=20)
     inner = int(open(file("inner")).read())
     expect("a turn that ends stops the command and what it started, and says why", p.returncode == 124 and "owner stopped it" in p.stderr.read()
@@ -326,15 +336,26 @@ def under_a_turn():
     code, out = at("two", "ask", "--for", "5m", "--needs", "emulator", "--why", "x")
     expect("a run that is killed outright does not keep the turn", "Yours until" in out)
     code, out = at("two", "run", "--for", "5m", "--needs", "emulator", "--why", "x", "--", "true")
-    expect("run inside a turn you hold uses it, and leaves it yours", code == 0 and at("two", "holds")[0] == 0)
+    expect("run inside a turn you hold uses it, and leaves it yours", code == 0 and "for emulator only" in at("two", "holds")[1])
+    began = file("second-began")
+    waiting = go("--needs", "emulator", "--", "touch", began)
+    time.sleep(2)
+    beside = go("--needs", "heavy", "--", "sleep", "3")
+    time.sleep(2)
+    apart = not os.path.exists(began) and has("one+2", "heavy") and has("two", "emulator")
+    code, out = at("one", "ask", "--for", "5m", "--needs", "mic", "--why", "x")
+    expect("a second command runs beside one that waits, and neither takes the other's place", apart and beside.wait(timeout=20) == 0 and code == 1 and "take its place" in out
+           and not os.path.exists(began) and waiting.poll() is None)
+    waiting.terminate()
+    waiting.wait(timeout=20)
     expect("but not for more than the turn covers", at("two", "run", "--for", "5m", "--needs", "mic", "--why", "x", "--", "true")[0] == 1)
     at("two", "release")
     first = go("--needs", "heavy", "--", "sleep", "3")
     time.sleep(1.5)
     second = go("--needs", "heavy", "--", "sleep", "6")
-    codes = first.wait(timeout=20), at("one", "holds")[0], second.wait(timeout=20), at("one", "holds")[0]
-    expect("two commands in one turn: the first to end leaves the turn to the other, and the last gives it back", codes == (0, 0, 0, 1))
-    expect("a command that is not there says so, and gives the turn back", "could not be started" in at("one", "run", "--for", "5m", "--needs", "heavy", "--why", "x", "--", "/no/such")[1] and at("one", "holds")[0] == 1)
+    codes = first.wait(timeout=20), has("one"), second.wait(timeout=20), has("one")
+    expect("two commands in one turn: the first to end leaves the turn to the other, and the last gives it back", codes == (0, True, 0, False))
+    expect("a command that is not there says so, and gives the turn back", "could not be started" in at("one", "run", "--for", "5m", "--needs", "heavy", "--why", "x", "--", "/no/such")[1] and not has("one"))
 
 
 def with_the_camera():
@@ -412,7 +433,23 @@ try:
     time.sleep(2.5)
     code, out = cli("two", "take")
     expect("the owner can, and the one waiting has it at once", code == 0 and "Yours until" in out)
-    cli("two", "release")
+    open(os.path.join(tmp, "pressed"), "w").close()
+    time.sleep(1)
+    before = len(letgo())
+    cli("owner", "stop")
+    time.sleep(2.5)
+    expect("the owner stopping everyone lets go of the keys too", len(letgo()) == before + 1)
+    env = {**os.environ, "S4S_STATE": os.path.join(tmp, "state"), "S4S_EYES": os.path.join(tmp, "eyes"), "PATH": tmp + ":" + os.environ["PATH"], "CLAUDE_CODE_SESSION_ID": "s1"}
+    install = subprocess.Popen([sys.executable, os.path.join(tmp, "s4s"), "run", "--for", "5m", "--needs", "screen,whole", "--why", "install", "--", "bash", "-c",
+                                f"touch {tmp}/begun; sleep 13; touch {tmp}/finished"], env=env, stderr=subprocess.DEVNULL)
+    time.sleep(3)
+    open(os.path.join(tmp, "typing"), "w").close()
+    time.sleep(8)
+    here = json.loads(cli("owner", "status", "--json")[1])
+    os.remove(os.path.join(tmp, "typing"))
+    code = install.wait(timeout=30)
+    expect("a step that must not be cut finishes when the owner comes back, and leaves no place behind", here["owner"]["here"] and not here["slots"] and code == 0
+           and os.path.exists(os.path.join(tmp, "finished")) and not json.loads(cli("owner", "status", "--json")[1])["queue"])
     with open(os.path.join(tmp, "state", "state.json")) as f:
         os.kill(json.load(f)["watch"]["pid"], 9)
     code, out = cli("one", "ask", "--for", "5m", "--needs", "heavy", "--why", "x")

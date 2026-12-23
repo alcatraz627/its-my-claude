@@ -414,6 +414,22 @@ def act(option, card, note):
     return (r.stdout or r.stderr).strip().splitlines()[-1][:160] if (r.stdout or r.stderr).strip() else ("done" if r.returncode == 0 else "failed")
 
 
+# The line each kind of answer starts with (dp-core.ts, compose). Whatever stands between two of them is more of the first.
+STARTS = re.compile(r"^(?:[A-Za-z]\w* note: |[\w-]+: (?:agree|DISAGREE)\b|[\w-]+ text: |notes:$|all items: agree as drafted$)")
+
+
+def remarks(text):
+    """What the owner wrote beside each question or card, every line of it: {"W1 note": ..., "own-steps": ...}."""
+    out, key = {}, None
+    for line in text.split("\n"):
+        if STARTS.match(line):
+            key, _, first = line.partition(":")
+            out[key] = first.strip()
+        elif key:
+            out[key] += "\n" + line
+    return {k: v.strip() for k, v in out.items()}
+
+
 def cmd_apply():
     """Act on every review whose answer is in. A review is acted on once."""
     acted = waiting = 0
@@ -426,7 +442,8 @@ def cmd_apply():
             waiting += 1
             continue
         picks = dict(re.findall(r"\b(W\d+)([a-d])\b", text))
-        notes = dict(re.findall(r"^(W\d+) note: *(.+)$", text, re.M))
+        said = remarks(text)
+        notes = {k[:-len(" note")]: v for k, v in said.items() if k.endswith(" note")}
         results = rev.setdefault("results", {})
         for i, card in enumerate(rev["cards"], 1):
             key = "W%d" % i
@@ -437,19 +454,19 @@ def cmd_apply():
             results[key] = "%s: %s" % (option["label"], act(option, card, notes.get(key)))
             write(path, json.dumps(rev, indent=1, ensure_ascii=False))     # after each, so a cut-off run never files one twice
             acted += 1
-        said_own = re.search(r"^%s: (?:agree: )?((?!agree$).+(?:\n- .+)*)" % OWN, text, re.M)
+        said_own = re.sub(r"^agree(?:: |$)", "", said.get(OWN, "")).strip()
         if said_own and OWN not in results:
             results[OWN] = act({"act": "agent", "title": "Owner on the small changes agents make", "body":
-                                "Turn this into the rule in rules/never-halt-on-authority-you-hold.md, and undo any change it names."}, {}, said_own.group(1))
+                                "Turn this into the rule in rules/never-halt-on-authority-you-hold.md, and undo any change it names."}, {}, said_own)
             write(path, json.dumps(rev, indent=1, ensure_ascii=False))
         for n in rev["notes"]:
             if os.path.exists(n["file"]):
                 call("bash", HANDOFF, "close-tag", n["file"], n["finding"])
         rev["applied"] = True
         write(path, json.dumps(rev, indent=1, ensure_ascii=False))
-    said = "%d answers acted on" % acted + (", %d pages still with you" % waiting if waiting else "")
-    print(said)
-    report("ok", "done", said if acted or waiting else "")
+    line = "%d answers acted on" % acted + (", %d pages still with you" % waiting if waiting else "")
+    print(line)
+    report("ok", "done", line if acted or waiting else "")
     return 0
 
 
