@@ -1,8 +1,9 @@
 ---
-brief: The one list of keys and behaviours every app the owner uses shares (Frontdesk, bfb, Switchboard, sys-monitor, gcc pages), so the same press does the same thing everywhere. Read before adding a key, a search box, or anything that opens and closes.
+brief: The one list of keys, behaviours, colour meanings, card words and speeds every app the owner uses shares (Frontdesk, bfb, Switchboard, sys-monitor, gcc pages), so the same press does the same thing and the same colour means the same thing everywhere. Read before adding a key, a search box, anything that opens and closes, or before any look change.
 triggers:
   - topic:keyboard
   - topic:ui-design
+  - topic:design-system
   - topic:web-app
   - phrase:"keyboard shortcut"
   - phrase:"shared keys"
@@ -12,7 +13,7 @@ related:
   - conventions/ui-brief.md
 tier: 2
 category: conventions
-updated: 2026-12-22
+updated: 2026-12-23
 stale_after_days: 180
 ---
 
@@ -66,6 +67,25 @@ This is the only shared list. An app's own guide holds only its extra keys and i
 
 A menu bar panel closes on one Esc once its search is empty, even with a row open. That is how Mac panels behave.
 
+## What it means, and what it is called
+
+Shared meaning, not a shared look. Each app keeps its own themes, surfaces, shadows, corners, icons, spacing and control heights (owner ruling, 2026-12-23).
+
+| Shared | The one answer |
+|---|---|
+| Amber | It wants the owner, or will soon be a problem. Never an idle thing |
+| Green | Working, connected, or a new answer |
+| Red | Broken, refused, or about to delete |
+| Grey | Idle, or nothing to say |
+| A card stuck on the owner | **Needs you**, wherever the card is shown. Frontdesk names every card state (`web/stages.js`) and sends the word with each card; other apps show the word they are sent |
+| Speed | 0.13 s for a press or a change, 0.26 s for something arriving, on the curve `cubic-bezier(.2, 0, 0, 1)`. A sky, a light or a train on a map keeps its own |
+| Size | Small, Medium, Large: text at 1, 1.18 and 1.36 |
+| The chosen one of a few | A soft tint with a ring. Solid fill is kept for the main action |
+
+- **A look change names the row here that it follows, or it waits for the owner.** This replaced the stop on look work of 16 December.
+- An app follows these rows when someone is already working on it. None gets a round of its own.
+- A guide names the part and its file, never the value, so it cannot fall behind the app.
+
 ## Checks
 
 Run these in the real app, in this order. Each takes a few seconds.
@@ -79,8 +99,8 @@ Run these in the real app, in this order. Each takes a few seconds.
 
 | App | Still to change |
 |---|---|
-| Frontdesk | Whether Chrome passes ⌘, to the page is untested |
-| Switchboard | Results on the open tab stay above an exact name found elsewhere. The four checks above are still to be pressed by hand |
+| Frontdesk | Whether Chrome passes ⌘, to the page is untested. On a phone, Medium and Large change only part of the text |
+| Switchboard | Card states carry its own words, not Frontdesk's. Results on the open tab stay above an exact name found elsewhere. The four checks above are still to be pressed by hand |
 | i-dream | Settings is a page in the dashboard, not a window of its own. The four checks pass with real key presses in a headless browser, and are still to be pressed in the app itself |
 | sys-monitor | Matches in 1.6.2. Every key was driven through the live panel out of sight, and is still to be pressed on a real keyboard |
 
