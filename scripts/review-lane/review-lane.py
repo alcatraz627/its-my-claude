@@ -150,10 +150,18 @@ def why(out):
 CODEX_GATE = os.path.join(HOME, ".claude", "adapters", "codex", "bin", "codex-gcc")
 
 
+def codex_blocked():
+    """Why the owner's switch refuses Codex, or ""."""
+    return "Codex is off (model.codex = block)" if pol_get("model.codex") == "block" else ""
+
+
 def codex_gated():
-    """Why Codex is refused right now, or "". The gcc's usage gate stops a Codex session at its
-    SessionStart hook once the 5-hour window passes the gate line, and Codex then exits with no
-    final message and no reason, so the gate is asked first."""
+    """Why Codex is refused right now, or "". The owner's switch comes first. The gcc's usage gate stops
+    a Codex session at its SessionStart hook once the 5-hour window passes the gate line, and Codex then
+    exits with no final message and no reason, so the gate is asked first."""
+    blocked = codex_blocked()
+    if blocked:
+        return blocked
     if not os.path.exists(CODEX_GATE):
         return ""
     rc, out = run(["bash", CODEX_GATE, "gate"], 30)
@@ -211,6 +219,12 @@ def probes(fresh, tier="normal"):
     for name, fn, _ in lanes(tier):
         if fn is None:
             out[name] = {"ok": True, "detail": "always available", "at": now}
+            continue
+        # The switch can turn while an answer is cached, so it is read every time and never cached.
+        blocked = codex_blocked() if name.startswith("codex") else ""
+        if blocked:
+            cache.pop(name, None)
+            out[name] = {"ok": False, "detail": blocked, "at": 0}
             continue
         c = cache.get(name)
         if c and now - c.get("at", 0) < TTL:

@@ -296,6 +296,9 @@ def pressure():
     if r["pct"] < FAST_OK_PCT:
         r.update(zone="ok", agents=None, share=None)
         return r
+    if pol_get("ops.usage_watch_5h", "on") == "off":
+        r.update(zone="ok", agents=None, share=None, watched=False)
+        return r
     amber = pol_int("ops.usage5h_amber_pct", 80)
     red = pol_int("ops.usage5h_red_pct", 90)
     brake = pol_int("ops.usage5h_brake_pct", 96)
@@ -951,7 +954,7 @@ def _hook_prompt(inp, prompt, sid):
 def cmd_status():
     p = pressure()
     print("5h window: zone %s, %s used, resets in %s, live agents %s, share %s pts" % (
-        p["zone"], pct_words(p), fmt_min(p.get("reset_min")), p.get("agents") or "?", p.get("share") or "?"))
+        p["zone"] if p.get("watched", True) else "not watched", pct_words(p), fmt_min(p.get("reset_min")), p.get("agents") or "?", p.get("share") or "?"))
     try:
         names = sorted(os.listdir(DIR))
     except OSError:

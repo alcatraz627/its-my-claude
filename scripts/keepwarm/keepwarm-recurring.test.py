@@ -818,6 +818,9 @@ expect("pings alone can still sink a window near the line, with the fixed margin
        verdict(93, 280, due=10) == "dump")
 expect("the waiter's sparser pings leave the same window alone", verdict(84, 280, due=52) is None)
 expect("the mini line beats everything", verdict(95, 5) == "mini")
+off = {"reset_min": 120, "spent_pct": 98, "watched": False}
+expect("a window the owner does not watch never forces an early dump", K.window_dump(dict(off, pct=93)) is None)
+expect("and its 95% record still runs", K.window_dump(dict(off, pct=96)) == "mini")
 expect("no reading is never treated as danger", K.window_dump(None) is None)
 expect("an unknown reset time is never treated as danger", K.window_dump({"pct": 90, "reset_min": None, "spent_pct": 98}) is None)
 expect("the window check never counts sessions", "chains" not in inspect.signature(K.window_dump).parameters

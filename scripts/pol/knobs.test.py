@@ -28,7 +28,6 @@ SCRIPTS = os.path.join(REAL, "scripts")
 GROUPS, OTHER = ("Limits", "Models"), {"svc.brew_idle_hours"}
 
 NOT_YET = {
-    ("ops.usage_watch_5h", "5-hour steps"): "off does not stop slow, park and stop",
     ("ops.weekpace", "pacer"): "replaced by the schedule",
     ("ops.weekpace_aim_pct", "pacer"): "replaced by the schedule",
     ("ops.weekpace_ramp_pct", "pacer"): "replaced by the schedule",
@@ -129,6 +128,29 @@ def astra(h):
     return h.run("bash", SCRIPTS + "/policy.sh", "astra")
 
 
+def general(h):
+    return h.run("bash", SCRIPTS + "/policy.sh", "general")
+
+
+def codex_note(h):
+    return h.run("bash", SCRIPTS + "/policy.sh", "codex")
+
+
+def review_lane(h):
+    """What the review lane says about Codex, with an answer from before the switch turned still cached."""
+    cache = os.path.join(h.root, "probe.json")
+    with open(cache, "w") as f:
+        json.dump({n: {"ok": True, "detail": "cached", "at": time.time()} for n in ("codex", "gemini-4-hydrogen")}, f)
+    return h.python("review-lane", "import importlib.util as u\n"
+                    "s = u.spec_from_file_location('rl', %r); m = u.module_from_spec(s); s.loader.exec_module(m)\n"
+                    "m.CACHE = %r\nprint(m.codex_gated(), m.probes(False)['codex']['detail'])" % (SCRIPTS + "/review-lane/review-lane.py", cache))
+
+
+def early_dump(h):
+    """Keep-warm's checkpoint ahead of a 5-hour window that will not last."""
+    return h.python("keepwarm", "import keepwarm as k; print(k.window_dump(k.window_reading(), 55))")
+
+
 def review(h):
     return h.python("review-lane", "import importlib.util as u\n"
                     "s = u.spec_from_file_location('rl', %r); m = u.module_from_spec(s); s.loader.exec_module(m)\n"
@@ -185,6 +207,14 @@ def spend(h):
                         "tool_input": {"model": "opus", "effort": "high", "prompt": "x", "description": "x"}})
 
 
+def spend_midway(h):
+    """The same, in a session that was already told about $30."""
+    os.makedirs(os.path.join(h.c, "spend"), exist_ok=True)
+    with open(os.path.join(h.c, "spend", ".seat-spend-%s.json" % h.sid), "w") as f:
+        json.dump({"reached": {h.root: 30}, "dispatches": [{"ts": time.time(), "kind": "agent", "model": "opus", "effort": "high", "est": 30, "desc": "y"}]}, f)
+    return spend(h)
+
+
 def after_reset(h):
     return h.run(sys.executable, SCRIPTS + "/usage/usage5h.py", "hook-prompt",
                  stdin={"session_id": h.sid, "prompt": "Your usage limit has reset. Continue.", "transcript_path": ""})
@@ -205,10 +235,14 @@ ROWS = {
     "ops.usage_watch_7d": [("weekly warning", warning, "on", "off", HOT, {}), ("pacer", steps, "on", "off", SLOW, PACE),
                            ("keep-warm", warm_gate, "on", "off", {"week": 95}, {})],
     "ops.usage_watch_5h": [("5-hour warning", warning, "on", "off", {"five": 85}, {}), ("5-hour steps", steps, "on", "off", {"five": 92}, {}),
+                           ("early checkpoint", early_dump, "on", "off", {"five": 93}, {}),
                            ("keep-warm", warm_gate, "on", "off", {"five": 95}, {})],
     "ops.usage_gate_pct": [("background jobs", background, 80, 95, HOT, {}), ("keep-warm", warm_gate, 80, 95, HOT, {})],
-    "ops.usage5h_amber_pct": [("5-hour steps", steps, 75, 88, {"five": 82}, {})],
-    "ops.usage5h_red_pct": [("5-hour steps", steps, 85, 95, {"five": 91}, {})],
+    "ops.usage7d_warn_pct": [("weekly warning", warning, 75, 88, HOT, {}), ("budget note", general, 75, 88, HOT, {})],
+    "ops.usage7d_danger_pct": [("weekly warning", warning, 82, 95, HOT, {}), ("budget note", general, 82, 95, HOT, {})],
+    "ops.codex_warn_pct": [("budget note", codex_note, 60, 88, {"codex": 78}, {})],
+    "ops.usage5h_amber_pct": [("5-hour steps", steps, 75, 88, {"five": 82}, {}), ("5-hour warning", warning, 75, 88, {"five": 82}, {})],
+    "ops.usage5h_red_pct": [("5-hour steps", steps, 85, 95, {"five": 91}, {}), ("5-hour warning", warning, 85, 95, {"five": 91}, {})],
     "ops.usage5h_brake_pct": [("5-hour steps", steps, 92, 99, {"five": 94}, {})],
     "ops.usage5h_reset_resume": [("after a reset", after_reset, "always", "never", {}, {})],
     "ops.weekpace_schedule": [("pacer", steps, schedule("always"), schedule("off"), SLOW, {})],
@@ -228,7 +262,8 @@ ROWS = {
     "model.fable": [("sub-agent gate", fable_seat, "allow", "block", {}, {})],
     "ops.fable_warn_pct": [("sub-agent gate", fable_seat, 60, 88, HOT, {})],
     "ops.fable_strong_pct": [("sub-agent gate", fable_seat, 82, 95, HOT, {})],
-    "model.codex": [("codex start", codex_start, "allow", "block", {}, {}), ("session start", session_start, "allow", "encourage", {}, {})],
+    "model.codex": [("codex start", codex_start, "allow", "block", {}, {}), ("review lane", review_lane, "allow", "block", {}, {}),
+                    ("session start", session_start, "allow", "encourage", {}, {})],
     "ops.codex_gate_pct": [("codex gate", codex_seat, 60, 95, {"codex": 80}, {})],
     "ops.astra_warn_pct": [("review note", astra, 60, 88, {"codex": 78}, {})],
     "ops.astra_strong_pct": [("review note", astra, 82, 95, {"codex": 85}, {})],
@@ -237,7 +272,7 @@ ROWS = {
     "review.premium_model": [("review picker", review, "sol", "astra", {}, {})],
     "review.premium_effort": [("review picker", review, "medium", "max", {}, {})],
     "model.heavy_local": [("permission hook", heavy, "allow", "warn", {}, {})],
-    "seats.spend_ask_usd": [("spend gate", spend, 5, 100, {}, {})],
+    "seats.spend_ask_usd": [("spend gate", spend, 5, 100, {}, {}), ("spend gate, midway", spend_midway, 5, 100, {}, {})],
     "seats.spend_gate": [("spend gate", spend, "nudge", "off", {}, {"seats.spend_ask_usd": 5})],
     "keepwarm.friction_m": [("keep-warm", warm_plan, 0, 30, {}, {})],
     "keepwarm.due_min": [("keep-warm", warm_plan, 30, 58, {}, {})],

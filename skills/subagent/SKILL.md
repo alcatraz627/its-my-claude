@@ -83,6 +83,10 @@ Name the shape from the goal. A goal with two shapes is two seats.
 | research | bring back evidence from outside the tree | sonnet | high |
 | digest | compress a large input to what matters | sonnet | medium |
 
+The table's model and effort are the usual pick for the shape. For two or more seats, run
+`python3 ~/.claude/scripts/pol/seat-mix.py N --unclear K --judgment J`: it reads the owner's usual
+sub-agent, effort, leans and the 5-hour window, and its answer wins over the table.
+
 For a review seat, ask `python3 ~/.claude/scripts/review-lane/review-lane.py pick`
 first. It probes codex, then gemini-4-neon, then falls back to a sonnet seat. After the review, record what it found
 with `review-lane.py record` so `review-lane.py report` can compare the lanes.

@@ -1,5 +1,5 @@
 ---
-brief: One reader for every usage window (policy.sh: fable, codex, general with the owner's 80/90 thresholds, advisory only), the owner-approved expiring snooze (hook-snooze.sh, scoped, reasoned, listed in the brief), and the lifecycle header the tune-able set carry so hook-health can say whether a hook still earns its fire.
+brief: One reader for every usage window (policy.sh: fable, codex, astra, the Claude week and the 5 hours, at the lines the owner sets in Switchboard, advisory only), the owner-approved expiring snooze (hook-snooze.sh, scoped, reasoned, listed in the brief), and the lifecycle header the tune-able set carry so hook-health can say whether a hook still earns its fire.
 triggers:
   - tool:policy.sh
   - tool:hook-snooze.sh
@@ -14,7 +14,7 @@ related:
   - scripts/ledger/hook-health.sh
 tier: 2
 category: features
-updated: 2026-09-18
+updated: 2026-12-24
 stale_after_days: 120
 ---
 
@@ -28,14 +28,24 @@ none of this; they stay dumb by owner ruling.
 
 ## policy.sh: the thresholds, in one place
 
-`bash ~/.claude/scripts/policy.sh fable|codex|general [--json]` prints
+`bash ~/.claude/scripts/policy.sh fable|codex|astra|general|5h [--json]` prints
 `TIER<TAB>detail`; exit 0 OK or UNKNOWN, 1 WARN, 2 STRONG.
 
-| lane | above 80% | above 90% | who reads it |
+Each line is a policy key the owner sets in Switchboard; the number is its default.
+
+| lane | WARN above | STRONG above | who reads it |
 |---|---|---|---|
-| fable | WARN: say in the Model Plan what fable buys | STRONG: prefer not; ask the owner in one line if worth it | guard-model-tier on any fable dispatch |
-| codex | WARN: weigh whether this review is worth the quota | (cron gate stands down at 75 used, unchanged) | codex-gcc at seat start |
-| general | WARN: estimate big actions in one line | STRONG: name the cost, get a go; snoozable per session only | hinters/25-weekly-usage |
+| fable | `ops.fable_warn_pct` 80: say in the Model Plan what fable buys | `ops.fable_strong_pct` 90: prefer not; ask the owner in one line if worth it | guard-model-tier on any fable dispatch |
+| codex | `ops.codex_warn_pct` 80: weigh whether this review is worth the quota | none; seats stop at `ops.codex_gate_pct` | codex-gcc at seat start |
+| astra | `ops.astra_warn_pct` 80: say what astra buys over sol | `ops.astra_strong_pct` 90: ask the owner. Set it below `ops.codex_gate_pct`, or it is never heard | review-lane, premium reviews |
+| general | `ops.usage7d_warn_pct` 80: estimate big actions in one line | `ops.usage7d_danger_pct` 90: name the cost, get a go; snoozable per session only | hinters/25-weekly-usage |
+| 5h | `ops.usage5h_amber_pct` 80: the same | `ops.usage5h_red_pct` 90: the same | hinters/25-weekly-usage |
+
+The hinter speaks once per 45 minutes per session, and again at once when a window climbs from
+WARN to STRONG.
+
+`python3 ~/.claude/scripts/pol/knobs.test.py` sets every usage and model knob two ways and fails
+when nothing an agent gets changes. A new knob needs a row there.
 
 Every tier is advisory. The owner's words: "can still run, just advisory,
 making the agent not just skip it but actually consider if there is value to

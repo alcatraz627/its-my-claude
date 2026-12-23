@@ -71,9 +71,10 @@ and a judge with two unclear goals as Opus medium and two Sonnet high.
 
 The plan tightens by itself:
 
-- **Leans.** Leaning against Opus gives a judge to Sonnet at high. Leaning against several at
+- **Leans.** Leaning against Opus, or asking to be asked first, gives a judge to Sonnet at
+  high, and gives every seat to Sonnet when Opus is the usual sub-agent. Leaning against several at
   once runs them two at a time.
-- **The 5-hour window.** In amber every seat steps down one and two run at once. In red one
+- **The 5-hour window.** In amber every seat steps down one, Opus gives way to Sonnet and two run at once. In red one
   runs at a time, and at the brake none start.
 - **Team size.** More seats than Biggest team allows gets a note to merge some.
 

@@ -6,9 +6,11 @@
 # 25-weekly-usage.sh: UserPromptSubmit hinter: cost-confirm big actions when
 # the WEEKLY usage window runs hot (owner ruling 2026-08-21).
 #
-# Arms at week > 80%, and since 2026-12-03 also at 5h > 80% on plans that have a 5h
-# window; each window can be switched off in Switchboard (ops.usage_watch_7d / _5h).
-# Fires at most once per 45 minutes per session; the injected text carries the
+# Arms when policy.sh says a window is past its warning line (the week, and the 5h window on
+# plans that have one), so the owner's Warn at and Danger at are the only numbers. Each window
+# can be switched off in Switchboard (ops.usage_watch_7d / _5h).
+# Fires at most once per 45 minutes per session, and again when a window climbs a tier inside
+# that time, because the ask changes at Danger; the injected text carries the
 # press-on rule, so one owner "go" holds until the next fire, and a request that
 # names the work counts as that go.
 # Fires append to logs/weekly-usage-hint.jsonl for the week-1 validation review.
@@ -35,21 +37,26 @@ watching() { # 7d|5h
   [ -n "$v" ] || v=$(bash "$HOME/.claude/scripts/pol/pol.sh" get "ops.usage_watch_$1" 2>/dev/null)
   [ "$v" != off ]
 }
-PCT="${WEEKLY_HINT_PCT:-80}"
-hot7=0; hot5=0
-[[ "$wk" =~ ^[0-9]+$ ]] && [ "$wk" -gt "$PCT" ] && watching 7d && hot7=1
-[[ "$h5" =~ ^[0-9]+$ ]] && [ "$h5" -gt "$PCT" ] && watching 5h && hot5=1
-[ "$hot7" = 1 ] || [ "$hot5" = 1 ] || exit 0
+# No line can be set below 50, so a calm window costs no lookup.
+said7=""; said5=""
+[[ "$wk" =~ ^[0-9]+$ ]] && [ "$wk" -ge 50 ] && watching 7d && said7=$(POLICY_LIMITS="$LIMITS" bash "$HOME/.claude/scripts/policy.sh" general 2>/dev/null)
+[[ "$h5" =~ ^[0-9]+$ ]] && [ "$h5" -ge 50 ] && watching 5h && said5=$(POLICY_LIMITS="$LIMITS" bash "$HOME/.claude/scripts/policy.sh" 5h 2>/dev/null)
+rank() { case "$1" in STRONG*) echo 2;; WARN*) echo 1;; *) echo 0;; esac; }
+hot7=$(rank "$said7"); hot5=$(rank "$said5")
+[ "$hot7" -gt 0 ] || [ "$hot5" -gt 0 ] || exit 0
 
 STATE="/tmp/claude-weeklyhint-${SID:0:8}"
 # A /clear wipes the model's memory but not this sid-keyed cooldown, so the
 # fresh context would not know the window is hot. hook_clear_reset drops the
 # stale cooldown once per clear (owner ask 2026-08-21: it fires so it KNOWS).
 . "$HOME/.claude/scripts/hooks/hook-common.sh" 2>/dev/null && hook_clear_reset "${SID:0:8}" "$STATE"
-now=$(date +%s); last=$(cat "$STATE" 2>/dev/null || echo 0)
+now=$(date +%s); last=0; was7=0; was5=0
+[ -f "$STATE" ] && read -r last was7 was5 < "$STATE"
 [[ "$last" =~ ^[0-9]+$ ]] || last=0
-[ $(( now - last )) -lt 2700 ] && exit 0
-echo "$now" > "$STATE"
+[[ "$was7" =~ ^[0-9]$ ]] || was7=0
+[[ "$was5" =~ ^[0-9]$ ]] || was5=0
+[ $(( now - last )) -lt 2700 ] && [ "$hot7" -le "$was7" ] && [ "$hot5" -le "$was5" ] && exit 0
+echo "$now $hot7 $hot5" > "$STATE"
 printf '{"ts":"%s","sid":"%s","week_pct":%s,"h5_pct":%s}\n' "$(date -u +%FT%TZ)" "${SID:0:8}" "${wk:-null}" "${h5:-null}" >> "$HOME/.claude/logs/weekly-usage-hint.jsonl" 2>/dev/null || true
 
 # An owner message that asks for the work IS the go (owner, 2026-12-03: "ESPECIALLY WHEN I
@@ -58,20 +65,16 @@ GO="If the user's latest message already asks for this work (a spec, \"build it\
 BIG="BIG action (workflow/fleet, large ingestion, opus-or-higher seat, long generation)"
 MUTE="(mute: touch ~/.claude/.no-weekly-usage-hint; switch a window off in Switchboard: ops.usage_watch_7d / ops.usage_watch_5h)"
 
-# Tier text comes from policy.sh (owner D5 note, 2026-09-18): WARN above 80,
-# STRONG above 90; snoozable per session only.
-if [ "$hot7" = 1 ]; then
-  pol=$(POLICY_LIMITS="$LIMITS" bash "$HOME/.claude/scripts/policy.sh" general 2>/dev/null)
-  tier="${pol%%	*}"; detail="${pol#*	}"
+if [ "$hot7" -gt 0 ]; then
+  tier="${said7%%	*}"; detail="${said7#*	}"
   if [ "$tier" = "STRONG" ]; then
     echo "[weekly-usage · STRONG] ${detail}. $GO, before any $BIG name its cost in one line and get an explicit go; one ask per 45m window, a press-on holds until the next. Snooze only per session, owner-approved: hook-snooze.sh add weekly-usage --for 4h --scope session $MUTE"
   else
     echo "[weekly-usage] ${detail:-Weekly window at ${wk}%}. $GO, before any $BIG estimate its cost in one line, tell the user, and get an explicit go. One ask per 45m window: if the user already pressed on since this nudge, proceed without re-asking until the next one. $MUTE"
   fi
 fi
-if [ "$hot5" = 1 ]; then
-  pol=$(POLICY_LIMITS="$LIMITS" bash "$HOME/.claude/scripts/policy.sh" 5h 2>/dev/null)
-  tier="${pol%%	*}"; detail="${pol#*	}"
+if [ "$hot5" -gt 0 ]; then
+  tier="${said5%%	*}"; detail="${said5#*	}"
   label="[usage · 5h]"; [ "$tier" = "STRONG" ] && label="[usage · 5h · STRONG]"
   echo "$label ${detail:-5h window at ${h5}%}. The 5h window resets within hours, so prefer waiting for it over trimming the work. $GO, before any $BIG name its cost in one line and get an explicit go. $MUTE"
 fi

@@ -560,7 +560,7 @@ def window_reading():
     """The 5h window's latest reading plus the point past which a ping is refused, or None."""
     mod = usage5h()
     r = mod.reading() if mod else None
-    return dict(r, spent_pct=mod.SPENT_PCT) if r else None
+    return dict(r, spent_pct=mod.SPENT_PCT, watched=watching("5h")) if r else None
 
 
 def scheduled_here(sid, prompt):
@@ -1201,6 +1201,8 @@ def window_dump(reading, due_min=None):
         return None
     if reading["pct"] >= MINI_PCT:
         return "mini"
+    if not reading.get("watched", True):
+        return None   # the owner switched the window off; only the record above still runs
     reset_min = reading.get("reset_min")
     if not reset_min:
         return None

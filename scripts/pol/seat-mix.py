@@ -66,22 +66,25 @@ def plan(n, unclear, judgment, f):
     tight = f["zone"] in ("amber", "red", "brake")
     if tight:
         shift -= 1
-    model = f["model"]
     against = {"less": "leaned against", "ask": "for the owner to allow first"}.get(f["leans"].get("opus"))
-    opus_ok = not against and not tight and f["effort"] != "lean"
+    spare = against or ("too dear now" if tight else "")
+    model = "sonnet" if f["model"] == "opus" and spare else f["model"]
+    opus_ok = not spare and (f["effort"] != "lean" or model == "opus")
     seats = []
     for kind, count in (("judgment", judgment), ("unclear", unclear), ("clear", n - judgment - unclear)):
         for _ in range(max(0, count)):
             if kind == "judgment":
                 seats.append({"kind": kind, "model": "opus", "effort": "medium", "why": "a call to judge or plan"} if opus_ok else
                              {"kind": kind, "model": model, "effort": step("high", min(shift, 0)),
-                              "why": "a call to judge or plan; Opus is " + (against or "too dear now")})
+                              "why": "a call to judge or plan; Opus is " + (spare or "too dear for lean seats")})
             elif kind == "unclear":
                 seats.append({"kind": kind, "model": model, "effort": step("high", min(shift, 0)) if shift < 1 else "high",
                               "why": "a goal open to reading"})
             else:
                 seats.append({"kind": kind, "model": model, "effort": step("medium", shift), "why": "clear, bounded work"})
     notes = []
+    if model != f["model"]:
+        notes.append("Sonnet stands in for Opus, your usual sub-agent: Opus is %s." % spare)
     at_once = AT_ONCE.get(f["zone"])
     if at_once == 0:
         notes.append("The 5-hour window is at the brake: start no seats; wait for the reset.")

@@ -129,7 +129,7 @@ distributed notification `dev.switchboard.toggle`.
 | | `deploy.cloudflare` | allow, ask, block | allow | `guard-policy.sh` (`wrangler` deploy, secrets, KV, R2, D1 writes) |
 | | `deploy.render` | allow, ask, block | ask | `render-mcp-gate.py` (ask is its nonce) |
 | Models | `model.fable` | allow, block | allow | `guard-model-tier.sh` |
-| | `model.codex` | encourage, allow, block | allow | codex `session-start.sh` refuses seats at block; encourage adds a line to every session start |
+| | `model.codex` | encourage, allow, block | allow | codex `session-start.sh` and `review-lane.py` refuse seats at block; encourage adds a line to every session start |
 | | `model.heavy_local` | allow, warn | allow | `guard-policy.sh`; warn never blocks, and tells the agent to run the model anyway when quality justifies it |
 | Machine | `files.env_read` | allow, block (per repo) | block | `guard-secret-file-read.sh` |
 | | `files.system_write` | allow, block | block | `guard-system-dir-writes.sh` |
@@ -137,6 +137,8 @@ distributed notification `dev.switchboard.toggle`.
 | | `ops.workflow_size` | small, medium, large | small | session-start line |
 | | `ops.usage_gate_pct` | 50 to 100 | 90 | `cron/usage-gate.sh` (an explicit `USAGE_GATE_PCT` still wins) |
 | | `ops.fable_warn_pct`, `ops.fable_strong_pct` | 50 to 100 | 80, 90 | `scripts/policy.sh fable` |
+| | `ops.usage7d_warn_pct`, `ops.usage7d_danger_pct` | 50 to 100 | 80, 90 | `scripts/policy.sh general` |
+| | `ops.codex_warn_pct` | 50 to 100 | 80 | `scripts/policy.sh codex` |
 | Gates | `gates.prose_smell` | off, warn, enforce | enforce | `prose-smell-stop.sh` (replaces `PROSE_SMELL_ENFORCE`; mutes still win) |
 | Git and PRs | `gh.<check>`, one per row of `scripts/gcc-gh/checks.json` (13 today: `gh.pr_screenshots`, `gh.merge_verdict`, `gh.tidy_destructive_git` and so on) | off, nudge, block (per repo) | the row's `level` | `scripts/gcc-gh/gcc-gh hook`; the list and what each holds are in `features/gcc-gh.md` |
 

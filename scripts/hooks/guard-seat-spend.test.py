@@ -289,5 +289,12 @@ for seat_model, seat_effort in (("sonnet", "medium"), ("opus", "high"), ("opus",
     rc, out = run(seat("off1", seat_model, seat_effort), mode="off")
 check("off says nothing and blocks nothing", rc == 0 and out == "", out)
 
+# A line made tighter counts at once, for a session that already passed the old one.
+for _ in range(3):
+    rc, out = run(seat("tight1", "opus", "high"), mode=None)
+check("the old line of 20 was noted at $30", "about $30.00" in out, out)
+rc, out = run(seat("tight1", "opus", "high"), pol=POL_FIVE, mode=None)
+check("a new line of 5 is noted at $40, not at $50", "about $40.00" in out and "past the $35.00 line" in out, out)
+
 print("seat-spend: %d passed, %d failed" % (passed, failed))
 sys.exit(1 if failed else 0)

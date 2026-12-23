@@ -38,7 +38,8 @@ session that is hibernating.
 Subagents get their own counter and a scoped line: finish the deliverable and
 return. In red, an agent's first new `Agent` dispatch is bounced once with the
 reason; re-issuing it goes through. Thresholds: policy keys
-`ops.usage5h_amber_pct`, `ops.usage5h_red_pct`, `ops.usage5h_brake_pct`.
+`ops.usage5h_amber_pct`, `ops.usage5h_red_pct`, `ops.usage5h_brake_pct`. With Watch the
+5 hours off (`ops.usage_watch_5h`) the zone reads ok and none of this is said.
 
 ## Who finishes first, and who comes back when
 
@@ -175,7 +176,7 @@ automatically; it is for the owner to choose.
 - PostToolUse `additionalContext` does reach the subagent that made the call:
   real subagent transcripts carry it as a `hook_additional_context` attachment
   just before their next request.
-- The weekly window gets the corrected reading, the existing 80/90 hint, and a
+- The weekly window gets the corrected reading, the hint at the owner's Warn at and Danger at, and a
   pace line of its own when the owner switches it on (`features/usage-weekpace.md`).
 - Settings load at session start: a new matcher (the Workflow bump) reaches a
   running session only after a restart. Changes to `usage5h.py` itself apply on

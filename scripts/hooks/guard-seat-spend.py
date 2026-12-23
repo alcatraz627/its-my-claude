@@ -377,8 +377,10 @@ def gate_dispatch(inp):
         state = load(state_p)
         now = time.time()
         limit = spend_limit(cwd)
-        ceilings = state.setdefault("ceilings", {})   # per project: an approval raises only its own project's line
-        ceiling = float(ceilings.get(cwd) or limit)
+        # What was last noted or approved, per project: an approval raises only its own project's line. The next
+        # ask comes one line later, by the line as it is now, so a changed line counts at once.
+        reached = state.setdefault("reached", {})
+        ceiling = float(reached.get(cwd) or 0) + limit
         pendings = live_pendings(state, now)
         state["pendings"] = pendings
         running = running_total(state, sid, now)
@@ -388,7 +390,7 @@ def gate_dispatch(inp):
         if would > ceiling and mode == "off":
             pass
         elif would > ceiling and mode == "nudge":
-            ceilings[cwd] = would + limit   # the next note comes one more line's worth later
+            reached[cwd] = would
             state.setdefault("dispatches", []).append({"ts": now, "kind": kind, "model": fam, "effort": eff,
                                                        "est": est, "desc": ident})
             save(state_p, state)
@@ -404,7 +406,7 @@ def gate_dispatch(inp):
             if grant:
                 write_grants(sentinel, [g for g in grants if g is not grant])
                 pendings.pop(grant.get("nonce"), None)
-                ceilings[cwd] = would + limit
+                reached[cwd] = would
                 approved = True
             else:
                 nonce = next((n for n, p in pendings.items() if p.get("fp") == fp), None)

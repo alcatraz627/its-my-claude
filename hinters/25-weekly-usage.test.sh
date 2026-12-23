@@ -28,6 +28,8 @@ run(){ printf '%s' "$2" | WEEKLY_HINT_LIMITS="$1" bash "$H"; }
 [ -x "$H" ] && ok "hinter carries the x bit" || ko "not executable"
 run "$T/hot.json" "first real prompt" | rg -q "weekly-usage" && ok "over 80: first prompt fires" || ko "first prompt silent"
 [ -z "$(run "$T/hot.json" "second prompt")" ] && ok "45m window suppresses the second" || ko "cadence broken"
+run "$T/strong.json" "a prompt after the week climbed" | rg -q "STRONG" && ok "reaching Danger speaks inside the 45m window" || ko "Danger waited out the window"
+[ -z "$(run "$T/hot.json" "a prompt after it fell back")" ] && ok "falling back a tier is quiet" || ko "a lower tier fired"
 sleep 1; touch "$SEN"   # sentinel must be strictly newer than the cooldown file
 run "$T/hot.json" "first prompt after /clear" | rg -q "weekly-usage" && ok "post-/clear first prompt re-fires (so the fresh context knows)" || ko "post-clear stayed suppressed"
 [ -z "$(run "$T/hot.json" "next prompt after that")" ] && ok "clear-reset is one-shot, cadence resumes" || ko "sentinel keeps re-firing"
@@ -52,6 +54,6 @@ touch -t 202601010000 "$T/hot.json"
 trash "$ST" 2>/dev/null || true
 [ -z "$(run "$T/hot.json" "a real prompt")" ] && ok "stale limits file: silent (no reading is not a hot reading)" || ko "stale file fired"
 lines_after=$(wc -l < "$LOG" 2>/dev/null || echo 0)
-[ $(( lines_after - lines_before )) -eq 4 ] && ok "exactly the 4 real fires reached the telemetry log" || ko "log rows: expected +4, got +$(( lines_after - lines_before ))"
+[ $(( lines_after - lines_before )) -eq 5 ] && ok "exactly the 5 real fires reached the telemetry log" || ko "log rows: expected +5, got +$(( lines_after - lines_before ))"
 export HOME="$REAL"; trash "$ST" "$SEN" "$T" 2>/dev/null || true
 echo "---- pass=$pass fail=$fail"; [ $fail -eq 0 ]

@@ -7,6 +7,11 @@ ok()  { pass=$((pass+1)); echo "  ok    $1"; }
 bad() { fail=$((fail+1)); echo "  FAIL  $1"; }
 lim() { printf '{"5h":{"pct":10},"week":{"pct":%s},"resets_at_weekly":"%s"}' "$1" "$(( $(date +%s) + 200000 ))" > "$T/limits.json"; }
 cdx() { printf '{"rateLimits":{"secondary":{"usedPercent":%s,"resetsAt":%s}}}' "$1" "$(( $(date +%s) + 90000 ))" > "$T/codex.json"; }
+# Each line's own value, so no case depends on what the owner has set.
+cat > "$T/pol.sh" <<'EOF'
+v=$(printenv "SET_$(printf '%s' "$2" | tr . _)"); [ -n "$v" ] && printf '%s\n' "$v"
+EOF
+export POL_SH="$T/pol.sh"
 run() { POLICY_LIMITS="$T/limits.json" POLICY_CODEX="$T/codex.json" bash "$P" "$@"; }
 
 echo "== fable =="
@@ -20,6 +25,11 @@ lim 80; out=$(run fable); [[ "$out" == OK* ]] && ok "exactly 80 is OK (threshold
 echo "== general =="
 lim 92; out=$(run general); rc=$?; [ "$rc" -eq 2 ] && printf '%s' "$out" | rg -q 'per session' && ok "92%: STRONG, names per-session snooze" || bad "general 92: $out"
 lim 82; out=$(run general); rc=$?; [ "$rc" -eq 1 ] && ok "82%: WARN" || bad "general 82: $out ($rc)"
+
+export SET_ops_usage7d_warn_pct=75 SET_ops_usage7d_danger_pct=78
+lim 76; out=$(run general); [[ "$out" == WARN* ]] && ok "a warning line of 75: 76% warns" || bad "general warn 75: $out"
+lim 79; out=$(run general); [[ "$out" == STRONG* ]] && ok "a danger line of 78: 79% is STRONG" || bad "general danger 78: $out"
+unset SET_ops_usage7d_warn_pct SET_ops_usage7d_danger_pct
 
 echo "== 5h =="
 h5() { printf '{"5h":{"pct":%s},"week":{"pct":10},"resets_at":"%s"}' "$1" "${2:-$(( $(date +%s) + 3600 ))}" > "$T/limits.json"; }

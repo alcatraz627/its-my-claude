@@ -333,7 +333,9 @@ the owner asked for the first and the other two have no other way out. The busy 
 
 - A window switched off is dropped from the gate check.
 - The usage warning (`hinters/25-weekly-usage.sh`) stays quiet for it.
+- With the 5h window off, a dump ahead of a window that will not last is not written.
 - The 95% 5h record dump is not the gate, and still runs.
+- For the rest of what each switch stops (Pace, the 5-hour steps): `features/usage-policy.md`.
 - The gate event logs `verdict: watch-off`.
 
 ### A dump counts once it ran
