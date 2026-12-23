@@ -38,7 +38,7 @@ gcc::mac".
 
 | # | What | Why | Start from |
 |---|---|---|---|
-| 1 | First click, in the apps not tried by hand | The icon click is fixed in five apps, checked with the real pointer on 2026-12-23. In i-dream the second press left the panel open in 2 of 4 runs that day and in none of 12 later ones; its session has the finding, cause unknown. Dictation has no icon. Whether a row's first click counts was tried by hand only in Switchboard and sys-monitor | `windows.md` "Three click faults"; the kit's `OutsideClick`; switchboard-mac `Sources/Kit.swift` `ScaledRoot` |
+| 1 | First click, in the apps not tried by hand | The icon click is fixed in five apps, checked with the real pointer on 2026-12-23. i-dream's own fault, another app coming forward in the middle of a click, was found and fixed that day. Dictation has no icon. Whether a row's first click counts was tried by hand only in Switchboard and sys-monitor | `windows.md` "Five click faults"; the kit's `OutsideClick`; switchboard-mac `Sources/Kit.swift` `ScaledRoot` |
 | 7 | Move Switchboard onto `SettingsKit` | It built these parts before the kit had them, so a fix has to be made twice | sys-monitor did it on 2026-12-23: `Sources/sys-monitor/Settings/SettingsView.swift`, and its commit has the list of what had to survive |
 | 16 | Bring the kit copies of Switchboard, i-dream and Dictation up to date, and sign them with `app_sign` | Each lacks `OutsideClick`, `SingleInstance`, `KitCommand` and `Widget/sign.sh` at least. Switchboard's own `Command` is where `KitCommand` came from, so it can drop that copy; Dictation's `answer` still has no limit. Dictation gains most: it asks for the microphone, and an ad hoc build asks again | `scripts/kit-sync.sh <app root>` in the kit |
 

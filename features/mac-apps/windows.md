@@ -67,7 +67,7 @@ Rules, each with its check:
 | A window or panel with no title bar that a person can resize does it by `ResizeEdge`, never by `.resizable` alone nor by a grip drawn in its content | Press on the very edge and drag, then again just outside it: both resize, and the edge glows before the press |
 | Settings offers appearance (System, Light, Dark) and size at the foot of its sidebar, an About page, a live header card and previews: `settings.md` | Flip each and screenshot |
 
-Four click faults that no picture shows:
+Five click faults that no picture shows:
 
 - A click on the app's own menu bar icon also reaches a global mouse monitor on newer systems.
   A panel that closes on outside clicks then closes on the press and opens again on the release.
@@ -76,6 +76,10 @@ Four click faults that no picture shows:
   recognised by its place.
 - A click in the app's own window does not reach that global monitor, so the panel stays open over it.
   `OutsideClick` listens for both since 2026-12-23.
+- **Another app comes forward in the middle of the click.** A panel that also closes when another app is
+  activated closes on that, and the release opens it again (6 of 6 in i-dream, 0 of 6 once fixed). Remember
+  when it closed for any reason but its own click, and do not open within 0.4 s of it. `justClosed` knows
+  only about closes by a press.
 - A tap gesture can miss the first click after the panel opens. Put
   `.allowsWindowActivationEvents(true)` on the panel's root view (macOS 15 and later).
 - With a second window open for typing, the panel no longer has the keyboard, and macOS spends
