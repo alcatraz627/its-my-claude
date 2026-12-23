@@ -109,7 +109,7 @@ What to borrow from each:
 
 | App | Borrow it for |
 |---|---|
-| Switchboard | Design kit, packaging, headless flags, key routing and the palette (`docs/dev/architecture.md`, `docs/dev/design-kit.md`) |
+| Switchboard | Design kit, packaging, headless flags, key routing and the palette (`docs/dev/architecture.md`, `docs/design-system.md`) |
 | Audio Doctor | The panel hanging from the icon, the hover card, one Theme file |
 | NTFSUtil | Translucent panel and window, root work behind one sudoers line, a snapshot per state |
 | sys-monitor | Near-zero idle cost, process reading, six desktop widgets, what every app costs, the Settings window, one pointer shared by every graph, three real sizes |

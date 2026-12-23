@@ -72,7 +72,7 @@ Rules for the package itself:
 
 | Need | Copy from |
 |---|---|
-| Design tokens | `~/Code/Claude/switchboard-mac/Sources/DesignKit.swift`, `Sources/Palette.swift`, `PT` in `Sources/PolicyPanel.swift`. Rules: `docs/dev/design-kit.md` (read before adding a colour or size) |
+| Design tokens | `~/Code/Claude/switchboard-mac/Sources/DesignKit.swift`, `Sources/Palette.swift`, `PT` in `Sources/PolicyPanel.swift`. Rules: `docs/design-system.md` (read before adding a colour or size) |
 | Theme file shape | `~/Code/Claude/audio-doctor/Sources/audio-doctor/UI/Theme.swift` |
 | Key routing and palette | switchboard-mac `Sources/Keys.swift`, `Sources/Actions.swift` (their router and tables are separate, see `keyboard.md`) |
 | Menu rows | `MenuRowView`, `ClosureMenuItem` in switchboard's DesignKit |
