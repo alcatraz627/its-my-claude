@@ -1,5 +1,5 @@
 ---
-brief: s4s (screen share slots) lets agents take turns with this Mac's screen, microphone, speakers, webcam, Android emulator and heavy load, without asking the owner each time. Read before any real click, key or focus change, any recording or playback, and any long heavy run.
+brief: s4s (screen share slots) lets agents take turns with this Mac's screen, microphone, speakers, webcam and Android emulator, without asking the owner each time. Read before any real click, key or focus change, and any recording or playback. Heavy work never waits.
 reader: agent
 triggers:
   - tool:s4s
@@ -23,7 +23,7 @@ A turn names what it needs and when it ends. Turns that clash never run together
 s4s ask --for 10m --why "menu hover test"   # yours at once, or your place in the queue
 s4s wait                                    # queued: run it in the background; it ends when the turn is yours
 s4s ask --for 3m --needs mic --why "record a test phrase"      # only what you need, not the screen
-s4s run --for 8m --needs heavy --why "full test run" -- bun test      # one command: waits, runs it, gives the turn back
+s4s run --for 8m --needs emulator --why "app tests" -- make test      # one command: waits, runs it, gives the turn back
 s4s holds                                   # before EVERY click, key or focus change; exit 1 = stop
 s4s ask --for 10m --at 18:30 --why "widget round"   # book it for later, up to 12 hours ahead
 s4s release                                 # done early
@@ -44,7 +44,7 @@ A booking holds up nobody before its time. The owner sees it in the menu bar for
 | `speaker` | Playing sound out loud | `speaker`, `mic` | Owner away |
 | `webcam` | The camera | `webcam` | Owner away |
 | `emulator` | The Android emulator, one at a time | `emulator` | |
-| `heavy` | Most of the memory or processor: builds, full suites, large models, or a measurement that needs the Mac quiet | `heavy` | |
+| `heavy` | Most of the memory or processor. Optional: it starts at once, and the light shows it | | |
 | `unlocked` | An unlocked screen, touching nothing | | Screen unlocked |
 | `whole` | A step that must not be cut in half, such as an install | | |
 
@@ -56,7 +56,7 @@ An agent that could run but for somebody else keeps its place against those behi
 
 ## One command
 
-`s4s run --for TIME --why TEXT [--needs LIST] -- COMMAND` is the way for any build, suite or model run, since the turn ends when the command does.
+`s4s run --for TIME --why TEXT [--needs LIST] -- COMMAND` is the way for a command that needs the emulator, the sound or the screen, since the turn ends when the command does. A build, suite or model run needs no turn: start it in the background.
 
 - Its exit code is the command's. 124 means the turn ended first, and the command and everything it started were stopped.
 - A command that runs over keeps its turn, 5 minutes at a time, up to the limit: 30 minutes, or 90 when it needs nothing of the owner's (`heavy`, `emulator`).
@@ -140,6 +140,6 @@ Tests: `python3 ~/.claude/scripts/s4s/s4s.test.py`. The light: `gcc-s4s-light --
 ## Not built
 
 - Nothing stops an agent that never asks. The light shows it while the watcher runs. A check on the tools that click and type would do both, always.
-- `heavy` is a promise between agents. `status` shows who breaks it; nothing stops them.
+- No turns, lanes or bookings for the processor. Heavy jobs start at once and slow down only while the owner has claimed the Mac: `zrecover mine`, in `features/zrecover.md`.
 - Whether the owner's phone is near is not read.
 - The screen is never unlocked by an agent, on purpose.

@@ -79,8 +79,8 @@ This is the owner's ruling for every project (23 December 2026): the core each t
 S=~/.claude/scripts/suites/suites.py
 python3 $S changed            # while working: core, and what your files call for
 python3 $S breaks             # is each promise watched?
-s4s run --for 20m --needs heavy --why "weekly checks" -- python3 $S week
-s4s run --for 60m --needs heavy --why "release checks" -- python3 $S all
+python3 $S week
+python3 $S all
 ```
 
 Anything that may pass two minutes goes to the background and work goes on. A red found later is fixed later. Only a release waits for `all`.

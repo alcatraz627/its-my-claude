@@ -37,8 +37,8 @@ def refused(do):
     return ""
 
 
-CLASH = {("screen", "still"), ("apps", "screen"), ("heavy", "heavy,emulator"), ("mic,screen", "mic"), ("mic", "speaker"), ("webcam", "webcam")}
-APART = {("screen", "emulator"), ("screen", "heavy"), ("screen", "mic,speaker"), ("mic", "webcam"), ("speaker", "webcam"), ("unlocked", "unlocked"), ("whole,heavy", "whole,screen")}
+CLASH = {("screen", "still"), ("apps", "screen"), ("emulator", "heavy,emulator"), ("mic,screen", "mic"), ("mic", "speaker"), ("webcam", "webcam")}
+APART = {("heavy", "heavy"), ("screen", "emulator"), ("screen", "heavy"), ("screen", "mic,speaker"), ("mic", "webcam"), ("speaker", "webcam"), ("unlocked", "unlocked"), ("whole,heavy", "whole,screen")}
 
 
 def person(here=False, last=T - 9999):
@@ -148,11 +148,11 @@ expect("a turn is thirty minutes at most", "at most" in refused(lambda: s.ask(de
 
 # What a turn needs.
 both = lambda pair: [x.split(",") for x in pair]  # noqa: E731
-expect("needs that share the desk, the sound, the webcam, the emulator or the load clash, either way round",
+expect("needs that share the desk, the sound, the webcam or the emulator clash, either way round",
        all(s.clash(*both(p)) and s.clash(*both(p[::-1])) for p in CLASH))
 expect("and the others do not", not any(s.clash(*both(p)) for p in APART))
-state = desk("lm", "clanky", "dream", needs={"clanky": "heavy"})
-expect("a heavy job starts beside a screen job, and a second screen job waits", who(run(state, T)) == ["lm", "clanky"])
+state = desk("lm", "clanky", "dream", "sb", needs={"clanky": "heavy", "sb": "heavy"})
+expect("heavy jobs start beside each other and a screen job, and a second screen job waits", who(run(state, T)) == ["lm", "clanky", "sb"])
 state = desk("clanky", "lm", here=True, needs={"clanky": "heavy"})
 expect("a job that never touches the desk does not wait for the owner to leave", who(run(state, T)) == ["clanky"])
 s.take(state, "clanky", T)
@@ -299,10 +299,10 @@ def under_a_turn():
     expect("run gives back the command's words and exit code, and the turn", code == 3 and "ran" in out and at("one", "holds")[0] == 1)
     code, out = at("one", "run", "--for", "4s", "--needs", "heavy", "--why", "x", "--", "sleep", "7")
     expect("a command that runs over keeps its turn while that may be made longer", code == 0 and "stopped" not in out)
-    at("two", "ask", "--for", "5m", "--needs", "heavy", "--why", "x")
+    at("two", "ask", "--for", "5m", "--needs", "emulator", "--why", "x")
     env = {**os.environ, "S4S_STATE": file("run"), "S4S_EYES": file("eyes"), "PATH": tmp + ":" + os.environ["PATH"], "CLAUDE_CODE_SESSION_ID": "s1"}
     go = lambda *words: subprocess.Popen([sys.executable, file("s4s-run"), "run", "--for", "5m", "--why", "x", *words], env=env, stderr=subprocess.PIPE, text=True)  # noqa: E731
-    p = go("--needs", "heavy", "--", "touch", file("began"))
+    p = go("--needs", "emulator", "--", "touch", file("began"))
     time.sleep(3)
     early = os.path.exists(file("began"))
     at("two", "release")
@@ -318,14 +318,14 @@ def under_a_turn():
     inner = int(open(file("inner")).read())
     expect("a turn that ends stops the command and what it started, and says why", p.returncode == 124 and "owner stopped it" in p.stderr.read()
            and subprocess.run(["ps", "-p", str(inner)], capture_output=True).returncode == 1)
-    p = go("--needs", "heavy", "--", "sleep", "15")
+    p = go("--needs", "emulator", "--", "sleep", "15")
     time.sleep(2)
     p.kill()
     p.wait()     # or it stays listed as a process, and so as alive
     time.sleep(3)
-    code, out = at("two", "ask", "--for", "5m", "--needs", "heavy", "--why", "x")
+    code, out = at("two", "ask", "--for", "5m", "--needs", "emulator", "--why", "x")
     expect("a run that is killed outright does not keep the turn", "Yours until" in out)
-    code, out = at("two", "run", "--for", "5m", "--needs", "heavy", "--why", "x", "--", "true")
+    code, out = at("two", "run", "--for", "5m", "--needs", "emulator", "--why", "x", "--", "true")
     expect("run inside a turn you hold uses it, and leaves it yours", code == 0 and at("two", "holds")[0] == 0)
     expect("but not for more than the turn covers", at("two", "run", "--for", "5m", "--needs", "mic", "--why", "x", "--", "true")[0] == 1)
     at("two", "release")

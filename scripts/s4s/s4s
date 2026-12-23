@@ -20,7 +20,7 @@ import subprocess
 import sys
 import time
 
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 HOME = os.path.expanduser("~")
 HERE = os.path.dirname(os.path.realpath(__file__))
 STATE_DIR = os.environ.get("S4S_STATE", os.path.join(HOME, ".claude", "state", "s4s"))
@@ -55,12 +55,13 @@ NEEDS = {
     "webcam": "the camera",
     "unlocked": "the screen unlocked",
     "emulator": "the Android emulator",
-    "heavy": "most of the memory or the processor",
+    "heavy": "most of the memory or the processor; shown, never waited for",
     "whole": "a step that must not be cut in half",
 }
 DESK = {"screen", "still", "apps"}       # any two of these disturb each other
 SOUND = {"mic", "speaker"}               # what one plays, another's microphone records
 HANDS_OFF = DESK | SOUND | {"webcam"}    # only while the owner is away
+SHARED = {"heavy", "unlocked", "whole"}  # any number of turns can have these at once
 SEVERAL = {"sound": ["mic", "speaker"], "devices": ["mic", "speaker", "webcam"]}
 OPEN_SCREEN = {"screen", "unlocked"}     # no use behind the lock
 CLOSING = 120                            # a holder with a step that must not be cut keeps others out this long
@@ -127,7 +128,7 @@ def find(state, me, among="queue"):
 def clash(one, other):
     """What two turns would fight over. Empty when they can run side by side."""
     one, other = set(one), set(other)
-    both = (one & other) - {"unlocked", "whole"}
+    both = (one & other) - SHARED
     return both.union(*(one & group for group in (DESK, SOUND) if other & group))
 
 
@@ -867,7 +868,7 @@ EXAMPLES = {
         ("extend 3m", "in the last tenth"),
         ("release", "done early: the next agent is told")]),
     "command": ("ONE COMMAND", [
-        ('run --for 8m --needs heavy --why "tests" -- bun test', "waits, runs, gives the turn back"),
+        ('run --for 8m --needs heavy --why "tests" -- bun test', "starts at once, and the light shows it"),
         ('run --for 20m --needs emulator,heavy --why "tests" -- make', "two needs")]),
     "needs": ("BY NEED", [
         ('ask --for 3m --needs mic --why "record a phrase"', "runs beside a turn on the screen"),
@@ -895,12 +896,12 @@ TOPICS = {
             ("speaker", "playing sound out loud; clashes with mic"),
             ("webcam", "the camera"),
             ("emulator", "the Android emulator"),
-            ("heavy", "most of the memory or the processor"),
+            ("heavy", "most of the memory or the processor; shown, never waited for"),
             ("unlocked", "waits while the screen is locked"),
             ("whole", "a step that must not be cut in half: 2m to finish it")]),
         ("SHORT FOR SEVERAL", [("sound", "mic,speaker"), ("devices", "mic,speaker,webcam")]),
         ("RULES", [
-            ("one at a time", "every need but unlocked and whole clashes with itself"),
+            ("one at a time", "every need but heavy, unlocked and whole clashes with itself"),
             ("owner away", "screen, still, apps, mic, speaker and webcam wait for it")])]),
     "away": ("when the owner counts as away, and as back", [
         ("AWAY", [
