@@ -8,7 +8,7 @@
   "run": [
     "./claude-usage.py"
   ],
-  "every_min": 30,
+  "every_min": 20,
   "stale_min": 120,
   "timeout_s": 60,
   "rests": true,

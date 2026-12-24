@@ -173,10 +173,10 @@ echo "== a session that stopped refetching must not hold the weekly figure up ==
 # sessions kept their pre-restart 73-98%, each render rewrote that figure as freshly read, and
 # the limits file said 98% while live sessions read 20% (the Switchboard showed whichever
 # session rendered last).
-render_frozen() { # cached_pct own_pct seen_age_s|none -> "<limits week pct> <raw seven_day pct>"
+render_frozen() { # cached_pct own_pct seen_age_s|none [cached_seen_age_s cached_src_age_s] -> "<limits week pct> <raw seven_day pct>"
   local T R
   T=$(mktemp -d); mkdir -p "$T/.claude/widgets"; R=$((NOW + 86400))
-  printf '{"week":{"pct":%s,"src_at":%s},"resets_at_weekly":"%s"}' "$1" "$((NOW - 30))" "$R" > "$T/.claude/widgets/.limits.json"
+  printf '{"week":{"pct":%s,"src_at":%s%s},"resets_at_weekly":"%s"}' "$1" "$((NOW - ${5:-30}))" "${4:+,\"seen_at\":$((NOW - ${4:-0}))}" "$R" > "$T/.claude/widgets/.limits.json"
   if [ "$3" != none ]; then
     mkdir -p "$T/.claude/widgets/.rl-seen"; printf '%s %s\n' "$2" "$((NOW - $3))" > "$T/.claude/widgets/.rl-seen/aaaabbbb"
   fi
@@ -202,6 +202,21 @@ got=$(render_frozen 20 98 none)
 got=$(render_frozen 98 20 7200)
 [ "$got" = "98 98" ] && ok "a frozen LOWER reading still gives way to a fresh higher cache, and the raw file agrees (-> $got)" \
                      || bad "a frozen LOWER reading still gives way to a fresh higher cache, and the raw file agrees: got '$got'"
+
+# 2026-12-24: the counter restarted once more, 98% down to 2%, under an unchanged resets_at. The cached 98%
+# went unconfirmed, a session stuck on 34% for a day took its place, and then confirmed itself for hours.
+got=$(render_frozen 98 34 86400 4000 4000)
+[ "$got" = "98 98" ] && ok "a stuck reading does not take the place of an unconfirmed one (-> $got)" \
+                     || bad "a stuck reading does not take the place of an unconfirmed one: got '$got'"
+got=$(render_frozen 34 2 2400 86400 1)
+[ "$got" = "2 2" ] && ok "a restarted week beats a number stuck since before it, however often that is rewritten (-> $got)" \
+                   || bad "a restarted week beats a number stuck since before it, however often that is rewritten: got '$got'"
+got=$(render_frozen 2 34 86400 2400 1)
+[ "$got" = "2 2" ] && ok "and the stuck session cannot put its number back (-> $got)" \
+                   || bad "and the stuck session cannot put its number back: got '$got'"
+got=$(render_frozen 61 60 60 7200 60)
+[ "$got" = "61 61" ] && ok "a session one point behind is not a restart (-> $got)" \
+                     || bad "a session one point behind is not a restart: got '$got'"
 
 echo "== nobody can read the limits half-written =="
 # 2026-12-16: a session frozen at 20% read the file in the instant another had emptied it, wrote its 20%

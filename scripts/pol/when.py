@@ -21,7 +21,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "."
 import when_on  # noqa: E402
 
 VERSION = 1
-HOLD = 1800
+HOLD = 1800      # a meter must be read more often than this, or the rules on it go blind between reads
 UTC = dt.timezone.utc
 DAY = 86400
 DAYS = dict(zip(("mon", "tue", "wed", "thu", "fri", "sat", "sun"), range(7)))
@@ -188,7 +188,7 @@ def match_reset(spec, fact, at):
     freshness, fresh = observation(fact, at)
     name = meter_name(spec["id"])
     if not fresh:
-        return Match(None, name + (" reading is old" if freshness is not None else " has no reading"),
+        return Match(None, "Waits for " + name if freshness is not None else name + " has no reading",
                      stale=freshness is not None)
     end = fact.get("resets_at")
     more = fact.get("more") or {}
@@ -263,7 +263,7 @@ def match_when(condition, facts, at):
     name = meter_name(spec["id"])
     value = (fact.get("more") or {}).get("raw_percent", fact.get("value")) if fresh else None
     if not number(value):
-        return Match(None, name + (" reading is old" if freshness is not None and not fresh else " has no reading"),
+        return Match(None, "Waits for " + name if freshness is not None and not fresh else name + " has no reading",
                      freshness if fresh else None, freshness is not None and not fresh)
     if spec.get("truncate"):
         value = int(value)

@@ -109,7 +109,7 @@ def main():
     for m in models.values():
         m["usd"] = m["usd"] if m["usd"] is None else round(m["usd"], 2)
     total = sum(m["output"] for m in models.values())
-    w = worth(week, weeks[reset])
+    w = worth(week, meterlog.since_restart(weeks[reset]))
     point = {"value": None, "why": "not enough of this week yet"}
     if total and unpriced / total > .02:
         point = {"value": None, "why": "a model has no price yet"}

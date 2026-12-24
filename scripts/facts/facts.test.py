@@ -219,7 +219,7 @@ for fh in (None, {"pct": 22, "src_at": 124}):
 day, log = 86400, os.path.join(T, "meter.log")
 def meter(rows):
     with open(log, "w") as f:
-        f.writelines("[%s] rate_7d=%d rate_7d_resets=%d\n" % (time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(at)), p, r) for at, p, r in rows)
+        f.writelines("[%s]%s rate_7d=%d rate_7d_resets=%d\n" % (time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(at)), "".join(" sid=" + w for w in who), p, r) for at, p, r, *who in rows)
 noon = time.mktime(time.strptime(time.strftime("%Y-%m-%d") + " 12", "%Y-%m-%d %H"))
 this, other = int(noon + 5 * day), int(noon + 4 * day)
 past = [(noon - k * day, p, int(noon - 2 * day)) for k, p in ((10, 5), (9, 25), (8, 65), (7, 95), (6, 99), (5, 99))]
@@ -237,6 +237,12 @@ json.dump({"week": {"pct": 50}, "resets_at_weekly": str(this)}, open(W + "/.limi
 c, d = real("claude-outlook", FACTS_METER_LOG=log, FACTS_WIDGETS=W)
 o = d["claude.outlook"].get("more") if c == 0 else {}
 ok("after an account switch it follows the account the meter shows, not the last one that rose", (o.get("from"), o.get("days")) == (50, 5), d)
+with open(log, "a") as f:          # the week starts again early; a session stuck on an old figure keeps repeating it
+    for k, (who, pct) in enumerate([("live", 50), ("stuck", 34), ("stuck", 34), ("live", 2), ("stuck", 34), ("live", 3), ("stuck", 34)]):
+        f.write("[%s] sid=%s rate_7d=%d rate_7d_resets=%d\n" % (time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(noon + 120 + k)), who, pct, this))
+c, d = real("claude-outlook", FACTS_METER_LOG=log, FACTS_WIDGETS=W)
+o = d["claude.outlook"].get("more") if c == 0 else {}
+ok("a week started again early is counted from there, whatever a stuck session says", (o.get("from"), o.get("days")) == (3, 5), d)
 json.dump({"week": {"pct": 61}, "resets_at_weekly": "5"}, open(W + "/.limits.json", "w"))
 
 P = os.path.join(T, "projects", "p"); os.makedirs(P)

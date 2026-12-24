@@ -8,7 +8,7 @@
   "run": [
     "./codex-limits.py"
   ],
-  "every_min": 30,
+  "every_min": 15,
   "stale_min": 120,
   "timeout_s": 45,
   "rests": true,

@@ -508,7 +508,7 @@ session_phase="early"
 # picks it up on its next render. Architecture unchanged: same file,
 # same daemon, same display segments. Only adds one file read per render.
 _limits_file="$HOME/.claude/widgets/.limits.json"
-_cached_r5=""; _cached_r5_resets=""; _cached_r7=""; _cached_r7_resets=""; _cached_r5_src=0; _cached_r7_src=0
+_cached_r5=""; _cached_r5_resets=""; _cached_r7=""; _cached_r7_resets=""; _cached_r5_src=0; _cached_r7_src=0; _cached_r7_seen=0
 if [[ -f "$_limits_file" ]]; then
   eval "$(jq -r '
     "_cached_r5=" + ((."5h".pct // "" | tostring) | @sh),
@@ -516,11 +516,13 @@ if [[ -f "$_limits_file" ]]; then
     "_cached_r5_src=" + ((."5h".src_at // 0 | tostring) | @sh),
     "_cached_r7=" + ((.week.pct // "" | tostring) | @sh),
     "_cached_r7_resets=" + ((.resets_at_weekly // "") | @sh),
-    "_cached_r7_src=" + ((.week.src_at // 0 | tostring) | @sh)
+    "_cached_r7_src=" + ((.week.src_at // 0 | tostring) | @sh),
+    "_cached_r7_seen=" + ((.week.seen_at // 0 | tostring) | @sh)
   ' "$_limits_file" 2>/dev/null)"
 fi
 [[ "$_cached_r5_src" =~ ^[0-9]+$ ]] || _cached_r5_src=0
 [[ "$_cached_r7_src" =~ ^[0-9]+$ ]] || _cached_r7_src=0
+[[ "$_cached_r7_seen" =~ ^[0-9]+$ ]] || _cached_r7_seen=0
 _rl_now="${_NOW:-$(date +%s)}"
 # How long a cached higher value may outrank a session's own lower reading
 # without any session confirming it. Usage can drop inside one window (the
@@ -578,30 +580,44 @@ _r7_src=$_rl_now     # when the winning value was last read by a session itself
 # kept rewriting 73-98%, each write "confirming" the stale figure, and the limits file
 # read 98% while every live session read 20%. Each session notes when it first saw its
 # current number in widgets/.rl-seen/<session>.
+#
+# A frozen reading also never replaces a different cached one: on 2026-12-24 the counter
+# restarted again, the cached 98% went unconfirmed, and a session stuck on 34% for a day
+# took its place and then confirmed itself while every live session read 2%. So the cache
+# also keeps when its number was first seen (seen_at): one that has not moved for
+# _RL_FROZEN_S gives way at once to a number at least _RL_DROP lower that appeared later.
 _RL_FROZEN_S=1800
+_RL_DROP=5
 _own_frozen7=0
+_r7_seen=$_rl_now    # when the winning number was first seen, 0 = not known
 if [[ -n "${session_id:-}" && -n "${rate_7d:-}" ]]; then
   _seen_f="$HOME/.claude/widgets/.rl-seen/${session_id:0:8}"
   _seen_v=""; _seen_t=""
   [[ -f "$_seen_f" ]] && { read -r _seen_v _seen_t < "$_seen_f" 2>/dev/null || true; }
   if [[ "$_seen_v" == "$_own_r7_int" && "$_seen_t" =~ ^[0-9]+$ ]]; then
+    _r7_seen=$_seen_t
     (( _rl_now - _seen_t >= _RL_FROZEN_S )) && _own_frozen7=1
   else
     mkdir -p "${_seen_f%/*}" 2>/dev/null || true
     printf '%s %s\n' "$_own_r7_int" "$_rl_now" > "$_seen_f" 2>/dev/null || true
   fi
 fi
-if [[ -n "$_cached_r7" ]] && (( _own_frozen7 && _cached_r7_ep == _own_r7_ep && _own_r7_int > _cached_r7_int )); then
-  rate_7d="$_cached_r7"; rate_7d_resets="$_cached_r7_resets"; _r7_ep=$_cached_r7_ep; _r7_src=$_cached_r7_src
+if [[ -n "$_cached_r7" ]] && (( _cached_r7_ep == _own_r7_ep && _cached_r7_seen > 0 && _r7_seen > _cached_r7_seen
+      && _rl_now - _cached_r7_seen >= _RL_FROZEN_S && _cached_r7_int - _own_r7_int >= _RL_DROP )); then
+  :   # the counter restarted: this session's own lower number stands
+elif [[ -n "$_cached_r7" ]] && (( _own_frozen7 && _cached_r7_ep == _own_r7_ep && _own_r7_int != _cached_r7_int )); then
+  rate_7d="$_cached_r7"; rate_7d_resets="$_cached_r7_resets"; _r7_ep=$_cached_r7_ep; _r7_src=$_cached_r7_src; _r7_seen=$_cached_r7_seen
 elif [[ -n "$_cached_r7" ]]; then
   # A later reset wins only when this session has no reset of its own or the cached
   # value was confirmed recently: a day-old 2% once beat a live 47% this way.
   if   (( _cached_r7_ep >  _own_r7_ep && ( _own_r7_ep == 0 || _rl_now - _cached_r7_src <= _RL_CONFIRM_S ) )); then
-    rate_7d="$_cached_r7"; rate_7d_resets="$_cached_r7_resets"; _r7_ep=$_cached_r7_ep; _r7_src=$_cached_r7_src
+    rate_7d="$_cached_r7"; rate_7d_resets="$_cached_r7_resets"; _r7_ep=$_cached_r7_ep; _r7_src=$_cached_r7_src; _r7_seen=$_cached_r7_seen
   elif (( _cached_r7_ep == _own_r7_ep && _cached_r7_int > _own_r7_int && _rl_now - _cached_r7_src <= _RL_CONFIRM_S )); then
-    rate_7d="$_cached_r7"; rate_7d_resets="$_cached_r7_resets"; _r7_ep=$_cached_r7_ep; _r7_src=$_cached_r7_src
+    rate_7d="$_cached_r7"; rate_7d_resets="$_cached_r7_resets"; _r7_ep=$_cached_r7_ep; _r7_src=$_cached_r7_src; _r7_seen=$_cached_r7_seen
   fi
 fi
+# two sessions on one number: it is as old as its first sighting
+if (( _cached_r7_ep == _own_r7_ep && _cached_r7_int == _own_r7_int && _cached_r7_seen > 0 && _cached_r7_seen < _r7_seen )); then _r7_seen=$_cached_r7_seen; fi
 # 5h merge: same shape. The 5h window is much shorter (5 hours) so
 # window-rolls are more frequent and resets_at moves more often: but
 # the value-comparison fallback handles same-window staleness regardless.
@@ -654,7 +670,7 @@ if (( has_rate || has_week )); then
   # "no 5h window" rather than a number.
   _limits_json="{"
   (( has_rate )) && _limits_json+="\"5h\":{\"pct\":${r5},\"used\":0,\"cap\":0,\"src_at\":${_r5_src:-0}},"
-  [[ $_r7_int -gt 0 ]] && _limits_json+="\"week\":{\"pct\":${_r7_int},\"used\":0,\"cap\":0,\"src_at\":${_r7_src:-0}},"
+  [[ $_r7_int -gt 0 ]] && _limits_json+="\"week\":{\"pct\":${_r7_int},\"used\":0,\"cap\":0,\"src_at\":${_r7_src:-0},\"seen_at\":${_r7_seen:-0}},"
   # Persist resets_at timestamps if available (ISO string or epoch).
   # `resets_at` is the 5h-window reset; `resets_at_weekly` is the 7d-window reset
   # (read by claude-instances-bar's 7d countdown).
