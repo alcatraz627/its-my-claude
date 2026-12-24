@@ -162,6 +162,7 @@
  "breaks": [
   {
    "name": "rm is refused",
+   "notices": "not blocked: rm notes.txt",
    "file": "scripts/hooks/shell-scan.py",
    "find": "if a[0] in (\"rm\", \"unlink\")",
    "replace": "if a[0] in (\"unlink\",)",
@@ -169,6 +170,7 @@
   },
   {
    "name": "the front door starts every guard it cannot judge",
+   "notices": "so does an input it cannot read",
    "file": "scripts/hooks/bash-front.py",
    "find": "        picked = rows\n",
    "replace": "        picked = []\n",
@@ -176,6 +178,7 @@
   },
   {
    "name": "a refusal beats an allow",
+   "notices": "a refusal beats the rest",
    "file": "scripts/hooks/bash-front.py",
    "find": "\"ask\": 2, \"defer\": 3, \"deny\": 4",
    "replace": "\"ask\": 2, \"defer\": 3, \"deny\": 0",
