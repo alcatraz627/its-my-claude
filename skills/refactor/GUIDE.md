@@ -90,7 +90,7 @@ One rewrite made a live connection compulsory and broke offline sending. Every c
 Three things make the result a lie:
 
 - **A check that fails on anything** also "catches" every break. Confirm it stays green on good code.
-- **A script that plants them wrongly.** Twice in one night a wrong flag made it report every break as caught, then every break as missed.
+- **A script that plants them wrongly.** Twice in one night a wrong flag made it report every break as caught, then every break as missed. A break planted in a source file is also missed when the check reads the built one.
 - **A break that changes nothing.** A bare `return` put before a call in Swift still runs the call. Two rounds of "not noticed" meant nothing.
 
 **What the old way gave for free.** Before making work lazy, cached, staggered or shared, list what doing it all, every time, guaranteed: order, freshness, one shared read, a value that can still change, a test's override. A panel made faster this way passed 101 tests and had six faults.
@@ -116,7 +116,7 @@ Three things make the result a lie:
 
 ## Making the change
 
-- **Move, prove, then simplify.** That is three commits. A move with no edits can be reviewed. A move with improvements cannot.
+- **Move, prove, then simplify.** That is three commits. A move with no edits can be reviewed. A move with improvements cannot. Of 5,935 lines in one split of an Android screen, `moved.py` left 42 to read.
 - **A bug found while moving is its own commit, after.** The move keeps the bug.
 - **Delete the old name in the same commit.** An alias hides the callers you missed. Without it the compiler finds them.
 - **Tests move with the code.** A test that patches the old location patches nothing and still passes. The same goes for a value turned into a constant that a test used to override.
