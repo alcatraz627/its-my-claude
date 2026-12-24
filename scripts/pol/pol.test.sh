@@ -137,7 +137,15 @@ p set-for deploy.cloudflare block --until 1h --then previous --project "$T/repo"
 p set deploy.cloudflare allow --global >/dev/null
 eq "a project with nothing of its own follows the global value again after it" "$(p get deploy.cloudflare --cwd "$T/repo")/$(later deploy.cloudflare --cwd "$T/repo")" "block/allow"
 eq "json names the project that differs" "$(row deploy.cloudflare '"\(.stored) \(.differs | length) \(.differs[0].value)"')" "allow 1 block"
+p set deploy.cloudflare block --global >/dev/null
+POL_NOW=$((NOW + 3601)) bash "$POL" unsnooze deploy.cloudflare --project "$T/repo" >/dev/null 2>&1
+eq "ended and then removed, it still follows the global value" "$(p get deploy.cloudflare --cwd "$T/repo")/$(jq '[.projects[] | has("deploy.cloudflare")] | any' "$POL_ROOT/policy.json")" "block/false"
 p clear deploy.cloudflare --project "$T/repo" >/dev/null; p clear deploy.cloudflare --global >/dev/null
+kept_vercel() { printf '{"version":1,"revision":%s,"rows":[{"id":"r","target":"deploy.vercel","scope":"global","base":"%s","rules":[]}]}' "$1" "$2" > "$POL_ROOT/when.json"; }
+kept_vercel 4 ask; rev=$(row deploy.vercel .rev); kept_vercel 5 block
+eq "a screen that shows the old value kept with the rules is refused too" "$(code set-for deploy.vercel allow --until 1h --then previous --if "$rev")" "5"
+eq "and the rev it has now is accepted" "$(code set-for deploy.vercel allow --until 1h --then previous --if "$(row deploy.vercel .rev)")" "0"
+p clear deploy.vercel --global >/dev/null
 printf '{"version":1,"revision":4,"rows":[{"id":"r","target":"deploy.vercel","scope":"global","base":"ask","rules":[{"id":"n","value":"allow","when":{"until":1}}]}]}' > "$POL_ROOT/when.json"
 eq "a rule on it is kept" "$(code set-for deploy.vercel block --until 1h --then allow)/$(jq '.rows[0].rules | length' "$POL_ROOT/when.json")" "6/1"
 mv -f "$POL_ROOT/when.json" "$T/when2.json"; mv -f "$POL_ROOT/when.answers.json" "$T/" 2>/dev/null

@@ -72,7 +72,8 @@ GitHub MCP meets the same switch.
   for a rule or an Appetite row. It is tried on a copy first, and the lines you must show come
   from that result. Ask with AskUserQuestion, holding every line; their pick applies all of it
   through `policy-approve-ask.sh`. It refuses when a line is missing, when the settings changed
-  since, or after 30 minutes, and a step that fails puts everything back. One plain setting:
+  since, or after 30 minutes. When a step fails, the plan's own changes are put back and anything the
+  owner changed meanwhile stays. One plain setting:
   `pol.sh request KEY VALUE`. Give settings that stop together the same end.
 
 Every session gets a one-line summary at start (`pol.sh inject`, in the

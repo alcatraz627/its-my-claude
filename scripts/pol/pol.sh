@@ -102,9 +102,12 @@ def resolve($r; $store; $proj; $now):
     else {value: $r.default, source: "default"} end;
 def own_entry($r; $store; $proj):
   if $proj != "" and project_ok($r) then $store.projects[$proj][$r.key] else $store.global[$r.key] end;
-# The name of one state of a setting in one scope: its own entry and the value that comes out. Any change is another name.
-def rev($r; $store; $proj; $now):
-  [own_entry($r; $store; $proj), resolve($r; $store; $proj; $now).value] | tojson | @base64 | gsub("="; "");
+# The name of one state of a setting in one scope: its own entry, the value that comes out, and the plain values kept
+# with its rules, here and for everywhere. Any change is another name.
+def rev($r; $store; $proj; $now; $rules):
+  [own_entry($r; $store; $proj), resolve($r; $store; $proj; $now).value,
+   ($rules[] | .rows[]? | select(.target == $r.key and .base != null and ((.scope // "global") | . == "global" or . == $proj)) | [.scope, .base])]
+  | tojson | @base64 | gsub("="; "");
 def stop($code; $text): error("stop \($code) \($text)");
 '
 
@@ -426,7 +429,7 @@ cmd_set_for() {
     | ([$rules[] | .rows[]? | select(.target == $r.key and (.scope // "global") == $scope)] | first) as $row
     # A value kept with the rules of a setting stands before the stored one, so it is what the owner sees.
     | ($row.base // entry_value($own; $now)) as $had
-    | if $seen != "" and $seen != rev($r; $s; $p; $now) then stop(5; "\($r.key) changed since it was read: it is \($current) now")
+    | if $seen != "" and $seen != rev($r; $s; $p; $now; $rules) then stop(5; "\($r.key) changed since it was read: it is \($current) now")
       elif ($own | type) == "object" and $own.until != null and $own.until > $now
         then stop(6; "\($r.key) has a timer already: \($own.value) until \($own.until), then \($own.then)")
       elif ($row.rules // [] | length) > 0 then stop(6; "\($r.key) follows rules, which stand before a value set here")
@@ -449,9 +452,13 @@ cmd_unsnooze() {
   local key="${1:-}"; [ -n "$key" ] || die "usage: pol.sh unsnooze <key> [--global | --project <dir>]"
   refuse_agent_writes
   reg_entry "$key" >/dev/null || exit $?
-  # An expired snooze has already flipped: keep the flipped value, drop the timer.
-  mutate "$(scope_path "$SCOPE")"'[$k] |= (if type == "object" and .until != null
-      then (if .until <= $now then .value = .then else . end) | del(.until, .then, .back) else . end)' \
+  # An expired snooze has already flipped: keep the flipped value, drop the timer. One that went back to having no
+  # value of its own here leaves nothing, so the scope below it still decides.
+  local at; at=$(scope_path "$SCOPE")
+  mutate "$at"'[$k] as $e
+    | if ($e | type) == "object" and $e.until != null and $e.until <= $now and $e.back == "unset" then del('"$at"'[$k])
+      else '"$at"'[$k] |= (if type == "object" and .until != null
+        then (if .until <= $now then .value = .then else . end) | del(.until, .then, .back) else . end) end' \
     --arg scope "$SCOPE" --arg k "$key" --argjson now "$NOW"
   printf '%s snooze removed (%s)\n' "$key" "$SCOPE"
 }
@@ -476,8 +483,10 @@ cmd_clear() {
 cmd_plain_json() {
   local cwd=""; [ "${1:-}" = "--cwd" ] && cwd="${2:-}"
   registry_ok || die "registry missing or unreadable: $REG" 3
-  local proj; proj=$(project_root "$cwd")
-  store_json | jq --slurpfile reg "$REG" --arg p "$proj" --argjson now "$NOW" "$JQ_LIB"'
+  local proj rules=/dev/null; proj=$(project_root "$cwd")
+  # An unreadable rule file must not blank the panel.
+  jq -e 'type == "object"' "$ROOT/when.json" >/dev/null 2>&1 && rules="$ROOT/when.json"
+  store_json | jq --slurpfile reg "$REG" --slurpfile rules "$rules" --arg p "$proj" --argjson now "$NOW" "$JQ_LIB"'
     . as $s
     | {
       now: $now,
@@ -498,7 +507,7 @@ cmd_plain_json() {
                       | select(valid($r; .value) and .value != $res.value)],
             goes_back: ((if ($pe | type) == "object" and $pe.until != null then $pe else $ge end)
               | if type == "object" and .until != null and .until > $now then {at: .until, to: .then} else null end),
-            rev: rev($r; $s; $p; $now),
+            rev: rev($r; $s; $p; $now; $rules),
             project_scoped: project_ok($r)
           } ]
     }'

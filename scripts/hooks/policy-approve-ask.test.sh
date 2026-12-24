@@ -81,6 +81,38 @@ check "and keep what the owner set" "$(value)" "ask"
 printf '[["set","git.push_main","allow"],["when","remove","nothing-here"]]' > "$T/plan.json"
 check "a plan with a bad step is never asked about" "$(python3 "$PLAN" request "$T/plan.json" 2>&1)" "Unknown row"
 
+# a rule put to sleep is part of what the owner agrees to
+python3 "$WHEN" change opus --rule tight '{"when":{"meter":{"id":"claude.week","gt":70}}}' >/dev/null
+printf '[["when","snooze","opus","--rule","tight","{\\"for_s\\":3600}"],["set","git.push_main","allow"]]' > "$T/plan.json"
+check "a rule put to sleep is said, with its end" "$(python3 "$PLAN" show "$T/plan.json")" "ask when Claude week above 70%, asleep until $(date -v+1H '+%-d %b %Y')"
+
+# a plan that fails half way undoes its own steps and nothing the owner did meanwhile
+cat > "$T/half.py" <<'PY'
+import json, os, sys
+sys.path.insert(0, os.path.dirname(sys.argv[1]))
+import policy_plan as p
+store, run, steps = p.root(), p.subprocess.run, []
+plan = [["set", "git.push_main", "allow"], ["when", "off", "opus", "--rule", "tight"], ["when", "change", "opus", "--rule", "tight", '{"value":"less"}']]
+def between(argv, **kw):
+    steps.append(argv)
+    if len(steps) == 3:   # the owner, in Switchboard, just before the last step
+        run([sys.executable, str(p.HERE / "when.py"), "remove", "opus", "--rule", "tight"], env=p.clean_env(store), check=True, capture_output=True)
+        run(["bash", str(p.HERE / "pol.sh"), "set", "slack.post", "block", "--global"], env=p.clean_env(store), check=True, capture_output=True)
+    return run(argv, **kw)
+p.subprocess.run = between
+asked = os.path.join(os.environ["T"], "asked.json")
+json.dump({"plan": plan, "lines": ["x"], "fingerprint": p.fingerprint(store)}, open(asked, "w"))
+try:
+    p.apply(asked)
+except p.Refused as why:
+    print(why)
+PY
+said=$(T="$T" python3 "$T/half.py" "$PLAN")
+check "a plan that fails half way says so, and what it left" "$said" "Its other changes were put back; left as the owner set it meanwhile: Opus"
+check "its own step is undone" "$(value)" "ask"
+check "a rule the owner removed meanwhile stays removed" "$(jq -c '.rows[0].rules' "$POL_ROOT/when.json")" "[]"
+check "and a setting they changed stays changed" "$(jq -r '.global["slack.post"].value' "$POL_ROOT/policy.json")" "block"
+
 trash "$T" >/dev/null 2>&1
 echo "pass=$pass fail=$fail"
 [ "$fail" -eq 0 ]

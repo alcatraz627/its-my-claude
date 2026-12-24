@@ -16,6 +16,7 @@ Rows and rules are named by id: `when.py --json list`.
 
 Nothing is applied when the settings changed after the question was written, and a step that fails puts everything back.
 """
+import contextlib
 import datetime as dt
 import hashlib
 import json
@@ -30,6 +31,9 @@ import tempfile
 import time
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import when  # noqa: E402
+
 AGENT = ("CLAUDECODE", "AI_AGENT", "CODEX_SANDBOX", "CODEX_THREAD_ID", "GCC_DISPATCH")
 VERBS = {"add", "change", "remove", "reorder", "on", "off", "snooze", "wake"}
 FILES = ("policy.json", "when.json", "when.answers.json")
@@ -87,7 +91,15 @@ def rule_words(rule):
     end = rule.get("end")
     if end:
         says += " until " + clock(end["until"]) if isinstance(end.get("until"), (int, float)) else " ending " + json.dumps(end, sort_keys=True)
-    return says + ("" if rule.get("enabled", True) else " (off)")
+    return says + ("" if rule.get("enabled", True) else " (off)") + asleep(rule)
+
+
+def asleep(item):
+    """A rule or a whole row that was put to sleep, and when it wakes."""
+    nap = item.get("snooze")
+    if not nap:
+        return ""
+    return ", asleep until " + clock(nap["until"]) if isinstance(nap.get("until"), (int, float)) else ", asleep: " + json.dumps(nap, sort_keys=True)
 
 
 def row_words(row):
@@ -96,9 +108,7 @@ def row_words(row):
     text = "; ".join(rules + ([("otherwise " if rules else "") + str(base)] if base is not None else []))
     if row.get("words"):
         text += ', saying "%s"' % row["words"]
-    if row.get("snooze"):
-        text += ", asleep"
-    return text or "no rules"
+    return (text or "no rules") + ("; all of it" + asleep(row)[1:] if row.get("snooze") else "")
 
 
 def state(store):
@@ -151,12 +161,94 @@ def commands(plan):
     return out
 
 
-def run(plan, store):
+def pieces(store):
+    """Every stored value and row by its name, so one can be put back without touching the others."""
+    out = {("set", key): e for key, e in load(store / "policy.json", {}).get("global", {}).items()}
+    out.update({("row", r["id"]): r for r in load(store / "when.json", {"rows": []})["rows"]})
+    return out
+
+
+def touches(step, name, *found):
+    """Whether this step is about that value or row, so an edit someone made during it is not taken for the plan's."""
+    kind, id_ = name
+    if step[0] == "set":
+        return id_ == step[1] if kind == "set" else any(r and r["target"] == step[1] for r in found)
+    said = list(step[2:])
+    for word in step[2:]:
+        try:
+            said.append(json.loads(word)["id"])
+        except (ValueError, TypeError, KeyError):
+            pass
+    return kind == "row" and id_ in said
+
+
+def run(plan, store, done=None):
+    """Runs each step. `done` collects what each one changed: (name, before, after)."""
     env = clean_env(store)
     for step, argv in zip(plan, commands(plan)):
-        done = subprocess.run(argv, env=env, capture_output=True, text=True, timeout=60)
-        if done.returncode:
-            raise Refused("%s: %s" % (" ".join(step[:3]), (done.stderr or done.stdout).strip()[:300]))
+        before = pieces(store)
+        refused = None
+        try:
+            ran = subprocess.run(argv, env=env, capture_output=True, text=True, timeout=60)
+            if ran.returncode:
+                refused = (ran.stderr or ran.stdout).strip()[:300] or "failed"
+        except subprocess.TimeoutExpired:
+            refused = "took over a minute"
+        if done is not None:
+            after = pieces(store)
+            changed = [(n, before.get(n), after.get(n)) for n in {**before, **after} if before.get(n) != after.get(n)]
+            # A step that was refused changed nothing, or only the value it was told to set.
+            done += [c for c in changed if touches(step, *c)
+                     and (not refused or step[0] == "set" and c[0][0] == "set" and str(c[2] and c[2].get("value")) == step[2])]
+        if refused:
+            raise Refused("%s: %s" % (" ".join(step[:3]), refused))
+
+
+@contextlib.contextmanager
+def policy_lock(store):
+    """The lock pol.sh takes for one write."""
+    lock = store / ".lock"
+    for _ in range(200):
+        try:
+            lock.mkdir()
+            break
+        except FileExistsError:
+            time.sleep(0.05)
+    else:
+        raise Refused("the settings file is locked (%s)" % lock)
+    try:
+        yield
+    finally:
+        lock.rmdir()
+
+
+def put_back(store, done):
+    """Undoes the plan's own changes, newest first. Returns the names someone else changed since, which stay as they are."""
+    left = []
+    with policy_lock(store), when.locked(store):
+        policy = load(store / "policy.json", {"global": {}, "projects": {}})
+        rules = load(store / "when.json", {"rows": []})
+        rows, places = {r["id"]: r for r in rules["rows"]}, [r["id"] for r in rules["rows"]]
+        homes = {"set": policy.setdefault("global", {}), "row": rows}
+        for (kind, id_), before, after in reversed(done):
+            home = homes[kind]
+            if home.get(id_) != after:
+                left.append((kind, id_, home.get(id_) or before or after))
+            elif before is None:
+                home.pop(id_, None)
+            else:
+                home[id_] = before
+                if kind == "row" and id_ not in places:
+                    places.append(id_)
+        if any(kind == "set" for (kind, _), _, _ in done):
+            when.atomic(store / "policy.json", policy)
+        if any(kind == "row" for (kind, _), _, _ in done):
+            rules["rows"] = [rows[i] for i in places if i in rows]
+            rules["revision"] = rules.get("revision", 0) + 1
+            at = when.clock()
+            when.commit(store, rules, None, when.load_facts(rules["rows"], when.facts_root()), at, True)
+    labels = {e["key"]: e["label"] for e in load(store / "registry.json", [])}
+    return list(dict.fromkeys(labels.get(i, i) if kind == "set" else v.get("about") or labels.get(v["target"], v["target"]) for kind, i, v in left))
 
 
 def fingerprint(store):
@@ -204,17 +296,13 @@ def apply(path):
     asked = json.loads(Path(path).read_text())
     if fingerprint(store) != asked["fingerprint"]:
         raise Refused("the settings changed after the question was asked; write it again")
-    with tempfile.TemporaryDirectory(prefix="policy-back-") as d:
-        kept = [n for n in FILES if (store / n).exists()]
-        for name in kept:
-            shutil.copy2(store / name, Path(d) / name)
-        try:
-            run(asked["plan"], store)
-        except (Refused, subprocess.TimeoutExpired) as why:
-            for name in kept:
-                shutil.copy2(Path(d) / name, store / (".back-" + name))
-                os.replace(store / (".back-" + name), store / name)
-            raise Refused("%s. Everything was put back" % why)
+    done = []
+    try:
+        run(asked["plan"], store, done)
+    except Refused as why:
+        left = put_back(store, done)
+        raise Refused("%s. %s" % (why, "Its other changes were put back; left as the owner set it meanwhile: " + ", ".join(left)
+                                  if left else "Everything was put back"))
     print("; ".join(asked["lines"]))
 
 
