@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 
 HOOK = pathlib.Path(__file__).resolve().parent.parent / "permission-notify.sh"
@@ -40,9 +41,10 @@ class HeldNotice(unittest.TestCase):
         (subs / "agent-a1.meta.json").write_text('{"name": "page-builder"}')
         self.says("assistant", {"type": "tool_use", "id": "t1", "name": "Bash", "input": ASK})
 
-    def says(self, who, block):
+    def says(self, who, block, ago=0):
+        at = time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime(time.time() - ago))
         with open(self.transcript, "a") as f:
-            f.write(json.dumps({"type": who, "message": {"role": who, "content": [block]}}) + "\n")
+            f.write(json.dumps({"type": who, "timestamp": at, "message": {"role": who, "content": [block]}}) + "\n")
 
     def ask(self, here, tool="Bash", stands=1.0, agent="a1"):
         s4s = self.dir / "s4s"
@@ -68,6 +70,7 @@ class HeldNotice(unittest.TestCase):
 
     def test_a_question_that_stands_is_sent_even_with_the_owner_here(self):
         self.says("user", {"type": "tool_result", "tool_use_id": "another call"})
+        self.says("user", {"type": "tool_result", "tool_use_id": "t1"}, ago=60)   # the same command, run and done before
         self.assertEqual(len(self.ask(here=True)), 1)
 
     def test_a_question_with_its_own_road_is_left_out(self):

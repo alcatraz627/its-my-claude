@@ -31,29 +31,44 @@ def transcript_of(req):
     return os.path.join(main[:-len(".jsonl")], "subagents", "agent-%s.jsonl" % req["agent_id"])
 
 
-def answered(path, tool, given):
-    """True when the newest call like this one has its result. A call that cannot be found counts as unanswered."""
-    call = None
-    results = set()
-    try:
-        with open(path, errors="replace") as f:
-            for line in f:
-                if '"tool_use' not in line and '"tool_result"' not in line:
+class Answer:
+    """Reads the agent's transcript as it grows. The same call may have run before, so only a result from now on counts."""
+
+    def __init__(self, path, tool, given):
+        self.path, self.tool, self.given = path, tool, given
+        self.asked = time.strftime("%Y-%m-%dT%H:%M:%S.", time.gmtime())
+        self.calls, self.rest = set(), b""
+        try:
+            self.at = max(0, os.path.getsize(path) - 4_000_000)
+        except OSError:
+            self.at = 0
+
+    def given_yet(self):
+        try:
+            with open(self.path, "rb") as f:
+                f.seek(self.at)
+                new = f.read()
+        except OSError:
+            return False
+        self.at += len(new)
+        lines = (self.rest + new).split(b"\n")
+        self.rest = lines.pop()
+        for line in lines:
+            if b'"tool_use' not in line and b'"tool_result"' not in line:
+                continue
+            try:
+                step = json.loads(line)
+                content = (step.get("message") or {}).get("content")
+            except (ValueError, AttributeError):
+                continue
+            for block in content if isinstance(content, list) else []:
+                if not isinstance(block, dict):
                     continue
-                try:
-                    content = json.loads(line).get("message", {}).get("content")
-                except (ValueError, AttributeError):
-                    continue
-                for block in content if isinstance(content, list) else []:
-                    if not isinstance(block, dict):
-                        continue
-                    if block.get("type") == "tool_use" and block.get("name") == tool and block.get("input") == given:
-                        call = block.get("id")
-                    elif block.get("type") == "tool_result":
-                        results.add(block.get("tool_use_id"))
-    except OSError:
+                if block.get("type") == "tool_use" and block.get("name") == self.tool and block.get("input") == self.given:
+                    self.calls.add(block.get("id"))
+                elif block.get("type") == "tool_result" and block.get("tool_use_id") in self.calls and str(step.get("timestamp")) >= self.asked:
+                    return True
         return False
-    return call in results
 
 
 def owner_here():
@@ -91,12 +106,12 @@ def main():
         return 0
     if req.get("tool_name") in OWN_ROAD:
         return 0
-    path, end = transcript_of(req), time.time() + STANDS_FOR
+    answer, end = Answer(transcript_of(req), req.get("tool_name"), req.get("tool_input")), time.time() + STANDS_FOR
     while time.time() < end and owner_here():
         time.sleep(EVERY)
-        if answered(path, req.get("tool_name"), req.get("tool_input")):
+        if answer.given_yet():
             return 0
-    if answered(path, req.get("tool_name"), req.get("tool_input")):
+    if answer.given_yet():
         return 0
     post = urllib.request.Request(URL, json.dumps(notice(req)).encode(), {"Content-Type": "application/json"})
     try:

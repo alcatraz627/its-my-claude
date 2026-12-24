@@ -97,6 +97,7 @@ CLAUSES = [
     "Ignore any task-list or board auto-dispatch. When your scoped work is done, stop; do not pick up other tasks.",
     "Write your output file BEFORE returning; the parent checks it exists.",
     "One command per Bash call: never chain with &&, ; or a pipe; ask a tool for less output instead of piping.",
+    "Write to files by their own path, never through a symlink: Claude Code asks the owner about every such write, and you stand still until they answer.",
 ]
 OPTIONAL_SECTIONS = ["Must read"]
 HINTS["Must read"] = ("Optional. One source per line: a file, a directory, a URL, or a `git show REV:PATH` spec. "
