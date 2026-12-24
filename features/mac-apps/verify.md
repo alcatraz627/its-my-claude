@@ -303,5 +303,8 @@ Code: the kit's `KitRehearsal`. An app adds about 20 lines: its window, its own 
 steps change, and use made-up data where a press could act on something real.
 The window reports itself as key and never is, settings go to a scratch store, and the
 readings are live. It found eight faults in a release that had passed every picture check.
+**Look once with the owner's own settings before a release:** a scratch store opens nothing, so
+sys-monitor 1.11.0 passed every rehearsal and then showed its new page in a quarter of the
+panel, because the owner keeps two sections open above it.
 Repeat a run while the Mac is busy: two of the eight showed only then. It cannot test the menu
 bar icon, a hover, the global shortcut or an outside click.
