@@ -62,8 +62,8 @@ def now():
     return float(os.environ.get("POL_NOW") or time.time())
 
 
-def clean(text, limit, what):
-    text = re.sub(r"\s+", " ", str(text or "").replace("\\", "/")).strip()
+def clean(text, limit, what, backslash="/"):
+    text = re.sub(r"\s+", " ", str(text or "").replace("\\", backslash)).strip()
     if len(text) > limit:
         raise Refused("%s is too long: %d of %d characters" % (what, len(text), limit))
     return text

@@ -71,7 +71,7 @@ def add(argv):
     words, opts = leans.parse([a for a in argv if a != "--now"], ("for", "until"))
     if len(words) != 1:
         raise Refused("usage: notices.py add WORDS [--now] [--for 2d | --until EPOCH]")
-    text = leans.clean(words[0], MAX_WORDS, "The message")
+    text = leans.clean(words[0], MAX_WORDS, "The message", backslash="\\")
     if not text:
         raise Refused("write the message first")
     until = (leans.when_from(opts) or {}).get("until") or (int(now()) + ONE_OFF_S if one_off else None)
@@ -132,11 +132,23 @@ def ends(epoch):
     return time.strftime("%a %-d %b, %H:%M", time.localtime(epoch))
 
 
-def tell(sid, cwd, starting=False):
-    """What this session has not heard yet, marked as heard."""
+@contextlib.contextmanager
+def hearing():
+    """One session hears at a time, so tool calls that end together do not each tell it the same thing."""
+    os.makedirs(STATE, exist_ok=True)
+    fd = os.open(STATE, os.O_RDONLY)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(fd)
+
+
+def tell(sid, cwd, source=None):
+    """What this session has not heard yet, marked as heard. `source` is how it is starting, when it is."""
     me = seen(seen_path(sid))
-    fresh = not os.path.exists(seen_path(sid))
-    if starting and fresh:
+    # A resumed session was closed until now; a compacted one kept running.
+    if source and (source == "resume" or not os.path.exists(seen_path(sid))):
         me["started"] = now()
     said = []
     for r in read():
@@ -148,12 +160,11 @@ def tell(sid, cwd, starting=False):
         if mark not in me["heard"]:
             said.append(line)
             me["heard"].append(mark)
-    os.makedirs(STATE, exist_ok=True)
     tmp = seen_path(sid) + ".tmp"
     with open(tmp, "w") as f:      # rewritten even when nothing was said: hook-tool compares its age with the store's
         json.dump(me, f)
     os.replace(tmp, seen_path(sid))
-    if starting:
+    if source:
         for name in os.listdir(STATE):
             p = os.path.join(STATE, name)
             with contextlib.suppress(OSError):
@@ -172,7 +183,8 @@ def hook(cmd):
     sid = payload.get("session_id") or os.environ.get("CLAUDE_HINT_SID") or ""
     if not sid or payload.get("agent_id"):   # a sub-agent shares its parent's id and would use up its hearing
         return
-    text = tell(sid, payload.get("cwd") or os.getcwd(), cmd == "hook-start")
+    with hearing():
+        text = tell(sid, payload.get("cwd") or os.getcwd(), (payload.get("source") or "startup") if cmd == "hook-start" else None)
     if not text:
         return
     if cmd == "hook-start":

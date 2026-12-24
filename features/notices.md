@@ -19,7 +19,7 @@ The owner writes one message and every session hears it once, in the owner's wor
 | Kind | Who hears it | Ends |
 |---|---|---|
 | Saved | every session running now, and every one started later | at the time the owner sets, or when they remove it |
-| One-off (`--now`) | the sessions running when it was sent | after 2 days, or the time set |
+| One-off (`--now`) | the sessions running when it was sent, not one opened again later | after 2 days, or the time set |
 
 ## If you hear an `[owner message]` line
 
