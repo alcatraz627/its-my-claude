@@ -86,7 +86,7 @@
   {"key": "keepwarm.compact_margin_pct", "group": "Limits", "label": "Keep-warm: checkpoint when within", "type": "number", "min": 0, "max": 40, "step": 1, "unit": "%", "default": 10, "scopes": ["global"],
    "help": "A session within this many points of its auto-compact size gets one ping, then a checkpoint, because it is the most expensive to keep warm."},
   {"key": "compact_gate.day_max_compactions", "group": "Limits", "label": "Compaction: most by day", "type": "number", "min": 0, "max": 12, "step": 1, "unit": "", "default": 3, "scopes": ["global"],
-   "help": "How many automatic compactions a session told to keep going may run in the daytime before it stops and offers a checkpoint. Night is set by the two hours below. 0 means no limit."},
+   "help": "How many automatic compactions a session told to keep going may run in the daytime before it stops and offers a checkpoint. Each agent has its own count, and one that is 90% full always compacts. Night is set by the two hours below. 0 means no limit."},
   {"key": "compact_gate.day_max_turns", "group": "Limits", "label": "Compaction: your messages by day", "type": "number", "min": 0, "max": 100, "step": 5, "unit": "", "default": 20, "scopes": ["global"],
    "help": "After this many of your messages in the daytime, a session told to keep going stops compacting on its own. 0 means no limit."},
   {"key": "compact_gate.night_from_hour", "group": "Limits", "label": "Compaction: night from", "type": "number", "min": 0, "max": 23, "step": 1, "unit": "h", "default": 23, "scopes": ["global"],
