@@ -67,9 +67,12 @@ expect("the choice holds from Monday to Sunday", len({tuple(s.this_week(rows, mo
 suites(row("empty", "echo 0 passed", count=r"(\d+) passed"))
 code, out = go("run", "empty")
 expect("a run that checked nothing is red", code == 1 and "checked nothing" in out)
-suites(row("flaky", "test -f seen || { touch seen; exit 1; }"), row("fine", "true"))
+suites(row("flaky", "test -f seen && echo fine now || { touch seen; echo the port was taken; exit 1; }"), row("fine", "true"))
 code, out = go("all")
 expect("red beside the others and green alone is called busy", code == 0 and "BUSY flaky" in out)
+busy = next(line for line in out.splitlines() if line.startswith("BUSY"))
+with open(busy.split("log ")[-1]) as f:
+    expect("its log still says why it was red", "the port was taken" in f.read())
 suites(row("bad", "exit 3"), row("fine", "true"))
 code, out = go("all")
 expect("red twice is red, with its log", code == 1 and "red: bad" in out and "log /" in out)
@@ -86,6 +89,13 @@ expect("a break its check sees, and one it misses", code == 1 and "seen   the pr
 expect("a line that moved, or a check already red, proves nothing and says so", "STALE  gone" in out and "RED    sick" in out)
 with open(os.path.join(T, "src/price.sh")) as f:
     expect("the real file is never touched, and the copy is gone", f.read() == "price=2\n" and "suites-breaks" not in s.git(T, "worktree", "list"))
+
+write("built.sh", "price=2\n")
+suites(row("build", "cp src/price.sh built.sh; grep -q 'price=2' built.sh"), row("reader", "grep -q 'price=2' built.sh"),
+       breaks=[{"name": n, "file": "src/price.sh", "find": "price=2", "replace": "price=3", "suite": n} for n in ("build", "reader")])
+commit()
+out = go("breaks")[1]
+expect("what one check built from a broken line is not left for the next", "seen   build" in out and "MISSED reader" in out)
 
 write("app/tests/suites.json", json.dumps({"suites": [row("price", "grep -q 'price=2' ../src/price.sh")],
                                            "breaks": [{"name": "from a folder", "file": "src/price.sh", "find": "price=2", "replace": "price=3", "suite": "price"}]}))

@@ -89,7 +89,7 @@ Anything that may pass two minutes goes to the background and work goes on. A re
 
 | Says | Means | Do |
 |---|---|---|
-| `BUSY` | red beside the others, green alone | nothing now; three times in a week, make the check wait for a settled state |
+| `BUSY` | red beside the others, green alone; the log is the red run's | nothing now; three times in a week, make the check wait for a settled state |
 | `RED` | red twice | fix it. More than eight at once is one shared cause, not eight |
 | `it checked nothing` | exit 0 and no count | the check is broken |
 | `MISSED` | the promise was broken and its check stayed green | the check is the bug |
@@ -127,5 +127,6 @@ Small tools stop at core and logic.
 - A break that makes a loop endless hangs until the time limit, and looks like a slow suite. Break the condition's result, not its exit.
 - A copy of the repo in the temp folder fails tests of anything that treats temp paths as scratch. Run those in the real repo before believing the red.
 - `git add tests/suites.json` adds nothing and says nothing when the folder on disk is `Tests/`. Check with `git status`.
+- `count` above zero does not mean all of them ran. vitest 1.6 takes one `--exclude` and splits it at commas; a row with it wrong ran 171 of 1,463 tests and stayed green. After writing a row, compare its count with the whole suite's.
 - A fixture with fixed dates goes red once a "last 14 days" rule passes it. Write dates as days ago.
 - Tests write to a temporary home. One suite loaded a large model because it read the owner's own setting.

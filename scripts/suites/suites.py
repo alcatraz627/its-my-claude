@@ -94,8 +94,8 @@ def last_times(repo):
     return out
 
 
-def one(row, repo, logs):
-    log, limit = os.path.join(logs, row["name"].replace("/", "-") + ".log"), row.get("timeout", 1800)
+def one(row, repo, logs, tag=""):
+    log, limit = os.path.join(logs, row["name"].replace("/", "-") + tag + ".log"), row.get("timeout", 1800)
     began = time.monotonic()
     with open(log, "w") as f:
         try:
@@ -110,9 +110,10 @@ def one(row, repo, logs):
     return {"row": row, "why": why, "seconds": round(time.monotonic() - began, 1), "log": log}
 
 
-def tell(r, again=False):
-    mark = "RED " if r["why"] else "BUSY" if again else "ok  "
-    more = "  %s, log %s" % (r["why"], r["log"]) if r["why"] else "  red beside the others, green alone" if again else ""
+def tell(r, first=None):
+    """One line on a check. `first` is its earlier red run, when this is the run by itself."""
+    mark = "RED " if r["why"] else "BUSY" if first else "ok  "
+    more = "  %s, log %s" % (r["why"], r["log"]) if r["why"] else "  red beside the others, green alone, log %s" % first["log"] if first else ""
     print("%s %-24s %6.1fs%s" % (mark, r["row"]["name"], r["seconds"], more), flush=True)
 
 
@@ -130,8 +131,9 @@ def run(rows, repo):
     # Many reds at once is a real fault, and running them all again only costs time.
     if len(rows) > 1 and len(red) <= 8:
         for i in red:
-            results[i] = one(results[i]["row"], repo, logs)
-            tell(results[i], again=True)
+            first = results[i]
+            results[i] = one(first["row"], repo, logs, "-alone")
+            tell(results[i], first)
     os.makedirs(os.path.dirname(TIMES), exist_ok=True)
     with open(TIMES, "a") as f:
         for r in results:
@@ -141,7 +143,11 @@ def run(rows, repo):
     return 1 if bad else 0
 
 
-def break_one(b, row, copy, home, logs):
+def dirty(copy):
+    return set(git(copy, "diff", "--name-only", "-z").split("\0")) - {""}
+
+
+def break_one(b, row, copy, home, logs, setup):
     """seen, MISSED or STALE: what happens to the check when this promise's line is changed in the copy."""
     path = os.path.join(copy, b["file"])
     with open(path) as f:
@@ -153,6 +159,10 @@ def break_one(b, row, copy, home, logs):
     red = one(row, home, logs)["why"]
     with open(path, "w") as f:
         f.write(whole)
+    # A check may have built committed files from the broken line. The next check must not read those.
+    built = dirty(copy) - setup
+    if built:
+        git(copy, "checkout", "--", *built)
     return "seen" if red else "MISSED"
 
 
@@ -169,13 +179,14 @@ def breaks(t, repo, names):
     try:
         if t.get("copy_setup"):
             subprocess.run(["bash", "-c", t["copy_setup"]], cwd=copy, stdout=subprocess.DEVNULL)
+        setup = dirty(copy)
         for suite in dict.fromkeys(b["suite"] for b in todo):
             before = one(rows[suite], home, logs)
             if before["why"]:
                 print("RED    %s fails in a clean copy (%s), so its breaks prove nothing. Log %s" % (suite, before["why"], before["log"]))
                 continue
             for b in [b for b in todo if b["suite"] == suite]:
-                what = break_one(b, rows[suite], copy, home, logs)
+                what = break_one(b, rows[suite], copy, home, logs, setup)
                 seen += what == "seen"
                 print("%-6s %s%s" % (what, b["name"], ": its line is no longer once in " + b["file"] if what == "STALE" else ""), flush=True)
     finally:
