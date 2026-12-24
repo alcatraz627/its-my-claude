@@ -25,7 +25,7 @@ if [[ "$evs" == "manual refused on allowed refused off refused allowed " ]]; the
 
 # Daytime caps: a stand-in policy gives night 23 to 11, 2 compactions, 3 owner turns.
 rm -f "$SB/mute"
-printf '#!/bin/bash\ncase "$2" in ops.weekpace_from_hour) echo 23;; ops.weekpace_to_hour) echo 11;; compact_gate.day_max_compactions) echo 2;; compact_gate.day_max_turns) echo 3;; *) exit 3;; esac\n' > "$SB/pol.sh"
+printf '#!/bin/bash\ncase "$2" in compact_gate.night_from_hour) echo 23;; compact_gate.night_to_hour) echo 11;; compact_gate.day_max_compactions) echo 2;; compact_gate.day_max_turns) echo 3;; *) exit 3;; esac\n' > "$SB/pol.sh"
 export POL_SH="$SB/pol.sh"
 CLAUDE_CODE_SESSION_ID=s3 bash "$G" on >/dev/null
 export COMPACT_GATE_HOUR=14

@@ -34,6 +34,8 @@ NOT_YET = {
     ("ops.weekpace_daily_pct", "pacer"): "replaced by the schedule",
     ("ops.weekpace_day_aim_pct", "pacer"): "replaced by the schedule",
     ("ops.weekpace_blocks", "pacer"): "replaced by the schedule",
+    ("ops.weekpace_from_hour", "pacer"): "replaced by the schedule",
+    ("ops.weekpace_to_hour", "pacer"): "replaced by the schedule",
 }
 
 
@@ -231,6 +233,10 @@ PACE = {"ops.weekpace_schedule": schedule("always")}
 SLOW, HOT = {"week": 59}, {"week": 85}
 
 # key: rows of (who listens, probe, one value, another value, readings, other settings)
+def hour_from_now(n):
+    return (time.localtime().tm_hour + n) % 24
+
+
 ROWS = {
     "ops.usage_watch_7d": [("weekly warning", warning, "on", "off", HOT, {}), ("pacer", steps, "on", "off", SLOW, PACE),
                            ("keep-warm", warm_gate, "on", "off", {"week": 95}, {})],
@@ -252,8 +258,13 @@ ROWS = {
     "ops.weekpace_daily_pct": [("pacer", steps, 5, 30, SLOW, dict(PACE, **{"ops.weekpace": "always"}))],
     "ops.weekpace_day_aim_pct": [("pacer", steps, 30, 90, SLOW, dict(PACE, **{"ops.weekpace": "always"}))],
     "ops.weekpace_blocks": [("pacer", steps, "0-0:30", "0-0:90", SLOW, dict(PACE, **{"ops.weekpace": "always"}))],
-    "ops.weekpace_from_hour": [("compaction at night", lambda h: compaction(h, "21", 5), 20, 23, {}, {})],
-    "ops.weekpace_to_hour": [("compaction at night", lambda h: compaction(h, "10", 5), 11, 8, {}, {})],
+    "compact_gate.night_from_hour": [("compaction at night", lambda h: compaction(h, "21", 5), 20, 23, {}, {})],
+    "compact_gate.night_to_hour": [("compaction at night", lambda h: compaction(h, "10", 5), 11, 8, {}, {})],
+    # hours around the present one, with room for the clock to move on during the run
+    "ops.weekpace_from_hour": [("pacer", steps, hour_from_now(-1), hour_from_now(2), SLOW,
+                                dict(PACE, **{"ops.weekpace": "overnight", "ops.weekpace_to_hour": hour_from_now(3)}))],
+    "ops.weekpace_to_hour": [("pacer", steps, hour_from_now(3), hour_from_now(0), SLOW,
+                              dict(PACE, **{"ops.weekpace": "overnight", "ops.weekpace_from_hour": hour_from_now(-1)}))],
     "compact_gate.day_max_compactions": [("compaction", compaction, 1, 9, {}, {})],
     "compact_gate.day_max_turns": [("compaction", compaction, 2, 50, {}, {})],
     "ops.subagent_model": [("session start", session_start, "opus", "haiku", {}, {}), ("seat planner", seat_plan, "opus", "haiku", {}, {})],

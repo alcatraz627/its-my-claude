@@ -32,11 +32,11 @@ pol_num() {
 
 # Why a daytime compaction should be refused, or nothing. By day an opt-in lasts a
 # set number of compactions or owner turns, whichever comes first; nights are free.
-# The night is the owner's Overnight hours from the pace settings.
+# The night has two hours of its own, set on Switchboard's Keep-warm tab.
 is_night() {
   local hour from to
   hour=$((10#${COMPACT_GATE_HOUR:-$(date +%H)}))
-  from=$(pol_num ops.weekpace_from_hour 22); to=$(pol_num ops.weekpace_to_hour 8)
+  from=$(pol_num compact_gate.night_from_hour 23); to=$(pol_num compact_gate.night_to_hour 11)
   if (( from == to )); then return 0
   elif (( from > to )); then (( hour >= from || hour < to ))
   else (( hour >= from && hour < to ))
