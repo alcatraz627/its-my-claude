@@ -33,9 +33,12 @@ SENTINEL="$HOME/.claude/.push-approved-${sid_safe}"
 # Machine-generated "user" turns are not the owner typing.
 case "$prompt" in "<system-reminder>"*|"<command-name>"*|"<local-command"*|"Caveat:"*|"Base directory for this skill:"*|"Stop hook feedback:"*|"<task-notification>"*|"Another Claude session sent"*) exit 0;; esac
 
+HOLDS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/approval-hold.py"
 nonce=$(jq -r '.nonce // empty' "$NONCE_FILE" 2>/dev/null)
 target=$(jq -r '.target // empty' "$NONCE_FILE" 2>/dev/null)
 [ -n "$nonce" ] || { rm -f "$NONCE_FILE"; exit 0; }
+# Every push that waits: its nonce, 1 when approved, and what it is.
+waiting=$(python3 "$HOLDS" list "$NONCE_FILE" "$SENTINEL" 2>/dev/null)
 
 say() { jq -cn --arg m "$1" '{hookSpecificOutput:{hookEventName:"UserPromptSubmit",additionalContext:$m}}'; }
 lower=$(printf '%s' "$prompt" | tr 'A-Z' 'a-z')
@@ -44,21 +47,29 @@ case "$lower" in
   *"cancel push"*)
     rm -f "$NONCE_FILE" "$SENTINEL"
     bash "$HOME/.claude/scripts/hooks/warn-log.sh" --hook push-gate --action prompt-cancelled --heeded yes >/dev/null 2>&1 || true
-    say "[push-gate] the owner cancelled the pending push of $target; the nonce and any sentinel are gone. Do not push."
-    exit 0 ;;
-  *"approve push ${nonce}"*)
-    : > "$SENTINEL" 2>/dev/null || exit 0
-    bash "$HOME/.claude/scripts/hooks/warn-log.sh" --hook push-gate --action prompt-approved --heeded yes >/dev/null 2>&1 || true
-    say "[push-gate] the owner typed \"approve push $nonce\"; the single-use sentinel is written for $target. Re-run the same push now; it is consumed by that one push."
+    say "[push-gate] the owner cancelled every push that waited here, $target included; the nonces and any sentinel are gone. Do not push."
     exit 0 ;;
   *"approve push"*)
+    done_for=""
+    while IFS=$'\t' read -r code _ what; do
+      [ -n "$code" ] || continue
+      case "$lower" in *"approve push ${code}"*)
+        python3 "$HOLDS" approve "$NONCE_FILE" "$SENTINEL" "$code" 2>/dev/null && done_for="$done_for \"approve push $code\" ($what)" ;;
+      esac
+    done <<<"$waiting"
+    if [ -n "$done_for" ]; then
+      bash "$HOME/.claude/scripts/hooks/warn-log.sh" --hook push-gate --action prompt-approved --heeded yes >/dev/null 2>&1 || true
+      say "[push-gate] the owner typed$done_for; the single-use sentinel is written. Re-run the same push now; it is consumed by that one push and covers no other."
+      exit 0
+    fi
     bash "$HOME/.claude/scripts/hooks/warn-log.sh" --hook push-gate --action prompt-refused --heeded unknown --detail "wrong nonce" >/dev/null 2>&1 || true
     say "[push-gate] the owner typed an approval whose nonce is not the pending one ($nonce). No sentinel written. Show him the line again, bare:  approve push $nonce"
     exit 0 ;;
 esac
 
+approved=$(printf '%s\n' "$waiting" | awk -F'\t' '$2 == 1 {print $3; exit}')
 if [ -f "$SENTINEL" ]; then
-  say "[push-gate] a push of $target is approved (sentinel present) and not yet run. Run the same git push now, before other work."
+  say "[push-gate] a push is approved (sentinel present) and not yet run: ${approved:-$target}. Run the same git push now, before other work."
 fi
 # No mechanical nag while the push waits. Holding the owner to it is the agent's
 # job, in its own words when it talks to him (owner, 2026-10-14); a hook re-nag

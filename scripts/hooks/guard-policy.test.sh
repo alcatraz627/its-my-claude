@@ -429,6 +429,18 @@ for k in slack.post linear.write github.write deploy.vercel deploy.cloudflare; d
   run "$GP" "$p"; expect_block "$k: the approval covers one call only"
 done
 reset_pol; setpol slack.post ask; trash "$T/.claude/.policy-ask" 2>/dev/null
+one="$(mcp_payload mcp__claude_ai_Slack__slack_send_message '{"channel":"team","text":"lunch?"}')"
+two="$(mcp_payload mcp__claude_ai_Slack__slack_send_message '{"channel":"clients","text":"prices"}')"
+run "$GP" "$one"; n=$(ask_nonce slack.post); run "$GP" "$two"; m=$(ask_nonce slack.post)
+[ "$n" != "$m" ] && ok "two waiting calls have a line each" || bad "one line for two calls"
+run "$AP" "$(prompt_payload "approve slack.post $n")"; expect_text "the agent hears which call was approved" "lunch?"
+run "$GP" "$two"; expect_block "approving one message does not send another"
+run "$GP" "$one"; expect_silent "the approved message goes"
+run "$AP" "$(prompt_payload "approve slack.post $m")"; run "$GP" "$two"; expect_silent "and the other one with its own line"
+reset_pol; setpol github.write ask; trash "$T/.claude/.policy-ask" 2>/dev/null
+run "$GP" "$(bash_payload 'gh pr merge 5')"; n=$(ask_nonce github.write)
+run "$AP" "$(prompt_payload "approve github.write $n")"; run "$GP" "$(bash_payload 'gh pr merge 6')"; expect_block "approving one merge does not merge another"
+reset_pol; setpol slack.post ask; trash "$T/.claude/.policy-ask" 2>/dev/null
 run "$GP" "$(mcp_payload mcp__claude_ai_Slack__slack_send_message '{}')"
 run "$AP" "$(prompt_payload "deny slack.post")"; expect_text "deny is acknowledged" "the owner denied"
 [ ! -e "$T/.claude/.policy-ask/test--slack.post.nonce" ] && ok "deny clears the pending token" || bad "deny left the token"

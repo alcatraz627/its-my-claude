@@ -25,6 +25,7 @@ pending=("$ask_dir/${sid}--"*.nonce)
 # Machine-generated "user" turns are not the owner typing.
 case "$prompt" in "<system-reminder>"*|"<command-name>"*|"<local-command"*|"Caveat:"*|"Base directory for this skill:"*|"Stop hook feedback:"*|"<task-notification>"*|"Another Claude session sent"*) exit 0;; esac
 
+HOLDS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/approval-hold.py"
 lower=$(printf '%s' "$prompt" | tr 'A-Z' 'a-z')
 notes=()
 for f in "${pending[@]}"; do
@@ -33,12 +34,19 @@ for f in "${pending[@]}"; do
   nonce=$(jq -r '.nonce // empty' "$f" 2>/dev/null)
   what=$(jq -r '.what // empty' "$f" 2>/dev/null)
   [ -n "$key" ] && [ -n "$nonce" ] || { rm -f "$f"; continue; }
-  case "$lower" in
-    *"approve ${key} ${nonce}"*)
-      : > "$base.approved"
+  waiting=$(python3 "$HOLDS" list "$f" "$base.approved" 2>/dev/null)
+  hit=0
+  while IFS=$'\t' read -r code _ call; do
+    [ -n "$code" ] || continue
+    case "$lower" in *"approve ${key} ${code}"*)
+      python3 "$HOLDS" approve "$f" "$base.approved" "$code" 2>/dev/null || continue
+      hit=1
       bash "$HOME/.claude/scripts/hooks/warn-log.sh" --hook policy-ask --action prompt-approved --heeded yes --detail "$key" >/dev/null 2>&1 || true
-      notes+=("[policy-ask] the owner approved $what (approve $key $nonce). Run the same call again now; the approval covers that one call.")
-      continue ;;
+      notes+=("[policy-ask] the owner approved $what (approve $key $code): $call. Run the same call again now, unchanged; the approval covers that one call.") ;;
+    esac
+  done <<<"$waiting"
+  [ "$hit" = 1 ] && continue
+  case "$lower" in
     *"deny ${key}"*)
       rm -f "$f" "$base.approved"
       bash "$HOME/.claude/scripts/hooks/warn-log.sh" --hook policy-ask --action prompt-denied --heeded yes --detail "$key" >/dev/null 2>&1 || true
@@ -50,7 +58,8 @@ for f in "${pending[@]}"; do
   esac
   # Only the approved state is news to the agent; a pending ask is held by the
   # agent in its own words, never re-nagged by a hook (owner, 2026-10-14).
-  [ -f "$base.approved" ] && notes+=("[policy-ask] $what is approved and not yet run. Run it now, before other work.")
+  approved=$(printf '%s\n' "$waiting" | awk -F'\t' '$2 == 1 {print $3; exit}')
+  [ -f "$base.approved" ] && notes+=("[policy-ask] $what is approved and not yet run: $approved. Run it now, before other work.")
 done
 
 [ ${#notes[@]} -gt 0 ] || exit 0

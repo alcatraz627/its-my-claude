@@ -59,13 +59,13 @@ chosen=${chosen:-0}
 
 if [ "$n_opt" -gt 1 ]; then
   bash "$HOME/.claude/scripts/hooks/warn-log.sh" --hook push-gate --action ask-refused --heeded unknown --detail "nonce on $n_opt options" >/dev/null 2>&1 || true
-  jq -cn --arg m "[push-gate] $n_opt options carried \"$token\"; an approval question offers it on exactly one. No sentinel written. Ask again with one option carrying the nonce, or the owner runs: ! touch $SENTINEL" \
+  jq -cn --arg m "[push-gate] $n_opt options carried \"$token\"; an approval question offers it on exactly one. No sentinel written. Ask again with one option carrying the nonce, or the owner runs: ! echo $nonce >> $SENTINEL" \
     '{hookSpecificOutput:{hookEventName:"PostToolUse",additionalContext:$m}}'
   exit 0
 fi
 
 if [ "$chosen" -ge 1 ]; then
-  : > "$SENTINEL" 2>/dev/null || exit 0
+  python3 "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/approval-hold.py" approve "$NONCE_FILE" "$SENTINEL" "$nonce" 2>/dev/null || exit 0
   # The nonce file stays: it is the pending-push marker the prompt hook nags on,
   # and the gate clears both when the push goes through.
   bash "$HOME/.claude/scripts/hooks/warn-log.sh" --hook push-gate --action ask-approved --heeded yes >/dev/null 2>&1 || true

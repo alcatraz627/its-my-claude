@@ -32,7 +32,9 @@
 # NOT by the agent. The gate consumes (deletes) the sentinel on the allowed push,
 # so every gated push needs a fresh approval. That single-use property is also what
 # makes it survive compaction correctly: a stale approval can authorise at most one
-# push, never a blanket session. (A native osascript dialog was the first channel;
+# push, never a blanket session. It is also for THAT push: approval-hold.py ties each
+# nonce to the repo, remote, refs and flags it was printed for, so an approval for one
+# push never lets another through, and several can wait at once. (A native osascript dialog was the first channel;
 # it failed open and is disabled below.)
 #
 # DELIBERATE DEVIATION (mirrors guard-user-commit): NO self-liftable mute file. A
@@ -189,10 +191,33 @@ case "$why" in
      esac ;;
 esac
 
+# ── Which push this is ───────────────────────────────────────────────────────
+# Repo, remote, refs and the flags that change what happens. A bare push and the
+# same push spelled out are one push, so a retry in other words still matches.
+push_id() {
+  local br line args flags remote refs
+  br=$(git -C "$target" rev-parse --abbrev-ref HEAD 2>/dev/null)
+  printf '%s' "$tgt_common"
+  while IFS= read -r line; do
+    printf '%s' "$line" | grep -qE "$GIT_PUSH_RE" || continue
+    line=$(printf '%s' "$line" | sed -E 's/.*[[:space:]]push([[:space:]]|$)/\1/' | tr -s '[:space:]' '\n' | grep -v '^$')
+    flags=$(printf '%s\n' "$line" | grep '^-' | grep -vxE -e '-u|--set-upstream|-q|--quiet|-v|--verbose|--progress|--no-progress|--porcelain' | sort -u | tr '\n' ' ')
+    args=$(printf '%s\n' "$line" | grep -v '^-')
+    remote=$(printf '%s\n' "$args" | sed -n 1p)
+    refs=$(printf '%s\n' "$args" | sed 1d | sed -E 's#^refs/heads/##; s#^([^:+]+):\1$#\1#' | sort -u | tr '\n' ' ')
+    [ -n "$remote" ] || remote=$(git -C "$target" config "branch.$br.remote" 2>/dev/null || echo origin)
+    [ -n "$refs" ] || refs="$br "
+    printf '|%s|%s|%s' "$remote" "$refs" "$flags"
+  done <<EOF
+$(printf '%s' "$cmd" | tr ';' '\n' | sed -E 's/&&|\|\|/\n/g')
+EOF
+}
+PUSH_ID=$(push_id)
+HOLDS="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)/approval-hold.py"
+
 # ── Gated: consume a valid approval, or block with a nonce the owner can pick ──
 NONCE_FILE="$HOME/.claude/.push-nonce-${sid_safe}"
-if [ -f "$SENTINEL" ]; then
-  rm -f "$SENTINEL" "$NONCE_FILE"   # single-use: this approval authorises exactly one push
+if [ -f "$SENTINEL" ] && python3 "$HOLDS" use "$NONCE_FILE" "$SENTINEL" "$PUSH_ID" 2>/dev/null; then
   bash "$HOME/.claude/scripts/hooks/warn-log.sh" --hook push-gate --action allow-approved --heeded yes >/dev/null 2>&1 || true
   exit 0
 fi
@@ -200,20 +225,15 @@ fi
 # The typed-line channel. The block below prints a nonce; the owner types
 # "approve push <nonce>" as an ordinary message from any client, and
 # push-approve-prompt.sh (UserPromptSubmit) writes the sentinel, because only a
-# human types a prompt. The nonce file is the pending push: it is reused for as
-# long as it exists and never expires on the owner (he comes back late from
-# mobile; a rotated nonce would cost him a second round, owner 2026-09-08). It
-# is cleared by the allowed push above, or by his "cancel push".
-nonce=""
-if [ -f "$NONCE_FILE" ]; then
-  nonce=$(jq -r '.nonce // empty' "$NONCE_FILE" 2>/dev/null)
-fi
-if [ -z "$nonce" ]; then
-  nonce=$(od -An -N4 -tx1 /dev/urandom 2>/dev/null | tr -d ' \n')
-  [ -n "$nonce" ] || nonce=$(date +%s | tail -c 8)
-  jq -cn --arg n "$nonce" --arg t "$target" --arg w "$why" --argjson ts "$(date +%s)" \
-    '{nonce:$n, target:$t, why:$w, ts:$ts}' > "$NONCE_FILE" 2>/dev/null || true
-fi
+# human types a prompt. The nonce file is the pending push, or several, each with
+# its own nonce. A push keeps its nonce for as long as it waits and it never
+# expires on the owner (he comes back late from mobile; a rotated nonce would cost
+# him a second round, owner 2026-09-08). It is cleared by the allowed push above,
+# or by his "cancel push".
+push_line=$(printf '%s' "$push_seg" | tr -s '[:space:]' ' ' | cut -c1-300)
+nonce=$(python3 "$HOLDS" ask "$NONCE_FILE" "$PUSH_ID" \
+  "$(jq -cn --arg t "$target" --arg w "$why" --arg c "$push_line" '{target:$t, why:$w, call:$c}')" "$SENTINEL" 2>/dev/null)
+[ -n "$nonce" ] || nonce=$(od -An -N4 -tx1 /dev/urandom 2>/dev/null | tr -d ' \n')
 
 # ── DISABLED: the native-dialog approval channel is NOT SAFE here ────────────
 #
@@ -278,8 +298,9 @@ Instead:
      menu bar policy panel, so no line is needed next time. They can also type:
      cancel push
      Fallback in their own terminal shell only (dead from web and mobile):
-          ! touch ${SENTINEL}
+          ! echo ${nonce} >> ${SENTINEL}
   3. When a [push-gate] line says the sentinel is written, re-run the same push.
-     The approval is single-use: it is consumed by this one push.
+     The approval is single-use and for this push only: another repo, branch or
+     flag needs its own.
 
 If you believe this repo/branch should not be gated, ASK THE USER: that call is theirs."

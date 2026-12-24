@@ -432,25 +432,28 @@ case "$key:$val" in
     # One owner OK per call, through the same typed-line channel the push gate
     # uses: this blocks with a token, the owner types "approve <key> <token>",
     # policy-ask-prompt.sh writes a single-use approval, and the retried call
-    # consumes it here. Per session and per key, so approvals never cross.
+    # consumes it here. Per session, per key and per call: approval-hold.py ties
+    # each token to the very command or tool input it was printed for.
     sid_raw=$(printf '%s' "$input" | jq -r '.session_id // empty' 2>/dev/null)
     sid=$(printf '%s' "$sid_raw" | tr -c 'A-Za-z0-9._-' '_'); [ -n "$sid" ] || sid="nosession"
     ask_dir="$HOME/.claude/.policy-ask"
     mkdir -p "$ask_dir" 2>/dev/null
     base="$ask_dir/${sid}--${key}"
-    if [ -f "$base.approved" ]; then
-      rm -f "$base.approved" "$base.nonce"
+    holds="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/approval-hold.py"
+    if [ "$tool" = Bash ]; then
+      call=$(printf '%s' "$input" | jq -r '.tool_input.command // empty' 2>/dev/null | tr -s '[:space:]' ' ')
+    else
+      call="$tool $(printf '%s' "$input" | jq -cS '.tool_input // {}' 2>/dev/null)"
+    fi
+    call_id=$(printf '%s\n%s\n%s' "$key" "$cwd" "$call" | shasum -a 256 | cut -c1-32)
+    if [ -f "$base.approved" ] && python3 "$holds" use "$base.nonce" "$base.approved" "$call_id" 2>/dev/null; then
       bash "$HOME/.claude/scripts/hooks/warn-log.sh" --hook guard-policy --action ask-approved-used --heeded yes --detail "$key" >/dev/null 2>&1 || true
       exit 0
     fi
-    nonce=$(jq -r '.nonce // empty' "$base.nonce" 2>/dev/null)
-    if [ -z "$nonce" ]; then
-      nonce=$(od -An -N4 -tx1 /dev/urandom 2>/dev/null | tr -d ' \n')
-      [ -n "$nonce" ] || nonce=$(date +%s | tail -c 8)
-      jq -cn --arg n "$nonce" --arg k "$key" --arg w "$what" --argjson ts "$(date +%s)" \
-        '{nonce:$n, key:$k, what:$w, ts:$ts}' > "$base.nonce" 2>/dev/null || true
-    fi
-    printf '⛔ %s needs the owner'"'"'s OK first (policy %s = ask).%s Print this line to the owner, bare on its own line, then keep working on other things; do not call AskUserQuestion for it:\n     approve %s %s\nWhen a [policy-ask] line says it is approved, run the same call again; do not retry before that. Until then, hold the owner to it in your own words whenever you report to them. One approval covers one call. The owner can also type: deny %s\n' "$what" "$key" "$why" "$key" "$nonce" "$key" >&2
+    nonce=$(python3 "$holds" ask "$base.nonce" "$call_id" \
+      "$(jq -cn --arg k "$key" --arg w "$what" --arg c "$(printf '%s' "$call" | cut -c1-300)" '{key:$k, what:$w, call:$c}')" "$base.approved" 2>/dev/null)
+    [ -n "$nonce" ] || nonce=$(od -An -N4 -tx1 /dev/urandom 2>/dev/null | tr -d ' \n')
+    printf '⛔ %s needs the owner'"'"'s OK first (policy %s = ask).%s Print this line to the owner, bare on its own line, then keep working on other things; do not call AskUserQuestion for it:\n     approve %s %s\nWhen a [policy-ask] line says it is approved, run the same call again; do not retry before that. Until then, hold the owner to it in your own words whenever you report to them. One approval covers this one call, unchanged: another one, or the same with other words, needs its own. The owner can also type: deny %s\n' "$what" "$key" "$why" "$key" "$nonce" "$key" >&2
     bash "$HOME/.claude/scripts/hooks/warn-log.sh" --hook guard-policy --action ask-blocked --heeded unknown --detail "$key" >/dev/null 2>&1 || true
     exit 2;;
   model.heavy_local:warn)

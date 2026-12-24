@@ -97,6 +97,26 @@ touch "$T/.claude/.push-approved-sess-a"
 [ -n "$(run_sid sess-b "$R" "git push origin main")" ] && ok "a new session after /clear does not inherit it" || bad "/clear successor pushed on the old approval"
 [ -e "$T/.claude/.push-approved-sess-a" ] && ok "and the old approval is left untouched" || bad "old approval consumed by another session"
 
+echo "== an approval is for the push it was given for =="
+R2="$T/second"; git init -q -b main "$R2"; git -C "$R2" -c user.name=t -c user.email=t@t commit -q --allow-empty -m x
+APPROVE="$(dirname "$HOOK")/push-approve-prompt.sh"
+code() { run_sid "$@" | jq -r .reason | sed -nE 's/^ *approve push ([0-9a-f]{8})$/\1/p'; }
+types() { jq -nc --arg p "$1" '{prompt:$p, session_id:"two"}' | HOME="$T" bash "$APPROVE" >/dev/null 2>&1; }
+goes() { [ -z "$(run_sid two "$@")" ]; }
+a=$(code two "$R" "git push origin main"); b=$(code two "$R2" "git push origin main")
+[ -n "$a" ] && [ -n "$b" ] && [ "$a" != "$b" ] && ok "two waiting pushes have a line each" || bad "one line for two pushes: $a $b"
+[ "$(code two "$R" "git push origin main")" = "$a" ] && ok "and the first keeps its own" || bad "the first push lost its line"
+types "approve push $a"
+! goes "$R2" "git push origin main" && ok "approving one repo's push does not let another repo's through" || bad "another repo went through"
+! goes "$R" "git push --force origin main" && ok "nor the same push with force" || bad "a forced push went through"
+! goes "$R" "git push origin main other" && ok "nor one with another branch added" || bad "an added branch went through"
+goes "$R" "git -C $R push -u origin main" && ok "the push it was for goes, however it is spelled" || bad "the approved push was refused"
+! goes "$R" "git push origin main" && ok "once" || bad "it went twice"
+types "approve push $b"
+goes "$R2" "git push" && ok "a line typed late still works, and a bare push is the same push" || bad "the older line is dead"
+code two "$R" "git push origin main" >/dev/null; : > "$T/.claude/.push-approved-two"
+! goes "$R2" "git push origin main" && goes "$R" "git push origin main" && ok "a click, which names nothing, stands for the newest push only" || bad "a click let another push through"
+
 echo "---- pass=$pass fail=$fail"
 trash "$T" 2>/dev/null || true
 [ $fail -eq 0 ]
