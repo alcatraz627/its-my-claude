@@ -90,6 +90,20 @@ expect("a line that moved, or a check already red, proves nothing and says so", 
 with open(os.path.join(T, "src/price.sh")) as f:
     expect("the real file is never touched, and the copy is gone", f.read() == "price=2\n" and "suites-breaks" not in s.git(T, "worktree", "list"))
 
+# A red that is not the promise's own: the check cannot start, another test failed, or it never ends.
+write("run.sh", "bash -n src/price.sh || exit 2\n. src/price.sh\necho 'test 1: it loads ok'\n[ $price = 2 ] && echo 'test 2: the price ok' || { echo 'test 2: the price FAILED'; bad=1; }\n"
+      "[ ${price} != 7 ] || { echo 'test 3: seven FAILED'; bad=1; }\n[ $price != 9 ] || sleep 20\necho 2 passed\nexit $bad\n")
+suites(row("named", "bash run.sh", count=r"(\d+) passed", timeout=3),
+       breaks=[dict({"name": n, "file": "src/price.sh", "find": "price=2", "replace": to, "suite": "named"}, **more) for n, to, more in
+               (("its own test", "price=3", {"notices": "test 2: the price"}), ("only another test", "price=7", {"notices": "test 3: six"}), ("cannot start, named", "price=2)", {"notices": "test 2: the price"}),
+                ("cannot start", "price=2)", {}), ("never ends", "price=9", {"notices": "test 2: the price"}))])
+commit()
+code, out = go("breaks")
+expect("a named test that fails is seen; another one, or a check that cannot start, is not",
+       "seen   its own test" in out and "OTHER  only another test" in out and "OTHER  cannot start, named" in out)
+expect("with no name given, a check that counted nothing says so", "seen?  cannot start: red with nothing counted" in out)
+expect("a check that never ends has noticed nothing", code == 1 and "HUNG   never ends" in out and "2 of 5" in out)
+
 write("built.sh", "price=2\n")
 suites(row("build", "cp src/price.sh built.sh; grep -q 'price=2' built.sh"), row("reader", "grep -q 'price=2' built.sh"),
        breaks=[{"name": n, "file": "src/price.sh", "find": "price=2", "replace": "price=3", "suite": n} for n in ("build", "reader")])

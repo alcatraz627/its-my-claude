@@ -66,13 +66,14 @@ This is the owner's ruling for every project (23 December 2026): the core each t
   {"name": "keys", "run": "python3 tests/ui-check.py out keys", "set": "keys", "when": ["web/**"], "alone": true, "proves": "every shared key does its job in a real browser"}
  ],
  "breaks": [
-  {"name": "a link in a card cannot run a script", "file": "web/markdown.js", "find": "safeUrl(href)", "replace": "href", "suite": "unit"}
+  {"name": "a link in a card cannot run a script", "file": "web/markdown.js", "find": "safeUrl(href)", "replace": "href", "suite": "unit", "notices": "a link cannot run a script"}
  ]}
 ```
 
 - `proves` is one line. If a green run proves less than the name says, rename it.
 - `count` catches a run that checked nothing.
 - `alone` is for anything timed, or driving a browser or an app.
+- `notices` names the one test in the check that must fail. Without it any red counts, also a file that no longer parses.
 - `copy_setup` (top level) is a command that makes a fresh copy runnable, such as `ln -s ~/Code/x/node_modules .`
 
 ```bash
@@ -93,6 +94,9 @@ Anything that may pass two minutes goes to the background and work goes on. A re
 | `RED` | red twice | fix it. More than eight at once is one shared cause, not eight |
 | `it checked nothing` | exit 0 and no count | the check is broken |
 | `MISSED` | the promise was broken and its check stayed green | the check is the bug |
+| `OTHER` | red, but not the test named in `notices`: it could not start, or something else broke | plant the break so that it compiles, or correct the name |
+| `seen?` | red with nothing counted, and no `notices` | name the test |
+| `HUNG` | the break made the check endless | break the condition's result, not its exit |
 | `STALE` | the line that kept the promise moved | point the break at the new line, after seeing that the promise still holds |
 
 ## Mac apps (gcc::mac)
@@ -123,8 +127,7 @@ Small tools stop at core and logic.
 
 - A stand-in differs from the real thing. Keep one check on the real one, in `full`.
 - Test the command with no flags. Every test of one tool passed `-m`, so its default stayed broken for two days.
-- A break that does not compile proves nothing: any check goes red.
-- A break that makes a loop endless hangs until the time limit, and looks like a slow suite. Break the condition's result, not its exit.
+- A break that does not compile proves nothing: any check goes red. `notices` catches it.
 - A copy of the repo in the temp folder fails tests of anything that treats temp paths as scratch. Run those in the real repo before believing the red.
 - `git add tests/suites.json` adds nothing and says nothing when the folder on disk is `Tests/`. Check with `git status`.
 - `count` above zero does not mean all of them ran. vitest 1.6 takes one `--exclude` and splits it at commas; a row with it wrong ran 171 of 1,463 tests and stayed green. After writing a row, compare its count with the whole suite's.

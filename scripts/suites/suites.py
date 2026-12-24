@@ -31,7 +31,8 @@ TIMES = os.environ.get("SUITES_LOG") or os.path.expanduser("~/.claude/logs/suite
 STARTER = {
     "note": "One row a check. set: core runs every time; any other name is a set, two a week; full runs only for a release. "
             "when: files whose change calls for it. count: a pattern whose number must be above zero, so a run that checked nothing is red. "
-            "alone: it needs the Mac to itself. breaks: a promise, the line that keeps it, and the check that must notice.",
+            "alone: it needs the Mac to itself. breaks: a promise, the line that keeps it, the check that must notice, "
+            "and in notices the name of the one test in it that must fail.",
     "suites": [{"name": "unit", "run": "echo '1 passed'", "set": "core", "when": ["src/**"], "count": "(\\d+) passed", "proves": "say what a green run means"}],
     "breaks": [],
 }
@@ -147,23 +148,47 @@ def dirty(copy):
     return set(git(copy, "diff", "--name-only", "-z").split("\0")) - {""}
 
 
-def break_one(b, row, copy, home, logs, setup):
-    """seen, MISSED or STALE: what happens to the check when this promise's line is changed in the copy."""
+def lines(log):
+    """What a run printed, without its numbers, since times and counts differ from run to run."""
+    with open(log, errors="replace") as f:
+        return {re.sub(r"\d+", "", line).strip() for line in f}
+
+
+def verdict(b, row, clean, broken):
+    """What a run on the broken line proves. A red proves the promise is watched only when the check really ran and its own test failed."""
+    if broken["why"].startswith("stopped after"):
+        return "HUNG"
+    if not broken["why"]:
+        return "MISSED"
+    if b.get("notices"):
+        said = {line for line in lines(broken["log"]) - lines(clean["log"]) if re.sub(r"\d+", "", b["notices"]) in line}
+        return "seen" if said else "OTHER"
+    with open(broken["log"], errors="replace") as f:
+        ran = not row.get("count") or any(int(n) for n in re.findall(row["count"], f.read()))
+    return "seen" if ran else "seen?"
+
+
+SAYS = {"STALE": "its line is no longer once in {file}", "HUNG": "the check never ended, so nothing noticed it", "OTHER": "red, but not because of \"{notices}\"",
+        "seen?": "red with nothing counted, as when it cannot start. Name the test that must fail in `notices`"}
+
+
+def break_one(b, row, copy, home, logs, setup, clean, tag):
+    """The word for what happens to the check when this promise's line is changed in the copy, and the log of that run."""
     path = os.path.join(copy, b["file"])
     with open(path) as f:
         whole = f.read()
     if whole.count(b["find"]) != 1:
-        return "STALE"
+        return "STALE", None
     with open(path, "w") as f:
         f.write(whole.replace(b["find"], b["replace"]))
-    red = one(row, home, logs)["why"]
+    broken = one(row, home, logs, tag)
     with open(path, "w") as f:
         f.write(whole)
     # A check may have built committed files from the broken line. The next check must not read those.
     built = dirty(copy) - setup
     if built:
         git(copy, "checkout", "--", *built)
-    return "seen" if red else "MISSED"
+    return verdict(b, row, clean, broken), broken["log"]
 
 
 def breaks(t, repo, names):
@@ -185,10 +210,11 @@ def breaks(t, repo, names):
             if before["why"]:
                 print("RED    %s fails in a clean copy (%s), so its breaks prove nothing. Log %s" % (suite, before["why"], before["log"]))
                 continue
-            for b in [b for b in todo if b["suite"] == suite]:
-                what = break_one(b, rows[suite], copy, home, logs, setup)
-                seen += what == "seen"
-                print("%-6s %s%s" % (what, b["name"], ": its line is no longer once in " + b["file"] if what == "STALE" else ""), flush=True)
+            for n, b in enumerate(b for b in todo if b["suite"] == suite):
+                what, log = break_one(b, rows[suite], copy, home, logs, setup, before, "-broken-%d" % (n + 1))
+                seen += what.startswith("seen")
+                why = SAYS[what].format(**b) + (". Log %s" % log if log else "") if what in SAYS else ""
+                print("%-6s %s%s" % (what, b["name"], ": " + why if why else ""), flush=True)
     finally:
         git(repo, "worktree", "remove", "--force", copy)
     print("%d of %d breaks noticed" % (seen, len(todo)))
