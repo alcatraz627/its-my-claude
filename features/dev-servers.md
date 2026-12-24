@@ -134,6 +134,10 @@ it unconditionally instead of checking first. It starts the app if stopped,
 waits for a real listening socket, prints the URL, and marks the service used.
 Never assume a service is live, because it may have been reaped overnight.
 
+It refuses to start when another program holds a port the service needs: the one in its pm2
+config or its ledger row. A service with neither is checked on every port it was seen on, so
+pin or claim the port of a service that starts helpers (an emulator, a browser).
+
 ```
 svc status              # what is running, its ports, how long unused
 svc up <name>           # start if stopped, wait for its port (call this first)

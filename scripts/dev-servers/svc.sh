@@ -43,6 +43,7 @@ mkdir -p "$DIR" "$TOUCH_DIR"
 PM2="${PM2_BIN:-$(command -v pm2 || echo /opt/homebrew/bin/pm2)}"
 SAMPLER="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/svc-sample.py"
 EMULATORS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/svc-emulator.py"
+LEDGER="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/ports.sh"
 HOLDER="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/svc-holds.py"
 # Databases and brokers run as Homebrew services, outside pm2; svc-brew.py looks after the ones listed in svc-brew.json.
 BREWER="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/svc-brew.py"
@@ -146,9 +147,16 @@ cmd_status() {
 
 cmd_ports() { state_field "${1:-}" ports | tr -d '[],' | tr -s ' '; }
 
-# Ports an app is known to use even while stopped: last-observed plus whatever
-# pm2's config declares. This is what the pre-start squatter check reads.
-known_ports() { state_field "${1:-}" known_ports | tr -d '[],' | tr -s ' '; }
+# The ports a service needs free before it starts: the ones its pm2 config or the
+# port ledger gives it. Only a service with neither falls back to every port it was
+# seen on, because that list also holds ports of helpers it shares with others
+# (one netsimd serves every Android emulator).
+needed_ports() {
+  local own
+  own="$(state_field "$1" configured_ports | tr -d '[],') $("$LEDGER" list 2>/dev/null | awk -F'\t' -v n="$1" '$4 == n {print $1}')"
+  [ -n "${own//[[:space:]]/}" ] || own=$(state_field "$1" known_ports | tr -d '[],')
+  printf '%s\n' "$own"
+}
 
 restart_count() { # restart_count <name>
   "$PM2" jlist 2>/dev/null | python3 -c '
@@ -256,7 +264,7 @@ print("known:", ", ".join(sorted(a.get("name", "?") for a in apps)), file=sys.st
   # A stale listener on the target port is exactly what drove kanban into a
   # 22k-restart EADDRINUSE loop. Fail loudly here rather than hand pm2 a crash
   # loop that will churn silently for days.
-  for p in $(known_ports "$name"); do
+  for p in $(needed_ports "$name"); do
     if lsof -nP -iTCP:"$p" -sTCP:LISTEN > /dev/null 2>&1; then
       local holder
       holder=$(lsof -nP -iTCP:"$p" -sTCP:LISTEN 2>/dev/null | awk 'NR==2 {print $1" (pid "$2")"}')

@@ -192,6 +192,10 @@ def socket_map(timeout=240):
     return listening, peers, owners
 
 
+# macOS hands out ports from here up at random, so one of these says nothing about the next run.
+RANDOM_PORTS_FROM = 49152
+
+
 def configured_ports(env):
     """Ports declared in pm2's own config (args or env).
 
@@ -358,7 +362,8 @@ def main():
         # Ports survive a stop: once the app goes down the live sweep sees
         # nothing, and that is exactly when `svc up` needs to know where to
         # look for a squatter.
-        remembered = set(prior.get("known_ports", [])) | configured_ports(env) | ports
+        configured = configured_ports(env)
+        remembered = configured | {p for p in set(prior.get("known_ports", [])) | ports if p < RANDOM_PORTS_FROM}
 
         state[name] = {
             "endpoints": sorted(endpoints),
@@ -367,6 +372,7 @@ def main():
             "started": started,
             "ports": sorted(ports),
             "known_ports": sorted(remembered),
+            "configured_ports": sorted(configured),
             "status": status,
         }
 

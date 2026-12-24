@@ -188,6 +188,39 @@ class ASlowMachine(unittest.TestCase):
         self.assertEqual(kept["ports"], [5106])
 
 
+class StartingAService(unittest.TestCase):
+    """A port someone else holds stops a start only when the service needs that port."""
+
+    def up(self, held, args=(), ledger="", known=(5111,)):
+        with tempfile.TemporaryDirectory() as home:
+            home = pathlib.Path(home)
+            folder = home / ".claude/dev-servers"
+            folder.mkdir(parents=True)
+            app = {"name": "app", "pid": 0, "pm2_env": {"status": "stopped", "args": list(args)}}
+            (home / "apps.json").write_text(json.dumps([app]))
+            (folder / "svc-state.json").write_text(json.dumps({"app": {
+                "known_ports": list(known), "configured_ports": sorted(sample.configured_ports(app["pm2_env"]))}}))
+            (folder / "port-events.jsonl").write_text(ledger)
+            for name, body in (("pm2", '[ "$1" = jlist ] && cat "$HOME/apps.json" || exit 1'),
+                               ("lsof", 'case "$*" in *:%d\\ *) printf "COMMAND PID\\nnetsimd 9\\n";; *) exit 1;; esac' % held)):
+                (home / name).write_text("#!/bin/bash\n" + body + "\n")
+                (home / name).chmod(0o755)
+            env = dict(os.environ, HOME=str(home), PM2_BIN=str(home / "pm2"), PATH="%s:%s" % (home, os.environ["PATH"]))
+            done = subprocess.run(["bash", str(HERE / "svc.sh"), "up", "app"], capture_output=True, text=True, env=env)
+        # The stand-in pm2 refuses to start anything, so its error means the port check let the start through.
+        return "refused" if "already held" in done.stderr else "tried" if "pm2 start app failed" in done.stderr else done.stderr
+
+    def test_a_helpers_port_does_not_stop_a_service_whose_own_port_is_free(self):
+        pin = json.dumps({"ts": "2026-12-23T22:43:29Z", "op": "pin", "port": 7150, "name": "app", "session": "x", "note": "", "cwd": "/x"}) + "\n"
+        self.assertEqual(self.up(6402, ledger=pin, known=(6402, 7150)), "tried")
+        self.assertEqual(self.up(7150, ledger=pin, known=(6402, 7150)), "refused", "the ledger's port")
+        self.assertEqual(self.up(6402, args=["--port", "7150"], known=(6402, 7150)), "tried")
+        self.assertEqual(self.up(7150, args=["--port", "7150"], known=(6402, 7150)), "refused", "the port in pm2's config")
+
+    def test_a_service_nothing_declares_is_still_guarded_by_what_was_seen(self):
+        self.assertEqual(self.up(5111), "refused")
+
+
 class TheReapPass(unittest.TestCase):
     def test_a_failed_sample_shows_red_to_launchd(self):
         with tempfile.TemporaryDirectory() as home:
