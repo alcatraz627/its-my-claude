@@ -31,7 +31,7 @@ This file governs every document a person reads (owner ruling D5c, 2026-10-27): 
 | Common | every human-facing document | §3 voice catalog, §4 find-and-flag, §15 fresh-reviewer voice pass, zero em-dashes, sentence caps from `style/profiles.json`, caveats carried verbatim and numbers grounded (§16) |
 | Reference | technical docs under `docs/` or `*/docs/`, guides, ADRs | Common, plus §2 and §5 to §14 |
 | README | repo READMEs | Common, plus the shape in `conventions/readme-template.md` |
-| Changelog | changelogs and release notes | Common, plus §16's context-before-enumeration and caveat rules |
+| Changelog | changelogs and release notes | Common, plus §16's context-before-enumeration and caveat rules. A release's sections and pictures: `conventions/release-notes.md` |
 | Report | reports, RCAs, incident docs, audits, review findings | Common, plus §16 in full; RCAs for non-engineers also use `conventions/rca-template.md` |
 | PR and commit | PR bodies and commit messages | Common, plus `rules/git.md` and the `/pr-description` skill |
 

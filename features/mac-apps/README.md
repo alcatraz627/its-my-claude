@@ -18,7 +18,7 @@ related:
   - conventions/ui-variant-ideation.md
 tier: 2
 category: features
-updated: 2026-12-23
+updated: 2026-12-24
 stale_after_days: 120
 ---
 
@@ -51,7 +51,7 @@ each row a quote or a NOT OPENED line.
 | Any work on an app | this file, then the app's own page (table below) |
 | A new app | `setup.md`, `kit.md`, `windows.md`, `design.md`, `keyboard.md`, `flair.md`, `perf.md`, `verify.md` |
 | A new screen or a redesign | `design.md`, `flair.md`, `motion.md`, `keyboard.md`, `copy.md`, `verify.md` |
-| Graphs, charts, clusters | `viz.md`, `perf.md`, `motion.md` |
+| Graphs, charts, clusters, a 3D view | `viz.md`, `perf.md`, `motion.md` |
 | Keys, search, focus | `keyboard.md` |
 | Words on screen, tooltips, waits, errors | `copy.md` |
 | CPU, wakeups, memory | `perf.md` |
@@ -73,12 +73,12 @@ The files:
 | `motion.md` | Durations, spring, reduced motion, what motion costs |
 | `flair.md` | The flair catalog: pick at least three |
 | `perf.md` | The idle and open budget, and how to measure it |
-| `viz.md` | Graphs, charts, sparklines, cluster maps |
+| `viz.md` | Graphs, charts, sparklines, cluster maps, a 3D view of a real thing |
 | `copy.md` | State lines, tooltips, errors, the loading ladder |
 | `verify.md` | Headless against live, the floor checklist, tests, the read-receipt check |
 | `settings.md` | What goes in a Settings window: About page, live header, size and appearance, previews |
 | `widgets.md` | Desktop widgets: feeding, buttons, cost, signing, drawing, proof, and what each app has |
-| `recipes.md` | Numbered AppKit recipes: badge, hover card, menu rows, process reading |
+| `recipes.md` | Numbered AppKit recipes: badge, hover card, menu rows, process reading, the lid's angle |
 | `backlog.md` | What is still to build in this standard and its kit, and what is done. Add a row whenever one app learns something every app should have |
 
 ## The floor, not the ceiling
@@ -112,7 +112,7 @@ What to borrow from each:
 | Switchboard | Design kit, packaging, headless flags, key routing and the palette (`docs/dev/architecture.md`, `docs/design-system.md`) |
 | Audio Doctor | The panel hanging from the icon, the hover card, one Theme file |
 | NTFSUtil | Translucent panel and window, root work behind one sudoers line, a snapshot per state |
-| sys-monitor | Near-zero idle cost, process reading, six desktop widgets, what every app costs, the Settings window, one pointer shared by every graph, three real sizes |
+| sys-monitor | Near-zero idle cost, process reading, seven desktop widgets, a 3D Mac with live sensors, what every app costs, the Settings window, one pointer shared by every graph, three real sizes |
 | Xenon Doctor | Repair-then-recheck rows, self-update from GitHub releases |
 | i-dream | A glance widget whose every row opens its source |
 | zdictator | A panel that types into the app in front without taking its place, the cursor in a box there, tooltips there, edits listed with undo |

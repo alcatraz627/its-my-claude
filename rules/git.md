@@ -22,8 +22,9 @@ stale_after_days: 90
 - Review scope is the diff plus direct callers/callees; reports end with a Dispositions table.
 - **Confirm every time, naming the target:** `reset --hard`, `push --force*`, `clean -f*`, `branch -D`, rebase of a pushed branch, `commit --amend` after push, filter-branch, `update-ref -d`, `gh repo delete`, `gh pr/issue close`.
 - Where a PR stands is one word from `gcc-gh status <pr>` (CLEAR, FINDINGS_OPEN, NO_VERDICT…); say that word, never a softer one. Merges are held to it. `gcc-gh ci`, `review`, `deploy <pr>` (before saying live) and `checks` cover the rest: `features/gcc-gh.md`.
+- Any GitHub or npm release: `conventions/release-notes.md` first.
 - Committing `~/.claude`: follow `~/.claude/COMMIT.md` (secret-scan before add, fetch and rebase-if-behind).
 
-A halt under this rule needs a genuinely missing thing, information or authority not yet granted; holding both, act (`never-halt-on-authority-you-hold.md`).
+A halt under this rule needs a genuinely missing thing; holding information and authority, act (`never-halt-on-authority-you-hold.md`).
 
-Provenance, lived cases and the full reasoning: `~/.claude/rules-provenance/git.md`
+Cases: `~/.claude/rules-provenance/git.md`

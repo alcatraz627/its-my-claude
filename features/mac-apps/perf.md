@@ -11,7 +11,7 @@ related:
   - features/mac-apps/motion.md
 tier: 3
 category: features
-updated: 2026-12-23
+updated: 2026-12-24
 stale_after_days: 120
 ---
 
@@ -136,6 +136,10 @@ Check: close everything, measure idle; it meets the budget.
 
 So measure closed three ways: never opened, opened and closed, and **opened and closed at once**, before
 anything has loaded. A `Canvas` also keeps about 80 MB for a full window; layers do not.
+
+A page in a window that stays open needs the same: follow `didChangeOcclusionStateNotification` and stop while
+`occlusionState` lacks `.visible`. sys-monitor's 3D page, in the Dock: no picture drawn, about 2% left, all of it the
+ordinary readings (`Settings/MacPage.swift` `WindowWatch`).
 
 ## Nothing that can wait on macOS runs on the main thread
 

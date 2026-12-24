@@ -59,7 +59,7 @@ for each skip.
 | A README.md that opens with a banner or cover image | the owner asks for it on every project; `/readme` makes one |
 | The README follows `conventions/readme-template.md` | a reader finds what it is and how to run it in one screen |
 | An AGENTS.md with layout, build and test, before-done, release, constraints | the next agent starts from it instead of guessing |
-| A CHANGELOG.md, newest first, in plain sentences | releases and the owner read it |
+| A CHANGELOG.md, newest first, in plain sentences | releases (`conventions/release-notes.md`) and the owner read it |
 | A LICENSE | MIT is the account default |
 | The version written in one place (`VERSION`, or the manifest) | two copies drift |
 | A docs/ folder for anything longer than the README | |

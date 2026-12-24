@@ -8,10 +8,10 @@ triggers:
   - topic:pr-workflow
   - phrase:"open a PR"
   - phrase:"push changes"
-related: [rules/git.md]
+related: [rules/git.md, conventions/release-notes.md]
 tier: 2
 category: features
-updated: 2026-04-24
+updated: 2026-12-24
 stale_after_days: 90
 ---
 
@@ -179,12 +179,13 @@ Use when the first-class CLI doesn't expose a field you need. `gh api` gives ful
 ## Tagging & releases
 
 ```bash
-git tag -a v1.2.3 -m "release notes"
-git push --tags                                 # push all local tags
+git tag v1.2.3 <sha>                            # the commit that was built
 git push origin v1.2.3                          # push one tag
-gh release create v1.2.3 --generate-notes       # creates GitHub release from tag
+gh release create v1.2.3 app.zip main.png --verify-tag --title T --notes-file NOTES.md
 gh release list
 ```
+
+What goes in the notes, and the pictures: `conventions/release-notes.md`. Never `--generate-notes`, which is a commit list.
 
 ## Worktrees (parallel branches without re-cloning)
 

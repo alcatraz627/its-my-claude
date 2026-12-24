@@ -12,7 +12,7 @@ related:
   - rules/ui-visual-verification.md
 tier: 3
 category: features
-updated: 2026-12-23
+updated: 2026-12-24
 stale_after_days: 120
 ---
 
@@ -170,6 +170,15 @@ All four were in released apps on 2026-12-24, with every suite green.
 - **A view made again.** `.id(size)` starts the new view before the old one stops, so a shared
   `start()` and `stop()` end up stopped. Change the text size with the panel open. Count who wants
   it running, by view.
+
+Four more ways a check misled, from sys-monitor 1.12 to 1.14 (2026-12-24):
+
+| The check | What it got wrong | Do instead |
+|---|---|---|
+| A page that draws only while its window is seen, tested in a `.prohibited` copy | macOS never counts that copy's windows as seen, so the page drew nothing and looked broken | Open it in the installed app on a turn from `s4s`: picture, minimise, `sample`, bring back, picture |
+| `cacheDisplay` of a window with a Metal view in it | It drew a hairline divider as a black line, in light only | Believe `screencapture -x -o -l <window id>` over it |
+| A motion check that failed now and then | Taken for a bad threshold. The jump was real, and a busy Mac hid it on most runs | Print the figure for each picture before calling a check wrong |
+| CPU read while the owner had the app open | 15 to 49% of a core, against 3 to 4% with nobody touching it | `sample` at the same moment; a resize or a picker in it means it was in use |
 
 A notice macOS holds back looks like one that was sent: read `authorizationStatus`, not only
 `alertStyle`.

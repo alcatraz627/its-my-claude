@@ -13,7 +13,7 @@ related:
 tier: 3
 category: features
 reader: agent
-updated: 2026-12-23
+updated: 2026-12-24
 stale_after_days: 180
 ---
 
@@ -26,7 +26,7 @@ widgets in six apps are built this way, with ad-hoc signatures and no Xcode
 | Start from | For |
 |---|---|
 | `~/Code/Claude/audio-doctor/Widget/` | One widget, two sizes, three buttons: 3 short files |
-| `~/Code/Claude/sys-monitor/Widget/` | Six widgets in one extension, links to a place in the app |
+| `~/Code/Claude/sys-monitor/Widget/` | Seven widgets in one extension, links to a place in the app |
 | Kit `Widget/build.sh`, `Widget/WidgetParts.swift` | The build, and the parts every widget is drawn with |
 | Kit `Sources/ClaudeMacKit/WidgetHost.swift` | The app's side: publish, redraw, hear a button |
 
@@ -82,6 +82,8 @@ What would turn one into a drain:
 - Starting a process, or reading a large file, inside `getTimeline`.
 - An app that samples only so the widget has something to show. Ask `WidgetHost.placed` first,
   and do no work for a widget nobody added.
+- A 3D scene or a large drawing made in the extension. Let the app draw it to two pictures, dark and
+  light, and the widget show them ("A drawn picture", below).
 - `.after(date)` closer than 15 minutes. When the app knows about every change, 30 minutes is
   only for the cost line.
 
@@ -109,6 +111,11 @@ WidgetFiles.state("Audio Doctor", as: SoundState.self, while: "dev.audio-doctor.
 - What the sandbox does allow (memory, disk space, battery) can be read by the app's own reader,
   compiled into the extension.
 - App groups and the network: UNCONFIRMED here. Prefer the file.
+
+**A drawn picture.** A widget cannot run Metal live or move. sys-monitor's This Mac widget shows what its
+3D view would: the app draws both looks with a renderer it then lets go, beside `state.json`, every
+15 minutes and only while that widget is placed. It skips the turn on battery, in Low Power Mode and with
+nobody there. 35 to 70 ms of processor a turn, under 0.01% of a core. Code: `UI/Mac3D/MacPortrait.swift`
 
 Traps:
 
@@ -161,6 +168,10 @@ A widget app that does not call `start()` at launch has this fault.
 
 Put the extension in the installed copy, never in the repo or dev bundle too. Two
 bundles with one widget id both register and macOS picks either.
+
+A URL scheme has the same fault. sys-monitor's dev copy claimed `sysmonitor://` too, and macOS opened the
+dev copy for the link (2026-12-24). Give the dev copy a scheme of its own in the build script. To see who
+answers: `NSWorkspace.shared.urlForApplication(toOpen:)`, which opens nothing.
 
 ## Clicks and buttons
 
@@ -223,7 +234,7 @@ is behind a window opens that window's menu, so check what is in front first.
 
 | App | Widgets |
 |---|---|
-| sys-monitor | Past day, The week, Memory, Storage, Your apps (what each costs), Left behind |
+| sys-monitor | Past day, The week, Memory, Storage, Your apps (what each costs), Left behind, This Mac (3D, a drawn picture) |
 | Audio Doctor | Sound: where it goes and why, next device, pause healing |
 | NTFSUtil | Drives: writable or not, how full, safe to unplug |
 | Xenon Doctor | Controllers: battery, the chain, check again |

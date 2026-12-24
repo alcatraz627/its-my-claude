@@ -1,5 +1,5 @@
 ---
-brief: Numbered AppKit recipes for Claude-made Mac menu bar apps. Live settings propagation, a composited multi-colour menu bar badge, a hover card on the status item, view-based menu items, reading other processes without entitlements, a WidgetKit widget without Xcode, and a helper binary the kernel refuses.
+brief: Numbered AppKit recipes for Claude-made Mac menu bar apps. Live settings propagation, a composited multi-colour menu bar badge, a hover card on the status item, view-based menu items, reading other processes without entitlements, a WidgetKit widget without Xcode, a helper binary the kernel refuses, and the lid angle, room light and screen brightness.
 triggers:
   - topic:appkit
   - topic:macos-menubar
@@ -12,7 +12,7 @@ related:
   - features/mac-apps/widgets.md
 tier: 3
 category: features
-updated: 2026-12-22
+updated: 2026-12-24
 stale_after_days: 180
 ---
 
@@ -130,6 +130,24 @@ Code: sys-monitor `Sampling/RestrictedProcessReader.swift`; evidence in
 The command line tools are enough, with an ad-hoc signature. The whole method,
 the budget, the signing trap and the proof steps are in
 `features/mac-apps/widgets.md`
+
+## R8. The lid's angle, the room's light and the screen's brightness
+
+Read without a permission question or an entitlement, on an M5 Max with macOS 27.2.
+
+| Reading | From |
+|---|---|
+| Lid, in whole degrees, 0 shut | HID device with `PrimaryUsagePage` 0x20 and `PrimaryUsage` 0x8A; feature report 1 is its number, then the angle, low byte first. About 1 ms |
+| Room light, in lux | Registry value `CurrentLux` |
+| Screen, in nits | Registry value `BrightnessMilliNits`, divided by 1,000 |
+
+- Read the lid 4 times a second while it is on screen and 30 while it moves; fill in the steps between degrees, and let
+  one degree of unrest move nothing.
+- Lid shut does not mean the Mac is asleep: with an outside screen it works at 0 degrees.
+- The motion sensors beside it are marked as restricted by macOS. Leave them alone.
+- A Mac without the sensor gives nil. Draw the lid at its usual angle.
+
+Code: sys-monitor `Sampling/LidSensor.swift`, `Sampling/SensorLinks.swift`
 
 ## R7. A helper binary the kernel refuses
 

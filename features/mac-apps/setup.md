@@ -123,8 +123,8 @@ Check: `gh release list` shows the new tag.
 2. Add the `CHANGELOG.md` entry.
 3. Build, run every suite, install, and look at the real app (`verify.md`).
 4. Commit, then push.
-5. `gh release create vX.Y.Z --notes-file <notes>`, notes taken from the
-   changelog entry.
+5. Tag, write the notes with pictures, publish and look at the page: `conventions/release-notes.md`. The pictures come
+   from the app's own flags with made-up readings (`--snapshot`, `--probe-panel`, `--probe-settings`).
 6. Attach a zip only when the app is self-contained. Ad-hoc signed downloads
    need the quarantine cleared once (`xattr -dr com.apple.quarantine
    <App>.app`) or a right-click Open. Self-update from releases: xenon-doctor

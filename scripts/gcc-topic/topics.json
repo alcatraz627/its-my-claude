@@ -90,6 +90,15 @@
       "files": "(^|/)(README|AGENTS|CHANGELOG|LICENSE|VERSION)(\\.\\w+)?$|\\.(swift|py|ts|tsx|js|rs|go|sh)$"
     },
     {
+      "id": "release",
+      "also": ["releases", "npm", "changelog", "git"],
+      "hears": ["\\breleases?\\b", "\\bnpm (publish|packages?)\\b", "\\bchangelogs?\\b"],
+      "read": [{"path": "conventions/release-notes.md"}, {"path": "rules/git.md"}],
+      "reuse": [{"path": "features/clanky-host.md", "say": "the template in conventions/release-notes.md; clanky-host FILE for pictures in a private repo"}],
+      "check": [{"say": "look at the published page signed out: npx --yes playwright screenshot --full-page PAGE out.png", "ran": "playwright screenshot\\b|gh release view"}],
+      "files": "(^|/)(CHANGELOG|RELEASING|VERSION)(\\.\\w+)?$"
+    },
+    {
       "id": "page",
       "also": ["html", "dashboard", "report"],
       "hears": ["\\bhtml\\b", "\\bdashboards?\\b"],

@@ -11,7 +11,7 @@ related:
 tier: 3
 category: features
 reader: agent
-updated: 2026-12-23
+updated: 2026-12-24
 stale_after_days: 60
 ---
 
@@ -41,12 +41,15 @@ gcc::mac".
 | 1 | First click, in the apps not tried by hand | The icon click is fixed in five apps, checked with the real pointer on 2026-12-23. i-dream's own fault, another app coming forward in the middle of a click, was found and fixed that day. Dictation has no icon. Whether a row's first click counts was tried by hand only in Switchboard and sys-monitor | `windows.md` "Five click faults"; the kit's `OutsideClick`; switchboard-mac `Sources/Kit.swift` `ScaledRoot` |
 | 7 | Move Switchboard onto `SettingsKit` | It built these parts before the kit had them, so a fix has to be made twice | sys-monitor did it on 2026-12-23: `Sources/sys-monitor/Settings/SettingsView.swift`, and its commit has the list of what had to survive |
 | 16 | Bring Switchboard's kit copy up to date, and sign it with `app_sign` | Its session has taken this (23 December 2026). It lacks `OutsideClick`, `SingleInstance`, `KitCommand` and `Widget/sign.sh`. Its own `Command` is where `KitCommand` came from, so it can drop that copy | `scripts/kit-sync.sh <app root>` in the kit |
-| 20 | `OutsideClick` leaves a question asked from the panel alone | A confirmation sheet has a title bar, so a press on its button counts as elsewhere and closes the panel first. Read in the code, not seen on the screen | NTFSUtil 1.7.0 `StatusPanel.swift`: it stays open while `attachedSheet` is not nil |
+| 21 | Bring the kit's `0bb23db` and `99c7e3c` into sys-monitor, then Audio Doctor, NTFSUtil and Xenon Doctor at their next release | A panel closed when a button on its own question was pressed, and page names were cut at large text. Fixed in the kit, in no installed app yet. sys-monitor's build warns of the drift | `scripts/kit-sync.sh <app root>` in the kit, then the app's suites |
+| 22 | Place sys-monitor's This Mac widget on the real desktop and click it | Drawn pictures of all three sizes were read; the desktop was not | `widgets.md` "Proving it", steps 3 and 4 |
 
 ## Done
 
 | Date | What | Where |
 |---|---|---|
+| 2026-12-24 | How to build a 3D view, a widget that shows a drawn picture, the lid's angle, and four checks that misled | `viz.md`, `widgets.md`, `recipes.md` R8, `verify.md`; from sys-monitor 1.12 to 1.14 |
+| 2026-12-24 | `OutsideClick` leaves a question asked from the panel alone (was row 20) | claude-mac-kit `0bb23db`, with a test; not yet tried on the real screen. Audio Doctor uses it and gets it at its next sync; NTFSUtil has its own check |
 | 2026-12-24 | Settings page names stay whole with large text | claude-mac-kit `99c7e3c`; Xenon Doctor 0.9.0, the others at their next sync |
 | 2026-12-24 | Four faults no made-up picture shows | `verify.md` "What only the real screen shows" |
 | 2026-12-23 | One command that says what an app costs and which function is doing it | claude-mac-kit `tools/perf-check.py`; `perf.md` "An app is slow or hot" |
