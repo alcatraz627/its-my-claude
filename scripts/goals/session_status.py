@@ -17,6 +17,7 @@ Test overrides: SESSION_STATUS_DIR, SESSION_STATUS_TRANSCRIPT, KEEPWARM_TASK_STO
 import contextlib
 import fcntl
 import glob
+import hashlib
 import json
 import os
 import re
@@ -34,6 +35,7 @@ MOST_TYPED, MOST_REPLIES = 40, 12
 GROUPS = (("needs_you", "NEEDS YOU"), ("doing", "NOW"), ("left", "LEFT"), ("done", "DONE"))
 SHOWN_DONE = 5
 OWNERS = re.compile(r"\bowner[ -]only\b|\bUSER:", re.I)      # a task the agent marked as the owner's
+UPKEEP = re.compile(r"\s*warm\.?\s*", re.I)                 # the whole answer to a keep-warm wake, which says nothing
 
 ASK = """You keep the status list of one coding session, for the person who owns the work. They glance at it to see
 what is done, what is left and what needs them. Below are the session's task list, the messages the owner typed and
@@ -92,6 +94,13 @@ def read_session(path):
     spec.loader.exec_module(count)
     hookpop = count._load_hookpop()
     talk, last = [], None
+
+    def typed(words):
+        nonlocal last
+        if last:
+            talk.append(("A", last))
+        talk.append(("M", squash(words, 500)))
+        last = None
     with open(path, errors="replace") as f:
         for line in f:
             try:
@@ -101,14 +110,16 @@ def read_session(path):
             if e.get("type") == "user":
                 got = count.owner_text(e, hookpop)
                 if got and got[0] == "turn":
-                    if last:
-                        talk.append(("A", last))
-                    talk.append(("M", squash(got[1], 500)))
-                    last = None
+                    typed(got[1])
+            elif e.get("type") == "attachment" and not e.get("isSidechain"):
+                att = e.get("attachment")
+                said = count.queued_human_text(att) if isinstance(att, dict) and att.get("type") == "queued_command" else None
+                if said and not said.startswith(count.INTERRUPT_PREFIX) and not hookpop.is_automated_prompt(said):
+                    typed(said)
             elif e.get("type") == "assistant" and not e.get("isSidechain"):
                 content = (e.get("message") or {}).get("content")
                 words = "\n".join(b.get("text") or "" for b in content if isinstance(b, dict) and b.get("type") == "text") if isinstance(content, list) else ""
-                if words.strip():
+                if words.strip() and not UPKEEP.fullmatch(words):
                     last = ends(words, 2000)
     if last:
         talk.append(("A", last))
@@ -155,6 +166,11 @@ def ask_model(text):
     return last["result"], last.get("total_cost_usd") or 0
 
 
+def owners(row):
+    """Whether this open task waits on the owner, by the mark in its name or description."""
+    return row.get("status") != "completed" and bool(OWNERS.search("%s %s" % (row.get("subject"), row.get("description"))))
+
+
 def sift(answer, labels, rows):
     """The answer with every line that points at nothing real, or contradicts the task list, taken out."""
     m = re.search(r"\{.*\}", answer, re.S)
@@ -185,7 +201,7 @@ def sift(answer, labels, rows):
                 row["do"] = squash(str(item["do"]), 200)
             out[key].append(row)
     # A task marked as the owner's waits on them, wherever the model put it.
-    theirs = {"T%s" % r.get("id") for r in rows if r.get("status") != "completed" and OWNERS.search("%s %s" % (r.get("subject"), r.get("description")))}
+    theirs = {"T%s" % r.get("id") for r in rows if owners(r)}
     out["needs_you"] += [i for i in out["left"] if i["from"] in theirs]
     out["left"] = [i for i in out["left"] if i["from"] not in theirs]
     # A task the model left out is still a task.
@@ -209,13 +225,13 @@ def stored(sid):
 
 
 def mark_of(path, rows):
-    """What changes when the session moves on: a new owner message or answer, or a task that changed.
+    """What changes when the session moves on: any word of the conversation or of a task.
 
     `read` goes up when the way a conversation is read changes, so a kept summary made the old way is made again.
     """
     talk = read_session(path)
-    count = [kind for kind, _ in talk].count
-    return {"read": 2, "typed": count("M"), "answers": count("A"), "tasks": sorted([str(r.get("id")), str(r.get("status"))] for r in rows)}, talk
+    tasks_said = sorted([str(r.get(k)) for k in ("id", "status", "subject", "description")] for r in rows)
+    return {"read": 3, "words": hashlib.sha256(json.dumps([talk, tasks_said]).encode()).hexdigest()}, talk
 
 
 def refresh(sid, force=False, model=ask_model):
@@ -248,10 +264,11 @@ def refresh(sid, force=False, model=ask_model):
 def from_tasks(sid):
     """The picture with no model: the task list alone."""
     rows = tasks(sid)
-    pick = lambda st: [{"text": str(r.get("subject") or "unnamed"), "from": "T%s" % r.get("id")} for r in rows if r.get("status") == st]
+    pick = lambda st, theirs=False: [{"text": str(r.get("subject") or "unnamed"), "from": "T%s" % r.get("id")}
+                                     for r in rows if r.get("status") == st and owners(r) == theirs]
     done = pick("completed")
-    return {"headline": "", "needs_you": [i for i in pick("pending") if OWNERS.search(i["text"])], "doing": pick("in_progress"),
-            "left": [i for i in pick("pending") if not OWNERS.search(i["text"])], "done": done[::-1], "done_count": len(done)}
+    return {"headline": "", "needs_you": pick("pending", True), "doing": pick("in_progress") + pick("in_progress", True),
+            "left": pick("pending"), "done": done[::-1], "done_count": len(done)}
 
 
 def ago(epoch):

@@ -33,6 +33,10 @@ def texts(d, key):
 
 
 def turn(kind, text):
+    if kind == "queued":        # typed while the agent worked
+        return {"type": "attachment", "attachment": {"type": "queued_command", "prompt": text, "origin": {"kind": "human"}}}
+    if kind == "notice":        # queued too, but by a background job
+        return {"type": "attachment", "attachment": {"type": "queued_command", "prompt": text, "origin": {"kind": "task-notification"}}}
     if kind == "user":
         return {"type": "user", "message": {"role": "user", "content": text}, "origin": {"kind": "human"}, "promptSource": "typed"}
     return {"type": "assistant", "message": {"role": "assistant", "content": [{"type": "text", "text": text}]}}
@@ -89,6 +93,15 @@ class Material(unittest.TestCase):
         text, _ = ss.material(ROWS, ss.read_session(os.environ["SESSION_STATUS_TRANSCRIPT"]))
         self.assertIn("Restart staging?", text)
 
+    def test_what_the_owner_typed_while_the_agent_worked_is_read(self):
+        session(("user", "Build it"), ("assistant", "Starting."), ("queued", "make it blue"), ("notice", "<task-notification>done</task-notification>"), ("assistant", "Built, in blue."))
+        self.assertEqual(ss.read_session(os.environ["SESSION_STATUS_TRANSCRIPT"]),
+                         [("M", "Build it"), ("A", "Starting."), ("M", "make it blue"), ("A", "Built, in blue.")])
+
+    def test_a_keep_warm_reply_does_not_replace_the_answer(self):
+        session(("user", "Build it"), ("assistant", "Built. Put it live?"), ("user", "[keepwarm] wake 1"), ("assistant", "warm"), ("assistant", "Warm."))
+        self.assertEqual(ss.read_session(os.environ["SESSION_STATUS_TRANSCRIPT"]), [("M", "Build it"), ("A", "Built. Put it live?")])
+
 
 class Refresh(unittest.TestCase):
     def setUp(self):
@@ -116,6 +129,13 @@ class Refresh(unittest.TestCase):
         session(("user", "add dark mode please"), ("assistant", "Started."), ("user", "and a phone layout"))
         ss.refresh(SID, model=self.model)
         self.assertEqual(len(self.calls), 2)
+        session(("user", "add dark mode please"), ("assistant", "Dark mode is live."), ("user", "and a phone layout"))
+        ss.refresh(SID, model=self.model)
+        self.assertEqual(len(self.calls), 3, "the same answer in other words")
+        with open(os.path.join(os.environ["KEEPWARM_TASK_STORE"], "3.json"), "w") as f:
+            json.dump(dict(ROWS[2], description="x" * 300 + " USER: pick the title"), f)
+        self.assertEqual(texts(ss.refresh(SID, model=self.model), "needs_you"), ["Write the guide"])
+        self.assertEqual(len(self.calls), 4, "a task whose description changed")
 
     def test_a_failed_read_leaves_the_last_picture_alone(self):
         session(("user", "add dark mode please"), ("assistant", "Started."))
@@ -145,6 +165,13 @@ class Command(unittest.TestCase):
         self.assertEqual(p.returncode, 0)
         for want in ("NOW (1)\n 1  Draw the list", "LEFT (1)\n 2  Write the guide", "Not read again: limit reached"):
             self.assertIn(want, p.stdout)
+
+    def test_the_task_list_alone_knows_the_owners_tasks_by_their_description(self):
+        Refresh.setUp(self)
+        with open(os.path.join(os.environ["KEEPWARM_TASK_STORE"], "3.json"), "w") as f:
+            json.dump(dict(ROWS[2], description="USER: choose the title"), f)
+        d = ss.from_tasks(SID)
+        self.assertEqual((texts(d, "needs_you"), texts(d, "left")), (["Write the guide"], []))
 
     def test_a_session_id_that_is_a_path_is_refused(self):
         self.assertEqual(self.run_it("--session", "../../etc").returncode, 2)
