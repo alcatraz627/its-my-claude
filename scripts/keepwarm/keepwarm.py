@@ -736,7 +736,7 @@ def apply_knobs(trial=None):
 
 def next_step(ctx_tokens, pct, reset_min, spent_pct, gated, wakes, away_min, cache_age_min, hour, hint, now,
               tasks_left, dumped, due_min=WARM_DUE_MIN, declared_done=False, busy=False, finish="finish",
-              held_ticks=0, still=0, keep=None):
+              held_ticks=0, still=0, keep=None, watched=True):
     """What a keep-warm fire should do, given plain numbers. Returns (action, why).
 
     Actions: warm, dump, mini, wait (no turn, look again later), stop (finished until the
@@ -755,7 +755,7 @@ def next_step(ctx_tokens, pct, reset_min, spent_pct, gated, wakes, away_min, cac
         return ("wait", "not due") if cache_age_min < due_min else ("stop", "the owner let it go")
     kept = keep is not None and keep > 0
     if away_min >= OWNER_NEARBY_MIN:
-        reading = {"pct": pct, "reset_min": reset_min, "spent_pct": spent_pct} if pct is not None else None
+        reading = {"pct": pct, "reset_min": reset_min, "spent_pct": spent_pct, "watched": watched} if pct is not None else None
         forced = window_dump(reading, due_min)
         if forced:
             return forced, WINDOW_WHY
@@ -943,10 +943,11 @@ def halt_wakes_policy(inp):
 
 
 # A message that is nothing but the owner stopping this session: "pause for now, I'll tell
-# you when to resume". One that stops a single thing ("pause the fleet") is an instruction.
+# you when to resume". One that stops a single thing ("pause the fleet"), or waits for something
+# other than the owner ("until the build finishes"), is an instruction.
 PAUSE_ORDER = re.compile(
     r"\s*(?:(?:ok|okay|please|just|now)[\s,]+)*(?:stop|halt|pause)(?:\s+(?:everything|all|work|all work|here|now|there|please|for now))*"
-    r"\s*(?:[.!,;-]*\s*(?:until|till)\b[^.\n]{0,60}|[.!,;-]*\s*(?:i.?ll|i will)\s+(?:tell|let|ping|say)\b[^.\n]{0,60})?\s*[.!]*\s*$", re.I)
+    r"\s*(?:[.!,;-]*\s*(?:until|till)\s+(?:i\b|you hear from me|further notice|told)[^.\n]{0,60}|[.!,;-]*\s*(?:i.?ll|i will)\s+(?:tell|let|ping|say)\b[^.\n]{0,60})?\s*[.!]*\s*$", re.I)
 
 
 def hold_reason(sid, st, prompt, inp):
@@ -956,15 +957,15 @@ def hold_reason(sid, st, prompt, inp):
     and a cold one would pay to rebuild its whole context for a job report or a peer's
     note. Keep-warm's own wakes (Stop hook feedback) and a hibernation's resume pass.
     """
-    if "Stop hook feedback" in prompt[:200] or not os.path.exists(SWITCH):
-        return None
-    if os.environ.get("CLAUDE_CODE_ENTRYPOINT") != "cli":
+    if "Stop hook feedback" in prompt[:200] or os.environ.get("CLAUDE_CODE_ENTRYPOINT") != "cli":
         return None
     if (prompt.startswith("[usage-resume]") or LIMIT_RESET.search(prompt[:200])) and hibernating(sid):
         return None
-    why = None
     if st.get("paused"):
-        return "paused by the owner"
+        return "paused by the owner"   # their word, so it holds with keep-warm switched off too
+    if not os.path.exists(SWITCH):
+        return None
+    why = None
     if st.get("stopped") and st.get("dumped"):
         why = "halted after its checkpoint"
     elif st.get("fresh"):
@@ -1498,6 +1499,7 @@ def session_numbers(sid, st, inp, reading):
         "pct": reading["pct"] if reading else None,
         "reset_min": reading.get("reset_min") if reading else None,
         "spent_pct": reading["spent_pct"] if reading else 98,
+        "watched": reading.get("watched", True) if reading else True,
         "wakes": st.get("wakes", 0),
         "away_min": (now_s() - work) / 60.0,
         "cache_age_min": (now_s() - last) / 60.0,

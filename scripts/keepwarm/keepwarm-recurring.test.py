@@ -821,6 +821,10 @@ expect("the mini line beats everything", verdict(95, 5) == "mini")
 off = {"reset_min": 120, "spent_pct": 98, "watched": False}
 expect("a window the owner does not watch never forces an early dump", K.window_dump(dict(off, pct=93)) is None)
 expect("and its 95% record still runs", K.window_dump(dict(off, pct=96)) == "mini")
+begin("off1")
+set_state("off1", last_activity=time.time() - 30 * 60, work_at=time.time() - 30 * 60)
+seen = {w: K.decide("off1", state("off1"), {}, dict(off, pct=93, watched=w), 55, record=False)[0] for w in (True, False)}
+expect("nor does a check of an idle session under it: %s" % seen, seen == {True: "dump", False: "wait"})
 expect("no reading is never treated as danger", K.window_dump(None) is None)
 expect("an unknown reset time is never treated as danger", K.window_dump({"pct": 90, "reset_min": None, "spent_pct": 98}) is None)
 expect("the window check never counts sessions", "chains" not in inspect.signature(K.window_dump).parameters
@@ -1043,7 +1047,19 @@ out = hook("hook-prompt", session_id="p1", prompt="<task-notification>\n<summary
 expect("a job report does not start a turn in a paused session", out.get("decision") == "block" and "paused by the owner" in out["reason"])
 hook("hook-prompt", session_id="p1", prompt="ok resume")
 expect("the owner's next message lifts the pause", state("p1")["stopped"] is False and not state("p1")["paused"])
-for i, said in enumerate(("Please pause the fleet for now", "Stop, show me the docs and the tldr", "stop asking about ipc restarts")):
+for i, said in enumerate(("pause until I say so", "stop, till I'm back", "pause until further notice")):
+    begin("p3-%d" % i)
+    hook("hook-prompt", session_id="p3-%d" % i, prompt=said)
+    expect("%r pauses" % said, state("p3-%d" % i)["paused"])
+SWITCH_FILE = ENV["KEEPWARM_SWITCH"]
+begin("p4")
+os.rename(SWITCH_FILE, SWITCH_FILE + ".off")
+hook("hook-prompt", session_id="p4", prompt="pause for now")
+out = hook("hook-prompt", session_id="p4", prompt="<task-notification>\n<summary>Background command \"build\" completed</summary>")
+os.rename(SWITCH_FILE + ".off", SWITCH_FILE)
+expect("a pause holds with keep-warm switched off", out.get("decision") == "block")
+for i, said in enumerate(("Please pause the fleet for now", "Stop, show me the docs and the tldr", "stop asking about ipc restarts",
+                          "pause until the build finishes", "stop here until 5pm")):
     begin("p2-%d" % i)
     hook("hook-prompt", session_id="p2-%d" % i, prompt=said)
     expect("%r is an instruction, not a pause" % said, not state("p2-%d" % i)["paused"])

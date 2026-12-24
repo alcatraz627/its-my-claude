@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -82,11 +83,11 @@ class Env:
                         "text": "You've hit your session limit · resets 11:20pm"}], "usage": {"input_tokens": 0}}}) + "\n")
         return p
 
-    def run(self, args, stdin=None):
+    def run(self, args, stdin=None, **more):
         env = dict(os.environ, USAGE5H_LIMITS=self.limits, USAGE5H_TURN_STATE=self.turn,
                    USAGE5H_DIR=self.dir, USAGE5H_PROJECTS=self.projects, USAGE5H_WAKES=self.wakes,
                    KEEPWARM_SWITCH=self.kw_switch, USAGE5H_CLAUDE_JSON=self.claude_json, KEEPWARM_DIR=self.kw_dir,
-                   KEEPWARM_CRON_FILE=self.kw_cron, USAGE5H_TASKS=self.tasks, USAGE5H_EQUAL=self.equal)
+                   KEEPWARM_CRON_FILE=self.kw_cron, USAGE5H_TASKS=self.tasks, USAGE5H_EQUAL=self.equal, **more)
         r = subprocess.run([sys.executable, SCRIPT] + args, input=json.dumps(stdin) if stdin is not None else None,
                            capture_output=True, text=True, env=env, timeout=30)
         return r.stdout.strip()
@@ -237,6 +238,16 @@ e.set(5, reset_in_min=279)
 out = e.run(["plan", "--work", "some", "--sid", "cccc2222"])
 check("an open window with work left carries on instead of parking", "strategy: carry on" in out and "hibernat" not in out, out)
 check("unless the owner asks to hibernate", "strategy: resume" in e.run(["plan", "--work", "hibernate", "--sid", "cccc2222"]))
+# Its own place: a setting read once is kept there, and must not reach the other checks.
+W = Env()
+W.set(91, reset_in_min=90)
+store = os.path.join(W.root, "pol")
+os.makedirs(store)
+shutil.copy(os.path.expanduser("~/.claude/policy/registry.json"), store)
+with open(os.path.join(store, "policy.json"), "w") as f:
+    json.dump({"global": {"ops.usage_watch_5h": {"value": "off"}}, "projects": {}}, f)
+out = W.run(["plan", "--work", "some", "--sid", "eeee4444"], POL_ROOT=store)
+check("a window the owner does not watch parks nothing", "strategy: carry on" in out and "not watched" in out, out)
 e.set(91, reset_in_min=40)
 out = e.run(["plan", "--work", "some", "--sid", "cccc2222"])
 check("a reset within the hour needs no pings", "[usage-resume]" in out and "[usage-carry]" not in out, out)

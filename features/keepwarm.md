@@ -436,12 +436,13 @@ restarts the away clock. `ScheduleWakeup` prompts are not recorded yet, so they 
 as the owner.
 
 Three kinds of prompt always pass: keep-warm's own wakes, a hibernation's resume while
-hibernating, and anything with keep-warm switched off. The owner's `away.halt_wakes`
-setting (Switchboard) set to `allow` turns the hold off for a project.
+hibernating, and anything with keep-warm switched off, unless the owner paused the session.
+The owner's `away.halt_wakes` setting (Switchboard) set to `allow` turns the hold off for a project.
 
 A message that only stops the session ("pause for now, I'll tell you when to resume") holds the
 same way: no wake, job report or peer message starts a turn until the owner types again. One
-that stops a single thing ("pause the fleet") is an ordinary instruction.
+that stops a single thing ("pause the fleet"), or waits for something other than the owner
+("pause until the build finishes"), is an ordinary instruction.
 
 A new or `/clear`ed window holds the same way until the owner first types there. Jobs and
 monitors from the old context keep reporting into the window, and each would start a turn
