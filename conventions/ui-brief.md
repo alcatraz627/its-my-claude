@@ -114,4 +114,5 @@ Serve the page's API from a stand-in in the browser test and induce them: crash,
 - If it scrolls, animates or loads, record it and have the recording watched. Two screenshots cannot show a stutter (`conventions/smoothness-testing.md`).
 - Make a check measure what it claims. A row named "a crash stays the loudest thing" only tested that no button was blue, and it passed while the crash was one small dot.
 - Have someone who did not write it read it: `/ui-categorical-check`, or one review seat told to say what the owner would reject.
+- Have someone who did not build it use it: one Sonnet seat with `--persona second-user`, told only what the thing is for. Of the 36 faulty builds the owner sent back in December 2026, using the thing once would have met 15 and looking at it another 15.
 - Report what you looked at and name the states you did not.
