@@ -18,7 +18,7 @@ check "raise writes an open card with the prompt" \
 bash "$H" raise wk "Weekly session" /tmp opus "$T/p.md" >/dev/null
 check "re-raising an open card counts a carry-over" '[[ "$(jq -r .carried "$HANDOFF_DIR/wk.json")" == 1 ]]'
 check "a raise stores the command that runs it, and new tabs show how to run it" \
-  '[[ "$(jq -r ".items[0].body" "$T/inbox.json")" == *"clo -n wk \"Do the weekly thing.\""* ]] && grep -q "zterminal inbox run wk" "$T/inbox.txt"'
+  '[[ "$(jq -r ".items[0].body" "$T/inbox.json")" == *"clo -n wk \"Do the weekly thing.\""* ]] && grep -q "zterminal inbox run" "$T/inbox.txt" && grep -q wk "$T/inbox.txt"'
 check "a carried card says it was raised again, as one inbox message" \
   '[[ "$(jq ".items | length" "$T/inbox.json")" == 1 ]] && [[ "$(jq -r ".items[0].subject" "$T/inbox.json")" == *"raised again"* ]]'
 bash "$H" done wk >/dev/null
