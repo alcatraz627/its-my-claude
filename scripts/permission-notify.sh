@@ -15,12 +15,10 @@ fi
 
 input=$(cat)
 
-# Skip notification if no user interaction is possible:
-# - bypassPermissions/dontAsk/plan modes auto-approve without prompting
-# - agent_id present means request came from a headless subagent (no interactive dialog)
+# bypassPermissions/dontAsk/plan modes never show a question. A sub-agent's question
+# does show, in its parent's tab, and stands until someone answers it.
 permission_mode=$(echo "$input" | jq -r '.permission_mode // "default"' 2>/dev/null)
-agent_id=$(echo "$input" | jq -r '.agent_id // ""' 2>/dev/null)
-if [[ "$permission_mode" == "bypassPermissions" || "$permission_mode" == "dontAsk" || "$permission_mode" == "plan" || -n "$agent_id" ]]; then
+if [[ "$permission_mode" == "bypassPermissions" || "$permission_mode" == "dontAsk" || "$permission_mode" == "plan" ]]; then
   exit 0
 fi
 
@@ -55,3 +53,6 @@ msg=$(printf '%s' "$tool: $summary" | tr -d '\000-\031\177')
 
 # Play sound separately (OSC 9 has no audio support)
 afplay /System/Library/Sounds/Ping.aiff &>/dev/null &
+
+# The phone hears it when nobody at the Mac answers. This hook is async, so waiting here holds nothing up.
+printf '%s' "$input" | python3 "$(dirname "${BASH_SOURCE[0]}")/agents/held-notice.py"

@@ -180,10 +180,12 @@ nobody ran is visible rather than absent.
    relying on it. If its write is refused (a worktree-isolated seat cannot write outside
    its worktree), it returns the full findings opening with `WRITE-BLOCKED: <path>` and
    you persist them verbatim. When the seat goes quiet, work this ladder in order:
-   1. `~/.claude/scripts/agents/agent-status <name>`. Still running: wait.
+   1. `~/.claude/scripts/agents/agent-status <name>`. Still running: run it with
+      `--wait <name>` in the background; it ends when the seat finishes, fails or is
+      held by a permission question.
    2. Idle with no file: one SendMessage saying the delivery never arrived, asking it to
       resend and to mark unexercised claims UNCONFIRMED.
-   3. Died on an API error: SendMessage resumes it from its transcript.
+   3. `FAILED` (died on an API error): SendMessage resumes it from its transcript.
    4. Still nothing: salvage its last assistant text from the transcript JSONL, run the
       unanswered attack items yourself, and say so in the report.
    Until one of these settles it, the seat is "not yet delivered", never "did not run".

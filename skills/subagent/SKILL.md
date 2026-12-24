@@ -177,7 +177,10 @@ they re-read, named in the brief, never through a message.
 
 Before calling a seat dead or dispatching a duplicate:
 
-1. Check whether its output file exists, and its size.
+1. `~/.claude/scripts/agents/agent-status <name>`: at work, held, failed or done,
+   and whether its file exists. For a Claude seat running longer than a few
+   minutes, start `agent-status --wait <name>...` in the background; it ends when
+   one finishes, fails, or is held by a permission question.
 2. Read the last lines of its transcript, if the harness exposes it, or ask it
    with `SendMessage` (Claude seats only).
 3. Only a seat that errored, or that answers and says it is stuck, is redone.

@@ -15,11 +15,17 @@ States:
              and is newer than the agent's first record
   EMPTY      turn ended and the named output file is missing, empty or older
   IDLE       turn ended and the dispatch named no output path, so nothing to verify
+  FAILED     the last step is an API error ("Prompt is too long"), whatever file exists
 
 Usage:
   agent-status [NAME] [--session SID] [--project DIR] [--stale SECS] [--json]
-  Exit 0 when nothing needs the parent; exit 1 when any agent is STALLED or EMPTY;
-  exit 2 when the session has no subagents directory.
+  agent-status --wait NAME [NAME ...]   run it in the background: ends when one of them
+                                        ends its turn, fails, or writes nothing for 11 minutes,
+                                        which is most often a permission question. Run it again
+                                        with the names still working.
+  Exit 0 when nothing needs the parent; exit 1 when any agent is STALLED, EMPTY or FAILED;
+  exit 2 when the session has no subagents directory or no agent of that name;
+  exit 3 when --wait saw nothing for six hours.
 
 Environment: CLAUDE_CODE_SESSION_ID picks the session; AGENT_STATUS_PROJECTS
 overrides ~/.claude/projects (the tests use it).
@@ -34,6 +40,12 @@ import sys
 import time
 
 TAIL_START = 256 * 1024
+NEEDS_PARENT = ("STALLED", "EMPTY", "FAILED")
+# A foreground command may run ten minutes without a word, so only past that is an agent held.
+HELD_AFTER = 660
+# A teammate can end one turn and start the next on a queued message.
+SETTLED_AFTER = 45
+WAIT_FOR = 6 * 3600
 KEYWORDS = re.compile(r"output|write|persist|save|return", re.I)
 PATH_RE = re.compile(r"(/[^\s'\"`,)<>]+\.(?:md|json|jsonl|txt|html|csv))")
 SEAT_RE = re.compile(r"\boutput=(/\S+)")
@@ -139,7 +151,9 @@ def inspect(transcript, now, stale):
     msg = last.get("message", {})
     ended = last.get("type") == "assistant" and msg.get("stop_reason") not in (None, "tool_use")
     out = output_path(prompt_text(first))
-    if not ended:
+    if last.get("isApiErrorMessage"):
+        state = "FAILED"
+    elif not ended:
         state = "STALLED" if age > stale else "RUNNING"
     elif out is None:
         state = "IDLE"
@@ -164,12 +178,44 @@ def human_age(secs):
     return "%dh" % (secs // 3600)
 
 
+def table(rows):
+    for r in rows:
+        print("%-10s %-22s %5s  %s" % (r["state"], r["name"][:22], human_age(r["idle_secs"]), r["output"] or "-"))
+
+
+def wait(sub, names, stale, every):
+    """Hold until one of the named agents needs its parent, then print that agent's row."""
+    end = time.time() + WAIT_FOR
+    while time.time() < end:
+        rows = {}
+        for r in look(sub, time.time(), stale):
+            if r["name"] in names and (r["name"] not in rows or r["idle_secs"] < rows[r["name"]]["idle_secs"]):
+                rows[r["name"]] = r
+        missing = [n for n in names if n not in rows]
+        if missing:
+            print("agent-status: no agent named %s" % ", ".join(missing), file=sys.stderr)
+            return 2
+        news = [r for r in rows.values() if r["state"] != "RUNNING" and r["idle_secs"] >= SETTLED_AFTER]
+        if news:
+            table(news)
+            return 1 if any(r["state"] in NEEDS_PARENT for r in news) else 0
+        time.sleep(every)
+    print("agent-status: nothing in six hours; start it again")
+    return 3
+
+
+def look(sub, now, stale):
+    return [inspect(t, now, stale) for t in sorted(glob.glob(os.path.join(sub, "agent-*.jsonl")))]
+
+
 def main():
     ap = argparse.ArgumentParser(add_help=True)
     ap.add_argument("name", nargs="?")
     ap.add_argument("--session", default=os.environ.get("CLAUDE_CODE_SESSION_ID", ""))
     ap.add_argument("--project")
-    ap.add_argument("--stale", type=int, default=300)
+    ap.add_argument("--stale", type=int)
+    ap.add_argument("--wait", nargs="+", metavar="NAME")
+    ap.add_argument("--every", type=float, default=30, help=argparse.SUPPRESS)
     ap.add_argument("--now", type=float, default=None, help=argparse.SUPPRESS)
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args()
@@ -184,21 +230,22 @@ def main():
         print("agent-status: no subagents directory for session %r under %s" % (args.session, proj), file=sys.stderr)
         return 2
 
+    if args.wait:
+        return wait(sub, args.wait, args.stale or HELD_AFTER, args.every)
     now = args.now if args.now is not None else time.time()
-    rows = [inspect(t, now, args.stale) for t in sorted(glob.glob(os.path.join(sub, "agent-*.jsonl")))]
+    rows = look(sub, now, args.stale or 300)
     if args.name:
         rows = [r for r in rows if args.name in r["name"]]
 
     if args.json:
         print(json.dumps(rows, indent=1))
     else:
-        for r in rows:
-            print("%-10s %-22s %5s  %s" % (r["state"], r["name"][:22], human_age(r["idle_secs"]), r["output"] or "-"))
+        table(rows)
         counts = {}
         for r in rows:
             counts[r["state"]] = counts.get(r["state"], 0) + 1
         print("%d agents: %s" % (len(rows), ", ".join("%d %s" % (n, s.lower()) for s, n in sorted(counts.items())) or "none"))
-    return 1 if any(r["state"] in ("STALLED", "EMPTY") for r in rows) else 0
+    return 1 if any(r["state"] in NEEDS_PARENT for r in rows) else 0
 
 
 if __name__ == "__main__":
