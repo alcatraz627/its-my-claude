@@ -84,6 +84,20 @@ def boundaries(bank, reset):
                 yield rules.edge(zone, day+timedelta(days=i), clock)
 
 
+def usual_rate(reset):
+    """Points an hour on the owner's usual day of use, from the same forecast the Usage page shows, or None without one.
+    The last two hours stretched over days would say the week runs out long before that forecast does."""
+    path = os.path.join(os.environ.get("FACTS_ROOT", os.path.expanduser("~/.claude/facts")), "now", "claude.outlook.json")
+    try:
+        with open(path) as f:
+            fact = json.load(f)
+        if fact["state"] == "good" and fact["resets_at"] == reset and wp.now() <= fact["good_until"]:
+            return fact["more"]["usual_day"]/24
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return None
+
+
 def batch(q):
     bank = rules.validate(q["bank"])
     saved = rules.validate(q["saved"]) if q.get("saved") else None
@@ -98,7 +112,9 @@ def batch(q):
     rate = q.get("rate")
     if meter and "now" not in q and not q.get("replay"):
         rows = wp.history(reset, wp.PREVIEW_TAIL)
-        rate = wp.burn(rows, meter["pct"])
+        rate = usual_rate(reset)
+        if rate is None:
+            rate = wp.burn(rows, meter["pct"])
     rows = sorted((t, p) for t, p in rows if reset-wp.WEEK_S <= t < reset and 0 <= p <= 150)
     times = [r[0] for r in rows]
     cursor = min(reset-1, max(reset-wp.WEEK_S, q.get("cursor", now)))

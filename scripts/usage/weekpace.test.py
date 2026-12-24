@@ -515,6 +515,20 @@ got = json.loads(r.stdout or "[[], 0, []]")
 check("a week started again early is followed down, whatever a stuck session says, and its pace counts from there",
       got[0] == [97, 98, 98, 98, 2, 2, 3, 3] and abs(got[1] - 2) < 0.1 and got[2][-1:] == [3] and 2 in got[2], (got, r.stderr[-300:]))
 
+# the chart's dots follow the usual day of the forecast on Usage, and the last two hours only without one
+os.makedirs(os.path.join(e.root, "facts", "now"), exist_ok=True)
+ends = []
+for day_of_use, of_week in ((12, e.reset), (12, e.reset - 604800)):
+    with open(os.path.join(e.root, "facts", "now", "claude.outlook.json"), "w") as f:
+        json.dump({"state": "good", "good_until": e.now + 3600, "resets_at": of_week, "more": {"usual_day": day_of_use}}, f)
+    code = "import json, sys, pace_preview as p; q = p.batch(json.load(sys.stdin))['points']; print(json.dumps([[x['at'], x['pct']] for x in q if x['projected']][-1]))"
+    r = subprocess.run([sys.executable, "-c", code], input=json.dumps({"bank": bank}), capture_output=True, text=True,
+                       env=dict(e.env(), PYTHONPATH=os.path.dirname(PACE)), timeout=30)
+    ends.append(json.loads(r.stdout or "[0, 0]"))
+usual, recent = ends
+check("the chart's projection is the usual day's, or the last hours' without a forecast for this week",
+      abs(usual[1] - min(100, 4 + 0.5 * (usual[0] - e.now) / 3600)) < 0.5 and abs(recent[1] - min(100, 4 + 2 * (recent[0] - e.now) / 3600)) < 3, (ends, r.stderr[-300:]))
+
 shutil.rmtree(e.root, ignore_errors=True)
 print("\n%d failed" % len(fails) if fails else "\nall passed")
 sys.exit(1 if fails else 0)

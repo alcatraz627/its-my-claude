@@ -39,4 +39,5 @@ else:
     quick, slow = (days[(3 * len(days)) // 4], days[len(days) // 4]) if len(days) >= MANY else (days[-1], days[0])
     ends = [time.time() + (100 - pct) / d * 86400 for d in (quick, slow)]
     print(json.dumps({"claude.outlook": {"value": round(ends[0]), "unit": "time", "resets_at": reset,
-                      "more": {"early": round(ends[0]), "late": round(ends[1]), "from": pct, "days": len(days), "slow_day": slow, "quick_day": quick}}}))
+                      "more": {"early": round(ends[0]), "late": round(ends[1]), "from": pct, "days": len(days), "slow_day": slow, "quick_day": quick,
+                               "usual_day": days[len(days) // 2]}}}))

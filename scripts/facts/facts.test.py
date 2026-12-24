@@ -230,7 +230,7 @@ meter([(noon - 13 * day, 1, int(noon - 9 * day)), (noon - 12 * day, 11, int(noon
 c, d = real("claude-outlook", FACTS_METER_LOG=log, FACTS_WIDGETS=W)
 o = d["claude.outlook"].get("more") if c == 0 else {}
 ok("it uses the owner's own slowest and quickest days, keeps accounts apart, and leaves out days after a week ran out",
-   (o.get("from"), o.get("slow_day"), o.get("quick_day"), o.get("days")) == (50, 10, 40, 5), d)
+   (o.get("from"), o.get("slow_day"), o.get("usual_day"), o.get("quick_day"), o.get("days")) == (50, 10, 20, 40, 5), d)
 with open(log, "a") as f:          # a session still on the other account rises after the switch
     f.write("[%s] rate_7d=95 rate_7d_resets=%d\n" % (time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(noon + 60)), other))
 json.dump({"week": {"pct": 50}, "resets_at_weekly": str(this)}, open(W + "/.limits.json", "w"))
