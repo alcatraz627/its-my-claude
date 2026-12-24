@@ -23,6 +23,10 @@ class HeldNotice(unittest.TestCase):
         self.got = got = []
 
         class Phone(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):   # and Frontdesk's health
+                self.send_response(200)
+                self.end_headers()
+
             def do_POST(self):
                 got.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
                 self.send_response(200)
@@ -46,16 +50,17 @@ class HeldNotice(unittest.TestCase):
         with open(self.transcript, "a") as f:
             f.write(json.dumps({"type": who, "timestamp": at, "message": {"role": who, "content": [block]}}) + "\n")
 
-    def ask(self, here, tool="Bash", stands=1.0, agent="a1"):
+    def ask(self, here, tool="Bash", stands=1.0, agent="a1", desk=None):
         s4s = self.dir / "s4s"
         s4s.write_text("#!/bin/bash\necho '%s'\n" % json.dumps({"watching": True, "owner": {"here": here}}))
         s4s.chmod(0o755)
         (self.dir / "afplay").write_text("#!/bin/bash\n")
         (self.dir / "afplay").chmod(0o755)
-        req = {"permission_mode": "default", "tool_name": tool, "tool_input": ASK, "cwd": "/x/csync",
+        req = {"permission_mode": "default", "tool_name": tool, "tool_input": ASK, "cwd": "/x/csync", "session_id": "sid",
                "transcript_path": str(self.dir / "sid.jsonl"), "agent_id": agent}
         env = dict(os.environ, PATH="%s:%s" % (self.dir, os.environ["PATH"]), TTY_PATH=str(self.dir / "tty"), HELD_NOTICE_S4S=str(s4s),
-                   HELD_NOTICE_URL="http://127.0.0.1:%d/notify" % self.phone.server_port, HELD_NOTICE_EVERY="0.1", HELD_NOTICE_FOR=str(stands))
+                   HELD_NOTICE_URL="http://127.0.0.1:%d/notify" % self.phone.server_port, HELD_NOTICE_EVERY="0.1",
+                   HELD_NOTICE_ASKS=str(self.dir / "asks"), HELD_NOTICE_DESK=desk or "http://127.0.0.1:%d/health" % self.phone.server_port, HELD_NOTICE_FOR=str(stands))
         subprocess.run(["bash", str(HOOK)], input=json.dumps(req), text=True, env=env, timeout=30)
         return self.got
 
@@ -72,6 +77,14 @@ class HeldNotice(unittest.TestCase):
         self.says("user", {"type": "tool_result", "tool_use_id": "another call"})
         self.says("user", {"type": "tool_result", "tool_use_id": "t1"}, ago=60)   # the same command, run and done before
         self.assertEqual(len(self.ask(here=True)), 1)
+
+    def test_a_question_frontdesk_shows_is_left_to_it_and_only_while_it_runs(self):
+        (self.dir / "asks").mkdir()
+        (self.dir / "asks/sid--0a0a0a0a.json").write_text(json.dumps({"tool": "Bash", "agent": "another"}))
+        self.assertEqual(len(self.ask(here=False)), 1, "another agent's question is not this one")
+        (self.dir / "asks/sid--0b0b0b0b.json").write_text(json.dumps({"tool": "Bash", "agent": "a1"}))
+        self.assertEqual(len(self.ask(here=False)), 1)
+        self.assertEqual(len(self.ask(here=False, desk="http://127.0.0.1:9/health")), 2, "Frontdesk is down")
 
     def test_a_question_with_its_own_road_is_left_out(self):
         self.assertEqual(self.ask(here=False, tool="AskUserQuestion", agent=""), [])

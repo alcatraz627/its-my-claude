@@ -5,8 +5,12 @@ permission-notify.sh runs this with the PermissionRequest hook's input. It sends
 as the owner is away, or after nine minutes if they are here and it still stands, and sends nothing
 once the question is answered. The csync agent on this Mac carries the notice to the phone.
 
-HELD_NOTICE_URL, HELD_NOTICE_S4S, HELD_NOTICE_EVERY and HELD_NOTICE_FOR are for the tests.
+This is the second road. While Switchboard's hook holds the question and Frontdesk runs, Frontdesk puts
+it on the phone as a card with Approve and Reject, and this stays silent.
+
+HELD_NOTICE_URL, HELD_NOTICE_DESK, HELD_NOTICE_ASKS, HELD_NOTICE_S4S, HELD_NOTICE_EVERY and HELD_NOTICE_FOR are for the tests.
 """
+import glob
 import json
 import os
 import subprocess
@@ -16,6 +20,8 @@ import urllib.request
 
 URL = os.environ.get("HELD_NOTICE_URL") or "http://127.0.0.1:8790/notify"
 S4S = os.environ.get("HELD_NOTICE_S4S") or os.path.expanduser("~/.claude/scripts/s4s/s4s")
+DESK = os.environ.get("HELD_NOTICE_DESK") or "http://127.0.0.1:5127/api/health"
+ASKS = os.environ.get("HELD_NOTICE_ASKS") or os.path.expanduser("~/.claude/.permission-ask")
 EVERY = float(os.environ.get("HELD_NOTICE_EVERY") or 15)
 # Under the ten minutes Claude Code gives a hook.
 STANDS_FOR = float(os.environ.get("HELD_NOTICE_FOR") or 540)
@@ -80,6 +86,20 @@ def owner_here():
         return False
 
 
+def on_the_desk(req):
+    """True when Frontdesk is up and this very question is among those it lists."""
+    for path in glob.glob(os.path.join(ASKS, glob.escape(str(req.get("session_id"))) + "--*.json")):
+        try:
+            with open(path) as f:
+                held = json.load(f)
+            if (held.get("tool"), held.get("agent") or "") == (req.get("tool_name"), req.get("agent_id") or ""):
+                with urllib.request.urlopen(DESK, timeout=5) as said:
+                    return said.status == 200
+        except (OSError, ValueError):
+            continue
+    return False
+
+
 def asker(req):
     if not req.get("agent_id"):
         return "Claude"
@@ -112,6 +132,8 @@ def main():
         if answer.given_yet():
             return 0
     if answer.given_yet():
+        return 0
+    if on_the_desk(req):
         return 0
     post = urllib.request.Request(URL, json.dumps(notice(req)).encode(), {"Content-Type": "application/json"})
     try:
