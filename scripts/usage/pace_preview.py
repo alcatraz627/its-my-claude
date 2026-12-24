@@ -3,6 +3,7 @@ import bisect
 import glob
 import gzip
 import json
+import os
 import sys
 import time
 from datetime import datetime, timedelta
@@ -17,7 +18,8 @@ def replay():
     streams = {}
     with open("/etc/localtime", "rb") as source:
         clock = ZoneInfo.from_file(source)
-    for path in [wp.HISTORY]+glob.glob(wp.HISTORY+"*.gz"):
+    # oldest first, since a week started again early can only be told from the order of the readings
+    for path in sorted(glob.glob(wp.HISTORY+"*.gz"), key=os.path.getmtime)+[wp.HISTORY]:
         try:
             with (gzip.open if path.endswith(".gz") else open)(path, "rt", errors="replace") as f:
                 for line in f:
@@ -32,19 +34,14 @@ def replay():
                         at = int(local.timestamp())
                         used, end = int(m[2]), int(m[3])
                         if end-wp.WEEK_S <= at < end and 0 <= used <= 150:
-                            rows = streams.setdefault(end, {})
-                            rows[at] = max(rows.get(at, 0), used)
+                            meter, rows = streams.setdefault(end, (wp.Climb(), {}))
+                            rows[at] = meter.read(line, used)
                     except (OverflowError, ValueError):
                         continue
         except (OSError, EOFError):
             continue
-    for end, rows in streams.items():
-        high = 0
-        samples = []
-        for at, used in sorted(rows.items()):
-            high = max(high, used)
-            samples.append((at, high))
-        yield dict(reset=end, rows=thin(samples))
+    for end, (_, rows) in streams.items():
+        yield dict(reset=end, rows=thin(sorted(rows.items())))
 
 
 def thin(rows, every=60):

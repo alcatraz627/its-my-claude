@@ -50,6 +50,8 @@ FORMULA = ("start = aim - ramp;  pressure = (meter - start) / ramp;  hard line =
 BLOCK = re.compile(r"^(\d{1,2})-(\d{1,2}):(?:(\d{1,3})(?:>(\d{1,3}))?|w(\d{1,2}))(?:/(\d{1,2}))?(?:@(wd|\d{4}-\d\d-\d\d))?$")
 Block = collections.namedtuple("Block", "frm to aim end week ease when")
 HISTORY_ROW = re.compile(r"^\[(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)\].*rate_7d=(\d+) rate_7d_resets=(\d+)")
+HISTORY_SID = re.compile(r" sid=(\S+)")
+RESTART_DROP = 5          # one session's own figure falling this far is the week started again
 
 
 def now():
@@ -74,10 +76,29 @@ def week():
     return {"pct": pct, "reset": reset, "age_s": max(age, 0)}
 
 
+class Climb:
+    """The meter of one weekly window out of what many sessions report, line by line, oldest first. A frozen
+    session reports low, so the highest reading so far is the meter, until the week is started again early under
+    the same reset time. One session's own figure falling shows that, and a figure repeated from before it is
+    then one that was never read since."""
+
+    def __init__(self):
+        self.top, self.own, self.restarted = 0, {}, False
+
+    def read(self, line, pct):
+        m = HISTORY_SID.search(line)
+        sid = m and m.group(1)
+        before = self.own.get(sid)
+        self.own[sid] = pct
+        if sid and before is not None and min(before, self.top) - pct >= RESTART_DROP:
+            self.top, self.restarted = pct, True
+        elif pct > self.top and not (self.restarted and pct == before):
+            self.top = pct
+        return self.top
+
+
 def history(reset, tail=BURN_TAIL):
-    """The meter's readings inside this weekly window, oldest first, as (time, percent).
-    Sessions report at different moments and a frozen one reports low, so the highest
-    reading so far is the meter."""
+    """The meter's readings inside this weekly window, oldest first, as (time, percent)."""
     rows = []
     try:
         with open(HISTORY, "rb") as f:
@@ -86,7 +107,7 @@ def history(reset, tail=BURN_TAIL):
             text = f.read().decode("utf-8", "replace")
     except OSError:
         return rows
-    top = 0
+    meter = Climb()
     for line in text.splitlines():
         m = HISTORY_ROW.match(line)
         if not m or int(m.group(3)) != reset:
@@ -97,14 +118,15 @@ def history(reset, tail=BURN_TAIL):
             continue
         if ts > now():
             continue
-        top = max(top, int(m.group(2)))
-        rows.append((ts, top))
+        rows.append((ts, meter.read(line, int(m.group(2)))))
     return rows
 
 
 def burn(rows, pct):
     """Points an hour the whole fleet is using, from the last two hours of readings,
-    or None when there is too little history to call it a rate."""
+    or None when there is too little history to call it a rate. A week started again counts from there."""
+    fell = [i for i in range(1, len(rows)) if rows[i][1] < rows[i - 1][1]]
+    rows = rows[fell[-1]:] if fell else rows
     past = [(ts, p) for ts, p in rows if now() - ts <= BURN_WINDOW_S]
     if not past or now() - past[0][0] < BURN_MIN_S:
         return None

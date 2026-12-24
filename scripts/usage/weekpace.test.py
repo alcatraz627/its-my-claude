@@ -504,6 +504,17 @@ watch("set", "ops.usage_watch_7d", "on", "--global")
 check("Watch the week off quiets Pace at once, on brings it back",
       loud and hushed == ["", ""] and said == "Off with Watch the week" and "done by 18%" in e.post("watch-3"), (loud, hushed, said))
 
+# the week started again early, under the same reset time, while one session stays stuck on an old figure
+e.week(4, past=[(3, 97), (1.5, 98)])
+with open(e.history, "a") as f:
+    for hours_ago, sid, p in ((1.4, "stuck", 34), (1.3, "stuck", 34), (1, "x", 2), (0.9, "stuck", 34), (0.5, "x", 3), (0.2, "stuck", 34)):
+        f.write("[%s] sid=%s | rate_7d=%d rate_7d_resets=%d\n" % (time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(e.now - hours_ago * 3600)), sid, p, e.reset))
+code = "import json, weekpace as w, pace_preview as p; h = w.history(%d); print(json.dumps([[v for _, v in h], w.burn(h, 4), [v for r in p.replay() for _, v in r['rows']]]))" % e.reset
+r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=dict(e.env(), PYTHONPATH=os.path.dirname(PACE)), timeout=30)
+got = json.loads(r.stdout or "[[], 0, []]")
+check("a week started again early is followed down, whatever a stuck session says, and its pace counts from there",
+      got[0] == [97, 98, 98, 98, 2, 2, 3, 3] and abs(got[1] - 2) < 0.1 and got[2][-1:] == [3] and 2 in got[2], (got, r.stderr[-300:]))
+
 shutil.rmtree(e.root, ignore_errors=True)
 print("\n%d failed" % len(fails) if fails else "\nall passed")
 sys.exit(1 if fails else 0)
