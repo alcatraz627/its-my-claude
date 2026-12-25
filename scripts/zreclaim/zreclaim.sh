@@ -189,7 +189,7 @@ collect() {
 AGE=''
 folders() {
   local fresh=$1 del=$2 trk=$3 kept began kind kb cat p; shift 3
-  kept=$(mk); began=$(date +%s); AGE=''
+  kept=$(mk); began=$(tui_scan_now); AGE=''
   if [ "$fresh" = 0 ] && AGE=$(tui_scan_load zreclaim "$kept" folders "$@"); then
     : > "$del"; : > "$trk"
     while IFS=$'\t' read -r kind kb cat p; do
@@ -283,7 +283,7 @@ tracked_files() {
 report() {
   local fresh=$1 out=$2 big=$3 repos repo n=0 total began kb; shift 3
   if [ "$fresh" = 0 ] && tui_scan_load zreclaim "$out" report "$big" "$@" >/dev/null; then return 0; fi
-  repos=$(mk); began=$(date +%s); repos_under "$repos" "$@"
+  repos=$(mk); began=$(tui_scan_now); repos_under "$repos" "$@"
   total=$(grep -c . "$repos")
   tui_progress "reading git repos"
   while IFS= read -r repo; do
@@ -465,7 +465,7 @@ cmd_clean() {
     --pick) pick=1; shift ;;
     --all) all=1; shift ;;
     --fresh) fresh=1; shift ;;
-    --in-use) need_val --in-use "${2:-}"; [ -n "$2" ] || die "--in-use needs a folder" 2; typed=$2; shift 2 ;;
+    --in-use) [ -n "${2:-}" ] || die "--in-use needs a folder" 2; typed=$2; shift 2 ;;
     --trash) DELETE_MODE="trash"; shift ;;
     --rm) DELETE_MODE="rm"; shift ;;
     -*) die "clean: unknown option $1 (try: $SELF clean --help)" 2 ;;
@@ -764,7 +764,7 @@ ${T}OPTIONS${R}
   ${G}--in-use DIR${R}   (clean) delete one folder that is in use, by typing its name
   ${G}--trash${R}        (clean) move to the Trash instead of deleting (default: ${G}--rm${R})
   ${G}--dry-run${R}      (clean, gc) show what would change, change nothing (or --dry)
-  ${G}-y, --yes${R}      (clean, gc) skip the question (needed with no terminal)
+  ${G}-y, --yes${R}      (clean, gc) skip the confirm prompt (needed with no terminal)
 
 ${T}SAFETY${R}
   Only folders with a known rebuildable name are ever listed (node_modules, .venv, dist...).

@@ -37,8 +37,9 @@ class Last(unittest.TestCase):
         self.kept.save("rows", time.time())
         os.utime(self.kept.path, (time.time() + 99,) * 2)
         self.assertIsNone(self.kept.load())
-        self.kept.path.write_bytes(b"\xff\xfe\x00")
-        self.assertIsNone(self.kept.load())
+        for broken in (b"\xff\xfe\x00", b"", b"half a row"):
+            self.kept.path.write_bytes(broken)
+            self.assertIsNone(self.kept.load())
 
     def test_dropped_after_a_delete_with_any_scan_begun_before_it(self):
         began = time.time()
@@ -47,7 +48,9 @@ class Last(unittest.TestCase):
         self.assertIsNone(self.kept.load())
         self.kept.save("rows from before", began)
         self.assertIsNone(self.kept.load())
-        self.kept.save("rows from after", time.time() + 1)
+        time.sleep(0.01)    # the same second as the delete, and still after it
+        since = subprocess.run(["bash", "-c", f'. "{HERE}/scan.sh"; tui_scan_now'], capture_output=True, text=True).stdout
+        self.kept.save("rows from after", float(since))
         self.assertEqual(self.kept.load()[0], "rows from after")
 
     def test_changes_name_only_what_differs(self):

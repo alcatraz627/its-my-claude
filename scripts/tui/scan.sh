@@ -38,7 +38,10 @@ tui_progress_end() {
 # tui_scan_load TOOL FILE KEY...: put the last result in FILE and print its age; 1 when there is none under 5 minutes
 tui_scan_load() { /usr/bin/python3 "$_TUI_SCAN" load "$@"; }
 
-# tui_scan_save TOOL FILE SINCE KEY...: keep FILE as the last result of a scan begun at SINCE (date +%s)
+# tui_scan_now: the time for SINCE below, to the millisecond (a delete and the next scan can share a second)
+tui_scan_now() { perl -MTime::HiRes=time -e 'printf "%.3f", time'; }
+
+# tui_scan_save TOOL FILE SINCE KEY...: keep FILE as the last result of a scan begun at SINCE (tui_scan_now)
 tui_scan_save() { /usr/bin/python3 "$_TUI_SCAN" save "$@"; }
 
 # tui_scan_drop TOOL: forget every result of TOOL; call it after the tool deletes something

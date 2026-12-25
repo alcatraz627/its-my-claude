@@ -158,6 +158,11 @@ class Bar:
         self.p.finish(f"{self.label}: {summary}", self.since)
 
 
+def _seal(text):
+    """The first line of a kept result, which only the whole text fits."""
+    return hashlib.sha1(text.encode(errors="replace")).hexdigest() + "\n"
+
+
 class LastScan:
     """The last result of one tool for one question (its folders and options), for five minutes.
 
@@ -170,10 +175,12 @@ class LastScan:
         self.path = STORE / f"{tool}-{hashlib.sha1(chr(0).join(map(str, question)).encode()).hexdigest()[:16]}"
 
     def load(self):
-        """The kept text and its age in seconds, or None when there is none young enough."""
+        """The kept text and its age in seconds, or None when there is none whole and young enough."""
         try:
             age = time.time() - self.path.stat().st_mtime
-            return (self.path.read_text(), age) if 0 <= age < KEEP_SECONDS else None
+            seal, _, text = self.path.read_text().partition("\n")
+            whole = seal + "\n" == _seal(text)
+            return (text, age) if whole and 0 <= age < KEEP_SECONDS else None
         except (OSError, UnicodeError):
             return None
 
@@ -189,7 +196,7 @@ class LastScan:
                     old.unlink()
             part = self.path.with_suffix(f".{os.getpid()}")
             part.touch(mode=0o600)
-            part.write_text(text)
+            part.write_text(_seal(text) + text)
             os.replace(part, self.path)
         except OSError:
             pass    # with nothing kept, the next run scans again

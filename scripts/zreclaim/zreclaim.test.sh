@@ -168,6 +168,8 @@ for args in "scan --min" "scan --min abc" "scan --big" "clean --pareto 0" "clean
   out="$(bash "$ZR" $args "$TMP/plain" 2>&1 >/dev/null)"; rc=$?
   if [ "$rc" = 2 ] && ! printf '%s' "$out" | grep -q 'unbound'; then ok "$args: exit 2 with a sentence"; else bad "$args: rc=$rc" "$out"; fi
 done
+out="$(bash "$ZR" clean --in-use 2>&1)"; rc=$?
+[ "$rc" = 2 ] && [ "$out" = "zreclaim: --in-use needs a folder" ] && ok "clean --in-use: exit 2 with a sentence" || bad "clean --in-use: rc=$rc" "$out"
 bash "$ZR" scan --help >/dev/null 2>&1 && ok "scan --help exits 0" || bad "scan --help"
 
 # ── 18. gc asks first, can be rehearsed, and refuses with no terminal ────────
