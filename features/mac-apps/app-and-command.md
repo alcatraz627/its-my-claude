@@ -83,8 +83,17 @@ the owner; two owners is the defect.
     still refuses what is never allowed; `-y` answers a question, it lifts no rule.
 11. **Progress is lines.** One JSON object a line on stdout, flushed, the last one
     marked as the end. A stream that ends without it is a failure, not a short list.
-12. **Cancel leaves nothing half done.** The app sends SIGTERM and waits; the
-    command removes its partial file and gives the lock back.
+12. **Cancel leaves nothing half done.** The app sends SIGTERM to the one process it
+    started and waits; the command removes its partial file and gives the lock back.
+    A shell script that starts Python or ffmpeg dies alone and the child writes the
+    file seconds later: `exec` the child, or trap and forward the signal.
+13. **The free name is taken at the end, not checked at the start.** Place the finished
+    file with a call that fails when the name exists (`os.link`, `ln`, exclusive create),
+    then try the next name. A check before a slow job loses the file that appeared meanwhile.
+14. **`outputs` holds only what this run made.** Never a folder that was there before:
+    an app's Undo deletes that list.
+15. **A key says which side it describes.** `info` for the input and a separate key for
+    the result; one word for both puts the old size under the new file.
 
 ## Running it from an app
 
@@ -104,6 +113,9 @@ the owner; two owners is the defect.
 | App | Its self-test decodes a real run of the installed command, not a saved sample |
 | Both | The number shown for each item equals the command's at the same moment |
 | Both | A clear from the app while the terminal clears is refused, and the other way round |
+| Command | `--dry-run` and the real run agree: same outputs, same refusal, same loss (a read-only folder, a dangling link, a folder with the output's name) |
+| Command | Every fix it offers is run with its `args` and works |
+| Command | Its own process id is stopped half way: ten seconds later there is still no file |
 | App | With the command missing, too old, slow, and killed half way: a picture of each |
 
 ## Giving a command a screen
@@ -119,3 +131,5 @@ same group names, the same order and the same words for a state in both.
 |---|---|
 | sys-monitor's Safeguard section and `zrecover` | `zrecover`; the app passes choices to it and stops nothing itself |
 | csync's phone page and `sys-monitor --json` | The app; contract in `~/Code/Claude/sys-monitor/docs/19-phone-contract.md` |
+| Space and `zreclaim` | `zreclaim`; contract in `~/.claude/scripts/zreclaim/contract.md` |
+| Convert and `zmedia`, `zconvert`, `zdoconvert` | The commands; one answer shape in `~/Code/Claude/its-my-config/shell/zcmd/lib/convreport.py` |
