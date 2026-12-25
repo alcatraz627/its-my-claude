@@ -13,7 +13,7 @@ related:
 tier: 3
 category: features
 reader: agent
-updated: 2026-12-24
+updated: 2026-12-25
 stale_after_days: 180
 ---
 
@@ -145,7 +145,7 @@ An app adds three files and one line in its build script:
 - The kit's script writes the Info.plist, the entitlements and the button metadata, compiles and signs.
 - The extension's id is the app's id plus `.widget`, its version the app's.
 - One extension holds all of an app's widgets, listed in the one `WidgetBundle`.
-- `.containerBackground(_:for: .widget)` is required (macOS 14).
+- `.widget(of: .app)` ends every widget. It brings the `containerBackground` that macOS requires.
 
 ### Signing order
 
@@ -189,6 +189,36 @@ the real desktop: 4 of 4 presses reached two apps.
   harmless and easily undone: check again, next device, pause. Never quit, delete, unmount or send.
 - The widget is drawn again about a second after the press. Say the new state then; do not promise
   one before.
+
+## Whose widget it is
+
+Owner, 2026-12-25: "it is hard to tell apart which is from what app; can gcc::mac have a standard
+convention of having them incidate what app is is". Every widget ends in `.widget(of: .app)`, in place
+of `containerBackground`, and the kit then draws the same three things in the same places:
+
+| Sign | Where | From |
+|---|---|---|
+| The app's icon, 20 points | Top right corner, on the first line | `Brand.png`, made from the app's `.icns` by the kit's `build.sh`, which refuses to build a widget without one |
+| A wash of the app's colour | Out of that corner | `WidgetBrand.tint` |
+| The app's name | Start of the last line, where cost and name both fit | `WidgetFoot`, by itself |
+
+```swift
+extension WidgetBrand {
+    static let app = WidgetBrand(name: "Audio Doctor", tint: …) { c, size in … }   // the closure is optional
+}
+```
+
+The closure is the app's own touch, drawn behind the icon and faded out by the kit: rings of sound, two
+waves, a block map, railway lines, the four pad shapes. Take it from the banner in the app's Settings
+(`settings.md`, Live header).
+
+- **It may not look like the widget's own figures.** NTFSUtil's blocks behind its block chart, and pad shapes
+  over two pads, read as data. Where the shapes are the same, keep to the top 38 points.
+- Nothing else goes in the top right corner. The time stands left of the icon by itself. Two columns start
+  under the first line, never beside it.
+- A widget with a ground of its own (i-dream's night) uses `.widget(of: .app) { ground }` and gets the icon and the name.
+- The icon carries it when the desktop is grey, so look at it at 20 points: one bold shape.
+- `W_ICON` in `build-widget.sh` is for the pictures.
 
 ## Drawing it
 
