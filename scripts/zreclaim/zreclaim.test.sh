@@ -16,7 +16,7 @@ have() { grep -qF "$1" "$2"; }
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/zreclaim-test.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
 # What counts as installed or scheduled is read from this home, never from the real one.
-export IN_USE_HOME="$TMP/home"; mkdir -p "$IN_USE_HOME/.local/bin"
+export TUI_SCAN_DIR="$TMP/scans" IN_USE_HOME="$TMP/home"; mkdir -p "$IN_USE_HOME/.local/bin"
 
 # ── build fixtures ───────────────────────────────────────────────────────────
 # plain project (no git): mix of caches + real source that must survive
@@ -256,6 +256,18 @@ if command -v tmux >/dev/null 2>&1 && [ -f "$SMOKE" ]; then
   out="$(typed dist "Not the name")"; case "$out" in *PASS*) [ -d "$U/linked/dist" ] && ok "a wrong name deletes nothing" || bad "a wrong name deleted it" ;; *) bad "wrong name" "$out" ;; esac
   out="$(typed linked/dist "deleted")"; case "$out" in *PASS*) [ ! -d "$U/linked/dist" ] && ok "its name, typed, deletes it" || bad "typed name left it" ;; *) bad "typed name" "$out" ;; esac
 fi
+
+# ── 22. the last result is shown with its age, and a delete never relies on it ─
+K="$TMP/kept"; mkdir -p "$K/a/dist" "$K/b/dist"
+dd if=/dev/zero of="$K/a/dist/x" bs=1m count=2 >/dev/null 2>&1; dd if=/dev/zero of="$K/b/dist/x" bs=1m count=2 >/dev/null 2>&1
+bash "$ZR" scan "$K" > "$TMP/k1.txt" 2>/dev/null; bash "$ZR" scan "$K" > "$TMP/k2.txt" 2>/dev/null; bash "$ZR" scan --fresh "$K" > "$TMP/k3.txt" 2>/dev/null
+! grep -q '^scanned' "$TMP/k1.txt" && grep -q '^scanned .*[ow]$' "$TMP/k2.txt" && ! grep -q '^scanned' "$TMP/k3.txt" \
+  && ok "a second scan shows the last result with its age, --fresh scans again" || bad "kept scan" "$(head -3 "$TMP/k2.txt")"
+ln -s "$K/a/dist/x" "$H/.local/bin/late"
+out="$(bash "$ZR" clean --all -y "$K" 2>/dev/null)"
+[[ "$out" == *"scanned "* ]] && [ -d "$K/a/dist" ] && [ ! -d "$K/b/dist" ] && ok "a folder that came into use after the scan is kept" || bad "clean from a kept scan" "$out"
+bash "$ZR" scan "$K" > "$TMP/k4.txt" 2>/dev/null
+grep -q '^scanned' "$TMP/k4.txt" && bad "a result from before the delete was shown" || ok "a delete drops the last result"
 
 echo
 printf 'total: %d passed, %d failed\n' "$PASS" "$FAIL"

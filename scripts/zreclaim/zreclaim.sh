@@ -18,11 +18,12 @@ SELF="zreclaim"
 # ── std::claude::tui ─────────────────────────────────────────────────────────
 _tuidir="$HOME/.claude/scripts/tui"
 # shellcheck disable=SC1090
-{ . "$_tuidir/colors.sh"; . "$_tuidir/require.sh"; . "$_tuidir/tty.sh"; . "$_tuidir/pick.sh"; } 2>/dev/null || true
+{ . "$_tuidir/colors.sh"; . "$_tuidir/require.sh"; . "$_tuidir/tty.sh"; . "$_tuidir/pick.sh"; . "$_tuidir/scan.sh"; } 2>/dev/null || true
 # shellcheck disable=SC2034  # the palette names are read by the printers below
 command -v tui_colors_init >/dev/null 2>&1 && tui_colors_init || { B=''; Y=''; C=''; D=''; R=''; G=''; RED=''; MAG=''; BLU=''; T=''; }
 
-IN_USE="${ZRECLAIM_IN_USE:-$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)/in_use.py}"
+HERE="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+IN_USE="${ZRECLAIM_IN_USE:-$HERE/in_use.py}"
 
 # ── small helpers ────────────────────────────────────────────────────────────
 # Under --json a refusal is also one JSON object on stdout. File descriptor 3 keeps the real
@@ -36,7 +37,7 @@ warn() { printf '%s%s%s\n' "${Y}" "$*" "${R}" >&2; }
 
 # Every temp file lives in one folder that is removed on any exit path (Ctrl-C included).
 TMPD=$(mktemp -d "${TMPDIR:-/tmp}/zreclaim.XXXXXX") || { echo "zreclaim: cannot make a temp folder" >&2; exit 1; }
-trap 'rm -rf "$TMPD"' EXIT
+trap 'tui_progress_end; rm -rf "$TMPD"' EXIT
 trap 'exit 130' INT TERM
 mk() { mktemp "$TMPD/f.XXXXXX"; }
 
@@ -158,26 +159,49 @@ show_used() {
 # collect OUT_DEL OUT_TRK ROOTS...: classify every candidate into deletable vs
 # excluded-because-tracked. Lines: size_kb<TAB>category<TAB>abspath.
 collect() {
-  local out_del=$1 out_trk=$2; shift 2
-  : > "$out_del"; : > "$out_trk"
+  local out_del=$1 out_trk=$2 list n=0 total; shift 2
+  : > "$out_del"; : > "$out_trk"; list=$(mk)
   local root p base parent kb
-  for root in "$@"; do
-    while IFS= read -r p; do
-      [ -n "$p" ] || continue
-      base=${p##*/}; parent=${p%/*}
-      is_candidate_name "$base" "$parent" || continue
-      kb=$(du -sk "$p" 2>/dev/null | awk '{print $1}')
-      case "$kb" in ''|*[!0-9]*) kb=0 ;; esac
-      if has_own_git "$p" || is_tracked "$p"; then
-        printf '%s\t%s\t%s\n' "$kb" "$base" "$p" >> "$out_trk"
-      else
-        printf '%s\t%s\t%s\n' "$kb" "$base" "$p" >> "$out_del"
-      fi
-    done <<EOF
-$(raw_candidates "$root")
-EOF
-  done
+  tui_progress "finding folders"
+  for root in "$@"; do raw_candidates "$root"; done | {
+    while IFS= read -r p; do n=$((n+1)); tui_progress_at "$n" 0 "${p%/*}"; printf '%s\n' "$p"; done
+  } > "$list"
+  total=$(grep -c . "$list")
+  [ "$total" = 0 ] || tui_progress "measuring folders"
+  while IFS= read -r p; do
+    n=$((n+1)); tui_progress_at "$n" "$total" "$p"
+    base=${p##*/}; parent=${p%/*}
+    is_candidate_name "$base" "$parent" || continue
+    kb=$(du -sk "$p" 2>/dev/null | awk '{print $1}')
+    case "$kb" in ''|*[!0-9]*) kb=0 ;; esac
+    if has_own_git "$p" || is_tracked "$p"; then
+      printf '%s\t%s\t%s\n' "$kb" "$base" "$p" >> "$out_trk"
+    else
+      printf '%s\t%s\t%s\n' "$kb" "$base" "$p" >> "$out_del"
+    fi
+  done < "$list"
+  tui_progress_end "looked at $total folders"
 }
+
+# folders FRESH OUT_DEL OUT_TRK ROOTS...: what collect finds, or its last result when that is under
+# five minutes old and FRESH is 0. AGE says how old the result is, and is empty for a new one.
+# Whether a folder is in use is never kept: that is asked every time.
+AGE=''
+folders() {
+  local fresh=$1 del=$2 trk=$3 kept began kind kb cat p; shift 3
+  kept=$(mk); began=$(date +%s); AGE=''
+  if [ "$fresh" = 0 ] && AGE=$(tui_scan_load zreclaim "$kept" folders "$@"); then
+    : > "$del"; : > "$trk"
+    while IFS=$'\t' read -r kind kb cat p; do
+      [ ! -d "$p" ] || printf '%s\t%s\t%s\n' "$kb" "$cat" "$p" >> "$([ "$kind" = del ] && echo "$del" || echo "$trk")"
+    done < "$kept"
+    return 0
+  fi
+  AGE=''; collect "$del" "$trk" "$@"
+  awk -v del="$del" '{print (FILENAME==del ? "del" : "trk") "\t" $0}' "$del" "$trk" > "$kept"
+  tui_scan_save zreclaim "$kept" "$began" folders "$@"
+}
+show_age() { [ -z "$AGE" ] || printf '%sscanned %s%s\n' "$D" "$AGE" "$R"; }
 
 # ── pareto selection ─────────────────────────────────────────────────────────
 # pareto SORTED_DESC_FILE PCT: echo the fewest top lines whose cumulative size
@@ -240,6 +264,40 @@ find_repos() {  # abspaths of git repo roots under a root (main repos; .git dir)
   done
 }
 
+# repos_under OUT ROOTS...: every git repo under the roots, one path a line.
+repos_under() {
+  local out=$1 r; shift
+  tui_progress "finding git repos"
+  for r in "$@"; do find_repos "$r"; done > "$out"
+  tui_progress_end
+}
+
+# tracked_files REPO MIN_BYTES: the big files in the last commit, as bytes<TAB>path.
+tracked_files() {
+  git -C "$1" ls-tree -r -l HEAD 2>/dev/null \
+    | REPO="$1" awk -F'\t' -v m="$2" '{n=split($1, a, " "); if (a[n]+0 >= m) print a[n] "\t" ENVIRON["REPO"] "/" $2}'
+}
+
+# report FRESH OUT BIG_MB ROOTS...: the parts of a scan nobody can delete from here, one row each:
+# repo<TAB>kb<TAB>path, big<TAB>bytes<TAB>path (tracked in git), loose<TAB>bytes<TAB>path.
+report() {
+  local fresh=$1 out=$2 big=$3 repos repo n=0 total began kb; shift 3
+  if [ "$fresh" = 0 ] && tui_scan_load zreclaim "$out" report "$big" "$@" >/dev/null; then return 0; fi
+  repos=$(mk); began=$(date +%s); repos_under "$repos" "$@"
+  total=$(grep -c . "$repos")
+  tui_progress "reading git repos"
+  while IFS= read -r repo; do
+    n=$((n+1)); tui_progress_at "$n" "$total" "$repo"
+    kb=$(du -sk "$repo/.git" 2>/dev/null | awk '{print $1}')
+    printf 'repo\t%s\t%s\n' "${kb:-0}" "$repo"
+    tracked_files "$repo" 5242880 | awk '{print "big\t" $0}'
+  done < "$repos" > "$out"
+  tui_progress "finding large files"
+  for repo in "$@"; do large_loose_files "$repo" "$big"; done | awk '{print "loose\t" $0}' >> "$out"
+  tui_progress_end "read $total git repos"
+  tui_scan_save zreclaim "$out" "$began" report "$big" "$@"
+}
+
 # large_loose_files ROOT MIN_MB: files >= MIN_MB that are NOT inside a deletable
 # cache dir and NOT under .git. These are flagged, never deleted (a stray video,
 # dataset, dump, log, etc. the user should decide about). Emits: bytes<TAB>path.
@@ -270,10 +328,11 @@ large_loose_files() {
 no_tty_hint() { command -v tui_have_tty >/dev/null 2>&1 && tui_have_tty || printf ' With no terminal, add -y.'; }
 
 cmd_scan() {
-  local json=0 min=1 big=50; local roots=()
+  local json=0 min=1 big=50 fresh=0; local roots=()
   while [ $# -gt 0 ]; do case "$1" in
     --json) json=1; shift ;;
     --plain) shift ;;                 # colors already gated by TTY
+    --fresh) fresh=1; shift ;;
     --min) need_num --min "${2:-}"; min=$2; shift 2 ;;         # itemize floor (MB); smaller dirs summarized
     --big) need_num --big "${2:-}"; big=$2; shift 2 ;;         # large-loose-file threshold (MB)
     -h|--help) show_help; exit 0 ;;
@@ -283,27 +342,45 @@ cmd_scan() {
   [ ${#roots[@]} -gt 0 ] || roots=(".")
   local rr=(); local r a; for r in "${roots[@]}"; do a=$(resolve_root "$r") || exit 1; rr+=("$a"); done
 
-  local del trk; del=$(mk); trk=$(mk)
-  collect "$del" "$trk" "${rr[@]}"
-  local free used; free=$(mk); used=$(mk); split_used "$del" "$free" "$used" || true
-  local delsorted; delsorted=$(mk); sort -t$'\t' -k1,1 -rn "$free" > "$delsorted"
-
+  local del trk free used rest seen again old
+  del=$(mk); trk=$(mk); free=$(mk); used=$(mk); rest=$(mk); seen=$(mk); again=$(mk)
+  folders "$fresh" "$del" "$trk" "${rr[@]}"
   if [ "$json" = 1 ]; then
-    scan_json "$delsorted" "$trk" "$used" "${rr[@]}"
+    split_used "$del" "$free" "$used" || true
+    sort -t$'\t' -k1,1 -rn "$free" > "$rest"
+    scan_json "$rest" "$trk" "$used" "${rr[@]}"
     return 0
   fi
+  old=$AGE; show_age
+  show_folders "$del" "$trk" "$free" "$used" "$min" "${rr[@]}" > "$seen"; command cat "$seen"
+  report "$fresh" "$rest" "$big" "${rr[@]}"
+  show_report "$rest" "$big" > "$again"; command cat "$again" | tee -a "$seen"
+  # An old result was shown at once; at a terminal, look again behind it and say what moved.
+  [ -n "$old" ] && [ -t 1 ] && [ -t 2 ] || return 0
+  printf '\n'
+  folders 1 "$del" "$trk" "${rr[@]}"
+  report 1 "$rest" "$big" "${rr[@]}"
+  { show_folders "$del" "$trk" "$free" "$used" "$min" "${rr[@]}"; show_report "$rest" "$big"; } > "$again"
+  tui_scan_changes "$seen" "$again" > "$free"
+  if grep -q . "$free"; then printf '%schanged since%s\n' "$B" "$R"; command cat "$free"; else printf '%sno change since%s\n' "$D" "$R"; fi
+}
 
-  local total; total=$(awk -F'\t' '{s+=$1} END{print s+0}' "$delsorted")
+# show_folders DEL TRK FREE USED MIN_MB ROOTS...: the folders part of a scan, for a person to read.
+# FREE and USED are filled on the way.
+show_folders() {
+  local del=$1 trk=$2 free=$3 used=$4 min=$5 delsorted total min_kb kb cat p n sn stot; shift 5
+  split_used "$del" "$free" "$used" || true
+  delsorted=$(mk); sort -t$'\t' -k1,1 -rn "$free" > "$delsorted"
+  total=$(awk -F'\t' '{s+=$1} END{print s+0}' "$delsorted")
   printf '%s%s%s  %sreclaimable: %s%s\n' "$B" "zreclaim scan" "$R" "$G" "$(human_kb "$total")" "$R"
-  printf '%sroots:%s %s\n\n' "$D" "$R" "${rr[*]}"
+  printf '%sroots:%s %s\n\n' "$D" "$R" "$*"
 
-  local min_kb=$((min*1024))
+  min_kb=$((min*1024))
   if [ -s "$delsorted" ]; then
     printf '%s%-9s  %-16s %s (>= %sMB)%s\n' "$B" "SIZE" "CATEGORY" "PATH" "$min" "$R"
     awk -F'\t' -v f="$min_kb" '$1>=f {print $1"\t"$2"\t"$3}' "$delsorted" | while IFS=$'\t' read -r kb cat p; do
       printf '%s%-9s%s  %s%-16s%s %s\n' "$G" "$(human_kb "$kb")" "$R" "$C" "$cat" "$R" "$p"
     done
-    local sn stot
     sn=$(awk -F'\t' -v f="$min_kb" '$1<f {n++} END{print n+0}' "$delsorted")
     stot=$(awk -F'\t' -v f="$min_kb" '$1<f {s+=$1} END{print s+0}' "$delsorted")
     [ "$sn" -gt 0 ] && printf '%s  + %d smaller dir(s) < %sMB, totaling %s (raise/lower with --min)%s\n' "$D" "$sn" "$min" "$(human_kb "$stot")" "$R"
@@ -325,52 +402,26 @@ cmd_scan() {
       printf '  %s%-9s%s %-16s %s\n' "$Y" "$(human_kb "$kb")" "$R" "$cat" "$p"
     done
   fi
+}
 
-  # .git sizes (gc-able via `zreclaim gc`)
-  local repos; repos=$(mk); for r in "${rr[@]}"; do find_repos "$r"; done > "$repos"
-  if [ -s "$repos" ]; then
+# show_report REPORT BIG_MB: the rest of a scan: repo sizes, then the large files that are the person's own call.
+show_report() {
+  local kind size p rows; rows=$(mk)
+  if grep -q '^repo' "$1"; then
     printf '\n%sgit repos (.git size: reclaim with `%s gc`):%s\n' "$B" "$SELF" "$R"
-    while IFS= read -r repo; do
-      [ -n "$repo" ] || continue
-      local gk; gk=$(du -sk "$repo/.git" 2>/dev/null | awk '{print $1}')
-      printf '  %s%-9s%s %s\n' "$MAG" "$(human_kb "${gk:-0}")" "$R" "$repo"
-    done < "$repos"
-  fi
-
-  # large tracked files (report only)
-  printf '\n%slarge files tracked in git (report only: decide per file):%s\n' "$B" "$R"
-  local bigf; bigf=$(mk)
-  while IFS= read -r repo; do
-    [ -n "$repo" ] || continue
-    git -C "$repo" ls-tree -r -l HEAD 2>/dev/null | while IFS= read -r line; do
-      local pre path sz
-      pre=${line%%$'\t'*}; path=${line#*$'\t'}
-      sz=$(printf '%s\n' "$pre" | awk '{print $4}')
-      case "$sz" in ''|*[!0-9]*) continue ;; esac
-      [ "$sz" -ge 5242880 ] && printf '%s\t%s/%s\n' "$sz" "$repo" "$path"
+    awk -F'\t' '$1=="repo"' "$1" | while IFS=$'\t' read -r kind size p; do
+      printf '  %s%-9s%s %s\n' "$MAG" "$(human_kb "$size")" "$R" "$p"
     done
-  done < "$repos" > "$bigf"
-  if [ -s "$bigf" ]; then
-    sort -t$'\t' -k1,1 -rn "$bigf" | head -20 | while IFS=$'\t' read -r sz p; do
-      local kb=$((sz/1024))
-      printf '  %s%-9s%s %s\n' "$RED" "$(human_kb "$kb")" "$R" "$p"
-    done
-    printf '  %sto untrack: git rm --cached <f> + add to .gitignore; to purge history: git filter-repo%s\n' "$D" "$R"
-  else
-    printf '  %snone over 5M.%s\n' "$D" "$R"
   fi
-
-  # large loose files OUTSIDE deletion scope (report only: you decide)
-  printf '\n%slarge files not auto-deletable (>= %sMB, report only: you decide):%s\n' "$B" "$big" "$R"
-  local loose; loose=$(mk)
-  for r in "${rr[@]}"; do large_loose_files "$r" "$big"; done > "$loose"
-  if [ -s "$loose" ]; then
-    sort -t$'\t' -k1,1 -rn "$loose" | head -25 | while IFS=$'\t' read -r sz p; do
-      printf '  %s%-9s%s %s\n' "$RED" "$(human_kb $((sz/1024)))" "$R" "$p"
-    done
-  else
-    printf '  %snone over %sMB.%s\n' "$D" "$big" "$R"
-  fi
+  for kind in big loose; do
+    awk -F'\t' -v k="$kind" '$1==k{print $2 "\t" $3}' "$1" | sort -t$'\t' -k1,1 -rn | head -25 > "$rows"
+    if [ "$kind" = big ]; then printf '\n%slarge files tracked in git (report only: decide per file):%s\n' "$B" "$R"
+    else printf '\n%slarge files not auto-deletable (>= %sMB, report only: you decide):%s\n' "$B" "$2" "$R"; fi
+    [ -s "$rows" ] || printf '  %snone over %sMB.%s\n' "$D" "$([ "$kind" = big ] && echo 5 || echo "$2")" "$R"
+    while IFS=$'\t' read -r size p; do printf '  %s%-9s%s %s\n' "$RED" "$(human_kb $((size/1024)))" "$R" "$p"; done < "$rows"
+    [ "$kind" = big ] && [ -s "$rows" ] && printf '  %sto untrack: git rm --cached <f> + add to .gitignore; to purge history: git filter-repo%s\n' "$D" "$R"
+  done
+  return 0
 }
 
 scan_json() {
@@ -400,11 +451,11 @@ scan_json() {
     printf '    {"size_kb": %s, "category": %s, "path": %s, "why": %s}' "$kb" "$(json_str "$cat")" "$(json_str "$p")" "$(json_str "$why")"
   done < "$used"
   local total; total=$(awk -F'\t' '{s+=$1} END{print s+0}' "$delsorted")
-  printf '\n  ],\n  "total_reclaimable_kb": %s\n}\n' "$total"
+  printf '\n  ],\n  "scanned": %s,\n  "total_reclaimable_kb": %s\n}\n' "$(json_str "${AGE:-just now}")" "$total"
 }
 
 cmd_clean() {
-  local pct=90 dry=0 yes=0 pick=0 all=0 min=1 typed=''; local roots=()
+  local pct=90 dry=0 yes=0 pick=0 all=0 min=1 fresh=0 typed=''; local roots=()
   while [ $# -gt 0 ]; do case "$1" in
     --pareto) need_num --pareto "${2:-}" 1 100; pct=$2; shift 2 ;;
     --min) need_num --min "${2:-}"; min=$2; shift 2 ;;
@@ -413,6 +464,7 @@ cmd_clean() {
     --yes|-y) yes=1; shift ;;
     --pick) pick=1; shift ;;
     --all) all=1; shift ;;
+    --fresh) fresh=1; shift ;;
     --in-use) need_val --in-use "${2:-}"; [ -n "$2" ] || die "--in-use needs a folder" 2; typed=$2; shift 2 ;;
     --trash) DELETE_MODE="trash"; shift ;;
     --rm) DELETE_MODE="rm"; shift ;;
@@ -427,7 +479,7 @@ cmd_clean() {
   local rr=(); local r a; for r in "${roots[@]}"; do a=$(resolve_root "$r") || exit 1; rr+=("$a"); done
 
   local del trk; del=$(mk); trk=$(mk)
-  collect "$del" "$trk" "${rr[@]}"
+  folders "$fresh" "$del" "$trk" "${rr[@]}"; show_age
   local delsorted free used; delsorted=$(mk); free=$(mk); used=$(mk)
   local min_kb=$((min*1024))
   split_used "$del" "$free" "$used" || die "cannot tell what is in use, nothing deleted"
@@ -442,28 +494,19 @@ cmd_clean() {
     cp "$delsorted" "$chosen"
   elif [ "$pick" = 1 ]; then
     # show all, pareto marked with ★; return whatever the user selects
-    local disp; disp=$(mk)
-    local paretoset; paretoset=$(pareto "$delsorted" "$pct")
-    awk -F'\t' '{print $3}' <<EOF > "$disp.p"
-$paretoset
-EOF
-    # Each line is what the person reads, a tab, then the full path the choice is read back from.
-    # The shown path is cut at its start to fit the window, so the folder's own name stays.
-    local cols room shown
+    local cols disp ask='tab marks, enter deletes > ' first; disp=$(mk)
     cols=$( (stty size </dev/tty) 2>/dev/null ); cols=${cols#* }
     case "$cols" in ''|*[!0-9]*) cols=100 ;; esac
-    room=$((cols - 36)); [ "$room" -lt 20 ] && room=20
-    while IFS=$'\t' read -r kb cat p; do
-      if grep -qxF "$p" "$disp.p"; then mark="★"; else mark=" "; fi
-      shown=$p
-      for a in "${rr[@]}"; do case "$p" in "$a"/*) shown=${p#"$a"/}; break ;; esac; done
-      [ "${#shown}" -le "$room" ] || shown="…${shown:$(( ${#shown} - room + 1 ))}"
-      printf '%s %-8s %-16s %s\t%s\n' "$mark" "$(human_kb "$kb")" "$cat" "$shown" "$p"
-    done < "$delsorted" > "$disp"
-    FZF_DEFAULT_OPTS="${FZF_DEFAULT_OPTS:-} --delimiter='\t' --with-nth=1" \
-      tui_pick_many --prompt 'select dirs to delete (TAB) > ' < "$disp" \
+    pick_rows "$delsorted" "$pct" "$cols" "${rr[@]}" > "$disp"
+    local opts="--delimiter='\t' --with-nth=1 --id-nth=2 --exact"; first=$ask
+    if [ -n "$AGE" ]; then
+      # The list opens as it was last time; the callback reads the folders again behind it.
+      printf '%s\n' "$delsorted" "$disp" "$min_kb" "$pct" "$cols" "${rr[@]}" > "$TMPD/again.args"
+      opts="$opts --bind '$(tui_scan_behind "$TMPD" "$ask" "$(printf '%q' "$HERE/${BASH_SOURCE[0]##*/}") --__pick-again $TMPD/again.args")'"
+      first="scanned $AGE, scanning again > "
+    fi
+    FZF_DEFAULT_OPTS="${FZF_DEFAULT_OPTS:-} $opts" tui_pick_many --prompt "$first" < "$disp" \
       | awk -F'\t' '{print $NF}' > "$chosen" || true
-    rm -f "$disp" "$disp.p"
     [ -s "$chosen" ] || { printf '%sNo selection.%s\n' "$D" "$R"; return 0; }
     # chosen currently holds only paths; refill size/cat for display
     local tmp; tmp=$(mk)
@@ -493,10 +536,41 @@ EOF
   fi
 
   delete_all "$chosen"
+  [ "$OK" = 0 ] || tui_scan_drop zreclaim
   printf '\n%sdeleted %d dir(s), freed ~%s.%s' "$G" "$OK" "$(human_kb "$ctot")" "$R"
   [ "$FAIL" -gt 0 ] && printf ' %s(%d refused/failed)%s' "$Y" "$FAIL" "$R"
   printf '\n'
   [ "$FAIL" = 0 ]
+}
+
+# pick_rows SORTED PCT COLS ROOTS...: the picker's lines. Each is what the person reads, a tab, then the
+# full path the choice is read back from. The shown path is cut at its start to fit the window, so the
+# folder's own name stays.
+pick_rows() {
+  local file=$1 pct=$2 room=$(($3 - 36)) best kb cat p a mark shown; shift 3
+  [ "$room" -lt 20 ] && room=20
+  best=$(mk); pareto "$file" "$pct" | cut -f3 > "$best"
+  while IFS=$'\t' read -r kb cat p; do
+    if grep -qxF -- "$p" "$best"; then mark="★"; else mark=" "; fi
+    shown=$p
+    for a in "$@"; do case "$p" in "$a"/*) shown=${p#"$a"/}; break ;; esac; done
+    [ "${#shown}" -le "$room" ] || shown="…${shown:$(( ${#shown} - room + 1 ))}"
+    printf '%s %-8s %-16s %s\t%s\n' "$mark" "$(human_kb "$kb")" "$cat" "$shown" "$p"
+  done < "$file"
+}
+# pick_again ARGS_FILE: scan again for an open picker, and print its new rows. The sorted list the
+# choice is read back from is replaced too. If the scan fails, the old rows stay.
+pick_again() {
+  local a=() line del trk free used new
+  while IFS= read -r line; do a+=("$line"); done < "$1"
+  del=$(mk); trk=$(mk); free=$(mk); used=$(mk); new=$(mk)
+  export TUI_QUIET=1; folders 1 "$del" "$trk" "${a[@]:5}"
+  split_used "$del" "$free" "$used" 2>/dev/null || { command cat "${a[1]}"; return 0; }
+  sort -t$'\t' -k1,1 -rn "$free" | awk -F'\t' -v f="${a[2]}" '$1>=f' > "$new"
+  command cat "${a[0]}" >> "$new"     # a row marked before the new list came can still be read back
+  mv "$new" "${a[0]}"
+  sort -u -t$'\t' -k3,3 "${a[0]}" | sort -t$'\t' -k1,1 -rn > "$free"
+  pick_rows "$free" "${a[3]}" "${a[4]}" "${a[@]:5}"
 }
 
 # delete_typed FOLDER DRY: delete one folder that is in use, once the person has typed its name.
@@ -512,7 +586,7 @@ delete_typed() {
   [ "$2" = 1 ] && { printf '%s--dry-run: nothing deleted.%s\n' "$Y" "$R"; return 0; }
   tui_read_tty -p "Type $name to delete it: " said || die "typing its name needs a terminal, nothing deleted"
   [ "$said" = "$name" ] || { printf '%sNot the name, nothing deleted.%s\n' "$Y" "$R" >&2; return 1; }
-  TYPED_OK=$p; delete_all "$row"
+  TYPED_OK=$p; delete_all "$row"; tui_scan_drop zreclaim
   [ "$FAIL" = 0 ] && printf '%sdeleted %s%s\n' "$G" "$p" "$R"
 }
 
@@ -528,7 +602,7 @@ cmd_gc() {
   esac; done
   [ ${#roots[@]} -gt 0 ] || roots=(".")
   local rr=(); local r a; for r in "${roots[@]}"; do a=$(resolve_root "$r") || exit 1; rr+=("$a"); done
-  local repos; repos=$(mk); for r in "${rr[@]}"; do find_repos "$r"; done > "$repos"
+  local repos; repos=$(mk); repos_under "$repos" "${rr[@]}"
   local nrepo; nrepo=$(wc -l < "$repos" | tr -d ' ')
   [ "$nrepo" -gt 0 ] || { printf '%sNo git repos under those paths.%s\n' "$D" "$R"; return 0; }
   # gc prunes unreachable objects at once and rewrites .git, which can trip a program using the repo at that moment.
@@ -546,6 +620,7 @@ cmd_gc() {
     local before after
     before=$(du -sk "$repo/.git" 2>/dev/null | awk '{print $1}')
     printf '%s%s%s  %s.git before: %s%s\n' "$B" "$repo" "$R" "$D" "$(human_kb "${before:-0}")" "$R"
+    tui_progress "git gc"
     git -C "$repo" reflog expire --expire=30.days --all 2>/dev/null || true
     if [ "$aggressive" = 1 ]; then
       nice -n "$nice_lvl" git -C "$repo" gc --prune=now --aggressive 2>&1 | tail -1 || true
@@ -553,10 +628,10 @@ cmd_gc() {
       nice -n "$nice_lvl" git -C "$repo" gc --prune=now 2>&1 | tail -1 || true
     fi
     git -C "$repo" worktree prune 2>/dev/null || true
+    tui_progress_end
     after=$(du -sk "$repo/.git" 2>/dev/null | awk '{print $1}')
     printf '  %s.git after: %s%s%s\n' "$D" "$G" "$(human_kb "${after:-0}")" "$R"
   done < "$repos"
-  rm -f "$repos"
 }
 
 cmd_git_large() {
@@ -570,26 +645,22 @@ cmd_git_large() {
   esac; done
   [ ${#roots[@]} -gt 0 ] || roots=(".")
   local rr=(); local r a; for r in "${roots[@]}"; do a=$(resolve_root "$r") || exit 1; rr+=("$a"); done
-  local repos; repos=$(mk); for r in "${rr[@]}"; do find_repos "$r"; done > "$repos"
+  local repos total n=0; repos=$(mk); repos_under "$repos" "${rr[@]}"
   local minb=$((min_mb*1024*1024))
-  local out; out=$(mk)
+  local out; out=$(mk); total=$(grep -c . "$repos")
+  tui_progress "reading git repos"
   while IFS= read -r repo; do
-    [ -n "$repo" ] || continue
+    n=$((n+1)); tui_progress_at "$n" "$total" "$repo"
     if [ "$history" = 1 ]; then
       git -C "$repo" rev-list --objects --all 2>/dev/null \
         | git -C "$repo" cat-file --batch-check='%(objecttype) %(objectsize) %(rest)' 2>/dev/null \
         | awk -v m="$minb" '$1=="blob" && $2>=m {print $2"\t"$3}' \
         | while IFS=$'\t' read -r sz path; do printf '%s\t(hist) %s/%s\n' "$sz" "$repo" "$path"; done
     else
-      git -C "$repo" ls-tree -r -l HEAD 2>/dev/null | while IFS= read -r line; do
-        local pre path sz
-        pre=${line%%$'\t'*}; path=${line#*$'\t'}
-        sz=$(printf '%s\n' "$pre" | awk '{print $4}')
-        case "$sz" in ''|*[!0-9]*) continue ;; esac
-        [ "$sz" -ge "$minb" ] && printf '%s\t%s/%s\n' "$sz" "$repo" "$path"
-      done
+      tracked_files "$repo" "$minb"
     fi
   done < "$repos" > "$out"
+  tui_progress_end "read $total git repos"
   printf '%slarge files tracked in git (>=%dM)%s\n' "$B" "$min_mb" "$R"
   if [ -s "$out" ]; then
     sort -t$'\t' -k1,1 -rn "$out" | while IFS=$'\t' read -r sz p; do
@@ -600,7 +671,6 @@ cmd_git_large() {
   else
     printf '  %snone found.%s\n' "$D" "$R"
   fi
-  rm -f "$repos" "$out"
 }
 
 # ── hidden headless-testable verbs ───────────────────────────────────────────
@@ -609,14 +679,12 @@ internal_candidates() {  # __candidates ROOT... → size_kb\tcategory\tpath (del
   local del trk; del=$(mk); trk=$(mk)
   collect "$del" "$trk" "${rr[@]}"
   sort -t$'\t' -k1,1 -rn "$del"
-  rm -f "$del" "$trk"
 }
 internal_tracked_candidates() {  # __tracked ROOT... → excluded (tracked) candidates
   local rr=(); local r a; for r in "$@"; do a=$(resolve_root "$r") || exit 1; rr+=("$a"); done
   local del trk; del=$(mk); trk=$(mk)
   collect "$del" "$trk" "${rr[@]}"
   sort -t$'\t' -k1,1 -rn "$trk"
-  rm -f "$del" "$trk"
 }
 internal_delete() {  # __delete PATH... → delete each after revalidation
   local list p; list=$(mk)
@@ -681,31 +749,27 @@ ${T}EXAMPLES${R}  ${D}more: zreclaim examples${R}
   ${C}zreclaim git-large${R} --history .           ${D}# large files tracked in git (report only)${R}
 
 ${T}COMMANDS${R}
-  ${C}scan${R}        Read-only. Find + size disposable dirs, ranked; flag tracked ones;
-              list .git sizes, large git-tracked files, and large loose files.
-  ${C}clean${R}       Delete a selection (default: pareto set). Shows blast radius + confirms.
-  ${C}gc${R}          Run git gc/reflog-expire/worktree-prune on every repo under PATHS.
-  ${C}git-large${R}   Report large files tracked in git. Never deletes.
+  ${C}scan${R}           rank disposable folders, .git sizes and large files; changes nothing
+  ${C}clean${R}          delete a selection (the pareto set unless told otherwise); asks first
+  ${C}gc${R}             git gc, reflog expire and worktree prune on every repo under PATHS
+  ${C}git-large${R}      list large files tracked in git; changes nothing
 
 ${T}OPTIONS${R}
-  ${G}--min MB${R}       Size floor: itemize/consider only dirs >= MB (default: 1). Smaller
-                ones are summarized (scan) or ignored (clean). Tune to taste.
-  ${G}--big MB${R}       (scan) Flag loose non-deletable files >= MB (default: 50).
-  ${G}--pareto PCT${R}   (clean) Coverage target for the auto-selection (default: 90)
-  ${G}--pick${R}        (clean) Interactive multi-select instead of the pareto set
-  ${G}--all${R}         (clean) Select every candidate above --min
-  ${G}--in-use DIR${R}  (clean) Delete one folder that is in use, by typing its name
-  ${G}--dry-run${R}     (clean, gc) Show what would change, change nothing (or --dry)
-  ${G}--yes, -y${R}     (clean, gc) Skip the confirm prompt (needed with no terminal)
-  ${G}--trash${R}       (clean) Send to macOS Trash (recoverable) instead of ${G}--rm${R} (default)
+  ${G}--fresh${R}        (scan, clean) scan now; a result under 5 minutes old is shown otherwise
+  ${G}--min MB${R}       smallest folder to list or delete (default: 1)
+  ${G}--big MB${R}       (scan) list loose files of this size and up (default: 50)
+  ${G}--pareto PCT${R}   (clean) take the fewest folders that free PCT of the space (default: 90)
+  ${G}--pick${R}         (clean) choose the folders in a list
+  ${G}--all${R}          (clean) take every folder above --min
+  ${G}--in-use DIR${R}   (clean) delete one folder that is in use, by typing its name
+  ${G}--trash${R}        (clean) move to the Trash instead of deleting (default: ${G}--rm${R})
+  ${G}--dry-run${R}      (clean, gc) show what would change, change nothing (or --dry)
+  ${G}-y, --yes${R}      (clean, gc) skip the question (needed with no terminal)
 
 ${T}SAFETY${R}
-  Only a closed allowlist of reproducible dirs is ever a candidate (node_modules,
-  .venv, __pycache__, dist, build, .next, target, caches, ...). Size only ranks;
-  it never selects. Anything ${B}tracked in git${R} is EXCLUDED and flagged. .git is
-  never rm'd (use ${C}gc${R}). Protected roots (/, \$HOME, /usr, ...) are refused.
-  A folder an installed command, a running program or a job uses is kept: --all,
-  --pareto and -y never take it.
+  Only folders with a known rebuildable name are ever listed (node_modules, .venv, dist...).
+  Tracked in git, holding a repo, or ${B}in use${R} by a command, a running program or a job:
+  kept, whatever the flags. Every folder is checked again just before it is deleted.
 EOF
 }
 
@@ -723,6 +787,7 @@ case "$cmd" in
   --__candidates)      internal_candidates "$@" ;;
   --__tracked)         internal_tracked_candidates "$@" ;;
   --__delete)          internal_delete "$@" ;;
+  --__pick-again)      pick_again "$@" ;;
   --__git-tracked)     internal_git_tracked "$@" ;;
   --__pareto)          internal_pareto "$@" ;;
   *) die "unknown command: $cmd (try: $SELF --help)" 2 ;;
