@@ -19,14 +19,14 @@ stale_after_days: 180
 
 # Desktop widgets
 
-Reader: an agent adding a WidgetKit widget to one of the owner's Mac apps. Eleven
+Reader: an agent adding a WidgetKit widget to one of the owner's Mac apps. Twelve
 widgets in six apps are built this way, with ad-hoc signatures and no Xcode
 (macOS 27.2). Figures are measured unless a line names another source.
 
 | Start from | For |
 |---|---|
 | `~/Code/Claude/audio-doctor/Widget/` | One widget, two sizes, three buttons: 3 short files |
-| `~/Code/Claude/sys-monitor/Widget/` | Seven widgets in one extension, links to a place in the app |
+| `~/Code/Claude/sys-monitor/Widget/` | Eight widgets in one extension, links to a place in the app |
 | Kit `Widget/build.sh`, `Widget/WidgetParts.swift` | The build, and the parts every widget is drawn with |
 | Kit `Sources/ClaudeMacKit/WidgetHost.swift` | The app's side: publish, redraw, hear a button |
 
@@ -234,7 +234,7 @@ is behind a window opens that window's menu, so check what is in front first.
 
 | App | Widgets |
 |---|---|
-| sys-monitor | Past day, The week, Memory, Storage, Your apps (what each costs), Left behind, This Mac (3D, a drawn picture) |
+| sys-monitor | What happened (what felt wrong today and why), Past day, The week, Memory, Storage, Your apps (what each costs), Left behind, This Mac (3D, a drawn picture) |
 | Audio Doctor | Sound: where it goes and why, next device, pause healing |
 | NTFSUtil | Drives: writable or not, how full, safe to unplug |
 | Xenon Doctor | Controllers: battery, the chain, check again |
