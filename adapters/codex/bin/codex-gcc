@@ -36,6 +36,11 @@
 #                                     prompt as a <stdin> block (or uses as the whole
 #                                     prompt when none is given), so no argument is
 #                                     ever rewritten.
+#   the seat cap                      refused here, with the reason and exit 75, when the
+#                                     project has used its seats for the day. The start
+#                                     hook refuses too, but Codex prints only "Stopped".
+#   short model names                 `-m sol` becomes the newest listed gpt-*-sol; an
+#                                     unknown name is refused with the list.
 #   GCC_DISPATCH=1                    marks a lane-dispatched seat for the per-project
 #                                     seat cap in hooks/session-start.sh.
 # It refuses --dangerously-bypass-approvals-and-sandbox: the sandbox is the
@@ -73,7 +78,7 @@ case "${1:-}" in
     exec python3 "$HERE/codex-setup-map.py" "$@" ;;
   exec)
     shift
-    brief=""; nobrief=0; args=(); sandbox_given=0; stdin_prompt=0; after_dd=0; allow_full=0; wants_full=0
+    brief=""; nobrief=0; args=(); sandbox_given=0; stdin_prompt=0; after_dd=0; allow_full=0; wants_full=0; workdir="$PWD"
     while [ $# -gt 0 ]; do
       if [ "$after_dd" -eq 1 ]; then
         [ "$1" = - ] && stdin_prompt=1
@@ -92,6 +97,12 @@ case "${1:-}" in
         -c|--config) args+=("$1"); shift
           if [ $# -gt 0 ]; then is_full_access "$1" && wants_full=1; args+=("$1"); shift; fi ;;
         --config=*|-c?*) is_full_access "$1" && wants_full=1; args+=("$1"); shift ;;
+        -m|--model) args+=("$1"); shift
+          if [ $# -gt 0 ]; then full=$(python3 "$HERE/codex-seat.py" model "$1") || die "$full"; args+=("$full"); shift; fi ;;
+        --model=*) full=$(python3 "$HERE/codex-seat.py" model "${1#--model=}") || die "$full"; args+=("--model=$full"); shift ;;
+        -C|--cd) args+=("$1"); shift
+          if [ $# -gt 0 ]; then workdir="$1"; args+=("$1"); shift; fi ;;
+        --cd=*) workdir="${1#--cd=}"; args+=("$1"); shift ;;
         --) after_dd=1; args+=("$1"); shift ;;
         -) stdin_prompt=1; args+=("$1"); shift ;;
         *) args+=("$1"); shift ;;
@@ -116,6 +127,10 @@ case "${1:-}" in
     fi
     [ -n "$gate_msg" ] && printf '%s\n' "$gate_msg" >&2
     case "${verdict#*	}" in UNKNOWN*) printf 'codex-gcc: [usage gate WARN] %s\n' "${verdict#*	}" >&2 ;; esac
+    if [ ! -f "$HOME/.claude/.no-codex-usage-gate" ]; then
+      seats=$(python3 "$HERE/codex-seat.py" cap "$workdir"); src=$?
+      if [ "$src" -eq 1 ]; then printf 'codex-gcc: seat refused: %s\n' "$seats" >&2; exit 75; fi
+    fi
     # Advisory above 80% of the codex week (owner D5 note, 2026-09-18): the seat
     # runs; the line asks whether this run is worth the quota.
     pol_err=$(mktemp "${TMPDIR:-/tmp}/codex-gcc-pol.XXXXXX") || die "cannot create a temp file for policy.sh" 70

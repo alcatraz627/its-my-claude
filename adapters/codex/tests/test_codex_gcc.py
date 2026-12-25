@@ -96,6 +96,39 @@ class Env(unittest.TestCase):
 
 
 class Launcher(Env):
+    def seats_used(self, folder, count):
+        """A stand-in adapter root whose ledger says FOLDER started COUNT seats today."""
+        root = self.t / "root"
+        (root / "state").mkdir(parents=True, exist_ok=True)
+        rows = [json.dumps({"sid": "s%d" % n, "project": str(folder)}) for n in range(count)]
+        (root / "state" / time.strftime("dispatch-%Y-%m-%d.jsonl")).write_text("\n".join(rows) + "\n")
+        return root
+
+    def test_a_used_up_seat_cap_refuses_before_codex_starts_and_says_why(self):
+        self.warm_cache()
+        work = (self.t / "plain").resolve()
+        work.mkdir()
+        env = {"CODEX_GCC_ROOT": str(self.seats_used(work, 12))}
+        r = self.run_gcc("exec", "--no-brief", "-C", str(work), "task", extra_env=env)
+        self.assertEqual((r.returncode, r.stdout), (75, ""))
+        self.assertIn("12 seats already dispatched today", r.stderr)
+        # The owner's own number for a folder also covers what lies inside it.
+        (self.t / "root/seat-caps.json").write_text(json.dumps({"projects": {str(work.parent): 13}}))
+        r = self.run_gcc("exec", "--no-brief", "-C", str(work), "task", extra_env=env)
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_a_short_model_name_becomes_the_newest_full_one_and_an_unknown_one_is_refused(self):
+        self.warm_cache()
+        home = self.t / "codex-home"
+        home.mkdir()
+        (home / "models_cache.json").write_text(json.dumps({"models": [{"slug": s} for s in ("gpt-6-sol", "gpt-6.10-sol", "gpt-6.2-sol")]}))
+        env = {"CODEX_HOME": str(home)}
+        self.assertIn("gpt-6.10-sol", self.argv(self.run_gcc("exec", "--no-brief", "--model", "sol", "task", extra_env=env)))
+        self.assertIn("gpt-7-new", self.argv(self.run_gcc("exec", "--no-brief", "-m", "gpt-7-new", "task", extra_env=env)))
+        r = self.run_gcc("exec", "--no-brief", "--model", "soul", "task", extra_env=env)
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("no Codex model called soul", r.stderr)
+
     def test_flags_after_the_prompt_reach_codex_as_flags(self):
         self.warm_cache()
         brief = self.committed_brief()

@@ -98,6 +98,8 @@ CLAUSES = [
     "Write your output file BEFORE returning; the parent checks it exists.",
     "One command per Bash call: never chain with &&, ; or a pipe; ask a tool for less output instead of piping.",
     "Write to files by their own path, never through a symlink: Claude Code asks the owner about every such write, and you stand still until they answer.",
+    "Report once. Your last message reaches your parent by itself, so do not send the same report with SendMessage too: each copy costs the parent a whole turn. SendMessage is for a question or a blocker while you work, or for another seat.",
+    "Never end your turn to wait. Ending it hands the work back, and a background job that finishes later may not wake you: run the long command in the foreground with a timeout of up to 10 minutes, again if it needs longer, and end only when its result is in your report.",
 ]
 OPTIONAL_SECTIONS = ["Must read"]
 HINTS["Must read"] = ("Optional. One source per line: a file, a directory, a URL, or a `git show REV:PATH` spec. "
@@ -650,6 +652,8 @@ def domain_event(kind, rec, **extra):
 
 def cmd_template(role):
     print("<!-- seat brief%s. Fill every section; `seat compose` refuses a thin one. -->" % (" for a " + role if role else ""))
+    print("<!-- --role is one of: %s. A builder, an artist or any seat that changes files is a worker, and needs --scope PATHS. -->"
+          % ", ".join(ROLES))
     for s in SECTIONS + OPTIONAL_SECTIONS:
         print("\n## %s\n<!-- %s -->\n" % (s, HINTS[s]))
     return 0
@@ -658,8 +662,12 @@ def cmd_template(role):
 def cmd_compose(a):
     with open(a.brief) as f:
         b = parse_brief(re.sub(r"<!--.*?-->", "", f.read(), flags=re.S))
+    # Everything wrong is said in one go: a caller who learns it one refusal at a time comes back four times.
+    usage = []
     if a.role not in ROLES:
-        die("role must be one of " + ", ".join(ROLES))
+        usage.append("--role: must be one of %s; a seat that changes files is a worker" % ", ".join(ROLES))
+    if not a.scope and (a.role == "worker" or a.role not in ROLES):
+        usage.append("--scope: a worker seat needs the paths it may write")
     sources = parse_sources(b.get("Must read", ""))
     for s in a.must_read or []:
         s = s if s.startswith("git show ") else os.path.expanduser(s)
@@ -668,7 +676,7 @@ def cmd_compose(a):
     sources += [s for s in topic_guides("\n".join(b.values())) if s not in sources]
     if sources:
         b["Must read"] = "\n".join(sources)
-    refusals = gate(b)
+    refusals = usage + gate(b)
     if a.role == "worker":
         refusals += check_one_pr(b)
     if not refusals:
@@ -690,13 +698,11 @@ def cmd_compose(a):
         print("seat: brief refused, fix and resubmit:", file=sys.stderr)
         for r in refusals:
             print("  - " + r, file=sys.stderr)
-        return 1
+        return 2 if usage else 1
     out = output_path(b)
     cons = resume_constraints(os.getcwd())
     scope = a.scope or ("read-only" if a.role in ("reviewer", "adversary", "judge") else "the output file only"
                         if a.role == "researcher" else "")
-    if a.role == "worker" and not a.scope:
-        die("a worker seat needs --scope with the paths it may write")
     header = "[seat %s] role=%s persona=%s provider=%s model=%s effort=%s output=%s" % (
         sid, a.role, a.persona or "none", a.provider, a.model, a.effort, out)
     entry_proof = a.role == "worker" and names_entry_point(b)
@@ -755,9 +761,10 @@ def cmd_compose(a):
               % (sid, pack, out, sid))
         return 0
     if a.provider == "codex":
-        cmd = ("codex-gcc exec --no-brief --model %s \"Read %s in full and follow it.\"" % (a.model, pfile)
-               if a.role != "worker" else
-               "codex-gcc exec --brief <commit the brief first> --model %s \"Read %s in full and follow it.\"" % (a.model, pfile))
+        # The launcher is not on PATH, and it writes only inside its folder, so both are spelled out.
+        tail = "--model %s --effort %s -C %s \"Read %s in full and follow it.\"" % (
+            a.model, a.effort, os.path.dirname(out) if a.role != "worker" else os.getcwd(), pfile)
+        cmd = "%s exec %s %s" % (CODEX_GCC, "--no-brief" if a.role != "worker" else "--brief <commit the brief first>", tail)
         print("# seat %s composed; run:\n%s" % (sid, cmd))
         return 0
     sys.stdout.write(prompt)
@@ -766,7 +773,8 @@ def cmd_compose(a):
     print("\n# dispatch with (Agent prompt):\n%s\n\nRead %s in full and follow it exactly; it is your complete "
           "brief. Write your full output to %s BEFORE returning; return a short abstract + the path. If the "
           "file write is refused, return your FULL findings as text and I will persist them to that path. "
-          "Do NOT spawn sub-agents. One command per Bash call, no chaining.%s"
+          "Do NOT spawn sub-agents. One command per Bash call, no chaining. Report once, in your last message, not "
+          "with SendMessage as well. Never end your turn to wait for a background job.%s"
           % (header, pfile, out, " Open the report with a read receipt per source (one quoted line, or "
              "NOT OPENED: <reason>)." if sources else ""), file=sys.stderr)
     if cr:
@@ -780,6 +788,7 @@ def cmd_compose(a):
 # window) and `seat run` saves its whole answer to the seat's output file.
 
 LM = os.environ.get("SEAT_LM") or "lm"
+CODEX_GCC = os.path.expanduser("~/.claude/adapters/codex/bin/codex-gcc")
 OUTSIDE = {
     # provider: (characters of sources the pack may carry, how lm is asked)
     "gemini": (400000, "oneshot"),

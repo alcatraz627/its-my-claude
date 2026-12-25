@@ -22,7 +22,8 @@ gcc_export_env
 # Born from 2026-08-27 (parallel lanes spent the quota); owner defaults
 # 2026-09-11: gate at 25% remaining, cap 3 seats per project per day. The cap
 # went to 12 on 2026-12-04, when the owner asked for review work to move onto
-# Codex to spare Claude usage; the usage gate stays the budget guard.
+# Codex to spare Claude usage; the usage gate stays the budget guard. A project
+# the owner gave another number has it in seat-caps.json (bin/codex-seat.py).
 # The owner's policy switch comes first: a seat the owner has switched off does
 # not run, whatever the usage gate would say.
 STATE="$CODEX_GCC_ROOT/state"
@@ -43,14 +44,11 @@ if [ -n "${GCC_DISPATCH:-}${CODEX_COMPANION_SESSION_ID:-}" ] && [ ! -f "$HOME/.c
   if [ "$grc" -ne 0 ]; then
     refuse "codex usage gate: ${verdict#*	}"
   fi
-  CAP="${CODEX_SEAT_CAP:-12}"
   mkdir -p "$STATE" 2>/dev/null
   proj=$(cd "$CWD" 2>/dev/null && git rev-parse --show-toplevel 2>/dev/null || printf '%s' "$CWD")
   ledger="$STATE/dispatch-$(date +%Y-%m-%d).jsonl"
-  today=0; [ -f "$ledger" ] && today=$(jq -r --arg p "$proj" 'select(.project == $p) | .sid' "$ledger" 2>/dev/null | sort -u | wc -l | tr -d ' ')
-  if [ "$today" -ge "$CAP" ]; then
-    refuse "codex seat cap: $today seats already dispatched today for $proj (cap $CAP; CODEX_SEAT_CAP overrides, ~/.claude/.no-codex-usage-gate mutes)"
-  fi
+  seats=$(python3 "$CODEX_GCC_ROOT/bin/codex-seat.py" cap "$proj" 2>/dev/null); src=$?
+  [ "$src" -eq 1 ] && refuse "$seats"
   jq -cn --arg ts "$(date -u '+%Y-%m-%dT%H:%M:%SZ')" --arg sid "$SID" --arg p "$proj" --arg by "${CLAUDE_CODE_SESSION_ID_PARENT:-${CODEX_COMPANION_SESSION_ID:-codex-gcc}}" \
     '{ts:$ts, sid:$sid, project:$p, dispatched_by:$by}' >> "$ledger"
 fi

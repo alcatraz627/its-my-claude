@@ -111,7 +111,19 @@ Owner, 2026-12-25, on a decision page that passed every phone-width check: "stil
 | Every tab and button in the foot has its word. Nothing hovers on a phone | Read the bar with no tooltips |
 | What is typed or half answered survives the call that interrupts it | Leave mid-word and come back |
 
-Drive it by touch, with `isMobile` and `hasTouch`, and say "not tried on a real phone" until someone has. Worked example: `~/Code/better-file-browser/e2e/dp-web-phone-walk.mjs`.
+Drive it by touch, with `isMobile` and `hasTouch`, while you build. Worked example: `~/Code/better-file-browser/e2e/dp-web-phone-walk.mjs`.
+
+**Then use it on the Redmi before you call it ready or live.** It is the agents' own phone, and no word from the owner is needed. On 2026-12-25 a decision page went out twice with "not tried on a real phone" beside it, and the owner's answer was "it still sucks". That sentence is now a reason to go and try, never an ending.
+
+| Step | How |
+|---|---|
+| Take a turn | `python3 ~/Code/Claude/csync/ops/mac/emu_slot.py --help`, and tell the csync session over claude-ipc |
+| Reach it | `adb -s 100.112.216.99:5555`. Locked: type the PIN from the memory note `redmi-test-phone` |
+| Open your page there | The Redmi cannot open the Mac's tailnet pages. Run `adb -s 100.112.216.99:5555 reverse tcp:PORT tcp:PORT` and open `http://localhost:PORT/` in its Chrome |
+| Touch it | Real taps, swipes and pictures: `~/Code/better-file-browser/.claude/output/20261225-redmi/hand.py` |
+| Judge it | Do the page's main task from start to end with the real address bar and keyboard showing. Look at the pictures, then fix, then do it again |
+
+If the Redmi is away or taken, say so in the first line of the report, and leave the task open.
 
 ## See the states today's data does not show
 

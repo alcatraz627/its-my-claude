@@ -103,8 +103,12 @@ r = run_seat("compose", good, "--role", "judge", "--model", "sonnet", "--no-cold
 expect("a judge does not see the background", "What we already know" not in r.stdout and "pyte IndexError" not in r.stdout)
 r = run_seat("compose", good, "--role", "worker", "--model", "sonnet", "--no-cold-read")
 expect("a worker without --scope is refused", r.returncode == 2)
+r = run_seat("compose", thin, "--role", "builder", "--model", "sonnet", "--no-cold-read")
+expect("a wrong role, a missing scope and a thin brief are all named in one refusal",
+       r.returncode == 2 and all(w in r.stderr for w in ("--role", "--scope", "Background: missing")))
 r = run_seat("compose", good, "--role", "reviewer", "--model", "gpt-6.2-sol", "--provider", "codex", "--no-cold-read")
 expect("a codex seat prints the codex-gcc command", "codex-gcc exec --no-brief --model gpt-6.2-sol" in r.stdout)
+expect("the codex command starts with a launcher that exists", os.path.isfile(r.stdout.split("run:\n")[1].split(" exec ")[0]))
 
 # Outside models: a stand-in lm records how it was called and answers, or fails when told to.
 FAKE_LM = os.path.join(T, "fake-lm")
