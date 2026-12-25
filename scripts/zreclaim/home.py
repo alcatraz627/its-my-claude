@@ -10,6 +10,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -40,9 +41,11 @@ if not TEST:
 
 
 class Refused(Exception):
-    def __init__(self, message, code=1):
+    """A refusal. code is the exit status; why is the short name a caller switches on."""
+    def __init__(self, message, code=1, why=None):
         super().__init__(message)
         self.code = code
+        self.why = why or ("usage" if code == 2 else "failed")
 
 
 # Small helpers.
@@ -587,12 +590,26 @@ def places_unseen(paths):
     return [{"path": path, "folders": count} for path, count in sorted(found.items(), key=lambda f: (-f[1], f[0]))]
 
 
+def groups_named():
+    return [{"id": g, "name": n} for g, n in GROUPS]
+
+
+def free_and_size():
+    disk = os.statvfs(HOME)
+    return disk.f_bavail * disk.f_frsize, disk.f_blocks * disk.f_frsize
+
+
+def asked_by():
+    """The program that asked for a scan, so a screen can say whose access the figures come from."""
+    return os.environ.get("ZRECLAIM_BY") or "terminal"
+
+
 def result(made, unseen, errors, scanned_at):
     order = [g for g, _ in GROUPS]
     made = sorted(made, key=lambda k: (order.index(k["group"]), -(k["bytes"] or 0)))
-    disk = os.statvfs(HOME)
-    return {"schema": SCHEMA, "type": "result", "scanned_at": scanned_at, "home": str(HOME),
-            "free_bytes": disk.f_bavail * disk.f_frsize, "disk_bytes": disk.f_blocks * disk.f_frsize,
+    free, size = free_and_size()
+    return {"schema": SCHEMA, "type": "result", "scanned_at": scanned_at, "home": str(HOME), "by": asked_by(),
+            "free_bytes": free, "disk_bytes": size,
             "groups": [{"id": g, "name": n, "bytes": sum(k["bytes"] or 0 for k in made if k["group"] == g)}
                        for g, n in GROUPS],
             "kinds": [public(k) for k in made], "unseen": places_unseen(unseen), "errors": errors}
@@ -601,7 +618,10 @@ def result(made, unseen, errors, scanned_at):
 def read_kept():
     try:
         kept = json.loads(KEPT.read_text())
-        return kept if kept.get("schema") == SCHEMA and kept.get("home") == str(HOME) else None
+        if kept.get("schema") != SCHEMA or kept.get("home") != str(HOME):
+            return None
+        kept.setdefault("by", "terminal")    # a result kept before this field was added
+        return kept
     except (OSError, ValueError, AttributeError):
         return None
 
@@ -690,13 +710,17 @@ def cmd_home(args):
             raise Refused(f"home: unknown option {a} (try: zreclaim home --help)", 2)
     data = None if fresh else read_kept()
     if kept_only and not data:
-        raise Refused("home: no kept result")
+        raise Refused("home: no kept result", why="no-kept")
     if data and (kept_only or time.time() - data["scanned_at"] < FRESH_FOR):
         mark_in_use(data["kinds"])    # the sizes are as kept; what is in use is asked again
-        disk = os.statvfs(HOME)
-        data["free_bytes"] = disk.f_bavail * disk.f_frsize
+        data["free_bytes"] = free_and_size()[0]
     else:
         lock = threading.Lock()
+        if as_json:    # the disk and the group names, before anything has been measured
+            free, size = free_and_size()
+            print(json.dumps({"schema": SCHEMA, "type": "start", "home": str(HOME), "by": asked_by(),
+                              "scanned_at": int(time.time()), "free_bytes": free, "disk_bytes": size,
+                              "groups": groups_named()}), flush=True)
 
         def emit(k):
             with lock:
@@ -768,8 +792,7 @@ def confirm(question):
 
 
 def free_now():
-    disk = os.statvfs(HOME)
-    return disk.f_bavail * disk.f_frsize
+    return free_and_size()[0]
 
 
 def clear(ident, wanted, everything, dry, yes, as_json):
@@ -777,16 +800,16 @@ def clear(ident, wanted, everything, dry, yes, as_json):
     made = measure(dict(rules())[ALIASES.get(ident, ident)], ctx)
     k = next((one for one in made if one["id"] == ident), None)
     if k is None:
-        raise Refused(f"clear: nothing for {ident} on this Mac (its tool or folder is not here)")
+        raise Refused(f"clear: nothing for {ident} on this Mac (its tool or folder is not here)", why="not-here")
     whole = ident == "trash"
     if whole and wanted:
         raise Refused("clear trash takes no item: it empties the Trash (pick with: ztrash)", 2)
     if k["clear"]["pick"] and not wanted and not everything:
-        raise Refused(f"clear {ident}: name an item, or add --all (see: zreclaim home --json)", 2)
+        raise Refused(f"clear {ident}: name an item, or add --all (see: zreclaim home --json)", 2, "needs-item")
     by_id = {one["id"]: one for one in k["items"]}
     unknown = [w for w in wanted if w not in by_id]
     if unknown:
-        raise Refused(f"clear {ident}: no item {unknown[0]}", 2)
+        raise Refused(f"clear {ident}: no item {unknown[0]}", 2, "unknown-item")
     mark_in_use([k])
     if whole:
         targets = [] if k["bytes"] == 0 else [item("trash", k["bytes"], str(HOME / ".Trash"), in_use=None)]
@@ -821,7 +844,7 @@ def clear(ident, wanted, everything, dry, yes, as_json):
         finish(report, as_json, "--dry-run: nothing cleared")
         return 0
     if not yes and not confirm(f"{verb.capitalize()} {len(targets)} from {k['name']}?"):
-        raise Refused("aborted, nothing cleared (with no terminal, add -y)")
+        raise Refused("aborted, nothing cleared (with no terminal, add -y)", why="aborted")
     if not whole:   # the answer may have taken minutes
         mark_in_use([k])
     report["refused"] += [{"id": t["id"], "why": t["in_use"]} for t in targets if t["in_use"]]
@@ -887,8 +910,13 @@ def update_kept(ident, to, done):
 
 def cmd_clear(args):
     as_json, dry, yes, everything, words = False, False, False, False, []
+    items_only = False
     for a in args:
-        if a == "--json":
+        if items_only:
+            words.append(a)
+        elif a == "--":    # an item's name may start with a dash
+            items_only = True
+        elif a == "--json":
             as_json = True
         elif a in ("--dry-run", "--dry"):
             dry = True
@@ -905,9 +933,9 @@ def cmd_clear(args):
     ident, wanted = words[0], words[1:]
     known = [n for n, _ in rules() if n != "projects"] + list(ALIASES)
     if ident in NO_CLEAR:
-        raise Refused(f"{ident} has no clear here: open it (see: zreclaim home)")
+        raise Refused(f"{ident} has no clear here: open it (see: zreclaim home)", why="no-clear")
     if ident not in known:
-        raise Refused(f"clear: unknown kind {ident}; the kinds: {', '.join(known)}", 2)
+        raise Refused(f"clear: unknown kind {ident}; the kinds: {', '.join(known)}", 2, "unknown-kind")
     if dry:
         return clear(ident, wanted, everything, True, yes, as_json)
     STATE.mkdir(parents=True, exist_ok=True)
@@ -915,8 +943,29 @@ def cmd_clear(args):
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError:
-            raise Refused("another clear is running, nothing cleared")
+            raise Refused("another clear is running, nothing cleared", why="locked")
         return clear(ident, wanted, everything, False, yes, as_json)
+
+
+def stop_scan(*_):
+    """A caller asked a scan to stop: take every process it started with it, so nothing runs on unseen."""
+    for _ in range(2):    # a worker can start one more while the first round is stopped
+        listed = subprocess.run(["/bin/ps", "-axo", "pid=,ppid="], capture_output=True, text=True).stdout
+        below = {}
+        for line in listed.splitlines():
+            pid, parent = (int(n) for n in line.split())
+            below.setdefault(parent, []).append(pid)
+        stack, found = [os.getpid()], []
+        while stack:
+            for pid in below.get(stack.pop(), []):
+                found.append(pid)
+                stack.append(pid)
+        for pid in found:
+            try:
+                os.kill(pid, signal.SIGTERM)
+            except OSError:
+                pass
+    os._exit(143)
 
 
 HELP = {
@@ -926,15 +975,15 @@ USAGE
   zreclaim home [--json] [--fresh] [--kept]
 
 OPTIONS
-  --json    one JSON object a line: each kind as measured, the result last
+  --json    one JSON object a line: a start line, each kind as measured, the result last
   --fresh   scan now; a result under 24 hours old is shown otherwise
   --kept    the last result of any age, never a scan
 
-Changes nothing. The JSON is described in contract.md beside this tool.""",
+Changes nothing. SIGTERM stops a scan and everything it started. The JSON is described in contract.md beside this tool.""",
     "clear": """zreclaim clear: clear one kind that zreclaim home lists
 
 USAGE
-  zreclaim clear KIND [ITEM...] [--all] [--dry-run] [-y] [--json]
+  zreclaim clear KIND [ITEM...] [--all] [--dry-run] [-y] [--json] [-- ITEM...]
 
 OPTIONS
   --all       every item, for a kind that otherwise wants them named
@@ -959,10 +1008,13 @@ def main(argv):
             os.nice(10)
         except OSError:
             pass
-        return cmd_home(args) if verb == "home" else cmd_clear(args)
+        if verb == "home":
+            signal.signal(signal.SIGTERM, stop_scan)
+            return cmd_home(args)
+        return cmd_clear(args)
     except Refused as e:
         if as_json:
-            print(json.dumps({"schema": SCHEMA, "ok": False, "error": str(e)}))
+            print(json.dumps({"schema": SCHEMA, "ok": False, "code": e.why, "error": str(e)}))
         print(f"zreclaim: {e}", file=sys.stderr)
         return e.code
     except KeyboardInterrupt:

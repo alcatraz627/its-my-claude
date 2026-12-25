@@ -286,7 +286,8 @@ EOF
 cat > "$FB/ollama" <<EOF
 #!/bin/sh
 case "\$1" in
-  list) printf 'NAME ID SIZE MODIFIED\nbig:7b    abc    4.2 GB    3 months ago\nwarm:1b    def    274 MB    2 days ago\nodd row\n' ;;
+  list) [ -e "$FB/hang" ] && { sleep 37 & echo \$! > "$FB/hang.pid"; wait; }
+        printf 'NAME ID SIZE MODIFIED\nbig:7b    abc    4.2 GB    3 months ago\nwarm:1b    def    274 MB    2 days ago\nodd row\n' ;;
   ps) printf 'NAME ID\n'; cat "$FB/loaded" 2>/dev/null ;;
   rm) echo "ollama rm \$2" >> "$FB/calls" ;;
 esac
@@ -350,6 +351,11 @@ if sys.argv[3] == "result":
     kinds = d["kinds"]
     seen = {"result": [set(d)], "group": [set(g) for g in d["groups"]], "kind": [set(k) for k in kinds],
             "item": [set(i) for k in kinds for i in k["items"]], "clear": [set(k["clear"]) for k in kinds if k["clear"]]}
+elif sys.argv[3] == "start":
+    d = json.loads(open(sys.argv[2]).read().splitlines()[0])
+    seen = {"start": [set(d)], "start_group": [set(g) for g in d["groups"]]}
+elif sys.argv[3] == "refusal":
+    seen = {"refusal": [set(d)]}
 else:
     seen = {"cleared": [set(d)]}
 bad = [f"{name}: {sorted(keys ^ set(want[name]))}" for name, all_ in seen.items() for keys in all_ if keys != set(want[name])]
@@ -362,6 +368,9 @@ diff="$(contract "$J" result 2>&1)"; [ -z "$diff" ] && ok "home prints exactly t
 zh clear npm --dry-run --json > "$TMP/dry.json" 2>/dev/null
 diff="$(contract "$TMP/dry.json" cleared 2>&1)"; [ -z "$diff" ] && ok "clear prints exactly the fields contract.md lists" || bad "contract: clear" "$diff"
 [ -f "$FH/.npm/_cacache/blob" ] && [ ! -e "$FB/calls" ] && ok "clear --dry-run calls no tool and removes nothing" || bad "dry run"
+
+diff="$(contract "$J" start 2>&1)"; [ -z "$diff" ] && ok "a scan's first line is the start line contract.md lists" || bad "contract: start" "$diff"
+[ "$(q "$J" 'd["by"]')" = terminal ] && ZRECLAIM_BY=Space zh home --json --fresh 2>/dev/null >"$TMP/by.jsonl" && [ "$(q "$TMP/by.jsonl" 'd["by"]')" = Space ] && ok "the result says who scanned" || bad "by"
 
 # guard 1: a kind with no clear verb refuses
 for kd in claude-transcripts steam other; do
@@ -428,6 +437,31 @@ ZRECLAIM_HOME="$TMP/bare" PATH="/usr/bin:/bin" bash "$ZR" home --json > "$TMP/ba
 echo '{"schema": 1, "hom' > "$FH/.local/state/zcmd/zreclaim/home.json"
 zh home --kept >/dev/null 2>&1; rc=$?; [ "$rc" = 1 ] && zh home --json > "$TMP/again.jsonl" 2>/dev/null && [ "$(q "$TMP/again.jsonl" 'd["type"]')" = result ] && ok "a cut-off kept result is scanned again" || bad "corrupt kept (rc=$rc)"
 zh clear nonsense >/dev/null 2>&1; a=$?; zh home --nope >/dev/null 2>&1; b=$?; [ "$a$b" = 22 ] && ok "an unknown kind or flag is a usage error" || bad "usage ($a $b)"
+
+# what a screen over these commands relies on
+refusal() { zh "$@" >"$TMP/ref.json" 2>/dev/null; q "$TMP/ref.json" 'd["code"]'; }
+[ "$(refusal clear steam -y --json)" = no-clear ] && [ "$(refusal clear installers --json -y)" = needs-item ] && [ "$(refusal clear installers nope --json -y)" = unknown-item ] && ok "a refusal under --json carries a code" || bad "codes" "$(cat "$TMP/ref.json")"
+diff="$(contract "$TMP/ref.json" refusal 2>&1)"; [ -z "$diff" ] && ok "a refusal has the fields contract.md lists" || bad "contract: refusal" "$diff"
+rm -f "$FH/.local/state/zcmd/zreclaim/home.json"
+[ "$(refusal home --kept --json)" = no-kept ] && ok "no kept result has its own code" || bad "no-kept code" "$(cat "$TMP/ref.json")"
+touch "$FB/slow"; put ".npm/_cacache/blob" 3; zh clear npm -y >/dev/null 2>&1 & FIRST=$!
+for _ in $(seq 100); do [ -e "$FB/running" ] && break; sleep 0.1; done
+put ".cache/Python$FH/src/gone/b.cpython-312.pyc"
+[ "$(refusal clear python-cache -y --json)" = locked ] && ok "a clear refused by the lock says locked" || bad "locked code" "$(cat "$TMP/ref.json")"
+wait "$FIRST"; rm -f "$FB/slow" "$FB/running"
+put "Downloads/-Shown_App.dmg"
+zh clear installers -y --json -- -Shown_App.dmg >"$TMP/dash.json" 2>/dev/null; rc=$?
+[ "$rc" = 0 ] && [ -f "$FH/.Trash/-Shown_App.dmg" ] && ok "an item that starts with a dash is cleared after --" || bad "dash item (rc=$rc)" "$(cat "$TMP/dash.json")"
+
+# SIGTERM stops a scan and what it started
+touch "$FB/hang"; rm -f "$FB/hang.pid"
+env -u PYTHONPYCACHEPREFIX ZRECLAIM_HOME="$FH" PATH="$FB:/usr/bin:/bin:/usr/sbin:/sbin" bash "$ZR" home --json --fresh >/dev/null 2>&1 </dev/null & SCAN=$!
+for _ in $(seq 150); do [ -s "$FB/hang.pid" ] && break; sleep 0.1; done
+kill -TERM "$SCAN" 2>/dev/null; wait "$SCAN"; rc=$?
+sleep 0.5; SLEEPER="$(cat "$FB/hang.pid" 2>/dev/null)"
+[ "$rc" = 143 ] && [ -n "$SLEEPER" ] && ! kill -0 "$SLEEPER" 2>/dev/null && ok "SIGTERM ends a scan and every process it started" || bad "stop (rc=$rc sleeper=$SLEEPER)"
+[ -n "$SLEEPER" ] && kill "$SLEEPER" 2>/dev/null
+rm -f "$FB/hang" "$FB/hang.pid"
 
 echo
 printf 'total: %d passed, %d failed\n' "$PASS" "$FAIL"

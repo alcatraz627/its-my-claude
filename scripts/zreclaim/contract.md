@@ -14,14 +14,17 @@ app's test should read the same block.
 ```json
 {
   "schema": 1,
-  "result": ["schema", "type", "scanned_at", "home", "free_bytes", "disk_bytes", "groups", "kinds", "unseen", "errors"],
+  "start": ["schema", "type", "home", "by", "scanned_at", "free_bytes", "disk_bytes", "groups"],
+  "start_group": ["id", "name"],
+  "result": ["schema", "type", "scanned_at", "home", "by", "free_bytes", "disk_bytes", "groups", "kinds", "unseen", "errors"],
   "group": ["id", "name", "bytes"],
   "kind": ["id", "name", "owner", "group", "bytes", "bytes_clearable", "lost", "clear", "open", "note", "in_use",
            "items", "items_total", "measured_at"],
   "clear": ["command", "tool", "pick", "bulk", "to", "frees"],
   "item": ["id", "name", "path", "bytes", "last_used", "changed", "in_use", "command"],
   "cleared": ["schema", "type", "ok", "kind", "dry_run", "command", "to", "planned", "refused", "done", "failed",
-              "freed_bytes", "trashed_bytes", "free_before", "free_bytes"]
+              "freed_bytes", "trashed_bytes", "free_before", "free_bytes"],
+  "refusal": ["schema", "ok", "code", "error"]
 }
 ```
 
@@ -34,15 +37,19 @@ app's test should read the same block.
 | `zreclaim home --json --kept` | kept result of any age, never a scan | 1 when there is none |
 | `zreclaim clear KIND [ITEM...] [--all] [--dry-run] -y --json` | clear | 0 all done, 1 refused or failed, 2 typed wrong |
 
+Items after `--` are never read as options, for a name that starts with a dash. SIGTERM stops a `home` scan and
+every process it started (exit 143). A clear is never stopped half way by a caller.
+
 ## Lines
 
 `home --json` prints one JSON object a line.
 
 | Line | When |
 |---|---|
+| `{"schema", "type": "start", ...}` | first line of a scan: the disk and the group names, before anything is measured |
 | `{"schema", "type": "kind", "kind"}` | during a scan, once for each kind as it is measured |
 | the `result` object | always last. A kept result is this line alone |
-| `{"schema", "ok": false, "error"}` | a refusal under `--json`, as the last line of stdout |
+| `{"schema", "ok": false, "code", "error"}` | a refusal under `--json`, as the last line of stdout |
 
 ## Fields
 
@@ -70,6 +77,8 @@ app's test should read the same block.
 | `measured_at`, `scanned_at` | epoch seconds. After a clear, that kind is measured again; the rest keep their time |
 | `unseen` | `[{"path", "folders"}]`, places macOS refused to show |
 | `errors` | `[{"kind", "message"}]`, rules that failed; the others still answer |
+| `by` | who asked for the scan: `ZRECLAIM_BY`, else `terminal`. What macOS shows can differ between them |
+| `code` | a refusal's fixed name: `usage`, `no-kept`, `locked`, `no-clear`, `unknown-kind`, `unknown-item`, `needs-item`, `not-here`, `aborted`, `failed`. Switch on it; show `error` |
 | `planned`, `done` | `[{"id", "bytes"}]` and `[id]` |
 | `refused`, `failed` | `[{"id", "why"}]` |
 | `freed_bytes` | change in free space as macOS gives it. Not the sum of sizes, and it can be negative or 0 |
@@ -91,6 +100,7 @@ The folder is `~/.local/state/zcmd/zreclaim/`.
 | `ZRECLAIM_PROJECTS` | project folders, `:` between several. Default `~/Code` |
 | `ZRECLAIM_PYCACHE` | compiled Python folders, `:` between several |
 | `ZRECLAIM_BIG` | bytes of the smallest row in `other`. Default 1 GiB |
+| `ZRECLAIM_BY` | the name kept in `by` |
 
 ## For a caller
 

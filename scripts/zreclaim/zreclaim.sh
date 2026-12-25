@@ -792,7 +792,9 @@ case "$cmd" in
   clean)       cmd_clean "$@" ;;
   gc)          cmd_gc "$@" ;;
   git-large)   cmd_git_large "$@" ;;
-  home|clear)  /usr/bin/python3 "$HERE/home.py" "$cmd" "$@" ;;
+  home|clear)  # exec, so a caller's SIGTERM reaches the program that can stop its own scan
+               rm -rf "$TMPD"; trap - EXIT
+               exec /usr/bin/python3 "$HERE/home.py" "$cmd" "$@" ;;
   -h|--help|help) show_help ;;
   examples)    Z_EX_ONLY="${1:-}"; examples ;;
   -V|--version) printf '%s %s\n' "$SELF" "$VERSION" ;;
