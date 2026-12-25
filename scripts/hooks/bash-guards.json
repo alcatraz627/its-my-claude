@@ -2,6 +2,7 @@
  "_doc": "Guards bash-front.py may start before a shell command. 'words' is a pattern looked for in the command (any case), 'test' names a function in bash-front.py, 'always' starts it on every command. Words may be broader than what the guard looks for, never narrower. Guards that name a private project go in bash-guards.local.json, same shape, which git ignores. local-models (lib/hookbridge.py) reads this file and bash-front.py too, so a moved file or a changed shape needs its probe/fixtures/hookbridge-contract.py run. After a change: bash-front.test.py, then bash-front-replay.py for the guard that changed.",
  "guards": [
   {"run": "~/.claude/scripts/hooks/guard-ghostty.sh", "words": "ghostty|\\bkill\\b"},
+  {"run": "~/.claude/scripts/hooks/guard-password-prompt.sh", "words": "sfltool"},
   {"run": "~/.claude/scripts/hooks/browser-ttl-nudge.sh", "words": "playwright|puppeteer|selenium|chromedriver|--headless|--remote-debugging", "timeout": 5},
   {"run": "~/.claude/scripts/hooks/guard-repo-visibility.sh", "words": "\\bgh\\s+repo\\b"},
   {"run": "python3 ~/.claude/scripts/hooks/quoted-text-is-not-a-command.py", "test": "quoted_mention"},

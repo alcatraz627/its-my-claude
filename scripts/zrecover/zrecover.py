@@ -693,18 +693,33 @@ def cmd_profile(a):
         die("usage: zrecover profile list | show [name] | use <name> | clear", code=2)
 
 
-def login_item_allowed():
-    """Whether macOS will start the daemon at login. The Login Items switch overrides launchd,
-    so a job can look installed and still never come back after a reboot. None means unknown."""
+def started_at_login(log=None, boot=None, desktop=None):
+    """Whether the daemon came up by itself the last time somebody logged in. None means unknown.
+
+    The Login Items switch overrides launchd, so a job can look installed and still never come back
+    after a restart. The list behind that switch asks for the owner's password on screen, so this
+    looks at what happened instead: the first start in the log against when the desktop appeared."""
     try:
-        out = subprocess.run(["sfltool", "dumpbtm"], capture_output=True, text=True, timeout=20).stdout
-    except (OSError, subprocess.SubprocessError):
+        if boot is None:
+            boot = int(re.search(r"sec = (\d+)", subprocess.run(["sysctl", "-n", "kern.boottime"], capture_output=True, text=True).stdout)[1])
+        if desktop is None:
+            out = subprocess.run(["ps", "-axo", "etime=,comm="], capture_output=True, text=True).stdout
+            age = next(l.split()[0] for l in out.splitlines() if l.endswith("/Dock.app/Contents/MacOS/Dock"))
+            days, _, clock = age.rpartition("-")
+            secs = 0
+            for part in clock.split(":"):
+                secs = secs * 60 + int(part)
+            desktop = time.time() - secs - int(days or 0) * 86400
+        with open(log or reaper.LOG) as f:
+            for line in f:
+                if '"action": "start"' not in line:
+                    continue
+                at = time.mktime(time.strptime(json.loads(line)["ts"][:19], "%Y-%m-%dT%H:%M:%S"))
+                if at >= boot:
+                    return at <= desktop + 180
+    except (OSError, ValueError, KeyError, TypeError, StopIteration):
         return None
-    at = out.find(f"8.{LABEL}")
-    if at < 0:
-        return None
-    line = out.rfind("Disposition:", 0, at)
-    return "disallowed" not in out[line:at] if line >= 0 else None
+    return None
 
 
 def cmd_protect(a):
@@ -1187,11 +1202,11 @@ def cmd_doctor(a):
     dm = daemon_state()
     check("LaunchAgent plist", os.path.exists(PLIST), PLIST, "zrecover daemon install")
     check("LaunchAgent loaded", launchctl("print", target()).returncode == 0, LABEL, "zrecover daemon start")
-    allowed = login_item_allowed()
+    came = started_at_login()
     backup = os.path.exists(os.path.expanduser("~/.claude/scripts/startup/tasks/05-ensure-zrecover.sh"))
-    check("will start at login", allowed is not False or backup,
-          "unknown" if allowed is None else "System Settings allows it" if allowed
-          else "Login Items has it off, but the gcc login task starts it" if backup else "switched off in Login Items",
+    check("starts at login", came is not False or backup,
+          "unknown" if came is None else "it did at the last login" if came
+          else "late at the last login; the gcc login task starts it" if backup else "it did not at the last login",
           "System Settings > General > Login Items & Extensions: turn on gcc-zrecover")
     check("daemon alive", dm["alive"], f"pid {dm['state']['pid']}" if dm["state"] else "no heartbeat", "zrecover daemon start")
     check("daemon heartbeat fresh", dm["fresh"], f"last tick {ago(dm['state']['last_tick'])} ago" if dm["state"] else "",

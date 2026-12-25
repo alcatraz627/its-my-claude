@@ -101,6 +101,15 @@ r = run("doctor", "--json")
 d = json.loads(r.stdout)
 expect("doctor --json lists checks with fix hints", d["checks"] and all("fix" in c for c in d["checks"]))
 expect("doctor exit code mirrors ok", (r.returncode == 0) == d["ok"])
+with tempfile.NamedTemporaryFile("w", suffix=".jsonl") as f:
+    import zrecover as z  # noqa: E402
+    day = time.mktime(time.strptime("2026-12-25T14:00:00", "%Y-%m-%dT%H:%M:%S"))
+    f.write('{"ts": "2026-12-25T09:00:00", "action": "start"}\n{"ts": "2026-12-25T14:20:30", "action": "start"}\n')
+    f.flush()
+    expect("a start just after the desktop appears counts, an hour later does not, and neither does one before the restart",
+           z.started_at_login(f.name, day, day + 1200) is True and z.started_at_login(f.name, day, day - 3000) is False
+           and z.started_at_login(f.name, day + 7200, day + 7300) is None)
+expect("nothing here raises the password prompt", "sfl" + "tool" not in open(z.__file__).read())
 
 # config set/unset round-trip on a scratch config file
 scratch = tempfile.mkdtemp(prefix="zrecover-cli-")
