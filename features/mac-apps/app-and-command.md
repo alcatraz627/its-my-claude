@@ -92,7 +92,14 @@ the owner; two owners is the defect.
     then try the next name. A check before a slow job loses the file that appeared meanwhile.
 14. **`outputs` holds only what this run made.** Never a folder that was there before:
     an app's Undo deletes that list.
-15. **A key says which side it describes.** `info` for the input and a separate key for
+15. **The first frame comes from the stream.** What a screen needs before the first row
+    (the disk's size, the group names) is the command's first line, or the app will
+    compute its own.
+16. **A filtered list has no button for the whole.** With a search on, "Clear group" acts
+    on more than is shown: hide it.
+17. **One unit, the one macOS shows.** Sizes count 1000, as Finder does, in the command and
+    the app: people compare them with System Settings.
+18. **A key says which side it describes.** `info` for the input and a separate key for
     the result; one word for both puts the old size under the new file.
 
 ## Running it from an app
@@ -102,6 +109,7 @@ the owner; two owners is the defect.
 | An app opened from Finder has a bare `PATH`, without Homebrew or `~/.local/bin` | Find the command at known places plus a setting, and pass it a full `PATH` |
 | A command that waits for a terminal never ends | Close stdin; give each call a limit (`KitCommand` has one) |
 | File names with spaces, a leading dash or a newline | An argument array, never a shell string, and `--` before names |
+| Variables from the shell profile move caches and tools, and an app from the Dock has none of them | Run it through a login shell (`zsh -lc 'exec "$0" "$@"'`), with the arguments passed as arguments |
 | The command is not installed | One screen with the install line, not empty lists |
 | macOS grants folder access to the app, not to the terminal | The command reports what it could not read; the same scan may see more from one face, so the kept result says which program made it |
 
@@ -110,7 +118,8 @@ the owner; two owners is the defect.
 | Side | Test |
 |---|---|
 | Command | The JSON has every key in `contract.md`, with its type; a refusal under `--json` is an object |
-| App | Its self-test decodes a real run of the installed command, not a saved sample |
+| App | Its self-test decodes a real run of the installed command, not a saved sample, in a made home with its own state folder and stand-in tools |
+| App | Drawn once from the real kept result, looking only: made-up data hides the gaps of real data |
 | Both | The number shown for each item equals the command's at the same moment |
 | Both | A clear from the app while the terminal clears is refused, and the other way round |
 | Command | `--dry-run` and the real run agree: same outputs, same refusal, same loss (a read-only folder, a dangling link, a folder with the output's name) |

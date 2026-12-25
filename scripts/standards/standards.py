@@ -57,14 +57,15 @@ def files(repo, pattern):
     return out
 
 
-def grep(repo, regex, pattern, first_lines=None, except_=None, skip_files=None):
+def grep(repo, regex, pattern, first_lines=None, except_=None, skip_files=None, own=False):
     """Returns "file:line" of the first match, or None. `skip_files` is a regex on file names
-    to leave out (test and probe files hold strings that never reach a screen)."""
+    to leave out (test and probe files hold strings that never reach a screen). `own` leaves
+    out copied code in Vendor/, which says what a shared kit can do, not what this app is."""
     rx = re.compile(regex, re.M)
     ex = re.compile(except_) if except_ else None
     skip = re.compile(skip_files) if skip_files else None
     for f in files(repo, pattern):
-        if skip and skip.search(f.name):
+        if skip and skip.search(f.name) or own and "Vendor" in f.relative_to(repo).parts:
             continue
         try:
             text = f.read_text(errors="ignore")
@@ -97,7 +98,7 @@ def matches(repo, rule):
         hit = next((p for p in rule["exists"] if (repo / p).exists()), None)
         return (hit is not None), f"has {hit}"
     if "grep" in rule:
-        hit = grep(repo, rule["grep"], rule["in"])
+        hit = grep(repo, rule["grep"], rule["in"], own=True)
         return (hit is not None), f"{hit} matches"
     return False, ""
 
