@@ -46,8 +46,8 @@
     },
     {
       "id": "ui",
-      "also": ["design", "screen"],
-      "hears": ["\\bui\\b", "\\b(web|visual|screen|page) design\\b", "\\bdesign (system|language|guid\\w+)\\b", "\\bsettings (modal|window|page|screen)\\b"],
+      "also": ["ux", "design", "screen", "handheld"],
+      "hears": ["\\b(ui|ux)\\b", "\\bhand-?held\\b", "\\bon (the|my|a) phone\\b[^.\\n]{0,40}\\b(layout|page|screen|use)\\b", "\\b(web|visual|screen|page) design\\b", "\\bdesign (system|language|guid\\w+)\\b", "\\bsettings (modal|window|page|screen)\\b"],
       "read": [{"path": "conventions/ui-brief.md"}, {"path": "conventions/shared-keys.md"}, {"path": "conventions/visual-design.md"}],
       "reuse": [{"say": "the product's own parts first"}],
       "check": [{"say": "read a picture of it, dark and light", "ran": "^Read .*\\.(png|jpe?g|webp)\\b|^\\S*screenshot|\"action\": \"screenshot|\\b(lm|claude)[ -](gemini )?see\\b"}, {"say": "lm see page URL (a web page: text cut, overlapping or misplaced)"}],

@@ -97,6 +97,22 @@ Each rule was missed on a page that passed every check, and each check is one yo
 | Nothing gets harder than the version it replaces | Do the commonest task in the old version and the new one, counting clicks: the new count is not higher |
 | Loading, empty, error, busy and recovered each have their own surface | See the next section |
 
+## In the hand
+
+Owner, 2026-12-25, on a decision page that passed every phone-width check: "still hard to use". Fitting 390 wide is not the test. Someone holding a phone in one hand, going back and forth between a picture, an option and a note, is.
+
+| Rule | Check |
+|---|---|
+| The foot of the page is what shows, not what the browser laid out. An address bar or the keyboard covers the rest. Size to `visualViewport.height`, never `100vh` | Run with a `visualViewport` about 96px shorter than the window, and again with the keyboard's height gone: every control ends above it |
+| The things used again and again sit in the lower half, 44px or larger, and stay put while the content moves | Do the page's main task with a thumb alone. Count the reaches to the top: none in the loop |
+| Things compared are swapped in place. Looking at an option is not choosing it | Go picture, other option, other picture, note, back: no scrolling, and nothing was picked by looking |
+| Writing keeps what it is about in sight | Open the keyboard: the picture or question is still on screen beside the box |
+| One bar at the foot. Two stacked bars take the room the content needed | Measure what is left for the content: at least two fifths of what shows |
+| Every tab and button in the foot has its word. Nothing hovers on a phone | Read the bar with no tooltips |
+| What is typed or half answered survives the call that interrupts it | Leave mid-word and come back |
+
+Drive it by touch, with `isMobile` and `hasTouch`, and say "not tried on a real phone" until someone has. Worked example: `~/Code/better-file-browser/e2e/dp-web-phone-walk.mjs`.
+
 ## See the states today's data does not show
 
 The live page usually shows the calm case. The hub's real data had no crash and no running countdown, so those states would never have been looked at.
