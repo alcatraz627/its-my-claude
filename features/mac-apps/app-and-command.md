@@ -101,6 +101,13 @@ the owner; two owners is the defect.
     the app: people compare them with System Settings.
 18. **A key says which side it describes.** `info` for the input and a separate key for
     the result; one word for both puts the old size under the new file.
+19. **No behaviour hides in `--json`.** What the app needs is a named flag
+    (`--offline`), shown in the command it copies. Otherwise the copied line and the
+    run differ.
+20. **A fix says what it costs.** `fix` carries marks such as `network` and `replaces`,
+    so a face can ask first without matching flag names.
+21. **A new loss is shown on the file it happened to.** The answer's own `fidelity`
+    wins over the worst case listed for the pair.
 
 ## Running it from an app
 
@@ -111,6 +118,7 @@ the owner; two owners is the defect.
 | File names with spaces, a leading dash or a newline | An argument array, never a shell string, and `--` before names |
 | Variables from the shell profile move caches and tools, and an app from the Dock has none of them | Run it through a login shell (`zsh -lc 'exec "$0" "$@"'`), with the arguments passed as arguments |
 | The command is not installed | One screen with the install line, not empty lists |
+| A child started from a background queue inherits blocked signals, so SIGTERM does nothing | Reset the signal mask and handlers when starting it; test Stop from the app, never only from a shell |
 | macOS grants folder access to the app, not to the terminal | The command reports what it could not read; the same scan may see more from one face, so the kept result says which program made it |
 
 ## Tests, on both sides
@@ -125,6 +133,9 @@ the owner; two owners is the defect.
 | Command | `--dry-run` and the real run agree: same outputs, same refusal, same loss (a read-only folder, a dangling link, a folder with the output's name) |
 | Command | Every fix it offers is run with its `args` and works |
 | Command | Its own process id is stopped half way: ten seconds later there is still no file |
+| Command | A pair is tested with what travels with the file: a document with a picture, a table with long numbers |
+| App | The picture folder is emptied before a picture run: with the screen locked a capture fails quietly and old pictures pass for new |
+| App | A test copy started with `open -j` counts as hidden and ignores its close button until `unhideWithoutActivation()` |
 | App | With the command missing, too old, slow, and killed half way: a picture of each |
 
 ## Giving a command a screen
