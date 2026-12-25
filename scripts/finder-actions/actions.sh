@@ -193,11 +193,12 @@ case "$verb" in
     ;;
 
   shrink)
-    # A copy at most 2000 px on its long side (a film: 1280), kept only when it is smaller.
+    # A copy at most 2000 px on its long side (a film: 1280, a GIF: 480), kept only when it is smaller.
     all=() before=0 after=0
     for f in "$@"; do
       case "$(tr '[:upper:]' '[:lower:]' <<<"${f##*.}")" in
         mp4|mov|m4v|webm|mkv) media mp4 --max-side 1280 "$f" ;;
+        gif) media gif --max-side 480 "$f" ;;
         *) if sips -g hasAlpha "$f" 2>/dev/null | grep -q "hasAlpha: yes"; then media png --max-side 2000 "$f"
            else media jpg --max-side 2000 --quality 75 "$f"; fi ;;
       esac
