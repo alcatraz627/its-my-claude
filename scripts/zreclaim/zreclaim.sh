@@ -54,12 +54,11 @@ need_num() {
 # json_str TEXT: TEXT as a JSON string (quotes and backslashes escaped).
 json_str() { local v=$1; v=${v//\\/\\\\}; v=${v//\"/\\\"}; printf '"%s"' "$v"; }
 
-human_kb() {  # KB → human size
+human_kb() {  # KB of 1024 bytes (as du counts) → a size with 1000 to the unit, as Finder shows it
   local kb=${1:-0}
   case "$kb" in ''|*[!0-9]*) kb=0 ;; esac
-  if   [ "$kb" -ge 1048576 ]; then awk "BEGIN{printf \"%.1fG\", $kb/1048576}"
-  elif [ "$kb" -ge 1024 ];    then awk "BEGIN{printf \"%.1fM\", $kb/1024}"
-  else printf '%dK' "$kb"; fi
+  awk -v kb="$kb" 'BEGIN{ b=kb*1024
+    if (b >= 1e9) printf "%.1fG", b/1e9; else if (b >= 1e6) printf "%.1fM", b/1e6; else printf "%dK", b/1e3 }'
 }
 
 # regenerate hint by category basename (shown in reports, never acted on)
@@ -136,8 +135,12 @@ is_tracked() {
 # used_now FILE OUT: which of the folders in FILE (path in field 3) are in use this moment, as
 # path<TAB>why. Returns 1 when nobody can tell, and then nothing may be deleted.
 used_now() {
+  local rc
   cut -f3 "$1" > "$2.ask"
-  /usr/bin/python3 "$IN_USE" --tree $$ < "$2.ask" > "$2" 2>"$2.err" && return 0
+  tui_progress "checking what is in use"
+  /usr/bin/python3 "$IN_USE" --tree $$ < "$2.ask" > "$2" 2>"$2.err"; rc=$?
+  tui_progress_end
+  [ "$rc" = 0 ] && return 0
   warn "in-use check failed: $(tail -1 "$2.err")"; return 1
 }
 # split_used FILE FREE USED: FILE's rows parted into the ones nobody uses and the ones in use,
@@ -292,7 +295,7 @@ report() {
     n=$((n+1)); tui_progress_at "$n" "$total" "$repo"
     kb=$(du -sk "$repo/.git" 2>/dev/null | awk '{print $1}')
     printf 'repo\t%s\t%s\n' "${kb:-0}" "$repo"
-    tracked_files "$repo" 5242880 | awk '{print "big\t" $0}'
+    tracked_files "$repo" 5000000 | awk '{print "big\t" $0}'
   done < "$repos" > "$out"
   tui_progress "finding large files"
   for repo in "$@"; do large_loose_files "$repo" "$big"; done | awk '{print "loose\t" $0}' >> "$out"
@@ -318,7 +321,7 @@ large_loose_files() {
       -name .playwright-mcp -o -name playwright-report -o -name test-results -o \
       -name .sass-cache -o -name .webpack -o -name .angular -o -name .dart_tool \
     \) -prune -o \
-    -type f -size +"${mb}"M -print 2>/dev/null | while IFS= read -r f; do
+    -type f -size +"$((mb * 1000000))"c -print 2>/dev/null | while IFS= read -r f; do
       local sz; sz=$(stat -f%z "$f" 2>/dev/null || stat -c%s "$f" 2>/dev/null)
       case "$sz" in ''|*[!0-9]*) continue ;; esac
       printf '%s\t%s\n' "$sz" "$f"
@@ -377,7 +380,7 @@ show_folders() {
   printf '%s%s%s  %sreclaimable: %s%s\n' "$B" "zreclaim scan" "$R" "$G" "$(human_kb "$total")" "$R"
   printf '%sroots:%s %s\n\n' "$D" "$R" "$*"
 
-  min_kb=$((min*1024))
+  min_kb=$((min*1000000/1024))
   if [ -s "$delsorted" ]; then
     printf '%s%-9s  %-16s %s (>= %sMB)%s\n' "$B" "SIZE" "CATEGORY" "PATH" "$min" "$R"
     awk -F'\t' -v f="$min_kb" '$1>=f {print $1"\t"$2"\t"$3}' "$delsorted" | while IFS=$'\t' read -r kb cat p; do
@@ -483,7 +486,7 @@ cmd_clean() {
   local del trk; del=$(mk); trk=$(mk)
   folders "$fresh" "$del" "$trk" "${rr[@]}"; show_age
   local delsorted free used; delsorted=$(mk); free=$(mk); used=$(mk)
-  local min_kb=$((min*1024))
+  local min_kb=$((min*1000000/1024))
   split_used "$del" "$free" "$used" || die "cannot tell what is in use, nothing deleted"
   show_used "$used" "$min_kb"
   sort -t$'\t' -k1,1 -rn "$free" | awk -F'\t' -v f="$min_kb" '$1>=f' > "$delsorted"
@@ -648,7 +651,7 @@ cmd_git_large() {
   [ ${#roots[@]} -gt 0 ] || roots=(".")
   local rr=(); local r a; for r in "${roots[@]}"; do a=$(resolve_root "$r") || exit 1; rr+=("$a"); done
   local repos total n=0; repos=$(mk); repos_under "$repos" "${rr[@]}"
-  local minb=$((min_mb*1024*1024))
+  local minb=$((min_mb*1000000))
   local out; out=$(mk); total=$(grep -c . "$repos")
   tui_progress "reading git repos"
   while IFS= read -r repo; do

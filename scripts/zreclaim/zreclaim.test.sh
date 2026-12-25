@@ -480,6 +480,33 @@ sleep 0.5; SLEEPER="$(cat "$FB/hang.pid" 2>/dev/null)"
 [ -n "$SLEEPER" ] && kill "$SLEEPER" 2>/dev/null
 rm -f "$FB/hang" "$FB/hang.pid"
 
+# sizes count 1000 to the unit, as Finder does: 3 MiB reads 3.1M, never 3.0M
+zh home --fresh > "$TMP/words.txt" 2>/dev/null
+grep -q '3\.1M  *~/Videos' "$TMP/words.txt" && ok "home prints sizes with 1000 to the unit" || bad "home units" "$(grep Videos "$TMP/words.txt")"
+bash "$ZR" scan --fresh "$TMP/kept" > "$TMP/words.scan" 2> "$TMP/words.err"
+grep -q '2\.1M' "$TMP/words.scan" && ! grep -q '2\.0M' "$TMP/words.scan" && ok "scan prints the same unit as home" || bad "scan units" "$(cat "$TMP/words.scan")"
+grep -q 'checking what is in use' "$TMP/words.err" && ok "it says when it is asking what is in use" || bad "silent in-use check" "$(cat "$TMP/words.err")"
+python3 - "$TMP/avd-free" "$FH" <<'PY'
+import os, sys
+s = os.statvfs(sys.argv[2]); open(sys.argv[1], "w").write(str(s.f_bavail * s.f_frsize))
+PY
+zh home --json --kept > "$TMP/free.jsonl" 2>/dev/null
+[ "$(q "$TMP/free.jsonl" "d['free_bytes'] >= $(cat "$TMP/avd-free") - 200000000")" = True ] && ok "free room is never less than what is empty" || bad "free" "$(q "$TMP/free.jsonl" 'd["free_bytes"]')"
+
+# emulators and browser profiles hold what no download brings back: to the Trash, and back again
+for n in Pixel Other; do put ".android/avd/$n.avd/userdata" 2; echo made-up > "$FH/.android/avd/$n.ini"; done
+put "Library/Caches/ms-playwright-mcp/mcp-chrome-1/Cookies"
+zh home --json --fresh > "$TMP/avd.jsonl" 2>/dev/null
+[ "$(q "$TMP/avd.jsonl" 'k["android-emulators"]["clear"]["to"], k["browser-profiles"]["clear"]["to"], k["python-cache"]["lost"]')" = "('trash', 'trash', 'Nothing lost')" ] && ok "emulators and profiles go to the Trash, and dead files say nothing is lost" || bad "to trash" "$(q "$TMP/avd.jsonl" '[(i, v["lost"], v["clear"]) for i, v in k.items()]')"
+zh clear android-emulators Pixel -y --json > "$TMP/avd-clear.json" 2>/dev/null; rc=$?
+[ "$rc" = 0 ] && [ -f "$FH/.Trash/Pixel.avd/userdata" ] && [ -f "$FH/.Trash/Pixel.ini" ] && [ ! -e "$FH/.android/avd/Pixel.ini" ] && [ -f "$FH/.android/avd/Other.ini" ] && [ -d "$FH/.android/avd/Other.avd" ] \
+  && ok "an emulator goes to the Trash with its registration, and the other stays" || bad "emulator to trash (rc=$rc)" "$(cat "$TMP/avd-clear.json"; ls -a "$FH/.Trash" "$FH/.android/avd")"
+mv "$FH/.Trash/Pixel.avd" "$FH/.Trash/Pixel.ini" "$FH/.android/avd/" 2>/dev/null
+zh home --json --fresh > "$TMP/back.jsonl" 2>/dev/null
+[ "$(q "$TMP/back.jsonl" 'sorted(i["id"] for i in k["android-emulators"]["items"])')" = "['Other', 'Pixel']" ] && [ -f "$FH/.android/avd/Pixel.ini" ] && ok "moved back from the Trash, it is listed again" || bad "put back"
+zh clear browser-profiles mcp-chrome-1 -y >/dev/null 2>&1; rc=$?
+[ "$rc" = 0 ] && [ -f "$FH/.Trash/mcp-chrome-1/Cookies" ] && ok "a browser profile goes to the Trash" || bad "profile to trash (rc=$rc)"
+
 echo
 printf 'total: %d passed, %d failed\n' "$PASS" "$FAIL"
 [ "$FAIL" -eq 0 ]

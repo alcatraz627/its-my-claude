@@ -5,6 +5,7 @@ zreclaim.sh runs this file. The JSON it prints is a contract, written down in co
 ZRECLAIM_HOME reads another home folder, for tests: then only that folder's tool variables count.
 """
 import concurrent.futures
+import ctypes
 import fcntl
 import json
 import os
@@ -29,7 +30,7 @@ STATE = Path(os.environ.get("ZRECLAIM_STATE") or HOME / ".local/state/zcmd/zrecl
 KEPT = STATE / "home.json"
 FRESH_FOR = 24 * 3600
 MOST_ITEMS = 500
-BIG = 1 << 30       # the smallest folder with no rule that gets its own row
+BIG = 10**9         # the smallest folder with no rule that gets its own row
 GROUPS = [("dead", "Dead"), ("comes_back", "Comes back"), ("download_again", "Download again"),
           ("only_copy", "Only copy"), ("not_known", "Not known")]
 PACKAGES = ("node_modules", ".venv", "venv")
@@ -119,7 +120,7 @@ def show(path):
 def human(n):
     if n is None:
         return "?"
-    for unit, size in (("G", 1 << 30), ("M", 1 << 20), ("K", 1 << 10)):
+    for unit, size in (("G", 10**9), ("M", 10**6), ("K", 10**3)):    # 1000 to the unit, as Finder counts
         if n >= size:
             return f"{n / size:.1f}{unit}"
     return f"{n}B"
@@ -205,7 +206,7 @@ def python_cache(ctx):
                     size = compiled_only(entry.path)
                     if size:
                         items.append(item(show(entry.path), size, entry.path, name=source, source=source))
-    return kind("python-cache", "Compiled Python, source gone", "Python", "dead", "Nothing",
+    return kind("python-cache", "Compiled Python, source gone", "Python", "dead", "Nothing lost",
                 items, clear=how("python-cache"), open_path=roots[0])
 
 
@@ -257,10 +258,10 @@ def sized_items(paths, ctx, ident=lambda p: os.path.basename(p), depth=2):
 
 def browser_profiles(ctx):
     found = [e.path for e in folders(HOME / "Library/Caches/ms-playwright-mcp")]
-    if not found:
+    if not found or not shutil.which("trash"):
         return None
-    return kind("browser-profiles", "Browser test profiles", "Playwright", "comes_back", "Sign-ins saved in them",
-                sized_items(found, ctx), clear=how("browser-profiles", pick=True),
+    return kind("browser-profiles", "Browser test profiles", "Playwright", "comes_back", "Saved sign-ins",
+                sized_items(found, ctx), clear=how("browser-profiles", "trash", pick=True),
                 open_path=HOME / "Library/Caches/ms-playwright-mcp")
 
 
@@ -280,7 +281,7 @@ def old_browsers(ctx):
     if not sorts:
         return None
     return kind("old-browsers", "Old test browsers", "Playwright, Puppeteer", "download_again", "Download again",
-                [one for one in sized_items(old, ctx, ident=ids.get) if one["bytes"] >= 1 << 20], clear=how("old-browsers", "trash", pick=True),
+                [one for one in sized_items(old, ctx, ident=ids.get) if one["bytes"] >= 10**6], clear=how("old-browsers", "trash", pick=True),
                 open_path=HOME / "Library/Caches/ms-playwright")
 
 
@@ -354,15 +355,15 @@ def hf_models(ctx):
 
 
 def android_emulators(ctx):
-    if not shutil.which("avdmanager"):
+    if not shutil.which("trash"):
         return None
     root = Path(var("ANDROID_AVD_HOME", str(HOME / ".android/avd")))
     found = [e.path for e in folders(root) if e.name.endswith(".avd")]
     if not found:
         return None
-    return kind("android-emulators", "Android emulators", "Android", "download_again", "Apps and data inside",
+    return kind("android-emulators", "Android emulators", "Android", "download_again", "Apps and data on them",
                 sized_items(found, ctx, ident=lambda p: os.path.basename(p)[:-4], depth=1),
-                clear=how("android-emulators", pick=True, tool="avdmanager delete avd -n"), open_path=root)
+                clear=how("android-emulators", "trash", pick=True), open_path=root)
 
 
 def android_images(ctx):
@@ -378,7 +379,7 @@ def android_images(ctx):
              for api in folders(sdk / "system-images") for tag in folders(api.path) for abi in folders(tag.path)}
     if not found:
         return None
-    return kind("android-images", "Android system images", "Android", "download_again", "Emulators on it stop",
+    return kind("android-images", "Android system images", "Android", "download_again", "Emulators using it stop",
                 sized_items(list(found), ctx, ident=found.get, depth=0),
                 clear=how("android-images", pick=True, tool="sdkmanager --uninstall"), open_path=sdk)
 
@@ -481,7 +482,7 @@ def no_rule(ctx, claims):
             sizes.update(got)
     rest = {p: max(n - sum(s for c, s in claimed.items() if c.startswith(p + os.sep)), 0) for p, n in sizes.items()}
     items = [item(show(p), n, p) for p, n in rest.items() if n >= int(os.environ.get("ZRECLAIM_BIG") or BIG)]
-    return kind("other", "Largest folders with no rule", "Not known", "not_known", "Not known", items,
+    return kind("other", "Largest folders with no rule", "Not known", "not_known", "Depends on the folder", items,
                 size=sum(rest.values()), open_path=HOME, claims=[])
 
 
@@ -594,9 +595,40 @@ def groups_named():
     return [{"id": g, "name": n} for g, n in GROUPS]
 
 
+def empty_bytes():
+    """Room that is empty this moment. A clear reports its change."""
+    disk = os.statvfs(HOME)
+    return disk.f_bavail * disk.f_frsize
+
+
+def finder_free():
+    """Room as Finder and the Storage settings count it, with what macOS would clear on demand. None when
+    macOS will not say."""
+    try:
+        cf = ctypes.CDLL("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation")
+        pointer = ctypes.c_void_p
+        cf.CFURLCreateFromFileSystemRepresentation.restype = pointer
+        cf.CFURLCreateFromFileSystemRepresentation.argtypes = [pointer, ctypes.c_char_p, ctypes.c_long, ctypes.c_bool]
+        cf.CFURLCopyResourcePropertyForKey.restype = ctypes.c_bool
+        cf.CFURLCopyResourcePropertyForKey.argtypes = [pointer, pointer, ctypes.POINTER(pointer), pointer]
+        cf.CFNumberGetValue.argtypes = [pointer, ctypes.c_long, ctypes.POINTER(ctypes.c_longlong)]
+        cf.CFRelease.argtypes = [pointer]
+        key = pointer.in_dll(cf, "kCFURLVolumeAvailableCapacityForImportantUsageKey")
+        raw = os.fsencode(str(HOME))
+        url = cf.CFURLCreateFromFileSystemRepresentation(None, raw, len(raw), True)
+        value, number = pointer(), ctypes.c_longlong()
+        if cf.CFURLCopyResourcePropertyForKey(url, key, ctypes.byref(value), None) and value:
+            cf.CFNumberGetValue(value, 4, ctypes.byref(number))    # 4: a 64-bit whole number
+            cf.CFRelease(value)
+        cf.CFRelease(url)
+        return number.value or None
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
 def free_and_size():
     disk = os.statvfs(HOME)
-    return disk.f_bavail * disk.f_frsize, disk.f_blocks * disk.f_frsize
+    return max(empty_bytes(), finder_free() or 0), disk.f_blocks * disk.f_frsize
 
 
 def asked_by():
@@ -743,7 +775,7 @@ def inside(path, roots):
 def remove(k, one, chosen):
     """Clear one item. Returns why it failed, or None."""
     ident = k["id"]
-    words = {"ollama": ["ollama", "rm", one["id"]], "android-emulators": ["avdmanager", "delete", "avd", "-n", one["id"]],
+    words = {"ollama": ["ollama", "rm", one["id"]],
              "android-images": ["sdkmanager", "--uninstall", one["id"]]}
     words.update({row[0]: row[5] for row in CACHES if row[5]})
     if ident == "trash":
@@ -754,6 +786,9 @@ def remove(k, one, chosen):
     else:
         roots = pycache_roots() if ident == "python-cache" else [HOME]
         paths = [one["path"]]
+        if ident == "android-emulators":
+            # NAME.ini beside NAME.avd registers the emulator; the two go together, so both can be put back.
+            paths.append(re.sub(r"\.avd$", ".ini", one["path"]))
         # A shared file goes with the model only when every repo linking it is going too.
         for blob, users in one.get("shared", {}).items():
             if set(users) <= chosen:
@@ -795,8 +830,15 @@ def free_now():
     return free_and_size()[0]
 
 
+def note_waiting(what, as_json):
+    """A line for the person at a terminal, before a step that says nothing for seconds."""
+    if not as_json:
+        print(what, file=sys.stderr, flush=True)
+
+
 def clear(ident, wanted, everything, dry, yes, as_json):
     ctx = {"unseen": set(), "fresh": True}
+    note_waiting(f"measuring {ident} and checking what is in use", as_json)
     made = measure(dict(rules())[ALIASES.get(ident, ident)], ctx)
     k = next((one for one in made if one["id"] == ident), None)
     if k is None:
@@ -823,7 +865,8 @@ def clear(ident, wanted, everything, dry, yes, as_json):
               "command": k["clear"]["tool"], "to": k["clear"]["to"],
               "planned": [{"id": t["id"], "bytes": t["bytes"]} for t in targets], "refused": refused,
               "done": [], "failed": [], "freed_bytes": 0, "trashed_bytes": 0}
-    report.update(free_before=free_now(), free_bytes=free_now())
+    now = free_now()
+    report.update(free_before=now, free_bytes=now)
     note = sys.stderr if as_json else sys.stdout
     for one in refused:
         print(f"in use, kept: {one['id']}  ({one['why']})", file=sys.stderr)
@@ -839,17 +882,18 @@ def clear(ident, wanted, everything, dry, yes, as_json):
         print(f"  {human(t['bytes']):>8}  {t['id']}", file=note)
     if len(targets) > 40:
         print(f"  {len(targets) - 40} more", file=note)
-    print(f"lost: {k['lost']}", file=note, flush=True)
+    print(f"if cleared: {k['lost']}", file=note, flush=True)
     if dry:
         finish(report, as_json, "--dry-run: nothing cleared")
         return 0
     if not yes and not confirm(f"{verb.capitalize()} {len(targets)} from {k['name']}?"):
         raise Refused("aborted, nothing cleared (with no terminal, add -y)", why="aborted")
     if not whole:   # the answer may have taken minutes
+        note_waiting("checking what is in use", as_json)
         mark_in_use([k])
     report["refused"] += [{"id": t["id"], "why": t["in_use"]} for t in targets if t["in_use"]]
     targets = [t for t in targets if not t["in_use"]]
-    before, chosen = free_now(), {t["path"] for t in targets if t["path"]}
+    before, empty_before, chosen = free_now(), empty_bytes(), {t["path"] for t in targets if t["path"]}
     kept = remove_folders(targets) if ident in PROJECT_KINDS and targets else {}
     for t in targets:
         why = kept.get(t["path"]) if ident in PROJECT_KINDS else remove(k, t, chosen)
@@ -864,7 +908,8 @@ def clear(ident, wanted, everything, dry, yes, as_json):
     if ident in PROJECT_KINDS:
         run(["/usr/bin/python3", str(TUI / "scan.py"), "drop", "zreclaim"])
     after = free_now()
-    report.update(free_before=before, free_bytes=after, freed_bytes=after - before,
+    # What was really freed is the change in empty room: what macOS could clear on demand moves on its own.
+    report.update(free_before=before, free_bytes=after, freed_bytes=empty_bytes() - empty_before,
                   ok=not report["failed"] and not report["refused"])
     moved = f", {human(report['trashed_bytes'])} in the Trash" if report["trashed_bytes"] else ""
     change = report["freed_bytes"]

@@ -55,7 +55,8 @@ every process it started (exit 143). A clear is never stopped half way by a call
 
 | Field | Meaning |
 |---|---|
-| `bytes`, `free_bytes`, `disk_bytes` | bytes on disk. A kind's `bytes` is null when macOS would not say (Trash) |
+| `bytes`, `disk_bytes` | bytes on disk. A kind's `bytes` is null when macOS would not say (Trash) |
+| `free_bytes`, `free_before` | free room as Finder shows it: empty room plus what macOS clears on demand. The printed sizes count 1000 to the unit |
 | `bytes_clearable` | `bytes` less the items in use; 0 for a kind with no clear. An upper bound when `frees` is `part` |
 | `group` | `dead`, `comes_back`, `download_again`, `only_copy`, `not_known`; `groups` is in that order |
 | `lost` | what clearing it costs, short words to show as they are |
@@ -81,7 +82,7 @@ every process it started (exit 143). A clear is never stopped half way by a call
 | `code` | a refusal's fixed name: `usage`, `no-kept`, `locked`, `no-clear`, `unknown-kind`, `unknown-item`, `needs-item`, `not-here`, `aborted`, `failed`. Switch on it; show `error` |
 | `planned`, `done` | `[{"id", "bytes"}]` and `[id]` |
 | `refused`, `failed` | `[{"id", "why"}]` |
-| `freed_bytes` | change in free space as macOS gives it. Not the sum of sizes, and it can be negative or 0 |
+| `freed_bytes` | change in empty room across the clear. Not the sum of sizes, and it can be negative or 0 |
 
 ## State
 
@@ -99,7 +100,7 @@ The folder is `~/.local/state/zcmd/zreclaim/`.
 | `ZRECLAIM_STATE` | the state folder |
 | `ZRECLAIM_PROJECTS` | project folders, `:` between several. Default `~/Code` |
 | `ZRECLAIM_PYCACHE` | compiled Python folders, `:` between several |
-| `ZRECLAIM_BIG` | bytes of the smallest row in `other`. Default 1 GiB |
+| `ZRECLAIM_BIG` | bytes of the smallest row in `other`. Default 1 GB (1,000,000,000) |
 | `ZRECLAIM_BY` | the name kept in `by` |
 
 ## For a caller
