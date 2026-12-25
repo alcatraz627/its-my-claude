@@ -5,7 +5,7 @@ A folder is in use when something installed, running or scheduled reaches into i
 
 - a command on PATH (a link, or a small launcher script) leads into it
 - a running process has its program, an open or mapped file, its working folder or an argument there
-- a LaunchAgent, the pm2 list or a hook in settings.json names a path in it
+- a LaunchAgent, the pm2 list, a hook in settings.json, an MCP server or a daily job names a path in it
 - one of those programs sits beside it and runs on it: a script that calls .venv/bin/python, or a
   JavaScript program and its node_modules
 
@@ -32,6 +32,19 @@ HOME = Path(os.environ.get("IN_USE_HOME") or Path.home())
 BIN_DIRS = ["~/.local/bin", "~/bin", "~/.cargo/bin", "/opt/homebrew/bin", "/usr/local/bin"]
 PATHS = re.compile(r"""(?:~|\$HOME|\$\{HOME\})?/[^\s"'`;:|&<>()$,\\]+""")
 SCRIPT_LIMIT = 512 * 1024
+
+
+def _servers(config):
+    """The MCP servers for every project, and those of one project."""
+    return [one.get("mcpServers") for one in [config, *(config.get("projects") or {}).values()]]
+
+
+# Lists of commands that may not be running now: the file, which part of it to read, and what to call it.
+COMMAND_LISTS = [
+    (".claude/settings.json", lambda config: [config.get("hooks"), config.get("statusLine")], "hook in settings.json"),
+    (".claude.json", _servers, "MCP server"),
+    (".claude/scripts/daily-run/jobs.json", lambda jobs: jobs, "daily job"),
+]
 JS = (".js", ".mjs", ".cjs", ".ts", ".tsx")
 
 
@@ -138,7 +151,7 @@ class Evidence:
         self._bins()
         self._agents()
         self._pm2()
-        self._hooks()
+        self._lists()
         self._running(tree)
 
     def why(self, folder):
@@ -244,18 +257,18 @@ class Evidence:
         except (ValueError, AttributeError, TypeError):
             self._add_text(raw.decode(errors="replace"), "pm2 list")
 
-    def _hooks(self):
-        path = HOME / ".claude" / "settings.json"
-        if not path.exists():
-            return
-        raw = self._read(path)
-        try:
-            settings = json.loads(raw)
-            words = list(_words([settings.get("hooks"), settings.get("statusLine")]))
-        except (ValueError, AttributeError):
-            words = [raw.decode(errors="replace")]
-        for word in words:
-            self._add_text(word, "hook in settings.json")
+    def _lists(self):
+        for name, part, reason in COMMAND_LISTS:
+            path = HOME / name
+            if not path.exists():
+                continue
+            raw = self._read(path)
+            try:
+                words = list(_words(part(json.loads(raw))))
+            except (ValueError, AttributeError, TypeError):
+                words = [raw.decode(errors="replace")]
+            for word in words:
+                self._add_text(word, reason)
 
     def _read(self, path):
         try:

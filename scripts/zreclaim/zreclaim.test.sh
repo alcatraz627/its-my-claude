@@ -211,8 +211,8 @@ if command -v tmux >/dev/null 2>&1 && command -v fzf >/dev/null 2>&1 && [ -f "$S
 fi
 
 # ── 21. a folder in use is listed apart with the reason, and no flag takes it ─
-U="$TMP/used"; H="$IN_USE_HOME"; mkdir -p "$H/Library/LaunchAgents" "$H/.pm2" "$H/.claude"
-for d in linked agent pm2 hook open script free "sp ace"; do
+U="$TMP/used"; H="$IN_USE_HOME"; mkdir -p "$H/Library/LaunchAgents" "$H/.pm2" "$H/.claude/scripts/daily-run"
+for d in linked agent pm2 hook mcp job open script free "sp ace"; do
   mkdir -p "$U/$d/dist"; dd if=/dev/zero of="$U/$d/dist/prog" bs=1m count=2 >/dev/null 2>&1
 done
 mkdir -p "$U/script/.venv/bin" "$U/script/bin"
@@ -225,6 +225,8 @@ printf '<?xml version="1.0"?><plist version="1.0"><dict><key>ProgramArguments</k
 printf '<plist><dict><string>cut off' > "$H/Library/LaunchAgents/test.damaged.plist"
 printf '[{"name":"svc","pm_exec_path":"%s/pm2/dist/prog","args":["--key","hunter2"],"env":{"TOKEN":"hunter2"}},{"name":null}]' "$U" > "$H/.pm2/dump.pm2"
 printf '{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"\\"%s/hook/dist/prog\\" stop"}]}]}}' "$U" > "$H/.claude/settings.json"
+printf '{"projects":{"/p":{"mcpServers":{"m":{"command":"node","args":["%s/mcp/dist/prog"]}}}}}' "$U" > "$H/.claude.json"
+printf '[{"name":"j","run":"bash %s/job/dist/prog"}]' "$U" > "$H/.claude/scripts/daily-run/jobs.json"
 tail -f "$U/open/dist/prog" >/dev/null 2>&1 & HOLD=$!
 bash "$ZR" scan --json "$U" > "$TMP/used.json" 2>/dev/null
 why() { python3 -c 'import json,sys; print(next((r["why"] for r in json.load(open(sys.argv[1]))["in_use"] if r["path"]==sys.argv[2]), "not listed"))' "$TMP/used.json" "$U/$1"; }
@@ -237,6 +239,8 @@ agent/dist|LaunchAgent test.agent
 sp ace/dist|LaunchAgent test.agent
 pm2/dist|pm2 svc
 hook/dist|hook in settings.json
+mcp/dist|MCP server
+job/dist|daily job
 open/dist|running tail
 free/dist|not listed
 script/dist|not listed
@@ -248,7 +252,7 @@ ZRECLAIM_IN_USE="$TMP/blind.py" bash "$ZR" clean --all -y "$U" >/dev/null 2>&1; 
 [ "$rc" = 1 ] && [ -d "$U/free/dist" ] && ok "nothing is deleted when the in-use check fails" || bad "blind clean (rc=$rc)"
 bash "$ZR" clean --all --pareto 100 -y "$U" > "$TMP/used.txt" 2>&1
 left="$(ls -d "$U"/*/dist "$U/script/.venv" 2>/dev/null | sed "s|$U/||" | sort | tr '\n' ' ')"
-[ "$left" = "agent/dist hook/dist linked/dist open/dist pm2/dist script/.venv sp ace/dist " ] \
+[ "$left" = "agent/dist hook/dist job/dist linked/dist mcp/dist open/dist pm2/dist script/.venv sp ace/dist " ] \
   && ok "clean --all -y takes the unused folders and leaves every one in use" || bad "clean --all -y" "$left"
 kill "$HOLD" 2>/dev/null
 bash "$ZR" clean --in-use "$U/linked/dist" -y </dev/null >/dev/null 2>&1; rc=$?
