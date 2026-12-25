@@ -180,16 +180,24 @@ case "$verb" in
     ;;
 
   convert)
-    ext=$(tr '[:upper:]' '[:lower:]' <<<"${1##*.}")
-    formats=()
-    while read -r f; do formats+=("$f"); done < <(zmedia --capabilities 2>/dev/null | jq -r --arg e "$ext" \
-      '.extensions[$e] as $f | .pairs[] | select(.from == $f and .to != $f and .available) | .to')
-    if [ ${#formats[@]} -eq 0 ]; then notify "No other format for .$ext"; exit 1; fi
-    # CONVERT_TO skips the dialog, for running it from a terminal.
-    fmt="${CONVERT_TO:-$(pick "Convert to:" "${formats[@]}")}"
-    [ -z "$fmt" ] && exit 0
-    media "$fmt" "$@"
-    made_note "Converted to $fmt: ${#made[@]}"
+    # The Convert app knows what every kind of file can become, runs the command for it and says what came of it.
+    app="$HOME/Applications/Convert.app/Contents/MacOS/Convert"
+    if [ ! -x "$app" ]; then notify "Convert is not installed"; exit 1; fi
+    formats=() window="Open in Convert"
+    while read -r f; do [ -n "$f" ] && formats+=("$f"); done < <("$app" --targets "$@" 2>/dev/null)
+    # CONVERT_TO skips the list, for running it from a terminal.
+    fmt="${CONVERT_TO:-$(pick "Convert to:" ${formats[@]+"${formats[@]}"} "$window")}"
+    case "$fmt" in
+      "") ;;
+      "$window") open -b dev.convert.mac "$@" ;;
+      *)
+        # It prints each command and the file it made; the files are shown in Finder.
+        made=()
+        while read -r f; do [ -f "$f" ] && made+=("$f"); done < <("$app" --to "$fmt" "$@")
+        [ ${#made[@]} -eq 0 ] && exit 1
+        [ -n "${CONVERT_TO:-}" ] && printf "%s\n" "${made[@]}" || open -R "${made[@]}"
+        ;;
+    esac
     ;;
 
   shrink)

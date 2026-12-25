@@ -55,6 +55,21 @@ ICONS = {
 # folder that holds the file, the only way to reach the folder you are looking at.
 ANY, FILE, IMAGE, PDF = "public.item", "public.data", "public.image", "com.adobe.pdf"
 VIDEO = "public.movie"
+# The files Convert can change that no other group covers: tables, documents and sound.
+CONVERTS = (
+    "public.comma-separated-values-text",
+    "public.tab-separated-values-text",
+    "org.openxmlformats.spreadsheetml.sheet",
+    "public.json",
+    "public.ndjson",
+    "net.daringfireball.markdown",
+    "public.html",
+    "public.xhtml",
+    "org.openxmlformats.wordprocessingml.document",
+    "org.idpf.epub-container",
+    PDF,
+    "public.audio",
+)
 
 # (group, name, what it shows for, shell command)
 ACTIONS = [
@@ -63,6 +78,7 @@ ACTIONS = [
     ("Copy", "Path", ANY, 'printf "%s" "$(printf "%s\\n" "$@")" | pbcopy; ' + NOTIFY % "Path copied"),
     ("Copy", "Repo path", ANY, ACT % "repo-path"),
     ("Copy", "SHA-256", FILE, ACT % "sha"),
+    ("File", "Convert", CONVERTS, ACT % "convert"),
     ("File", "Make executable", FILE, ACT % "exec"),
     ("Folder", "Grid by date", ANY, GRID % "modified"),
     ("Folder", "Grid by kind", ANY, GRID % "kind"),
@@ -115,7 +131,7 @@ def info_plist(label, icon, shows_for):
                 "NSMenuItem": {"default": label},
                 "NSMessage": "runWorkflowAsService",
                 "NSRequiredContext": {"NSApplicationIdentifier": "com.apple.finder"},
-                "NSSendFileTypes": [shows_for],
+                "NSSendFileTypes": [shows_for] if isinstance(shows_for, str) else list(shows_for),
             }
         ]
     }
