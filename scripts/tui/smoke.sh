@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # smoke.sh: open a terminal UI the way its owner will, and fail if the screen comes up empty.
 #
-# tui_smoke [--size COLSxROWS[,...]] [--keys "j j Enter"]... [--click TEXT]... [--until TEXT] [--expect TEXT]... [--image PREFIX] [--wait SECS] [--by-path] [--may-exit] -- COMMAND [ARGS...]
+# tui_smoke [--size COLSxROWS[,...]] [--keys "j j Enter"]... [--click TEXT]... [--until TEXT] [--expect TEXT]... [--image PREFIX] [--wait SECS] [--alive] [--by-path] [--may-exit] -- COMMAND [ARGS...]
 #
 # It starts COMMAND in a real terminal of the given size (a detached tmux), waits for the screen to
 # settle, takes each --keys and --click step in the order given, then reads the screen back. It
@@ -13,6 +13,8 @@
 #   --until TEXT          do not start until TEXT shows (up to 15 s), for a list that loads slowly
 #   --image /tmp/mytool   also write the last screen in colour: /tmp/mytool-dark.png and -light.png
 #   --wait SECS           a fixed pause per step, for a screen that never holds still
+#   --alive               also fail when nothing shows within a second, or the screen then stands still for
+#                         over two while the tool works: until the --until text, or with --may-exit its end
 #
 # COMMAND must be the name typed at a prompt, found through PATH. A tool that works from its
 # source folder and breaks once installed is the failure this exists to catch, so a path is
@@ -21,8 +23,8 @@
 # Run it bare for this help. Guide: ~/.claude/conventions/tui-handbook.md §5.
 set -u
 
-usage() { sed -n '2,23p' "$0"; }
-size=150x44 wait="" by_path=0 may_exit=0 until="" image=""
+usage() { sed -n '2,25p' "$0"; }
+size=150x44 wait="" by_path=0 may_exit=0 alive=0 until="" image=""
 steps=()
 expects=()
 while [ "$#" -gt 0 ]; do
@@ -40,6 +42,7 @@ while [ "$#" -gt 0 ]; do
     --wait) wait="$2"; shift 2 ;;
     --by-path) by_path=1; shift ;;
     --may-exit) may_exit=1; shift ;;
+    --alive) alive=1; shift ;;
     --) shift; break ;;
     -h|--help) usage; exit 0 ;;
     *) printf 'smoke: unknown option %s (the command goes after --)\n' "$1" >&2; exit 2 ;;
@@ -92,13 +95,43 @@ for y, line in enumerate(sys.stdin.read().split("\n"), 1):
   tmux -L "$sock" send-keys -l "$(printf '\033[<0;%sm' "$at")"
 }
 
+# Watch the screen from the moment the command started ($1) and time its silences.
+watch_alive() {
+  python3 - "$sock" "$1" "$until" "$may_exit" <<'PY'
+import subprocess, sys, time
+sock, began, until, may_exit = sys.argv[1], float(sys.argv[2]), sys.argv[3], sys.argv[4] == "1"
+first, last, shown, worst = None, began, "", 0.0
+while True:
+    seen = subprocess.run(["tmux", "-L", sock, "capture-pane", "-p"], capture_output=True, text=True).stdout.strip()
+    now = time.time()
+    if first and seen != shown:
+        worst = max(worst, now - last)
+    if seen != shown:
+        first, last, shown = first or now, now, seen
+    if "[smoke: the command ended" in seen or (until and until in seen) or now - began > 120:
+        break
+    if first and not until and not may_exit and now - last > 2:
+        break
+    time.sleep(0.05)
+if until and until not in shown:
+    worst = max(worst, now - last)
+print("alive: first sign %.2fs, longest silence %.2fs" % ((first or now) - began, worst))
+if (first or now) - began > 1:
+    sys.exit("FAIL  nothing on the screen for the first %.1f seconds" % ((first or now) - began))
+if worst > 2:
+    sys.exit("FAIL  the screen stood still for %.1f seconds while the tool worked" % worst)
+PY
+}
+
 # One run of the command at one size, on a dark or a light terminal. Leaves the last screen in $screen.
 # tmux passes its own background to a tool that asks, so a tool that picks its colours by it picks right.
 run() {
-  local at="$1" ground="$2" fail=0 step n=0 name paper='bg=#282c34,fg=#ffffff'
+  local at="$1" ground="$2" fail=0 step n=0 name began paper='bg=#282c34,fg=#ffffff'
   [ "$ground" = light ] && paper='bg=#ffffff,fg=#1f2328'
+  began=$(perl -MTime::HiRes=time -e 'print time')
   # The trailer keeps the terminal open after the command ends, so an early exit can be read and reported.
   tmux -L "$sock" -f /dev/null start-server ';' set -g default-terminal tmux-256color ';' set -g window-style "$paper" ';' new-session -d -x "${at%x*}" -y "${at#*x}" "sh -c $(printf '%q' "$quoted; printf '\n[smoke: the command ended with status %s]\n' \$?; sleep 60")" || { printf 'smoke: could not open a terminal\n' >&2; return 2; }
+  if [ "$alive" -eq 1 ]; then watch_alive "$began" 2>&1 || fail=1; fi
   if [ -n "$until" ]; then
     while ! look | grep -F -q -- "$until"; do
       n=$((n + 1)); [ "$n" -ge 150 ] && { printf 'FAIL  not shown within 15 seconds: %s\n' "$until"; fail=1; break; }

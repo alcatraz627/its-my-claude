@@ -1,5 +1,5 @@
 ---
-brief: The owner's standard for command-line and terminal-UI tools (the z- family in zcmd and anything like it), written as rules with a reason, a real snippet and a check each, ending in a 78-row audit checklist whose commands run as copied and which says which rows a machine already checks. Load it before building, reviewing or auditing a CLI or TUI.
+brief: The owner's standard for command-line and terminal-UI tools (the z- family in zcmd and anything like it), written as rules with a reason, a real snippet and a check each, ending in a 79-row audit checklist whose commands run as copied and which says which rows a machine already checks. Load it before building, reviewing or auditing a CLI or TUI.
 triggers:
   - topic:cli-standard
   - topic:cli-audit
@@ -365,7 +365,8 @@ interpreter. No Python, no `ps` loop, no network call at shell start or at tool
 start unless the verb is about that. A screen opens with a bounded number of
 helper launches: count them, and compute a list once and reuse it. Temp files
 are removed on every exit path with a `trap`. Background work is niced, bounded
-and stopped with the tool. A tool never leaves a daemon, cron job or LaunchAgent
+and stopped with the tool. A scan that can pass a second shows the shared progress line and keeps
+its last result for five minutes (`tui/scan.sh`, or `scan.py` from Python). A tool never leaves a daemon, cron job or LaunchAgent
 behind without the owner asking (`rules/unprompted-infra-scope-creep.md`).
 
 Check with `time TOOL -V` and by reading how many times the screen function runs
@@ -584,8 +585,9 @@ No output from an `rg` check means no match.
 | 76 | Acting on one item leaves its neighbours alone, where items share files, a lock or a server | make two, stop or delete one, look at both | no |
 | 77 | "Could not read it" is told apart from "there is none" | make the source fail, read the row: it never says none, zero or empty | no |
 | 78 | A background service answers status and stop while it is doing its work | start a slow job, ask for status, expect the same pid | no |
+| 79 | A scan shows a sign of life within a second and is never silent for over two while it works. Its last result is shown at once for five minutes, with its age, and a delete never relies on it | `alive:` with both times, `PASS`; run twice, the second shows the age; `scan.sh` or `scan.py` in the tool | partly: smoke.sh `--alive` times it, the age is read |
 
-Rows 61 to 74 were added after the first audit, 75 to 78 after the lm audit of 2026-12-14.
+Rows 61 to 74 were added after the first audit, 75 to 78 after the lm audit of 2026-12-14, 79 with the shared scan parts.
 The family test checks rows 1 to 3, 5, 6 (format only), 11, 12 (one verb), 17
 (help only), 21, 22 (main file only), 48 and 54. Everything else on the table is
 what a green `standard.test.sh` does not tell you.
@@ -762,6 +764,9 @@ env <SCRATCH> TOOL list --json
 env <SCRATCH> TOOL list --plain
 # 74
 TOOL -h
+# 79: a command that ends takes --may-exit, a screen takes --until with a word of its first list
+bash ~/.claude/scripts/tui/smoke.sh --alive --may-exit -- TOOL VERB
+rg -n 'scan\.sh|tui_progress|import scan' tools/TOOL*
 ```
 
 Row 59 has no one-line command: copy the tool and its tests to a scratch folder,
