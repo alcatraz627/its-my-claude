@@ -5,13 +5,14 @@
 # ranks it biggest-first, and lets you delete a pareto selection. Also reports
 # large files checked into git so you can decide per file. Everything it will
 # delete is reproducible; git-tracked dirs are excluded, so it never removes
-# something you committed on purpose.
+# something you committed on purpose. A folder that an installed command, a running
+# program or a scheduled job lives in is listed apart and kept (in_use.py decides).
 #
 # Written for macOS system bash 3.2 (no associative arrays). Sources the
 # std::claude::tui library for the interactive picker and confirm.
 set -uo pipefail
 
-VERSION="1.1.0"
+VERSION="1.2.0"
 SELF="zreclaim"
 
 # ── std::claude::tui ─────────────────────────────────────────────────────────
@@ -20,6 +21,8 @@ _tuidir="$HOME/.claude/scripts/tui"
 { . "$_tuidir/colors.sh"; . "$_tuidir/require.sh"; . "$_tuidir/tty.sh"; . "$_tuidir/pick.sh"; } 2>/dev/null || true
 # shellcheck disable=SC2034  # the palette names are read by the printers below
 command -v tui_colors_init >/dev/null 2>&1 && tui_colors_init || { B=''; Y=''; C=''; D=''; R=''; G=''; RED=''; MAG=''; BLU=''; T=''; }
+
+IN_USE="${ZRECLAIM_IN_USE:-$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)/in_use.py}"
 
 # ── small helpers ────────────────────────────────────────────────────────────
 # Under --json a refusal is also one JSON object on stdout. File descriptor 3 keeps the real
@@ -127,6 +130,31 @@ is_tracked() {
   [ -n "$(git -C "$repo" ls-files -- "$rel" 2>/dev/null | head -1)" ]
 }
 
+# used_now FILE OUT: which of the folders in FILE (path in field 3) are in use this moment, as
+# path<TAB>why. Returns 1 when nobody can tell, and then nothing may be deleted.
+used_now() {
+  cut -f3 "$1" > "$2.ask"
+  /usr/bin/python3 "$IN_USE" --tree $$ < "$2.ask" > "$2" 2>"$2.err" && return 0
+  warn "in-use check failed: $(tail -1 "$2.err")"; return 1
+}
+# split_used FILE FREE USED: FILE's rows parted into the ones nobody uses and the ones in use,
+# which gain the reason as a fourth field. Returns 1, with every row in USED, when nobody can tell.
+split_used() {
+  local why; why=$(mk); : > "$2"; : > "$3"
+  used_now "$1" "$why" || { awk '{print $0 "\tunknown"}' "$1" > "$3"; return 1; }
+  awk -F'\t' -v free="$2" -v used="$3" 'FILENAME==ARGV[1]{why[$1]=$2; next}
+    ($3 in why){print $0 "\t" why[$3] > used; next} {print > free}' "$why" "$1"
+}
+# show_used FILE MIN_KB: the folders kept because something uses them, and what that is.
+show_used() {
+  local kb cat p why
+  awk -F'\t' -v f="$2" '$1>=f{n=1} END{exit !n}' "$1" || return 0
+  printf '\n%sin use%s  %skept; to delete one: %s clean --in-use PATH%s\n' "$Y" "$R" "$D" "$SELF" "$R"
+  sort -t$'\t' -k1,1 -rn "$1" | awk -F'\t' -v f="$2" '$1>=f' | while IFS=$'\t' read -r kb cat p why; do
+    printf '  %s%-9s%s %-16s %s\n            %s%s%s\n' "$Y" "$(human_kb "$kb")" "$R" "$cat" "$p" "$D" "$why" "$R"
+  done
+}
+
 # collect OUT_DEL OUT_TRK ROOTS...: classify every candidate into deletable vs
 # excluded-because-tracked. Lines: size_kb<TAB>category<TAB>abspath.
 collect() {
@@ -177,12 +205,31 @@ do_delete() {  # revalidates each path before removing (defense in depth)
   if is_tracked "$p"; then
     warn "REFUSED (tracked in git): $p"; return 1
   fi
+  if [ "$p" != "$TYPED_OK" ] && awk -F'\t' -v p="$p" '$1==p{f=1} END{exit !f}' "$USED_LIST"; then
+    warn "REFUSED (in use: $(awk -F'\t' -v p="$p" '$1==p{print $2; exit}' "$USED_LIST")): $p"; return 1
+  fi
   if [ "$DELETE_MODE" = trash ]; then
     trash "$p" 2>/dev/null || { warn "trash failed: $p"; return 1; }
   else
     rm -rf "$p" || { warn "rm failed: $p"; return 1; }
   fi
   return 0
+}
+
+# delete_all FILE: delete every folder in FILE (path in field 3), and count into OK and FAIL.
+# What is in use is asked just before, and again every few seconds, because a long delete
+# gives a program time to start in a folder further down the list.
+OK=0; FAIL=0; USED_LIST=/dev/null; TYPED_OK=''
+delete_all() {
+  local file=$1 asked=-99 _kb _cat p
+  USED_LIST=$(mk)
+  while IFS=$'\t' read -r _kb _cat p <&4; do
+    if [ $((SECONDS - asked)) -ge 5 ]; then
+      used_now "$file" "$USED_LIST" || { warn "stopped: cannot tell what is in use"; FAIL=$((FAIL+1)); return 1; }
+      asked=$SECONDS
+    fi
+    if do_delete "$p"; then OK=$((OK+1)); else FAIL=$((FAIL+1)); fi
+  done 4< "$file"
 }
 
 # ── git helpers for reporting ────────────────────────────────────────────────
@@ -238,11 +285,12 @@ cmd_scan() {
 
   local del trk; del=$(mk); trk=$(mk)
   collect "$del" "$trk" "${rr[@]}"
-  local delsorted; delsorted=$(mk); sort -t$'\t' -k1,1 -rn "$del" > "$delsorted"
+  local free used; free=$(mk); used=$(mk); split_used "$del" "$free" "$used" || true
+  local delsorted; delsorted=$(mk); sort -t$'\t' -k1,1 -rn "$free" > "$delsorted"
 
   if [ "$json" = 1 ]; then
-    scan_json "$delsorted" "$trk" "${rr[@]}"
-    rm -f "$del" "$trk" "$delsorted"; return 0
+    scan_json "$delsorted" "$trk" "$used" "${rr[@]}"
+    return 0
   fi
 
   local total; total=$(awk -F'\t' '{s+=$1} END{print s+0}' "$delsorted")
@@ -268,6 +316,8 @@ cmd_scan() {
   else
     printf '%sNo reclaimable cache/build data found.%s\n' "$D" "$R"
   fi
+
+  show_used "$used" "$min_kb"
 
   if [ -s "$trk" ]; then
     printf '\n%s⚠ tracked in git or holding a repo of their own (EXCLUDED; delete by hand if intended):%s\n' "$Y" "$R"
@@ -321,12 +371,10 @@ cmd_scan() {
   else
     printf '  %snone over %sMB.%s\n' "$D" "$big" "$R"
   fi
-
-  rm -f "$del" "$trk" "$delsorted" "$repos" "$bigf" "$loose"
 }
 
 scan_json() {
-  local delsorted=$1 trk=$2; shift 2
+  local delsorted=$1 trk=$2 used=$3 why; shift 3
   printf '{\n  "roots": ['
   local first=1 r
   for r in "$@"; do [ "$first" = 1 ] && first=0 || printf ','; json_str "$r"; done
@@ -344,12 +392,19 @@ scan_json() {
     [ "$first" = 1 ] && first=0 || printf ',\n'
     printf '    {"size_kb": %s, "category": %s, "path": %s}' "$kb" "$(json_str "$cat")" "$(json_str "$p")"
   done < "$trk"
+  printf '\n  ],\n  "in_use": [\n'
+  first=1
+  while IFS=$'\t' read -r kb cat p why; do
+    [ -n "$kb" ] || continue
+    [ "$first" = 1 ] && first=0 || printf ',\n'
+    printf '    {"size_kb": %s, "category": %s, "path": %s, "why": %s}' "$kb" "$(json_str "$cat")" "$(json_str "$p")" "$(json_str "$why")"
+  done < "$used"
   local total; total=$(awk -F'\t' '{s+=$1} END{print s+0}' "$delsorted")
   printf '\n  ],\n  "total_reclaimable_kb": %s\n}\n' "$total"
 }
 
 cmd_clean() {
-  local pct=90 dry=0 yes=0 pick=0 all=0 min=1; local roots=()
+  local pct=90 dry=0 yes=0 pick=0 all=0 min=1 typed=''; local roots=()
   while [ $# -gt 0 ]; do case "$1" in
     --pareto) need_num --pareto "${2:-}" 1 100; pct=$2; shift 2 ;;
     --min) need_num --min "${2:-}"; min=$2; shift 2 ;;
@@ -358,21 +413,28 @@ cmd_clean() {
     --yes|-y) yes=1; shift ;;
     --pick) pick=1; shift ;;
     --all) all=1; shift ;;
+    --in-use) need_val --in-use "${2:-}"; [ -n "$2" ] || die "--in-use needs a folder" 2; typed=$2; shift 2 ;;
     --trash) DELETE_MODE="trash"; shift ;;
     --rm) DELETE_MODE="rm"; shift ;;
     -*) die "clean: unknown option $1 (try: $SELF clean --help)" 2 ;;
     *) roots+=("$1"); shift ;;
   esac; done
+  if [ -n "$typed" ]; then
+    [ ${#roots[@]} -eq 0 ] || die "--in-use takes one folder and nothing else" 2
+    delete_typed "$typed" "$dry"; return
+  fi
   [ ${#roots[@]} -gt 0 ] || roots=(".")
   local rr=(); local r a; for r in "${roots[@]}"; do a=$(resolve_root "$r") || exit 1; rr+=("$a"); done
 
   local del trk; del=$(mk); trk=$(mk)
   collect "$del" "$trk" "${rr[@]}"
-  local delsorted; delsorted=$(mk)
+  local delsorted free used; delsorted=$(mk); free=$(mk); used=$(mk)
   local min_kb=$((min*1024))
-  sort -t$'\t' -k1,1 -rn "$del" | awk -F'\t' -v f="$min_kb" '$1>=f' > "$delsorted"
+  split_used "$del" "$free" "$used" || die "cannot tell what is in use, nothing deleted"
+  show_used "$used" "$min_kb"
+  sort -t$'\t' -k1,1 -rn "$free" | awk -F'\t' -v f="$min_kb" '$1>=f' > "$delsorted"
   if [ ! -s "$delsorted" ]; then
-    printf '%sNothing to reclaim at or above %sMB (lower with --min).%s\n' "$D" "$min" "$R"; rm -f "$del" "$trk" "$delsorted"; return 0
+    printf '%sNothing to reclaim at or above %sMB (lower with --min).%s\n' "$D" "$min" "$R"; return 0
   fi
 
   local chosen; chosen=$(mk)
@@ -402,7 +464,7 @@ EOF
       tui_pick_many --prompt 'select dirs to delete (TAB) > ' < "$disp" \
       | awk -F'\t' '{print $NF}' > "$chosen" || true
     rm -f "$disp" "$disp.p"
-    [ -s "$chosen" ] || { printf '%sNo selection.%s\n' "$D" "$R"; rm -f "$del" "$trk" "$delsorted" "$chosen"; return 0; }
+    [ -s "$chosen" ] || { printf '%sNo selection.%s\n' "$D" "$R"; return 0; }
     # chosen currently holds only paths; refill size/cat for display
     local tmp; tmp=$(mk)
     while IFS= read -r p; do grep -F $'\t'"$p" "$delsorted" | head -1; done < "$chosen" > "$tmp"
@@ -421,8 +483,7 @@ EOF
   done
 
   if [ "$dry" = 1 ]; then
-    printf '\n%s--dry-run: nothing deleted.%s\n' "$Y" "$R"
-    rm -f "$del" "$trk" "$delsorted" "$chosen"; return 0
+    printf '\n%s--dry-run: nothing deleted.%s\n' "$Y" "$R"; return 0
   fi
 
   if [ "$yes" != 1 ]; then
@@ -431,14 +492,28 @@ EOF
     fi
   fi
 
-  local ok=0 fail=0 p
-  while IFS=$'\t' read -r kb cat p; do
-    if do_delete "$p"; then ok=$((ok+1)); else fail=$((fail+1)); fi
-  done < "$chosen"
-  printf '\n%sdeleted %d dir(s), freed ~%s.%s' "$G" "$ok" "$(human_kb "$ctot")" "$R"
-  [ "$fail" -gt 0 ] && printf ' %s(%d refused/failed)%s' "$Y" "$fail" "$R"
+  delete_all "$chosen"
+  printf '\n%sdeleted %d dir(s), freed ~%s.%s' "$G" "$OK" "$(human_kb "$ctot")" "$R"
+  [ "$FAIL" -gt 0 ] && printf ' %s(%d refused/failed)%s' "$Y" "$FAIL" "$R"
   printf '\n'
-  rm -f "$del" "$trk" "$delsorted" "$chosen"
+  [ "$FAIL" = 0 ]
+}
+
+# delete_typed FOLDER DRY: delete one folder that is in use, once the person has typed its name.
+# No flag stands in for the typing, so it cannot run without a terminal.
+delete_typed() {
+  local p name row used said=''
+  p=$(cd "$1" 2>/dev/null && pwd -P) || die "not a directory: $1"
+  is_candidate_name "${p##*/}" "${p%/*}" || die "not a cache or build folder: $p"
+  name=${p%/*}; name="${name##*/}/${p##*/}"
+  row=$(mk); used=$(mk); printf '0\t%s\t%s\n' "${p##*/}" "$p" > "$row"
+  used_now "$row" "$used" || die "cannot tell what is in use, nothing deleted"
+  printf '%s%s%s\n  %s%s%s\n' "$B" "$p" "$R" "$Y" "$(cut -f2 "$used" | grep . || printf 'not in use')" "$R"
+  [ "$2" = 1 ] && { printf '%s--dry-run: nothing deleted.%s\n' "$Y" "$R"; return 0; }
+  tui_read_tty -p "Type $name to delete it: " said || die "typing its name needs a terminal, nothing deleted"
+  [ "$said" = "$name" ] || { printf '%sNot the name, nothing deleted.%s\n' "$Y" "$R" >&2; return 1; }
+  TYPED_OK=$p; delete_all "$row"
+  [ "$FAIL" = 0 ] && printf '%sdeleted %s%s\n' "$G" "$p" "$R"
 }
 
 cmd_gc() {
@@ -544,12 +619,11 @@ internal_tracked_candidates() {  # __tracked ROOT... → excluded (tracked) cand
   rm -f "$del" "$trk"
 }
 internal_delete() {  # __delete PATH... → delete each after revalidation
-  local ok=0 fail=0 p
-  for p in "$@"; do
-    if do_delete "$p"; then ok=$((ok+1)); else fail=$((fail+1)); fi
-  done
-  printf 'deleted=%d refused=%d\n' "$ok" "$fail"
-  [ "$fail" = 0 ]
+  local list p; list=$(mk)
+  for p in "$@"; do printf '0\t%s\t%s\n' "${p##*/}" "$p"; done > "$list"
+  delete_all "$list"
+  printf 'deleted=%d refused=%d\n' "$OK" "$FAIL"
+  [ "$FAIL" = 0 ]
 }
 internal_git_tracked() { is_tracked "$1" && echo "tracked" || echo "untracked"; }
 internal_pareto() { pareto "$1" "$2"; }   # __pareto SORTED_DESC_FILE PCT (deterministic test seam)
@@ -620,6 +694,7 @@ ${T}OPTIONS${R}
   ${G}--pareto PCT${R}   (clean) Coverage target for the auto-selection (default: 90)
   ${G}--pick${R}        (clean) Interactive multi-select instead of the pareto set
   ${G}--all${R}         (clean) Select every candidate above --min
+  ${G}--in-use DIR${R}  (clean) Delete one folder that is in use, by typing its name
   ${G}--dry-run${R}     (clean, gc) Show what would change, change nothing (or --dry)
   ${G}--yes, -y${R}     (clean, gc) Skip the confirm prompt (needed with no terminal)
   ${G}--trash${R}       (clean) Send to macOS Trash (recoverable) instead of ${G}--rm${R} (default)
@@ -629,6 +704,8 @@ ${T}SAFETY${R}
   .venv, __pycache__, dist, build, .next, target, caches, ...). Size only ranks;
   it never selects. Anything ${B}tracked in git${R} is EXCLUDED and flagged. .git is
   never rm'd (use ${C}gc${R}). Protected roots (/, \$HOME, /usr, ...) are refused.
+  A folder an installed command, a running program or a job uses is kept: --all,
+  --pareto and -y never take it.
 EOF
 }
 

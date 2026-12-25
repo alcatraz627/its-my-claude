@@ -15,6 +15,8 @@ have() { grep -qF "$1" "$2"; }
 
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/zreclaim-test.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
+# What counts as installed or scheduled is read from this home, never from the real one.
+export IN_USE_HOME="$TMP/home"; mkdir -p "$IN_USE_HOME/.local/bin"
 
 # ── build fixtures ───────────────────────────────────────────────────────────
 # plain project (no git): mix of caches + real source that must survive
@@ -186,7 +188,7 @@ TMPDIR="$TMP/tmpd" bash "$ZR" clean "$CL" </dev/null >/dev/null 2>&1; rc=$?
 [ "$rc" = 1 ] && [ -d "$CL/node_modules" ] && ok "clean with no terminal and no -y deletes nothing (exit 1)" || bad "clean headless (rc=$rc)"
 [ -z "$(ls -A "$TMP/tmpd")" ] && ok "no temp files are left behind" || bad "temp files left behind" "$(ls -A "$TMP/tmpd")"
 if command -v zreclaim >/dev/null 2>&1; then
-  out="$(zreclaim -V 2>&1)"; [ "$out" = "zreclaim 1.1.0" ] && ok "the installed name zreclaim starts this script" || bad "installed name" "$out"
+  out="$(zreclaim -V 2>&1)"; [ "$out" = "zreclaim 1.2.0" ] && ok "the installed name zreclaim starts this script" || bad "installed name" "$out"
 fi
 
 # ── 20. refusals as JSON, the abort says what to type, the picker shows folder names ──
@@ -204,6 +206,55 @@ if command -v tmux >/dev/null 2>&1 && command -v fzf >/dev/null 2>&1 && [ -f "$S
   printf '%s\n' "$out" | grep -q 'zz-owner/node_modules' && ok "the picker shows the folder's own name on a long path" || bad "picker path cut" "$(printf '%s\n' "$out" | grep node)"
   out="$(bash "$SMOKE" --by-path --size 100x30 --keys "Tab" --keys "Enter" --expect "about to delete 1 dir" --may-exit -- "$ZR" clean --pick --dry-run "$TMP/pick" 2>&1)"
   case "$out" in *PASS*) ok "a picked row is read back to its full path" ;; *) bad "pick read-back" "$out" ;; esac
+fi
+
+# ── 21. a folder in use is listed apart with the reason, and no flag takes it ─
+U="$TMP/used"; H="$IN_USE_HOME"; mkdir -p "$H/Library/LaunchAgents" "$H/.pm2" "$H/.claude"
+for d in linked agent pm2 hook open script free "sp ace"; do
+  mkdir -p "$U/$d/dist"; dd if=/dev/zero of="$U/$d/dist/prog" bs=1m count=2 >/dev/null 2>&1
+done
+mkdir -p "$U/script/.venv/bin" "$U/script/bin"
+dd if=/dev/zero of="$U/script/.venv/bin/python" bs=1m count=2 >/dev/null 2>&1
+U="$(cd "$U" && pwd -P)"
+ln -s "$U/linked/dist/prog" "$H/.local/bin/linked"
+printf '#!/bin/sh\nexec "%s/script/bin/run" "$@"\n' "$U" > "$H/.local/bin/script"
+printf '#!/bin/sh\nexec "$DIR/.venv/bin/python" x.py\n' > "$U/script/bin/run"
+printf '<?xml version="1.0"?><plist version="1.0"><dict><key>ProgramArguments</key><array><string>%s/agent/dist/prog</string><string>%s/sp ace/dist/prog</string></array></dict></plist>' "$U" "$U" > "$H/Library/LaunchAgents/test.agent.plist"
+printf '<plist><dict><string>cut off' > "$H/Library/LaunchAgents/test.damaged.plist"
+printf '[{"name":"svc","pm_exec_path":"%s/pm2/dist/prog","args":["--key","hunter2"],"env":{"TOKEN":"hunter2"}},{"name":null}]' "$U" > "$H/.pm2/dump.pm2"
+printf '{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"\\"%s/hook/dist/prog\\" stop"}]}]}}' "$U" > "$H/.claude/settings.json"
+tail -f "$U/open/dist/prog" >/dev/null 2>&1 & HOLD=$!
+bash "$ZR" scan --json "$U" > "$TMP/used.json" 2>/dev/null
+why() { python3 -c 'import json,sys; print(next((r["why"] for r in json.load(open(sys.argv[1]))["in_use"] if r["path"]==sys.argv[2]), "not listed"))' "$TMP/used.json" "$U/$1"; }
+while IFS='|' read -r dir want; do
+  got="$(why "$dir")"; case "$got" in *"$want"*) ok "in use: $dir ($want)" ;; *) bad "in use: $dir, wanted $want" "$got" ;; esac
+done <<'EOF'
+linked/dist|command ~/.local/bin/linked
+script/.venv|needed by command ~/.local/bin/script
+agent/dist|LaunchAgent test.agent
+sp ace/dist|LaunchAgent test.agent
+pm2/dist|pm2 svc
+hook/dist|hook in settings.json
+open/dist|running tail
+free/dist|not listed
+script/dist|not listed
+EOF
+grep -q hunter2 "$TMP/used.json" && bad "a secret from the pm2 list was printed" || ok "nothing secret from the pm2 list is printed"
+bash "$ZR" --__delete "$U/linked/dist" >/dev/null 2>&1 && bad "delete: accepted a folder in use" || ok "delete refuses a folder in use, whatever the list said"
+printf '#!/usr/bin/python3\nraise SystemExit(3)\n' > "$TMP/blind.py"
+ZRECLAIM_IN_USE="$TMP/blind.py" bash "$ZR" clean --all -y "$U" >/dev/null 2>&1; rc=$?
+[ "$rc" = 1 ] && [ -d "$U/free/dist" ] && ok "nothing is deleted when the in-use check fails" || bad "blind clean (rc=$rc)"
+bash "$ZR" clean --all --pareto 100 -y "$U" > "$TMP/used.txt" 2>&1
+left="$(ls -d "$U"/*/dist "$U/script/.venv" 2>/dev/null | sed "s|$U/||" | sort | tr '\n' ' ')"
+[ "$left" = "agent/dist hook/dist linked/dist open/dist pm2/dist script/.venv sp ace/dist " ] \
+  && ok "clean --all -y takes the unused folders and leaves every one in use" || bad "clean --all -y" "$left"
+kill "$HOLD" 2>/dev/null
+bash "$ZR" clean --in-use "$U/linked/dist" -y </dev/null >/dev/null 2>&1; rc=$?
+[ "$rc" = 1 ] && [ -d "$U/linked/dist" ] && ok "--in-use needs the name typed, -y or not" || bad "--in-use headless (rc=$rc)"
+if command -v tmux >/dev/null 2>&1 && [ -f "$SMOKE" ]; then
+  typed() { bash "$SMOKE" --by-path --may-exit --until "Type linked/dist" --keys "$1 Enter" --expect "$2" -- env IN_USE_HOME="$H" "$ZR" clean --in-use "$U/linked/dist" 2>&1; }
+  out="$(typed dist "Not the name")"; case "$out" in *PASS*) [ -d "$U/linked/dist" ] && ok "a wrong name deletes nothing" || bad "a wrong name deleted it" ;; *) bad "wrong name" "$out" ;; esac
+  out="$(typed linked/dist "deleted")"; case "$out" in *PASS*) [ ! -d "$U/linked/dist" ] && ok "its name, typed, deletes it" || bad "typed name left it" ;; *) bad "typed name" "$out" ;; esac
 fi
 
 echo
