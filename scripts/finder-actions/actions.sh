@@ -16,17 +16,21 @@ notify() { osascript -e "display notification \"$1\" with title \"Finder\"" >/de
 # The folder an action works on: a selected folder itself, or the one holding the file.
 target_dir() { if [ -d "$1" ]; then echo "$1"; else dirname "$1"; fi; }
 
-# Shows a list and prints the picked line, or nothing when cancelled.
+# Shows a list and prints the picked line, or nothing when cancelled. It brings itself to the front, so the
+# arrow keys and Return work at once; asking Finder to show it would need a permission of its own.
+# PICK_FIRST=1 starts on the first line. The Send lists do not, so a stray Return sends nothing.
 pick() {
-  prompt="$1"
-  shift
-  osascript - "$prompt" "$@" <<'AS'
-on run argv
-	set r to choose from list (rest of argv) with prompt (item 1 of argv)
-	if r is false then return ""
-	return item 1 of r
-end run
-AS
+  osascript -l JavaScript - "${PICK_FIRST:-0}" "$@" <<'JS'
+ObjC.import("AppKit");
+function run(argv) {
+  const app = Application.currentApplication();
+  app.includeStandardAdditions = true;
+  $.NSApplication.sharedApplication.setActivationPolicy($.NSApplicationActivationPolicyAccessory);
+  $.NSApplication.sharedApplication.activateIgnoringOtherApps(true);
+  const picked = app.chooseFromList(argv.slice(2), { withPrompt: argv[1], defaultItems: argv[0] === "1" ? [argv[2]] : [] });
+  return picked ? picked[0] : "";
+}
+JS
 }
 
 # Converts each file with zmedia, which owns the formats and never replaces a file. "made" is what it wrote.
@@ -186,7 +190,7 @@ case "$verb" in
     formats=() window="Open in Convert"
     while read -r f; do [ -n "$f" ] && formats+=("$f"); done < <("$app" --targets "$@" 2>/dev/null)
     # CONVERT_TO skips the list, for running it from a terminal.
-    fmt="${CONVERT_TO:-$(pick "Convert to:" ${formats[@]+"${formats[@]}"} "$window")}"
+    fmt="${CONVERT_TO:-$(PICK_FIRST=1 pick "Convert to:" ${formats[@]+"${formats[@]}"} "$window")}"
     case "$fmt" in
       "") ;;
       "$window") open -b dev.convert.mac "$@" ;;

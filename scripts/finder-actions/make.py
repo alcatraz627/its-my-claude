@@ -24,7 +24,8 @@ PREFIX = "Finder "
 TARGET_DIR = 'if [ -d "$1" ]; then d="$1"; else d=$(dirname "$1"); fi'
 NOTIFY = "osascript -e 'display notification \"%s\" with title \"Finder\"'"
 GRID = f'{TARGET_DIR}; osascript "{HERE}/grid.applescript" "$d" %s'
-ACT = f'/bin/bash "{HERE}/actions.sh" %s "$@"'
+# actions.sh says in a notification what went wrong; a failing exit would put Automator's empty error on top.
+ACT = f'/bin/bash "{HERE}/actions.sh" %s "$@" || true'
 PICTURE = Path.home() / "Library" / "Application Support" / "finder-actions" / "picture"
 
 # macOS's own quick actions that the Image group replaces. They take no group name, so they sat
