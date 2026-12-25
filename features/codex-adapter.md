@@ -217,8 +217,11 @@ table records what the Codex adversarial review changed).
    (owner default: stand down at 25% remaining). `hooks/session-start.sh` runs
    the same gate for every lane-dispatched seat (`GCC_DISPATCH` from the
    launcher, `CODEX_COMPANION_SESSION_ID` from the plugin) and caps seats at
-   three per project per day (`state/dispatch-<date>.jsonl`; `CODEX_SEAT_CAP`
-   overrides). A refused seat gets `continue:false` and never runs its task.
+   12 per project per day (`state/dispatch-<date>.jsonl`). A project the owner
+   gave another number has it in `seat-caps.json`; `CODEX_SEAT_CAP` overrides
+   both. The launcher asks first (`bin/codex-seat.py cap DIR`) and exits 75 with
+   the reason; the hook asks again, where a refused seat gets `continue:false`.
+   A short model name (`sol`) becomes the newest listed one.
    Owner mute, listed by muted-gates: `~/.claude/.no-codex-usage-gate`.
 2. **Brief as a committed file.** Copy `adapters/codex/BRIEF.template.md` to
    `codex-briefs/<ts>-<slug>.md` in the target repo, commit it on the work
