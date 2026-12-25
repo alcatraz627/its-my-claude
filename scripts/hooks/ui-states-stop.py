@@ -31,6 +31,7 @@ import sys
 
 HERE = os.environ.get("HOOKS_LIB_DIR") or os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+from transcript_tail import last_lines  # noqa: E402
 
 HOME = os.path.expanduser("~")
 
@@ -314,12 +315,11 @@ def main():
     if not os.path.isfile(tp):
         return 0
     recs = []
-    with open(tp, errors="replace") as fh:
-        for line in fh.readlines()[-4000:]:
-            try:
-                recs.append(json.loads(line))
-            except ValueError:
-                pass
+    for line in last_lines(tp, 4000):
+        try:
+            recs.append(json.loads(line))
+        except ValueError:
+            pass
     start = turn_start(recs)
     if start is None:
         return 0

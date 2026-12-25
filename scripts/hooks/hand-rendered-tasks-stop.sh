@@ -50,20 +50,16 @@ sid8=$(hook_sid8 "$sid")
 # EXEMPT: did this turn (since the last user message) consult the task tool at
 # all? A Bash call to task-table.sh / task.sh, or the Task / TaskList tool. If so,
 # nothing to warn about, however the result was then presented.
-consulted=$(python3 - "$tp" <<'PY' 2>/dev/null
+consulted=$(python3 - "$tp" "$(dirname "$HOOK_COMMON")" <<'PY' 2>/dev/null
 import json, sys
-rows = [l for l in open(sys.argv[1], errors="replace")]
-# Walk back to the last user turn; scan tool_use from there to the end.
-start = 0
-for i in range(len(rows) - 1, -1, -1):
-    try: d = json.loads(rows[i])
-    except Exception: continue
-    if d.get("type") == "user":
-        start = i; break
+sys.path.insert(0, sys.argv[2])
+from transcript_tail import newest_first
 hit = False
-for l in rows[start:]:
+# Walk back from the end to the last user turn.
+for l in newest_first(sys.argv[1]):
     try: d = json.loads(l)
     except Exception: continue
+    if d.get("type") == "user": break
     if d.get("type") != "assistant": continue
     for b in (d.get("message") or {}).get("content") or []:
         if not isinstance(b, dict) or b.get("type") != "tool_use": continue

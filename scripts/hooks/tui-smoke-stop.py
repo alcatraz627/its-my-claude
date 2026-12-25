@@ -26,6 +26,7 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+from transcript_tail import newest_first  # noqa: E402
 try:
     import hookpop  # noqa: E402
     if not hookpop.should_run():
@@ -68,33 +69,33 @@ def is_screen(path):
 
 def this_turn(transcript):
     """The tool calls and the last reply since the owner last spoke, in order."""
-    events, reply = [], ""
+    turn, events, reply = [], [], ""
     try:
-        with open(transcript, errors="replace") as f:
-            lines = f.readlines()
+        for raw in newest_first(transcript):
+            try:
+                row = json.loads(raw)
+            except ValueError:
+                continue
+            if row.get("isSidechain"):
+                continue
+            content = (row.get("message") or {}).get("content")
+            blocks = content if isinstance(content, list) else []
+            if row.get("type") == "user":
+                spoke = isinstance(content, str) or (blocks and not any(b.get("type") == "tool_result" for b in blocks if isinstance(b, dict)))
+                if spoke:
+                    break
+            elif row.get("type") == "assistant":
+                turn.append(blocks)
     except OSError:
         return events, reply
-    for raw in lines:
-        try:
-            row = json.loads(raw)
-        except ValueError:
-            continue
-        if row.get("isSidechain"):
-            continue
-        content = (row.get("message") or {}).get("content")
-        blocks = content if isinstance(content, list) else []
-        if row.get("type") == "user":
-            spoke = isinstance(content, str) or (blocks and not any(b.get("type") == "tool_result" for b in blocks if isinstance(b, dict)))
-            if spoke:
-                events, reply = [], ""
-        elif row.get("type") == "assistant":
-            for b in blocks:
-                if not isinstance(b, dict):
-                    continue
-                if b.get("type") == "tool_use":
-                    events.append((b.get("name") or "", b.get("input") or {}))
-                elif b.get("type") == "text" and b.get("text", "").strip():
-                    reply = b["text"]
+    for blocks in reversed(turn):
+        for b in blocks:
+            if not isinstance(b, dict):
+                continue
+            if b.get("type") == "tool_use":
+                events.append((b.get("name") or "", b.get("input") or {}))
+            elif b.get("type") == "text" and b.get("text", "").strip():
+                reply = b["text"]
     return events, reply
 
 

@@ -63,7 +63,7 @@ else
 fi
 
 echo "== a refusal is never silent =="
-r=$(resolve "00000000-dead-beef-0000-000000000000")
+r=$(cd /tmp && resolve "00000000-dead-beef-0000-000000000000")   # away from any project whose list it could borrow
 rc=${r%%|*}; err=${r##*|}
 [ "$rc" = 4 ] && ok "unknown session exits 4" || bad "expected exit 4, got $rc"
 [ -n "$err" ] && ok "and prints a reason on stderr" \
@@ -128,6 +128,23 @@ out=$(HOME="$SB2" bash "$R" --as-session "$FSID2" --explain 2>/tmp/rs-cm-err); r
 grep -q 'content-match' /tmp/rs-cm-err 2>/dev/null \
   && ok "--explain names the content-match" || bad "--explain did not name the content-match"
 rm -f /tmp/rs-cm-err
+
+echo "== a long transcript is read without holding it in memory =="
+# One emoji makes Python hold a whole string at four bytes a character: a 2GB
+# transcript took 18GB, and the safeguard stopped the run before it could answer.
+FSID4=66666666-5555-4444-3333-222222222222
+peak=$(HOME="$SB2" python3 - "$R" "$FSID4" "$FTDIR/$FSID2.jsonl" "$FTDIR/$FSID4.jsonl" <<'PY'
+import resource, subprocess, sys
+script, sid, echoed, big = sys.argv[1:]
+with open(big, "w") as f:
+    f.write(open(echoed).read())
+    for _ in range(600): f.write('{"type":"user","message":{"content":"\U0001F600' + "x" * 100_000 + '"}}\n')
+r = subprocess.run(["bash", script, "--as-session", sid], capture_output=True, text=True)
+print(r.stdout.rsplit("/", 1)[-1], resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss // 1_000_000)
+PY
+)
+[ "${peak% *}" = "session-fx000001" ] && [ "${peak##* }" -lt 100 ] \
+  && ok "a 60MB transcript resolves in ${peak##* }MB" || bad "a 60MB transcript: ${peak:-no answer} MB"
 
 echo "== a lone TaskCreate asserts the store where the content match would refuse =="
 # One created subject is below the content match's two-subject floor, so before

@@ -165,22 +165,22 @@ projects = pathlib.Path.home()/".claude"/"projects"
 cands = sorted(projects.glob(f"*/{live}.jsonl"), key=lambda p: p.stat().st_mtime, reverse=True)
 if not cands: sys.exit(1)
 tx = cands[0]
-# Read the WHOLE transcript. This used to be a 900KB tail, on the theory that
-# recent task activity is enough and a transcript can be megabytes. Both halves
-# of that theory were wrong, and measuring took one command.
-#
-# Cost: on the largest transcript on this machine, 55MB, a full scan and a 900KB
-# tail both complete in 0.02s. The window bought nothing, because this is a
-# linear scan and the file is not large by scanning standards.
-# Benefit: the same 55MB file yields 109 unique subjects whole against 66 from
-# the tail. The window was discarding 40% of the available evidence.
+# Read the WHOLE transcript, a line at a time and never into one string. A 900KB
+# tail discards evidence: a 55MB file yields 109 unique subjects whole against 66
+# from the tail. Held in memory, a 2GB transcript takes 18GB, the safeguard stops
+# this at 8GB, and with no answer to cache every reply runs it again.
 #
 # What made the loss invisible: the harness periodically re-echoes the entire
 # task list into the transcript, so old subjects keep reappearing in the tail and
 # a score can look perfect while real subjects are being dropped. Measured across
 # 12 sessions before this change, every transcript at or above 12MB was losing
 # subjects (18MB scored 62/67) while the score still read as healthy.
-blob = tx.read_text(errors="replace")
+creates, subjects = [], set()
+with open(tx, "rb") as f:
+    for raw in f:
+        if b'"name":"TaskCreate"' in raw: creates.append(raw)
+        if b'"subject":"' in raw:
+            subjects.update(re.findall(r'"subject":"((?:[^"\\]|\\.){12,60})', raw.decode("utf-8", "replace")))
 
 # UNESCAPE the transcript side before comparing. The two sides of this comparison
 # read the same string through different decoders: the transcript is scraped with
@@ -209,8 +209,7 @@ def _unescape(s):
 # are assertions. If the creates point at two stores, or none still exist (a
 # completed task's file is reaped), fall through to the content match below.
 created = set()
-for line in blob.splitlines():
-    if '"name":"TaskCreate"' not in line: continue
+for line in creates:
     try: msg = json.loads(line).get("message", {})
     except Exception: continue
     content = msg.get("content") if isinstance(msg, dict) else None
@@ -239,7 +238,7 @@ if created:
         print("FINISHED")
         sys.exit(0)
 
-subs = {_unescape(s)[:60] for s in re.findall(r'"subject":"((?:[^"\\]|\\.){12,60})', blob)}
+subs = {_unescape(s)[:60] for s in subjects}
 if len(subs) < 2: sys.exit(1)          # too little evidence to be decisive
 scores = []
 for d in tasks.glob("session-*"):

@@ -57,6 +57,7 @@ Mute: touch ~/.claude/.no-ui-verified-gate
 import collections, datetime, hashlib, json, os, re, subprocess, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import hookpop  # noqa: E402
+from transcript_tail import last_lines  # noqa: E402
 if not hookpop.should_run():
     sys.exit(0)
 
@@ -77,14 +78,13 @@ if not os.path.isfile(tp):
     sys.exit(0)
 
 recs = []
-with open(tp, errors="replace") as fh:
-    for line in fh.readlines()[-4000:]:
-        try:
-            rec = json.loads(line)
-        except ValueError:
-            continue
-        if isinstance(rec, dict):
-            recs.append(rec)
+for line in last_lines(tp, 4000):
+    try:
+        rec = json.loads(line)
+    except ValueError:
+        continue
+    if isinstance(rec, dict):
+        recs.append(rec)
 
 
 def content_of(r):
