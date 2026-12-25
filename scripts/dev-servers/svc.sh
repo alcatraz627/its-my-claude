@@ -384,7 +384,7 @@ svc: stop pm2 services nobody is using
   svc emulator [--json]      Android emulators with no window: time unused, what keeps each up;
                              one stops after 30 minutes with nothing sent over adb
   svc pi route|status|up|down|need [name]   the same on the Pi: by its tailnet name,
-                             else csync's ssh; runs svc there, or PM2 if svc is absent
+                             else csync's ssh; runs the Pi's own pi-ctl
   svc down <name>            stop now
   svc hold <name> <len> <why>   keep it up for dedicated work: 30m, 4h, up to 7d
   svc release <name>         end a hold

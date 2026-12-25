@@ -212,6 +212,11 @@ stray `ESC[36m` breaks the next tool in the chain.
 
 Check: rows 16 to 22, 71 and 72.
 
+**When an app or a page reads the tool**, its JSON is a contract: a `schema` number, units in the
+keys, `null` with a reason for what could not be read, and refusals with a `code` that never
+changes. The tool also owns the kept result and the lock. `features/mac-apps/app-and-command.md`
+has the rules and the tests for both sides.
+
 ## 5. Interactive screens
 
 A screen is a thin `fzf` call over plain commands. Build it from

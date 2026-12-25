@@ -96,6 +96,8 @@ function bindTailnet(main: { fetch(req: Request): Response | Promise<Response> }
           return main.fetch(req);
         }
         if (req.method !== "GET" && req.method !== "HEAD") return new Response("not found", { status: 404 });
+        // Home opens this address with no path. The hub at "/" stays on this Mac; here "/" is the list.
+        if (p === "/") return new Response(null, { status: 302, headers: { location: "/dp/" } });
         if (p === "/dp" || p === "/dp/") return listing(dpRoot, origin);
         if (p.startsWith("/dp/") || p.startsWith("/dp-assets/") || p === "/favicon.ico" || p === "/favicon.svg")
           return main.fetch(req);

@@ -4,8 +4,10 @@
 # Usage: actions.sh <verb> <files...>
 #   contents | repo-path | github | sha | exec | reset-view | taildrop | csync
 #   resize | copy-image | pdf <merge|shrink|images>
+#   picture <left|right|cutout|text|no-location|pdf> | convert | shrink | to-gif | sound
 export PATH="/opt/homebrew/bin:$HOME/.local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 CSYNC="$HOME/Code/Claude/csync/bin/csync"
+PICTURE="$HOME/Library/Application Support/finder-actions/picture"
 verb="$1"
 shift
 
@@ -26,6 +28,30 @@ on run argv
 end run
 AS
 }
+
+# Converts each file with zmedia, which owns the formats and never replaces a file. "made" is what it wrote.
+# usage: media <format> <files and zmedia flags...>, flags first
+media() {
+  local fmt="$1" flags=() f answer
+  shift
+  while [ "${1#--}" != "$1" ]; do flags+=("$1" "$2"); shift 2; done
+  made=() why=""
+  if ! command -v zmedia >/dev/null; then notify "zmedia is not installed"; exit 1; fi
+  for f in "$@"; do
+    answer=$(zmedia "$f" --to "$fmt" ${flags[@]+"${flags[@]}"} --keep-both --json 2>/dev/null)
+    if [ "$(jq -r .ok <<<"$answer")" = true ]; then made+=("$(jq -r .output <<<"$answer")"); else why=$(jq -r '.error.message // "Could not be converted"' <<<"$answer"); fi
+  done
+}
+
+# Says what came of it, and shows the new files in Finder.
+made_note() {
+  if [ ${#made[@]} -eq 0 ]; then notify "${why//\"/}"; exit 1; fi
+  notify "$1${why:+, some skipped: ${why//\"/}}"
+  open -R "${made[@]}"
+}
+
+bytes() { stat -f %z "$@" | awk '{s += $1} END {print s}'; }
+human() { awk -v n="$1" 'BEGIN {if (n >= 1e6) printf "%.1f MB", n / 1e6; else printf "%d KB", n / 1e3}'; }
 
 case "$verb" in
   contents)
@@ -144,6 +170,48 @@ case "$verb" in
     # Puts the picture itself on the clipboard, so it pastes into chats and docs as an image.
     osascript -l JavaScript -e 'ObjC.import("AppKit"); function run(a){ const img = $.NSImage.alloc.initWithContentsOfFile(a[0]); if (img.isNil()) return "no"; const pb = $.NSPasteboard.generalPasteboard; pb.clearContents; pb.writeObjects($([img])); return "ok"; }' "$1" | grep -q ok && notify "Image copied" || notify "Not an image"
     ;;
+
+  picture)
+    out=$("$PICTURE" "$@" 2>/dev/null)
+    code=$?
+    if [ "$1" = pdf ] && [ $code -eq 0 ]; then open -R "$out"; exit 0; fi
+    notify "${out:-Could not be done}"
+    exit $code
+    ;;
+
+  convert)
+    ext=$(tr '[:upper:]' '[:lower:]' <<<"${1##*.}")
+    formats=()
+    while read -r f; do formats+=("$f"); done < <(zmedia --capabilities 2>/dev/null | jq -r --arg e "$ext" \
+      '.extensions[$e] as $f | .pairs[] | select(.from == $f and .to != $f and .available) | .to')
+    if [ ${#formats[@]} -eq 0 ]; then notify "No other format for .$ext"; exit 1; fi
+    # CONVERT_TO skips the dialog, for running it from a terminal.
+    fmt="${CONVERT_TO:-$(pick "Convert to:" "${formats[@]}")}"
+    [ -z "$fmt" ] && exit 0
+    media "$fmt" "$@"
+    made_note "Converted to $fmt: ${#made[@]}"
+    ;;
+
+  shrink)
+    # A copy at most 2000 px on its long side (a film: 1280), kept only when it is smaller.
+    all=() before=0 after=0
+    for f in "$@"; do
+      case "$(tr '[:upper:]' '[:lower:]' <<<"${f##*.}")" in
+        mp4|mov|m4v|webm|mkv) media mp4 --max-side 1280 "$f" ;;
+        *) if sips -g hasAlpha "$f" 2>/dev/null | grep -q "hasAlpha: yes"; then media png --max-side 2000 "$f"
+           else media jpg --max-side 2000 --quality 75 "$f"; fi ;;
+      esac
+      [ ${#made[@]} -eq 0 ] && continue
+      if [ "$(bytes "${made[0]}")" -ge "$(bytes "$f")" ]; then trash "${made[0]}"; why="Already small"; continue; fi
+      all+=("${made[0]}")
+      before=$((before + $(bytes "$f"))) after=$((after + $(bytes "${made[0]}")))
+    done
+    made=(${all[@]+"${all[@]}"})
+    made_note "$(human $before) to $(human $after)"
+    ;;
+
+  to-gif) media gif "$@"; made_note "GIF made: ${#made[@]}" ;;
+  sound) media m4a "$@"; made_note "Sound saved: ${#made[@]}" ;;
 
   pdf)
     job="$1"

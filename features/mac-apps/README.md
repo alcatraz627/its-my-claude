@@ -11,6 +11,7 @@ triggers:
   - phrase:"menu bar widget"
   - phrase:"mac app"
 related:
+  - features/mac-apps/app-and-command.md
   - features/mac-apps/verify.md
   - features/mac-apps/backlog.md
   - features/mac-apps/widgets.md
@@ -18,7 +19,7 @@ related:
   - conventions/ui-variant-ideation.md
 tier: 2
 category: features
-updated: 2026-12-24
+updated: 2026-12-25
 stale_after_days: 120
 ---
 
@@ -58,6 +59,7 @@ each row a quote or a NOT OPENED line.
 | An audit or review | `verify.md` (the floor checklist), plus every file its rows link |
 | A Settings window, or merging one in | `windows.md` "One window, two shapes", `settings.md`, `motion.md` |
 | A desktop widget | `widgets.md`, `design.md`, `perf.md` |
+| An app over a command, or a command that gets a screen | `app-and-command.md`, before any code |
 | A specific AppKit problem | `recipes.md` |
 | "Update gcc::mac" | `backlog.md`: drain its open rows from the top |
 
@@ -78,6 +80,7 @@ The files:
 | `verify.md` | Headless against live, the floor checklist, tests, the read-receipt check |
 | `settings.md` | What goes in a Settings window: About page, live header, size and appearance, previews |
 | `widgets.md` | Desktop widgets: feeding, buttons, cost, signing, drawing, proof, and what each app has |
+| `app-and-command.md` | An app and a command that do one job: who owns facts and actions, the JSON between them, one kept result, one lock |
 | `recipes.md` | Numbered AppKit recipes: badge, hover card, menu rows, process reading, the lid's angle |
 | `backlog.md` | What is still to build in this standard and its kit, and what is done. Add a row whenever one app learns something every app should have |
 

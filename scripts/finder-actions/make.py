@@ -25,6 +25,16 @@ TARGET_DIR = 'if [ -d "$1" ]; then d="$1"; else d=$(dirname "$1"); fi'
 NOTIFY = "osascript -e 'display notification \"%s\" with title \"Finder\"'"
 GRID = f'{TARGET_DIR}; osascript "{HERE}/grid.applescript" "$d" %s'
 ACT = f'/bin/bash "{HERE}/actions.sh" %s "$@"'
+PICTURE = Path.home() / "Library" / "Application Support" / "finder-actions" / "picture"
+
+# macOS's own quick actions that the Image group replaces. They take no group name, so they sat
+# at the top as four loose words. Markup and Trim stay: nothing here does their job.
+APPLE = [
+    "APPEXTENSION-com.apple.finder.CreatePDFQuickAction",
+    "APPEXTENSION-com.apple.finder.RotateQuickAction",
+    "is.workflow.actions.image.convert.finder",
+    "is.workflow.actions.image.removebackground",
+]
 
 # Finder sorts its menu by name and offers no groups, so the group is the first
 # word of the name and every action in it has the same icon: the menu then reads
@@ -37,18 +47,19 @@ ICONS = {
     "Open": "NSTouchBarOpenInBrowserTemplate",
     "PDF": "NSTouchBarTextBoxTemplate",
     "Send": "NSTouchBarShareTemplate",
+    "Video": "NSTouchBarPlayTemplate",
 }
 
 # What has to be selected for an action to show. "public.data" is any file and
 # never a folder. The Folder group stays on files too: there it works on the
 # folder that holds the file, the only way to reach the folder you are looking at.
 ANY, FILE, IMAGE, PDF = "public.item", "public.data", "public.image", "com.adobe.pdf"
+VIDEO = "public.movie"
 
 # (group, name, what it shows for, shell command)
 ACTIONS = [
     ("Copy", "Contents", FILE, ACT % "contents"),
     ("Copy", "Folder path", ANY, f'{TARGET_DIR}; printf "%s" "$d" | pbcopy; ' + NOTIFY % "Folder path copied"),
-    ("Copy", "Image", IMAGE, ACT % "copy-image"),
     ("Copy", "Path", ANY, 'printf "%s" "$(printf "%s\\n" "$@")" | pbcopy; ' + NOTIFY % "Path copied"),
     ("Copy", "Repo path", ANY, ACT % "repo-path"),
     ("Copy", "SHA-256", FILE, ACT % "sha"),
@@ -66,7 +77,16 @@ ACTIONS = [
     ),
     ("Folder", "Reset view", ANY, ACT % "reset-view"),
     ("Folder", "Snap to grid", ANY, GRID % "grid"),
+    ("Image", "Convert", IMAGE, ACT % "convert"),
+    ("Image", "Copy", IMAGE, ACT % "copy-image"),
+    ("Image", "Copy text", IMAGE, ACT % "picture text"),
+    ("Image", "Remove background", IMAGE, ACT % "picture cutout"),
+    ("Image", "Remove location", IMAGE, ACT % "picture no-location"),
     ("Image", "Resize", IMAGE, ACT % "resize"),
+    ("Image", "Shrink", IMAGE, ACT % "shrink"),
+    ("Image", "To PDF", IMAGE, ACT % "picture pdf"),
+    ("Image", "Turn left", IMAGE, ACT % "picture left"),
+    ("Image", "Turn right", IMAGE, ACT % "picture right"),
     ("Open", "GitHub", ANY, ACT % "github"),
     ("Open", "VS Code", ANY, 'open -a "Visual Studio Code" "$@"'),
     ("Open", "Zed", ANY, 'open -a Zed "$@"'),
@@ -75,6 +95,10 @@ ACTIONS = [
     ("PDF", "To images", PDF, ACT % "pdf images"),
     ("Send", "csync", ANY, ACT % "csync"),
     ("Send", "Taildrop", ANY, ACT % "taildrop"),
+    ("Video", "Convert", VIDEO, ACT % "convert"),
+    ("Video", "Save sound", VIDEO, ACT % "sound"),
+    ("Video", "Shrink", VIDEO, ACT % "shrink"),
+    ("Video", "To GIF", VIDEO, ACT % "to-gif"),
 ]
 
 
@@ -145,6 +169,17 @@ def switch_on(labels):
             subprocess.run(["defaults", "write", "pbs", "NSServicesStatus", "-dict-add", f'"{key}"', shown], check=True)
 
 
+def show_apples(on):
+    """Shows or hides macOS's own actions that the Image group replaces; the same switches as Customise in the menu."""
+    for key in APPLE:
+        subprocess.run(["defaults", "write", "pbs", "FinderActive", "-dict-add", f'"{key}"', "-int", str(int(on))], check=True)
+
+
+def build_picture():
+    PICTURE.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["swiftc", "-O", str(HERE / "picture.swift"), "-o", str(PICTURE)], check=True)
+
+
 def refresh_services():
     subprocess.run(["/System/Library/CoreServices/pbs", "-flush"], check=False)
     subprocess.run(["/System/Library/CoreServices/pbs", "-update"], check=False)
@@ -153,10 +188,12 @@ def refresh_services():
 def main():
     mine = [p for p in SERVICES.glob(f"{PREFIX}*.workflow") if is_ours(p)]
     if "--remove" in sys.argv:
-        trash(mine)
+        trash([*mine, *([PICTURE.parent] if PICTURE.exists() else [])])
+        show_apples(True)
         refresh_services()
         print(f"removed {len(mine)} actions")
         return
+    build_picture()
     template = plistlib.loads((HERE / "template.wflow").read_bytes())
     labels = [label(group, name) for group, name, _, _ in ACTIONS]
     for text, (group, _, shows_for, cmd) in zip(labels, ACTIONS):
@@ -169,6 +206,7 @@ def main():
     old = [p for p in mine if p not in map(bundle, labels)]
     trash(old)
     switch_on(labels)
+    show_apples(False)
     refresh_services()
     if old:
         print(f"moved {len(old)} older names to the Trash")

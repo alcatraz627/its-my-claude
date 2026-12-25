@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Checks that svc pi reaches the Pi by its tailnet name first and by csync's ssh when that fails.
 
-Uses stand-in ssh and tailscale commands; it does not model the Pi itself (svc or PM2 there).
+Uses stand-in ssh and tailscale commands; it does not model the Pi itself.
 """
 import json
 import os
@@ -34,7 +34,7 @@ def stub(name, body):
 
 
 # The stand-in ssh records its arguments, and refuses to connect to any target named in FAIL.
-SSH = stub("ssh", 'echo "$*" >> "%s"\nfor t in $FAIL; do case " $* " in *" $t "*) echo "connect refused $t" >&2; exit 255;; esac; done\necho "ran on pi"\n' % log)
+SSH = stub("ssh", 'echo "$*" >> "%s"\nfor t in $HANG; do case " $* " in *" $t "*) exec sleep 5;; esac; done\nfor t in $FAIL; do case " $* " in *" $t "*) echo "connect refused $t" >&2; exit 255;; esac; done\necho "ran on pi"\n' % log)
 TS = stub("tailscale", 'if [ -n "$TS_DOWN" ]; then echo "Tailscale is stopped." >&2; exit 1; fi\ncat "%s"\n' % os.path.join(root, "status.json"))
 
 
@@ -81,9 +81,12 @@ check("a stopped tailscale is named as stopped, not as a missing device",
       r.returncode == 3 and "tailscale is stopped" in r.stderr, r.stderr)
 status(True)
 
-r, calls = run(["up", "redis"])
-check("up runs svc on the Pi when it is there, and PM2 otherwise", r.returncode == 0 and calls
-      and "svc.sh" in calls[-1] and "pm2 start" in calls[-1] and "redis" in calls[-1], str(calls))
+r, calls = run(["route"], HANG="raspberrypi", SVC_PI_LIMIT="1")
+check("a tailnet that waits for a sign-in falls back to csync's ssh", r.returncode == 0 and "csync ssh" in r.stdout, r.stdout + r.stderr)
+
+r, calls = run(["up", "caddy"])
+check("up starts it with the Pi's own command, never PM2", r.returncode == 0 and calls
+      and calls[-1].endswith('pi-ctl" start caddy') and "pm2" not in calls[-1], str(calls))
 
 r, _ = run(["up"])
 check("a verb that needs a name refuses without one", r.returncode == 2, r.stderr)

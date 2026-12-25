@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Run svc's verbs on the Pi from this Mac.
 
-The Pi runs its services under PM2, the same as svc on the Mac, so `svc pi up NAME`
-starts one there and `svc pi down NAME` stops it. The Pi is reached by its tailnet
+The Pi's services belong to systemd, and its own command for them is `pi-ctl`, the one
+behind the Pi services page. `svc pi up NAME` starts one there and `svc pi down NAME`
+stops it, by the names `svc pi status` lists. The Pi is reached by its tailnet
 name first and by csync's ssh route when the tailnet is down (owner, 2026-12-18:
-"tailnet name is to be preferred but keep the ssh as a fallback"). On the Pi it runs
-svc itself when the gcc is there, and PM2 directly otherwise.
+"tailnet name is to be preferred but keep the ssh as a fallback"). A
+tailnet that waits for a sign-in counts as down.
 
 Usage: svc-pi.py route | status | up NAME | down NAME | need NAME
 Settings: SVC_PI_NAME (tailnet machine name, default raspberrypi), SVC_PI_CSYNC (csync host, default csync-rpi).
@@ -22,7 +23,8 @@ CSYNC_CONFIG = os.path.expanduser(os.environ.get("SVC_PI_CSYNC_CONFIG", "~/.conf
 SSH = os.environ.get("SVC_PI_SSH", "ssh")
 TAILSCALE = os.environ.get("SVC_PI_TAILSCALE", "tailscale")
 OPTS = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=5"]
-REMOTE_SVC = "$HOME/.claude/scripts/dev-servers/svc.sh"
+PI_CTL = "$HOME/.local/bin/pi-ctl"
+LIMIT = float(os.environ.get("SVC_PI_LIMIT", "25"))
 
 
 def tailnet_target():
@@ -65,12 +67,25 @@ def run(remote):
     if why:
         tried.append("tailnet: " + why)
     for name, base in ways:
-        r = subprocess.run(base + [remote], capture_output=True, text=True, timeout=60)
+        try:
+            r = subprocess.run(base + [remote], capture_output=True, text=True, timeout=LIMIT)
+        except subprocess.TimeoutExpired:
+            tried.append("%s: no answer in %d s%s" % (name, LIMIT, ", it may want a Tailscale sign-in" if name == "tailnet" else ""))
+            continue
         if r.returncode != 255:
             return name, r
         tried.append("%s: %s" % (name, (r.stderr.strip().splitlines() or ["could not connect"])[-1]))
     print("svc pi: the Pi cannot be reached.\n  " + "\n  ".join(tried), file=sys.stderr)
     sys.exit(3)
+
+
+def listing(text):
+    """One line a service, from pi-ctl's JSON: its name, how it is, and what it is."""
+    def state(s):
+        now = s.get("properties", {}).get("ActiveState")
+        waits = s.get("activation_properties", {}).get("ActiveState") == "active"
+        return {"active": "running", "failed": "failed"}.get(now) or ("asleep" if waits else "stopped")
+    return "".join("%-17s %-8s %s\n" % (s["id"], state(s), s.get("title", "")) for s in json.loads(text)["services"])
 
 
 def main(argv):
@@ -82,12 +97,14 @@ def main(argv):
         name, r = run("echo ok")
         print("reached the Pi by " + name)
         return 0
-    svc_verb = {"status": "status", "up": "up", "down": "down", "need": "need"}[verb]
-    pm2 = {"status": "pm2 jlist", "up": "pm2 start", "down": "pm2 stop", "need": "pm2 start"}[verb]
+    asked = {"status": "list", "up": "start", "down": "stop", "need": "start"}[verb]
     arg = " " + shlex.quote(argv[1]) if len(argv) > 1 else ""
-    remote = 'if [ -x "%s" ]; then bash "%s" %s%s; else %s%s; fi' % (REMOTE_SVC, REMOTE_SVC, svc_verb, arg, pm2, arg)
+    remote = '"%s" %s%s' % (PI_CTL, asked, arg)
     name, r = run(remote)
-    sys.stdout.write(r.stdout)
+    try:
+        sys.stdout.write(listing(r.stdout) if verb == "status" and r.returncode == 0 else r.stdout)
+    except (ValueError, KeyError):
+        sys.stdout.write(r.stdout)
     sys.stderr.write(r.stderr)
     print("(by %s)" % name, file=sys.stderr)
     return r.returncode

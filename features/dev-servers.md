@@ -211,10 +211,9 @@ svc hold redis 2d "why" # keep it up past the limit
 svc down redis          # stop now; the data stays on disk
 ```
 
-The Pi runs its services under PM2. `svc pi <verb> [name]` (`route`, `status`, `up`,
-`down`, `need`) runs the same verb there: by the Pi's tailnet name first, and by csync's
-ssh route (`csync-rpi`) when the tailnet is down (owner, 2026-12-18). On the Pi it runs
-svc when the gcc is there and PM2 otherwise. `svc pi route` says which way got through,
+The Pi runs its services under systemd, with `pi-ctl` as its command. `svc pi <verb> [name]` (`route`, `status`, `up`,
+`down`, `need`) runs the matching `pi-ctl` verb there: by the Pi's tailnet name first, and by csync's
+ssh route (`csync-rpi`) when the tailnet is down or waits for a sign-in (owner, 2026-12-18). `svc pi route` says which way got through,
 or why neither did.
 
 Here any open connection counts as use, an agent's included, because a database with

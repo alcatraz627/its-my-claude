@@ -28,7 +28,8 @@ eq "tailnet: its config loads"                    "$(code "$T/dp/$SLUG/config.js
 eq "tailnet: /dp/<slug> still adds its slash"     "$(code "$T/dp/$SLUG")" 301
 case "$(curl -s --max-time 5 "$T/dp/")" in *"$T/dp/$SLUG/"*) eq "tailnet: listing links stay on the tailnet" 1 1 ;; *) eq "tailnet: listing links stay on the tailnet" 0 1 ;; esac
 
-for p in / /doc /shared.css /shared.js /kinds.js /api/surfaces /b/x /api/boards /drafts; do
+eq "tailnet: / goes to the list, not the hub"      "$(curl -s -o /dev/null --max-time 5 -w '%{redirect_url}' "$T/")" "$T/dp/"
+for p in /doc /shared.css /shared.js /kinds.js /api/surfaces /b/x /api/boards /drafts; do
   eq "tailnet: $p is not served" "$(code "$T$p")" 404
 done
 eq "tailnet: POST /api/send is not served" "$(code -X POST "$T/api/send" -d '{}')" 404
