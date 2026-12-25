@@ -41,7 +41,8 @@ Three rules that follow:
 
 A page a server keeps up (a dashboard, a tool, a hub) is listed on Home, the one
 index at port 5000 on each device, by dropping an app file. Never build another
-index page for it (`features/dev-servers.md`, "Home").
+index page for it (`features/dev-servers.md`, "Home"). Its services page must be all the owner
+needs from a phone with no memory of it: sign-in, steps and controls (same file, the section after Home).
 
 ## The kit
 

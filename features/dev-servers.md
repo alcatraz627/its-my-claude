@@ -288,6 +288,32 @@ tailnet itself. Restart the agent after adding a file with a page:
 `launchctl kickstart -k gui/$(id -u)/com.csync.agent`. Field reference:
 `~/Code/Claude/csync/agent/README.md`, "Plugging an app in".
 
+## A service page is all a person needs, on a phone, with no memory of it
+
+Owner, 2026-12-25: "general rule, lets say I come back with amnesia, the home/service page should be all
+I need to use from my phone". A service is not finished until its services page answers all of these, opened
+from the phone:
+
+| The page has | Not enough |
+|---|---|
+| What it is for, in one line, under the same name Home uses | A process name, or why it never stops |
+| How to open it from a phone, step by step, and from a computer | An address with no steps |
+| Its username and password: hidden, with Show and Copy | "Run this on the Mac", or a place to look |
+| Start, Stop and Restart, with its state | A command |
+| Which devices can open it, and where to change that | Nothing about access |
+
+A sign-in nobody knows reads "Not saved here", and gets set again with the owner's yes. A page that shows
+passwords may be reachable from the owner's own devices only; check Tailscale's rules before it goes up.
+
+Where each part lives, so none is built twice:
+
+- **The Pi**: `ops/pi-control/client-help.json` in csync, shown at http://100.65.188.9:6767/ as a How to use
+  sheet a service. `/#use-ftp` opens one directly. Sign-ins are files in `~/pi-ops/credentials/` on the Pi.
+- **The Mac**: Mac services on port 3999. Its name comes from the card's pencil (`POST /api/card`), its line
+  from `svc policy <name> keep "<what it is for>"`.
+- **Per device**: Switchboard's Tailscale tab, which writes Tailscale's own rules. What another machine serves
+  is named in `~/.config/csync/apps-elsewhere/`; for the Pi, `ops/pi-control/names-for-mac.py` writes it.
+
 ## The service hub: http://localhost:3999
 
 One page listing every pm2 service, with one click to start and open, Stop, and
