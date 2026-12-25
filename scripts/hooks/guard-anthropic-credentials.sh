@@ -17,6 +17,12 @@ set -uo pipefail
 # WOULD have fired is logged action:"muted": the "muted under pressure" signal: so
 # the silence is dated and visible rather than an early exit that leaves no trace.
 input=$(cat 2>/dev/null)
+# Most calls have nothing to do with this guard, and finding that out below takes
+# some 25 processes. This answers those calls first. Its words are
+# broader than what the checks below look for, never narrower, and anything spelled
+# in escapes goes on to the full check.
+names='[Aa][Nn][Tt][Hh][Rr][Oo][Pp][Ii][Cc]|CLAUDE_API_KEY|[Aa][Pp][Ii].?[Kk][Ee][Yy]|[Aa][Uu][Tt][Hh].?[Tt][Oo][Kk][Ee][Nn]|[.]claude[.]json'
+if [[ ! "$input" =~ $names ]]; then exit 0; fi
 tool=$(printf '%s' "$input" | jq -r '.tool_name // empty' 2>/dev/null)
 
 CRED='(ANTHROPIC_API_KEY|ANTHROPIC_AUTH_TOKEN|CLAUDE_API_KEY|ANTHROPIC_BASE_URL)'

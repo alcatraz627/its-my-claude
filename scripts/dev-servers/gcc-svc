@@ -3,10 +3,19 @@
 # serving and stops any idle past the threshold (revive with `svc up <name>`).
 # It also stops orphaned Codex plugin brokers older than 6 hours, which
 # otherwise linger for days (scripts/codex/reap-brokers.sh).
+# It slows a service caught in a crash loop (pm2-calm.py), and once a day it runs
+# the service log rotation, because a Mac left on for weeks has no login to run it.
 # Named so macOS Login Items shows what it is (rules/no-opaque-login-items.md).
 # Extra arguments pass through, e.g. `gcc-svc --dry-run`.
 here="$(dirname "$0")"
 reap_args=()
 for a in "$@"; do [ "$a" = --dry-run ] && reap_args+=(--dry-run); done
 /bin/bash "$here/../codex/reap-brokers.sh" "${reap_args[@]}" | grep -v '^brokers: 0 ' || true
+if [ ${#reap_args[@]} -eq 0 ]; then
+  python3 "$here/pm2-calm.py" watch || echo "gcc-svc: crash-loop check failed" >&2
+  stamp="$HOME/.claude/dev-servers/logs-rotated"
+  if [ -z "$(find "$stamp" -mtime -1 2>/dev/null)" ]; then
+    /bin/bash "$here/../startup/tasks/60-rotate-service-logs.sh" && touch "$stamp"
+  fi
+fi
 exec /bin/bash "$here/svc.sh" reap "$@"

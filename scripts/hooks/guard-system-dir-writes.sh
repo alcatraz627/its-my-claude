@@ -21,6 +21,14 @@ set -uo pipefail
 # is logged action:"muted", so the silence is dated and visible rather than an early
 # exit that leaves no trace. Reads/args unaffected; muted still = no block.
 input=$(cat 2>/dev/null)
+# Most calls have nothing to do with this guard, and finding that out below takes
+# some 25 processes. This answers those calls first, with quotes taken out by tr
+# because bash 3.2 needs seconds for that on a long command. Its words are
+# broader than what the checks below look for, never narrower, and anything spelled
+# in escapes goes on to the full check.
+flat=$(printf '%s' "$input" | LC_ALL=C tr -d "'\"\\\\")
+roots='/(etc|System|Library|bin|sbin|boot|root|sys|proc)'
+if [[ "$input" != *"\$'"* && ! "$flat" =~ $roots ]]; then exit 0; fi
 [ "$(printf '%s' "$input" | jq -r '.tool_name // empty' 2>/dev/null)" = "Bash" ] || exit 0
 cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // empty' 2>/dev/null)
 [ -n "$cmd" ] || exit 0

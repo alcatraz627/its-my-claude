@@ -118,6 +118,7 @@ pm2 start.
 |---|---|---|
 | Processes missing after reboot | `pm2 startup` not configured | Run `pm2 startup`, run the command it prints, then `pm2 save` |
 | Process keeps restarting (high `↺` count) | Script error or missing file | `pm2 logs <name>` shows the error |
+| A service that cannot start costs nothing | Each saved service waits 1 to 15 s between tries: `pm2-restore` sets it at login, `gcc-svc` within 5 minutes for a running one (`pm2-calm.py`) | A slowed loop is a `crashloop` row in `svc-events.jsonl` |
 | Port already in use | Stale process or another app | `lsof -i :<port>` names the owner |
 | `pm2` not found in a Claude shell | PATH lacks Homebrew | `export PATH="$PATH:/opt/homebrew/bin"` |
 

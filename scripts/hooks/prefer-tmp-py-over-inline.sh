@@ -24,13 +24,16 @@
 #
 # Mute: touch ~/.claude/.no-inline-py-hint
 # Tests: scripts/hooks/prefer-tmp-py-over-inline.test.sh
-. "$HOME/.claude/scripts/hooks/hook-common.sh" 2>/dev/null; hook_snoozed prefer-tmp-py-over-inline && exit 0
 
 set -uo pipefail
 [[ -f "$HOME/.claude/.no-inline-py-hint" ]] && exit 0
 
 INPUT=$(cat 2>/dev/null || true)
 [[ -z "$INPUT" ]] && exit 0
+# Every case below needs python named in the command. Said without starting a process.
+[[ "$INPUT" == *python* ]] || exit 0
+# Asking whether it is snoozed starts some twenty, so that comes after.
+. "$HOME/.claude/scripts/hooks/hook-common.sh" 2>/dev/null; hook_snoozed prefer-tmp-py-over-inline && exit 0
 CMD=$(echo "$INPUT" | jq -r '.tool_input.command // empty' 2>/dev/null)
 [[ -z "$CMD" ]] && exit 0
 

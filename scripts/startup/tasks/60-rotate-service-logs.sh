@@ -58,6 +58,8 @@ TRACKED=(
   "$HOME/.claude/logs/statusline-width.log"
   "$HOME/.claude/logs/statusline-ratelimit.log"
   "$HOME/.pm2/logs/*.log"
+  "$HOME/.pm2/pm2.log"
+  "$HOME/Library/Logs/csync-agent.log"
   "$HOME/.claude/dev-servers/logs/*.log"
 )
 
@@ -123,12 +125,14 @@ done
 for pattern in "${TRACKED[@]}"; do
   for f in $pattern; do
     d=$(dirname "$f" 2>/dev/null); [ -d "$d" ] || continue
+    # A log named on its own sits in a folder shared with others, so only its own archives go.
+    case "$pattern" in *\**) mine="*.gz" ;; *) mine="$(basename "$f").*.gz" ;; esac
     while IFS= read -r old; do
       [ -z "$old" ] && continue
       say "  expire $(basename "$old") (older than ${KEEP_DAYS}d)"
       run trash "$old" 2>/dev/null || run rm -f "$old"
       expired=$((expired + 1))
-    done < <(find "$d" -maxdepth 1 -name "*.gz" -type f -mtime +"${KEEP_DAYS}" 2>/dev/null)
+    done < <(find "$d" -maxdepth 1 -name "$mine" -type f -mtime +"${KEEP_DAYS}" 2>/dev/null)
   done
 done
 

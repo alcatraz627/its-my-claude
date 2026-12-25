@@ -2,4 +2,7 @@
 # pm2-restore: at login, bring back the pm2 processes saved with `pm2 save`
 # (pm2's own `resurrect`). Named so macOS Login Items shows what it is, not "sh".
 # Not the same as pm2-resurrect.sh, which scans ~/Code and starts every config.
+# Each saved service first gets a wait between restarts, so one that cannot start
+# (its network is down, say) does not spin.
+python3 "$(dirname "$0")/pm2-calm.py" saved || true
 exec /opt/homebrew/lib/node_modules/pm2/bin/pm2 resurrect "$@"

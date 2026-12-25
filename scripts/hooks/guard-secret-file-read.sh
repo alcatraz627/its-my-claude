@@ -25,6 +25,12 @@ set -uo pipefail
 
 command -v jq >/dev/null 2>&1 || exit 0
 input=$(cat 2>/dev/null) || exit 0
+# Most calls have nothing to do with this guard, and finding that out below takes
+# some 25 processes. This answers those calls first. Its words are
+# broader than what the checks below look for, never narrower, and anything spelled
+# in escapes goes on to the full check.
+names='[.]env|[.]netrc|[.]npmrc|[.]pgpass|credentials|[.](pem|key|p12|pfx|jks|keystore)|id_(rsa|dsa|ecdsa|ed25519)'
+if [[ ! "$input" =~ $names ]]; then exit 0; fi
 tool_name=$(printf '%s' "$input" | jq -r '.tool_name // empty' 2>/dev/null)
 
 # The owner's policy (files.env_read, global with a per-repo override) can allow
