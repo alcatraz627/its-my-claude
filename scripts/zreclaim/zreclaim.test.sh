@@ -12,6 +12,21 @@ PASS=0; FAIL=0
 ok()   { PASS=$((PASS+1)); printf '  \033[32mPASS\033[0m %s\n' "$1"; }
 bad()  { FAIL=$((FAIL+1)); printf '  \033[31mFAIL\033[0m %s\n' "$1"; [ -n "${2:-}" ] && printf '        %s\n' "$2"; }
 have() { grep -qF "$1" "$2"; }
+# answer PROMPT KEYS WANT CMD...: run CMD in a terminal, type KEYS once PROMPT shows, and wait for CMD
+# to end. It waits for what happens, never for a time: asking what is in use takes seconds on a busy
+# Mac, with the screen standing still. Prints the screen; 0 when WANT is on it.
+answer() {
+  local prompt=$1 keys=$2 want=$3 sock="zr-test-$$" seen='' cmd='' w n; shift 3
+  for w in "$@"; do cmd="$cmd $(printf '%q' "$w")"; done
+  tmux -L "$sock" -f /dev/null new-session -d -x 200 -y 50 "sh -c $(printf '%q' "$cmd; echo '[ended]'; sleep 90")" || return 1
+  n=0; while [ "$n" -lt 600 ]; do seen="$(tmux -L "$sock" capture-pane -p -J)"; case "$seen" in *"$prompt"*|*'[ended]'*) break ;; esac; sleep 0.1; n=$((n+1)); done
+  # shellcheck disable=SC2086
+  tmux -L "$sock" send-keys $keys
+  n=0; while [ "$n" -lt 600 ]; do seen="$(tmux -L "$sock" capture-pane -p -J)"; case "$seen" in *'[ended]'*) break ;; esac; sleep 0.1; n=$((n+1)); done
+  tmux -L "$sock" kill-server >/dev/null 2>&1
+  printf '%s\n' "$seen"
+  case "$seen" in *"$want"*'[ended]'*) return 0 ;; *) return 1 ;; esac
+}
 
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/zreclaim-test.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
@@ -111,7 +126,7 @@ if have "huge.bin" "$GL"; then ok "git-large reports the large tracked file"; el
 PF="$TMP/pareto.txt"
 printf '100\ta\t/a\n50\tb\t/b\n10\tc\t/c\n1\td\t/d\n' > "$PF"
 PR="$(bash "$ZR" --__pareto "$PF" 90 2>/dev/null)"
-if [ "$(printf '%s\n' "$PR" | wc -l | tr -d ' ')" -eq 2 ] && printf '%s' "$PR" | grep -q "/a" && printf '%s' "$PR" | grep -q "/b" && ! printf '%s' "$PR" | grep -q "/c"; then
+if [ "$(printf '%s\n' "$PR" | wc -l | tr -d ' ')" -eq 2 ] && grep -q "/a" <<<"$PR" && grep -q "/b" <<<"$PR" && ! grep -q "/c" <<<"$PR"; then
   ok "pareto selects fewest-biggest to reach coverage"; else bad "pareto: wrong selection" "$PR"; fi
 
 # ── 10. empty tree → nothing to reclaim, exit 0 ──────────────────────────────
@@ -166,7 +181,7 @@ if python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert len(d["ro
 # ── 17. a value flag with no value, or a bad one, is a usage error ───────────
 for args in "scan --min" "scan --min abc" "scan --big" "clean --pareto 0" "clean --pareto abc" "clean --min -1" "git-large --min"; do
   out="$(bash "$ZR" $args "$TMP/plain" 2>&1 >/dev/null)"; rc=$?
-  if [ "$rc" = 2 ] && ! printf '%s' "$out" | grep -q 'unbound'; then ok "$args: exit 2 with a sentence"; else bad "$args: rc=$rc" "$out"; fi
+  if [ "$rc" = 2 ] && ! grep -q 'unbound' <<<"$out"; then ok "$args: exit 2 with a sentence"; else bad "$args: rc=$rc" "$out"; fi
 done
 out="$(bash "$ZR" clean --in-use 2>&1)"; rc=$?
 [ "$rc" = 2 ] && [ "$out" = "zreclaim: --in-use needs a folder" ] && ok "clean --in-use: exit 2 with a sentence" || bad "clean --in-use: rc=$rc" "$out"
@@ -179,7 +194,7 @@ packs() { ls "$GC/.git/objects/pack" 2>/dev/null | grep -c '\.pack$'; }
 bash "$ZR" gc "$GC" </dev/null >/dev/null 2>&1; rc=$?
 [ "$rc" = 1 ] && [ "$(packs)" = 0 ] && ok "gc with no terminal and no -y refuses and changes nothing" || bad "gc headless (rc=$rc packs=$(packs))"
 out="$(bash "$ZR" gc --dry-run "$GC" 2>&1)"; rc=$?
-[ "$rc" = 0 ] && [ "$(packs)" = 0 ] && printf '%s' "$out" | grep -q "$(cd "$GC" && pwd -P)" && ok "gc --dry-run lists the repo and changes nothing" || bad "gc --dry-run (rc=$rc packs=$(packs))" "$out"
+[ "$rc" = 0 ] && [ "$(packs)" = 0 ] && grep -q "$(cd "$GC" && pwd -P)" <<<"$out" && ok "gc --dry-run lists the repo and changes nothing" || bad "gc --dry-run (rc=$rc packs=$(packs))" "$out"
 bash "$ZR" gc -y "$GC" </dev/null >/dev/null 2>&1; rc=$?
 [ "$rc" = 0 ] && [ "$(packs)" -ge 1 ] && ok "gc -y runs (the guards above are not just a broken gc)" || bad "gc -y (rc=$rc packs=$(packs))"
 
@@ -197,16 +212,17 @@ fi
 out="$(bash "$ZR" nope --json 2>/dev/null)"; rc=$?
 [ "$rc" = 2 ] && printf '%s' "$out" | python3 -c 'import json,sys; sys.exit(0 if json.load(sys.stdin)["ok"] is False else 1)' 2>/dev/null && ok "a refusal under --json is JSON" || bad "json refusal (rc=$rc)" "$out"
 out="$(bash "$ZR" scan --json "$TMP/nowhere" 2>/dev/null)"; rc=$?
-[ "$rc" = 1 ] && printf '%s' "$out" | grep -q '"ok": false' && ok "a refusal from inside the root check is JSON too" || bad "json root refusal (rc=$rc)" "$out"
+[ "$rc" = 1 ] && grep -q '"ok": false' <<<"$out" && ok "a refusal from inside the root check is JSON too" || bad "json root refusal (rc=$rc)" "$out"
 out="$(bash "$ZR" clean "$CL" </dev/null 2>&1 >/dev/null)"
 case "$out" in *"add -y"*) ok "an abort with no terminal says to add -y" ;; *) bad "abort hint" "$out" ;; esac
 SMOKE="$HOME/.claude/scripts/tui/smoke.sh"
 if command -v tmux >/dev/null 2>&1 && command -v fzf >/dev/null 2>&1 && [ -f "$SMOKE" ]; then
   DEEP="$TMP/pick/$(printf 'a-rather-long-folder-name/%.0s' 1 2 3 4)zz-owner"; mkdir -p "$DEEP/node_modules"
   dd if=/dev/zero of="$DEEP/node_modules/a" bs=1m count=2 >/dev/null 2>&1
-  out="$(bash "$SMOKE" --by-path --size 100x30 -- "$ZR" clean --pick --dry-run "$TMP/pick" 2>&1)"
-  printf '%s\n' "$out" | grep -q 'zz-owner/node_modules' && ok "the picker shows the folder's own name on a long path" || bad "picker path cut" "$(printf '%s\n' "$out" | grep node)"
-  out="$(bash "$SMOKE" --by-path --size 100x30 --keys "Tab" --keys "Enter" --expect "about to delete 1 dir" --may-exit -- "$ZR" clean --pick --dry-run "$TMP/pick" 2>&1)"
+  # --until: the screen stands still while what is in use is asked, and the list is not up yet.
+  out="$(bash "$SMOKE" --by-path --size 100x30 --until "enter deletes" -- "$ZR" clean --pick --dry-run "$TMP/pick" 2>&1)"
+  grep -q 'zz-owner/node_modules' <<<"$out" && ok "the picker shows the folder's own name on a long path" || bad "picker path cut" "$(printf '%s\n' "$out" | grep node)"
+  out="$(bash "$SMOKE" --by-path --size 100x30 --until "enter deletes" --keys "Tab" --keys "Enter" --expect "about to delete 1 dir" --may-exit -- "$ZR" clean --pick --dry-run "$TMP/pick" 2>&1)"
   case "$out" in *PASS*) ok "a picked row is read back to its full path" ;; *) bad "pick read-back" "$out" ;; esac
 fi
 
@@ -258,9 +274,9 @@ kill "$HOLD" 2>/dev/null
 bash "$ZR" clean --in-use "$U/linked/dist" -y </dev/null >/dev/null 2>&1; rc=$?
 [ "$rc" = 1 ] && [ -d "$U/linked/dist" ] && ok "--in-use needs the name typed, -y or not" || bad "--in-use headless (rc=$rc)"
 if command -v tmux >/dev/null 2>&1 && [ -f "$SMOKE" ]; then
-  typed() { bash "$SMOKE" --by-path --may-exit --until "Type linked/dist" --keys "$1 Enter" --expect "$2" -- env IN_USE_HOME="$H" "$ZR" clean --in-use "$U/linked/dist" 2>&1; }
-  out="$(typed dist "Not the name")"; case "$out" in *PASS*) [ -d "$U/linked/dist" ] && ok "a wrong name deletes nothing" || bad "a wrong name deleted it" ;; *) bad "wrong name" "$out" ;; esac
-  out="$(typed linked/dist "deleted")"; case "$out" in *PASS*) [ ! -d "$U/linked/dist" ] && ok "its name, typed, deletes it" || bad "typed name left it" ;; *) bad "typed name" "$out" ;; esac
+  typed() { answer "Type linked/dist" "$1 Enter" "$2" env IN_USE_HOME="$H" "$ZR" clean --in-use "$U/linked/dist"; }
+  if out="$(typed dist "Not the name")"; then [ -d "$U/linked/dist" ] && ok "a wrong name deletes nothing" || bad "a wrong name deleted it"; else bad "wrong name" "$out"; fi
+  if out="$(typed linked/dist "deleted /")"; then [ ! -d "$U/linked/dist" ] && ok "its name, typed, deletes it" || bad "typed name left it"; else bad "typed name" "$out"; fi
 fi
 
 # ── 22. the last result is shown with its age, and a delete never relies on it ─
@@ -425,9 +441,9 @@ zh clear trash -y >/dev/null 2>&1; [ -z "$(ls -A "$FH/.Trash")" ] && ok "clear t
 
 # at a terminal the confirm is asked, and only yes clears
 if command -v tmux >/dev/null 2>&1 && [ -f "$SMOKE" ]; then
-  asked() { put ".gradle/caches/8.1/x"; bash "$SMOKE" --by-path --may-exit --until "Clear 1" --keys "$1" --wait 3 --expect "$2" -- env ZRECLAIM_HOME="$FH" PATH="$FB:/usr/bin:/bin:$(dirname "$(command -v gum || echo /usr/bin/gum)")" bash "$ZR" clear gradle 2>&1; }
-  out="$(asked "n Enter" "nothing cleared")"; case "$out" in *PASS*) [ -d "$FH/.gradle/caches" ] && ok "answering no clears nothing" || bad "no, and it cleared" ;; *) bad "confirm: no" "$out" ;; esac
-  out="$(asked "y Enter" "cleared 1")"; case "$out" in *PASS*) [ ! -d "$FH/.gradle/caches" ] && ok "answering yes clears it" || bad "yes left it" ;; *) bad "confirm: yes" "$out" ;; esac
+  asked() { put ".gradle/caches/8.1/x"; answer "Clear 1" "$1" "$2" env ZRECLAIM_HOME="$FH" PATH="$FB:/usr/bin:/bin:$(dirname "$(command -v gum || echo /usr/bin/gum)")" bash "$ZR" clear gradle; }
+  if out="$(asked "n Enter" "nothing cleared")"; then [ -d "$FH/.gradle/caches" ] && ok "answering no clears nothing" || bad "no, and it cleared"; else bad "confirm: no" "$out"; fi
+  if out="$(asked "y Enter" "cleared 1")"; then [ ! -d "$FH/.gradle/caches" ] && ok "answering yes clears it" || bad "yes left it"; else bad "confirm: yes" "$out"; fi
 fi
 
 # empty and odd input
@@ -435,7 +451,8 @@ mkdir -p "$TMP/bare"
 ZRECLAIM_HOME="$TMP/bare" PATH="/usr/bin:/bin" bash "$ZR" home --json > "$TMP/bare.jsonl" 2>/dev/null; rc=$?
 [ "$rc" = 0 ] && [ "$(q "$TMP/bare.jsonl" 'sum(g["bytes"] for g in d["groups"]), d["errors"]')" = "(0, [])" ] && ok "an empty home answers with nothing and no error" || bad "empty home (rc=$rc)" "$(cat "$TMP/bare.jsonl")"
 echo '{"schema": 1, "hom' > "$FH/.local/state/zcmd/zreclaim/home.json"
-zh home --kept >/dev/null 2>&1; rc=$?; [ "$rc" = 1 ] && zh home --json > "$TMP/again.jsonl" 2>/dev/null && [ "$(q "$TMP/again.jsonl" 'd["type"]')" = result ] && ok "a cut-off kept result is scanned again" || bad "corrupt kept (rc=$rc)"
+zh home --kept >/dev/null 2>&1; rc=$?; zh home --json > "$TMP/again.jsonl" 2>"$TMP/again.err"; rc2=$?
+[ "$rc" = 1 ] && [ "$rc2" = 0 ] && [ "$(q "$TMP/again.jsonl" 'd["type"]')" = result ] && ok "a cut-off kept result is scanned again" || bad "corrupt kept (--kept rc=$rc, scan rc=$rc2)" "$(tail -c 400 "$TMP/again.jsonl"; tail -n 8 "$TMP/again.err")"
 zh clear nonsense >/dev/null 2>&1; a=$?; zh home --nope >/dev/null 2>&1; b=$?; [ "$a$b" = 22 ] && ok "an unknown kind or flag is a usage error" || bad "usage ($a $b)"
 
 # what a screen over these commands relies on
