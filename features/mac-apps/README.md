@@ -107,6 +107,8 @@ he gave them; the other rows are taken from each app's page.
 | NTFSUtil | `features/mac-app-ntfsutil.md` | Mount NTFS drives for writing only when safe, and say plainly when not | comfortable |
 | Xenon Doctor | `features/mac-app-xenon-doctor.md` | Get two gamepads playing, with one repair button per broken link | comfortable |
 | zdictator | `features/mac-app-dictation.md` | Hold a key, talk, and the words are typed at the cursor. No menu bar icon: a Dock icon the owner asked for, a small panel, a floating history and a main window | compact |
+| Convert | `~/Code/Claude/convert/AGENTS.md` | A file in, the kind the owner needs out, in two presses, saying beforehand what is lost. No menu bar icon: a window that is a drop target, and a Finder entry | comfortable |
+| Space | `~/Code/Claude/space/AGENTS.md` | Say in ten seconds what fills the disk and what is lost if each thing goes, and give room back safely. No menu bar icon: a window | compact rows |
 
 What to borrow from each:
 
@@ -119,6 +121,8 @@ What to borrow from each:
 | Xenon Doctor | Repair-then-recheck rows, self-update from GitHub releases |
 | i-dream | A glance widget whose every row opens its source |
 | zdictator | A panel that types into the app in front without taking its place, the cursor in a box there, tooltips there, edits listed with undo |
+| Convert | An app over commands that holds no table of its own, every action's command shown, the real app tested out of sight (`tests/live.sh`) |
+| Space | A ring of what fills the disk, grouped by what losing it costs; every deletion left to its command |
 
 ## Rulings in force
 

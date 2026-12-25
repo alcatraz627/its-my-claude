@@ -113,6 +113,7 @@ drive it with a reading, and let it answer the pointer:
 | Xenon Doctor | The four button shapes, floating, `PadShapes.swift` | Battery sets how many are in colour; faster in a game | They light up and move away |
 | i-dream | A night sky | its moon | its own |
 | Switchboard | Five railway lines with trains, `LiveMark.swift` | The icon's faders show what is left of three limits | nothing |
+| Convert | Sheets drifting into a press at the middle: lines go in, grids come out rounder, `UI/Art.swift` `PressView` | They run faster while a file is being made | They step out of its way |
 
 A new app reads this table first, adds a row, and does not take a picture that is used. Audio
 Doctor and Dictation both arrived at bars of sound within a day, because neither had a table to read.
