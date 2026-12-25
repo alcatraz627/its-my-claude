@@ -8,11 +8,13 @@
 # something you committed on purpose. A folder that an installed command, a running
 # program or a scheduled job lives in is listed apart and kept (in_use.py decides).
 #
+# `home` and `clear`, over the whole home folder, are in home.py (contract.md is their JSON).
+#
 # Written for macOS system bash 3.2 (no associative arrays). Sources the
 # std::claude::tui library for the interactive picker and confirm.
 set -uo pipefail
 
-VERSION="1.2.0"
+VERSION="1.3.0"
 SELF="zreclaim"
 
 # ── std::claude::tui ─────────────────────────────────────────────────────────
@@ -730,6 +732,12 @@ examples() {
     z_ex "zreclaim gc ~/Code" "git gc and worktree prune on every repo"
     z_ex "zreclaim git-large --history ." "big files committed to git (report only)"
   fi
+  if z_ex_want home; then z_sec "THE HOME FOLDER" "$Z_PROG examples home"
+    z_ex "zreclaim home" "what fills the disk, changes nothing"
+    z_ex "zreclaim home --kept --json" "the last result at once, as data"
+    z_ex "zreclaim clear uv --dry-run" "what that would do, nothing cleared"
+    z_ex "zreclaim clear ollama gemma4:26b" "remove one model, after a confirm"
+  fi
   z_ex_end
 }
 show_help() {
@@ -745,6 +753,7 @@ ${T}EXAMPLES${R}  ${D}more: zreclaim examples${R}
   ${C}zreclaim clean${R} ~/Code/Versable           ${D}# delete the pareto set (90%), with confirm${R}
   ${C}zreclaim clean${R} --pick .                  ${D}# multi-select what to delete (★ = pareto)${R}
   ${C}zreclaim clean${R} --dry-run --pareto 95 .   ${D}# preview a 95%-coverage selection${R}
+  ${C}zreclaim clear${R} python-cache --dry-run    ${D}# one kind from home, rehearsed${R}
   ${C}zreclaim gc${R} ~/Code/Versable              ${D}# safe git gc + reflog expire + worktree prune${R}
   ${C}zreclaim git-large${R} --history .           ${D}# large files tracked in git (report only)${R}
 
@@ -753,6 +762,8 @@ ${T}COMMANDS${R}
   ${C}clean${R}          delete a selection (the pareto set unless told otherwise); asks first
   ${C}gc${R}             git gc, reflog expire and worktree prune on every repo under PATHS
   ${C}git-large${R}      list large files tracked in git; changes nothing
+  ${C}home${R}           the whole home folder, by what it costs to lose (see: home -h)
+  ${C}clear${R}          clear one kind that home lists; asks first (see: clear -h)
 
 ${T}OPTIONS${R}
   ${G}--fresh${R}        (scan, clean) scan now; a result under 5 minutes old is shown otherwise
@@ -781,6 +792,7 @@ case "$cmd" in
   clean)       cmd_clean "$@" ;;
   gc)          cmd_gc "$@" ;;
   git-large)   cmd_git_large "$@" ;;
+  home|clear)  /usr/bin/python3 "$HERE/home.py" "$cmd" "$@" ;;
   -h|--help|help) show_help ;;
   examples)    Z_EX_ONLY="${1:-}"; examples ;;
   -V|--version) printf '%s %s\n' "$SELF" "$VERSION" ;;

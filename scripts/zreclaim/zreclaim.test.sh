@@ -190,7 +190,7 @@ TMPDIR="$TMP/tmpd" bash "$ZR" clean "$CL" </dev/null >/dev/null 2>&1; rc=$?
 [ "$rc" = 1 ] && [ -d "$CL/node_modules" ] && ok "clean with no terminal and no -y deletes nothing (exit 1)" || bad "clean headless (rc=$rc)"
 [ -z "$(ls -A "$TMP/tmpd")" ] && ok "no temp files are left behind" || bad "temp files left behind" "$(ls -A "$TMP/tmpd")"
 if command -v zreclaim >/dev/null 2>&1; then
-  out="$(zreclaim -V 2>&1)"; [ "$out" = "zreclaim 1.2.0" ] && ok "the installed name zreclaim starts this script" || bad "installed name" "$out"
+  out="$(zreclaim -V 2>&1)"; [ "$out" = "zreclaim 1.3.0" ] && ok "the installed name zreclaim starts this script" || bad "installed name" "$out"
 fi
 
 # ── 20. refusals as JSON, the abort says what to type, the picker shows folder names ──
@@ -274,6 +274,160 @@ out="$(bash "$ZR" clean --all -y "$K" 2>/dev/null)"
 [[ "$out" == *"scanned "* ]] && [ -d "$K/a/dist" ] && [ ! -d "$K/b/dist" ] && ok "a folder that came into use after the scan is kept" || bad "clean from a kept scan" "$out"
 bash "$ZR" scan "$K" > "$TMP/k4.txt" 2>/dev/null
 grep -q '^scanned' "$TMP/k4.txt" && bad "a result from before the delete was shown" || ok "a delete drops the last result"
+
+# ── 23. home and clear, on a home folder made here, with stand-in tools ───────
+FH="$TMP/fh"; FB="$TMP/fb"; mkdir -p "$FH" "$FB"; FH="$(cd "$FH" && pwd -P)"
+cat > "$FB/npm" <<EOF
+#!/bin/sh
+[ "\$1 \$2 \$3" = "config get cache" ] && { echo "$FH/.npm"; exit 0; }
+[ -e "$FB/slow" ] && { touch "$FB/running"; sleep 6; }
+echo "npm \$*" >> "$FB/calls"; find "$FH/.npm/_cacache" -type f -delete
+EOF
+cat > "$FB/ollama" <<EOF
+#!/bin/sh
+case "\$1" in
+  list) printf 'NAME ID SIZE MODIFIED\nbig:7b    abc    4.2 GB    3 months ago\nwarm:1b    def    274 MB    2 days ago\nodd row\n' ;;
+  ps) printf 'NAME ID\n'; cat "$FB/loaded" 2>/dev/null ;;
+  rm) echo "ollama rm \$2" >> "$FB/calls" ;;
+esac
+EOF
+cat > "$FB/ztrash" <<'EOF'
+#!/bin/sh
+case "$1" in
+  --dry-run) echo "Trash  2 items, 2.0M" ;;
+  -y) find "$ZTRASH_DIR" -mindepth 1 -delete ;;
+esac
+EOF
+cat > "$FB/trash" <<EOF
+#!/bin/sh
+mkdir -p "$FH/.Trash"; for f in "\$@"; do mv "\$f" "$FH/.Trash/"; done
+EOF
+chmod +x "$FB"/*
+# put FILE [MB]: a file of that size in the made home, with its folders
+put() { mkdir -p "$(dirname "$FH/$1")"; dd if=/dev/zero of="$FH/$1" bs=1m count="${2:-1}" >/dev/null 2>&1; }
+# zh ARGS: zreclaim against the made home only. ZPATH picks which stand-ins exist.
+zh() { env -u PYTHONPYCACHEPREFIX ZRECLAIM_HOME="$FH" ZRECLAIM_BIG=1048576 PATH="${ZPATH:-$FB}:/usr/bin:/bin:/usr/sbin:/sbin" bash "$ZR" "$@" </dev/null; }
+# q FILE EXPR: a Python expression over the last JSON line of FILE (d), with kinds by id (k)
+q() { python3 -c 'import json,sys; d=json.loads(open(sys.argv[1]).read().splitlines()[-1]); k={x["id"]:x for x in d.get("kinds",[])}; print(eval(sys.argv[2]))' "$1" "$2"; }
+
+mkdir -p "$FH/src/live"
+put ".cache/Python$FH/src/live/a.cpython-312.pyc"
+put ".cache/Python$FH/src/gone/b.cpython-312.pyc"
+put ".cache/Python$FH/src/mixed/c.cpython-312.pyc"; put ".cache/Python$FH/src/mixed/notes.txt"
+put ".npm/_cacache/blob" 3
+put ".ollama/models/blobs/x" 2
+put ".claude/projects/-p/s.jsonl" 2
+put "Library/Application Support/Steam/steamapps/common/A Game/data" 2
+put "Videos/clip" 3
+put "Downloads/Shown_App_1.2.dmg"; put "Downloads/Stranger-3.dmg"; mkdir -p "$FH/Applications/Shown App.app"
+put "Library/Caches/ms-playwright/chromium-900/x" 2; put "Library/Caches/ms-playwright/chromium-1100/x" 2
+put ".Trash/old" 2
+hub=".cache/huggingface/hub"
+put "$hub/blobs/aa/both" 2; put "$hub/blobs/aa/onlyone" 2
+for m in one two; do mkdir -p "$FH/$hub/models--org--$m/snapshots/r"; ln -s ../../../blobs/aa/both "$FH/$hub/models--org--$m/snapshots/r/w"; done
+ln -s ../../../blobs/aa/onlyone "$FH/$hub/models--org--one/snapshots/r/own"
+put "Code/app/dist/x" 2; put "Code/app/node_modules/y" 2; put "Code/app/src/z"
+
+J="$TMP/home.jsonl"; zh home --json > "$J" 2>"$TMP/home.err"
+[ "$(q "$J" 'd["type"] + str(d["schema"])')" = result1 ] && [ "$(q "$J" 'd["errors"]')" = "[]" ] && ok "home --json ends in one result, with no rule failing" || bad "home --json" "$(tail -c 600 "$J"; cat "$TMP/home.err")"
+python3 -c 'import json,sys; [json.loads(l) for l in open(sys.argv[1])]' "$J" 2>/dev/null && [ "$(grep -c '"type": "kind"' "$J")" -gt 5 ] && ok "each kind is its own JSON line before the result" || bad "stream"
+want='["build-output", "claude-transcripts", "huggingface", "installers", "npm", "old-browsers", "ollama", "other", "project-packages", "python-cache", "steam", "trash"]'
+got="$(q "$J" 'json.dumps(sorted(i for i in k if i != "pip"))')"
+[ "$got" = "$want" ] && ok "home lists every kind the made home holds" || bad "kinds" "$got"
+[ "$(q "$J" '[i["name"].rsplit("/",1)[1] for i in k["python-cache"]["items"]]')" = "['gone']" ] && ok "compiled Python is dead only when its source folder is gone and it holds nothing else" || bad "dead pycache" "$(q "$J" 'k["python-cache"]["items"]')"
+[ "$(q "$J" '[i["id"] for i in k["installers"]["items"]], [i["id"] for i in k["old-browsers"]["items"]]')" = "(['Shown_App_1.2.dmg'], ['playwright/chromium-900'])" ] && ok "only an installed app's installer, and only the older browser" || bad "installers/browsers"
+[ "$(q "$J" '[i["id"] for i in k["build-output"]["items"]], [i["id"] for i in k["project-packages"]["items"]]')" = "(['~/Code/app/dist'], ['~/Code/app/node_modules'])" ] && ok "project folders are split into build output and packages" || bad "projects" "$(q "$J" 'k.get("build-output")')"
+[ "$(q "$J" '"~/Videos" in [i["id"] for i in k["other"]["items"]] and "~/.npm" not in [i["id"] for i in k["other"]["items"]]')" = True ] && ok "folders with no rule are listed, less what a rule counted" || bad "other" "$(q "$J" 'k["other"]["items"]')"
+[ "$(q "$J" 'k["ollama"]["items"][0]["bytes"], k["trash"]["bytes"], k["claude-transcripts"]["clear"], k["steam"]["clear"], k["other"]["clear"]')" = "(4200000000, 2097152, None, None, None)" ] && ok "sizes from the tools; only copy, Steam and unknown have no clear" || bad "sizes/clear" "$(q "$J" 'k["ollama"]["items"], k["trash"]')"
+[ "$(q "$J" '[g["id"] for g in d["groups"]]')" = "['dead', 'comes_back', 'download_again', 'only_copy', 'not_known']" ] && ok "groups come in cost order" || bad "group order"
+
+# the written contract and what is printed name the same fields
+contract() { python3 - "$(dirname "$ZR")/contract.md" "$1" "$2" <<'PY'
+import json, re, sys
+want = json.loads(re.search(r"```json\n(.*?)```", open(sys.argv[1]).read(), re.S).group(1))
+d = json.loads(open(sys.argv[2]).read().splitlines()[-1])
+if sys.argv[3] == "result":
+    kinds = d["kinds"]
+    seen = {"result": [set(d)], "group": [set(g) for g in d["groups"]], "kind": [set(k) for k in kinds],
+            "item": [set(i) for k in kinds for i in k["items"]], "clear": [set(k["clear"]) for k in kinds if k["clear"]]}
+else:
+    seen = {"cleared": [set(d)]}
+bad = [f"{name}: {sorted(keys ^ set(want[name]))}" for name, all_ in seen.items() for keys in all_ if keys != set(want[name])]
+if d["schema"] != want["schema"]:
+    bad.append("schema number")
+print("; ".join(sorted(set(bad))))
+PY
+}
+diff="$(contract "$J" result 2>&1)"; [ -z "$diff" ] && ok "home prints exactly the fields contract.md lists" || bad "contract: home" "$diff"
+zh clear npm --dry-run --json > "$TMP/dry.json" 2>/dev/null
+diff="$(contract "$TMP/dry.json" cleared 2>&1)"; [ -z "$diff" ] && ok "clear prints exactly the fields contract.md lists" || bad "contract: clear" "$diff"
+[ -f "$FH/.npm/_cacache/blob" ] && [ ! -e "$FB/calls" ] && ok "clear --dry-run calls no tool and removes nothing" || bad "dry run"
+
+# guard 1: a kind with no clear verb refuses
+for kd in claude-transcripts steam other; do
+  zh clear "$kd" -y >/dev/null 2>"$TMP/e"; rc=$?
+  [ "$rc" = 1 ] && grep -q "no clear here" "$TMP/e" && ok "clear $kd refuses" || bad "clear $kd (rc=$rc)" "$(cat "$TMP/e")"
+done
+[ -f "$FH/.claude/projects/-p/s.jsonl" ] && ok "the transcripts are still there" || bad "transcripts removed"
+
+# guard 2: a tool that is missing drops its kind
+mkdir -p "$TMP/fb2"; cp "$FB/npm" "$FB/trash" "$TMP/fb2/"
+ZPATH="$TMP/fb2" zh home --json --fresh > "$TMP/less.jsonl" 2>/dev/null
+[ "$(q "$TMP/less.jsonl" '"ollama" in k, "trash" in k, "npm" in k')" = "(False, False, True)" ] && ok "a kind whose tool is missing is absent" || bad "missing tool" "$(q "$TMP/less.jsonl" 'list(k)')"
+[ "$(q "$TMP/less.jsonl" '"~/.ollama" in [i["id"] for i in k["other"]["items"]]')" = True ] && ok "and its folder is counted among those with no rule" || bad "missing tool: folder lost"
+
+# guard 3: in use is refused, whatever the flags
+tail -f "$FH/.npm/_cacache/blob" >/dev/null 2>&1 & HOLD=$!
+echo "big:7b abc" > "$FB/loaded"
+zh clear npm -y --json > "$TMP/use.json" 2>/dev/null; rc=$?
+[ "$rc" = 1 ] && [ -s "$FH/.npm/_cacache/blob" ] && [ "$(q "$TMP/use.json" 'd["refused"][0]["why"].startswith("running tail"), d["done"]')" = "(True, [])" ] && ok "a cache in use is refused and left alone" || bad "in use: npm (rc=$rc)" "$(cat "$TMP/use.json")"
+zh clear ollama big:7b -y >/dev/null 2>&1; rc=$?
+[ "$rc" = 1 ] && ! grep -q "rm big" "$FB/calls" 2>/dev/null && ok "a loaded model is refused" || bad "loaded model (rc=$rc)"
+kill "$HOLD" 2>/dev/null; wait "$HOLD" 2>/dev/null; : > "$FB/loaded"
+printf '#!/usr/bin/python3\nraise SystemExit(3)\n' > "$TMP/blind.py"
+ZRECLAIM_IN_USE="$TMP/blind.py" zh clear npm -y >/dev/null 2>&1; rc=$?
+[ "$rc" = 1 ] && [ -s "$FH/.npm/_cacache/blob" ] && ok "when the in-use check fails, nothing is cleared" || bad "blind clear (rc=$rc)"
+
+# guard 4: two clears at once do not overlap
+touch "$FB/slow"; zh clear npm -y >/dev/null 2>&1 & FIRST=$!
+for _ in $(seq 100); do [ -e "$FB/running" ] && break; sleep 0.1; done
+zh clear python-cache -y >/dev/null 2>"$TMP/e"; rc=$?
+[ "$rc" = 1 ] && grep -q "another clear is running" "$TMP/e" && [ -d "$FH/.cache/Python$FH/src/gone" ] && ok "a second clear is refused while the first runs" || bad "lock (rc=$rc)" "$(cat "$TMP/e")"
+wait "$FIRST"; rm -f "$FB/slow" "$FB/running"
+grep -q "npm cache clean --force" "$FB/calls" && ok "the first clear ran the owning tool's own command" || bad "npm command" "$(cat "$FB/calls")"
+
+# what a clear takes and what it leaves
+zh clear python-cache -y --json > "$TMP/c.json" 2>/dev/null; rc=$?
+[ "$rc" = 0 ] && [ ! -e "$FH/.cache/Python$FH/src/gone" ] && [ -e "$FH/.cache/Python$FH/src/live/a.cpython-312.pyc" ] && [ -e "$FH/.cache/Python$FH/src/mixed/notes.txt" ] && ok "clear python-cache removes the dead folder and nothing else" || bad "python clear (rc=$rc)" "$(cat "$TMP/c.json")"
+zh home --kept --json > "$TMP/kept.jsonl" 2>/dev/null
+[ "$(q "$TMP/kept.jsonl" 'k.get("python-cache", {}).get("items", [])')" = "[]" ] && ok "the kept result no longer shows what was cleared" || bad "kept after clear"
+zh clear old-browsers -y >/dev/null 2>&1; rc=$?; [ "$rc" = 2 ] && ok "a kind that wants items named refuses without them" || bad "pick kind (rc=$rc)"
+zh clear installers Shown_App_1.2.dmg >/dev/null 2>"$TMP/e"; rc=$?
+[ "$rc" = 1 ] && [ -f "$FH/Downloads/Shown_App_1.2.dmg" ] && grep -q "add -y" "$TMP/e" && ok "with no terminal and no -y nothing is cleared" || bad "headless clear (rc=$rc)" "$(cat "$TMP/e")"
+zh clear installers nope.dmg -y >/dev/null 2>&1; rc=$?; [ "$rc" = 2 ] && ok "an item that is not listed is refused" || bad "unknown item (rc=$rc)"
+zh clear installers --all -y >/dev/null 2>&1
+[ -f "$FH/.Trash/Shown_App_1.2.dmg" ] && [ -f "$FH/Downloads/Stranger-3.dmg" ] && ok "installers go to the Trash, a stranger's stays" || bad "installers"
+zh clear huggingface org/one -y >/dev/null 2>&1
+[ -f "$FH/$hub/blobs/aa/both" ] && [ ! -e "$FH/$hub/blobs/aa/onlyone" ] && [ ! -d "$FH/$hub/models--org--one" ] && [ -d "$FH/$hub/models--org--two" ] && ok "a model takes its own files and leaves the shared one" || bad "shared blobs"
+zh clear ollama warm:1b -y >/dev/null 2>&1; grep -qx "ollama rm warm:1b" "$FB/calls" && ok "a model is removed by ollama rm" || bad "ollama rm" "$(cat "$FB/calls")"
+zh clear build-output --all -y >/dev/null 2>&1; rc=$?
+[ "$rc" = 0 ] && [ ! -d "$FH/Code/app/dist" ] && [ -d "$FH/Code/app/node_modules" ] && [ -f "$FH/Code/app/src/z" ] && ok "clear build-output goes through zreclaim's own delete" || bad "build clear (rc=$rc)"
+zh clear trash -y >/dev/null 2>&1; [ -z "$(ls -A "$FH/.Trash")" ] && ok "clear trash is ztrash" || bad "trash"
+
+# at a terminal the confirm is asked, and only yes clears
+if command -v tmux >/dev/null 2>&1 && [ -f "$SMOKE" ]; then
+  asked() { put ".gradle/caches/8.1/x"; bash "$SMOKE" --by-path --may-exit --until "Clear 1" --keys "$1" --wait 3 --expect "$2" -- env ZRECLAIM_HOME="$FH" PATH="$FB:/usr/bin:/bin:$(dirname "$(command -v gum || echo /usr/bin/gum)")" bash "$ZR" clear gradle 2>&1; }
+  out="$(asked "n Enter" "nothing cleared")"; case "$out" in *PASS*) [ -d "$FH/.gradle/caches" ] && ok "answering no clears nothing" || bad "no, and it cleared" ;; *) bad "confirm: no" "$out" ;; esac
+  out="$(asked "y Enter" "cleared 1")"; case "$out" in *PASS*) [ ! -d "$FH/.gradle/caches" ] && ok "answering yes clears it" || bad "yes left it" ;; *) bad "confirm: yes" "$out" ;; esac
+fi
+
+# empty and odd input
+mkdir -p "$TMP/bare"
+ZRECLAIM_HOME="$TMP/bare" PATH="/usr/bin:/bin" bash "$ZR" home --json > "$TMP/bare.jsonl" 2>/dev/null; rc=$?
+[ "$rc" = 0 ] && [ "$(q "$TMP/bare.jsonl" 'sum(g["bytes"] for g in d["groups"]), d["errors"]')" = "(0, [])" ] && ok "an empty home answers with nothing and no error" || bad "empty home (rc=$rc)" "$(cat "$TMP/bare.jsonl")"
+echo '{"schema": 1, "hom' > "$FH/.local/state/zcmd/zreclaim/home.json"
+zh home --kept >/dev/null 2>&1; rc=$?; [ "$rc" = 1 ] && zh home --json > "$TMP/again.jsonl" 2>/dev/null && [ "$(q "$TMP/again.jsonl" 'd["type"]')" = result ] && ok "a cut-off kept result is scanned again" || bad "corrupt kept (rc=$rc)"
+zh clear nonsense >/dev/null 2>&1; a=$?; zh home --nope >/dev/null 2>&1; b=$?; [ "$a$b" = 22 ] && ok "an unknown kind or flag is a usage error" || bad "usage ($a $b)"
 
 echo
 printf 'total: %d passed, %d failed\n' "$PASS" "$FAIL"
